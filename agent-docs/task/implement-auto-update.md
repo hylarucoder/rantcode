@@ -1,6 +1,6 @@
 ---
 title: 实现自动更新功能
-status: todo
+status: done
 priority: P1
 owner: ''
 ---

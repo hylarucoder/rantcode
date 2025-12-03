@@ -36,7 +36,9 @@ import {
   getSessionInputSchema,
   getMessageLogsInputSchema,
   logsResultSchema,
-  appendLogInputSchema
+  appendLogInputSchema,
+  updateStateSchema,
+  updateInfoSchema
 } from './schemas'
 
 // Shared type-only oRPC contract for full inference on client and server.
@@ -142,6 +144,16 @@ export const contract = oc.router({
     getMessageLogs: oc.input(getMessageLogsInputSchema).output(logsResultSchema),
     /** 追加单条日志（Runner 执行时调用） */
     appendLog: oc.input(appendLogInputSchema).output(okResponseSchema)
+  },
+  updater: {
+    /** 获取更新信息（渠道、版本、状态） */
+    getInfo: oc.output(updateInfoSchema),
+    /** 检查更新 */
+    checkForUpdates: oc.output(updateStateSchema),
+    /** 下载更新 */
+    downloadUpdate: oc.output(okResponseSchema),
+    /** 退出并安装 */
+    quitAndInstall: oc.output(okResponseSchema)
   }
 }) satisfies AnyContractRouter
 

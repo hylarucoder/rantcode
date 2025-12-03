@@ -59,8 +59,11 @@ import {
   logsResultSchema,
   appendLogInputSchema,
   claudeTokensSchema,
-  agentsInfoSchema
+  agentsInfoSchema,
+  updateStateSchema,
+  updateInfoSchema
 } from '../shared/orpc/schemas'
+import { updateService } from './updater'
 import { spawn } from 'node:child_process'
 import {
   runClaudeOnce as runClaudeOnceFromModule,
@@ -499,6 +502,26 @@ export function setupOrpcBridge(): void {
         .handler(
           withInputErrorHandler('sessions.appendLog', (input) => sessionSvc.appendLog(input))
         )
+    },
+    updater: {
+      getInfo: os.output(updateInfoSchema).handler(async () => {
+        return {
+          channel: updateService.getChannel(),
+          currentVersion: updateService.getVersion(),
+          state: updateService.getState()
+        }
+      }),
+      checkForUpdates: os.output(updateStateSchema).handler(async () => {
+        return updateService.checkForUpdates()
+      }),
+      downloadUpdate: os.output(okResponseSchema).handler(async () => {
+        await updateService.downloadUpdate()
+        return { ok: true }
+      }),
+      quitAndInstall: os.output(okResponseSchema).handler(async () => {
+        updateService.quitAndInstall()
+        return { ok: true }
+      })
     }
   })
 

@@ -274,6 +274,20 @@
       "selectTheme": "Select theme",
       "lightMode": "Light Mode",
       "darkMode": "Dark Mode"
+    },
+    "update": {
+      "title": "Updates",
+      "description": "Check and install app updates",
+      "currentVersion": "Current Version",
+      "checkNow": "Check for Updates",
+      "checking": "Checking for updates…",
+      "available": "New version v{{version}} available",
+      "upToDate": "You're up to date",
+      "download": "Download Update",
+      "downloading": "Downloading…",
+      "downloaded": "v{{version}} ready to install",
+      "installNow": "Install Now",
+      "error": "Failed to check for updates"
     }
   },
   "notFound": {

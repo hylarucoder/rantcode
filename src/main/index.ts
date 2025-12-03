@@ -15,6 +15,7 @@ import { applyAutoLaunch } from './settings/autoLaunch'
 import { generalSettingsSchema } from '../shared/orpc/schemas'
 import { initDatabase, closeDatabase } from './db/client'
 import { humanizeDuration } from '../shared/utils/humanize'
+import { updateService } from './updater'
 
 // 修复 macOS/Linux 打包后 PATH 环境变量问题
 // GUI 应用不会继承 shell 的 PATH，导致找不到 node/codex/claude-code 等命令
@@ -211,6 +212,26 @@ if (!gotTheLock) {
         })
         const dt2 = Date.now() - t2
         lifeLog.debug(`settings loaded in ${humanizeDuration(dt2)}`)
+
+        // Initialize auto-updater (background, after settings loaded)
+        try {
+          updateService.init()
+          // Check for updates after a short delay to not block startup
+          setTimeout(() => {
+            lifeLog.info('checking for updates...')
+            void updateService.checkForUpdates().then((state) => {
+              if (state.status === 'available') {
+                lifeLog.info('update available', { version: state.info?.version })
+              } else if (state.status === 'error') {
+                lifeLog.warn('update check failed', { error: state.error })
+              } else {
+                lifeLog.debug('no update available')
+              }
+            })
+          }, 5000) // 5 seconds after startup
+        } catch {
+          // ignore updater init errors
+        }
       } catch {
         // ignore
       }

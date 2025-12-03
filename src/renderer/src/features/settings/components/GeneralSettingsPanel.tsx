@@ -9,38 +9,19 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { Palette, Languages } from 'lucide-react'
-import { Claude } from '@lobehub/icons'
 import { setRootDarkWithNoTransition } from '@/lib/theme'
 import {
   useGeneralSettingsQuery,
   useSetGeneralSettingsMutation
 } from '../api/generalHooks'
 import { SettingsCardHeader } from './SettingsCardHeader'
+import { UpdateSection } from './UpdateSection'
 
 export function GeneralSettingsPanel() {
   const { t } = useTranslation()
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <Card className="border-border/50 shadow-sm overflow-hidden">
-        <SettingsCardHeader
-          icon={<Claude className="h-5 w-5 text-blue-500" />}
-          iconClassName="bg-blue-500/10"
-          title={t('settings.general.basic')}
-          description={t('settings.general.basicDesc')}
-        />
-        <CardContent className="py-4">
-          <div className="flex flex-col items-center justify-center py-8 text-center">
-            <div className="h-12 w-12 rounded-full bg-muted/50 flex items-center justify-center mb-3">
-              <Claude className="h-6 w-6 text-muted-foreground/50" />
-            </div>
-            <p className="text-sm text-muted-foreground">
-              {t('settings.general.basicPlaceholder')}
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-
       <Card className="border-border/50 shadow-sm overflow-hidden">
         <SettingsCardHeader
           icon={<Palette className="h-5 w-5 text-violet-500" />}
@@ -52,6 +33,8 @@ export function GeneralSettingsPanel() {
           <AppearanceAndLanguage />
         </CardContent>
       </Card>
+
+      <UpdateSection />
     </div>
   )
 }

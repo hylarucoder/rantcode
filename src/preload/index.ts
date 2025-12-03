@@ -8,6 +8,7 @@ import { createLoggerBridge } from './bridges/logger'
 import { createDocsBridge } from './bridges/docs'
 // import { createRouterUtils } from '@orpc/tanstack-query'
 import { createProjectsBridge } from './bridges/projects'
+import { createUpdaterBridge } from './bridges/updater'
 
 // 1) Telemetry hooks (errors/longtask/crash extra)
 setupTelemetry()
@@ -56,11 +57,12 @@ ipcRenderer.on(
   }
 )
 
-// 5) Bridges (runners + projects + logger)
+// 5) Bridges (runners + projects + logger + updater)
 const runnersBridge = createRunnersBridge(orpcClient, subscribeNotify)
 const docsBridge = createDocsBridge(orpcClient, subscribeNotify)
 const projectsBridge = createProjectsBridge(orpcClient)
 const loggerBridge = createLoggerBridge()
+const updaterBridge = createUpdaterBridge()
 
 // 6) 暴露：提供通用 orpc 调用函数到 window.api，避免跨上下文暴露 Proxy
 function orpcCall(path: readonly string[], input: unknown): Promise<unknown> {
@@ -87,6 +89,7 @@ const api = {
   docs: docsBridge,
   projects: projectsBridge,
   logger: loggerBridge,
+  updater: updaterBridge,
   initialGeneral
 }
 

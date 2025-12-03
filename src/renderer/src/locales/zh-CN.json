@@ -274,6 +274,20 @@
       "selectTheme": "选择主题",
       "lightMode": "浅色模式",
       "darkMode": "深色模式"
+    },
+    "update": {
+      "title": "版本更新",
+      "description": "检查并安装应用更新",
+      "currentVersion": "当前版本",
+      "checkNow": "检查更新",
+      "checking": "正在检查更新…",
+      "available": "发现新版本 v{{version}}",
+      "upToDate": "已是最新版本",
+      "download": "下载更新",
+      "downloading": "正在下载…",
+      "downloaded": "v{{version}} 已下载完成",
+      "installNow": "立即安装",
+      "error": "检查更新失败"
     }
   },
   "notFound": {

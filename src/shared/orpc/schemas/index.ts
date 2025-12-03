@@ -105,3 +105,11 @@ export {
   type AgentRunInput
 } from './runner'
 
+// Updater
+export {
+  updateStateSchema,
+  updateInfoSchema,
+  type UpdateState,
+  type UpdateInfo
+} from './updater'
+
