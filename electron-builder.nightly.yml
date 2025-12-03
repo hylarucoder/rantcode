@@ -3,12 +3,36 @@ productName: RantCode Nightly
 directories:
   buildResources: build
 files:
+  # 排除开发目录
   - '!**/.vscode/*'
-  - '!src/*'
+  - '!**/.idea/*'
+  - '!**/src/**'
+  - '!**/scripts/**'
+  - '!**/agent-docs/**'
+  - '!**/tmp/**'
+  
+  # 排除配置文件
   - '!electron.vite.config.{js,ts,mjs,cjs}'
-  - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
+  - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
-  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json,tsconfig.web.tsbuildinfo}'
+  - '!{vitest.config.ts,vitest.setup.ts,drizzle.config.ts,components.json}'
+  - '!{dev-app-update.yml,CHANGELOG.md,README.md,AGENTS.md}'
+  - '!{doc-consistent.md,doc-consistent-glm.md}'
+  
+  # 排除 node_modules 中不必要的文件
+  - '!**/node_modules/*/{CHANGELOG.md,README.md,readme.md,LICENSE,license,License}'
+  - '!**/node_modules/*/{test,__tests__,tests,powered-test,example,examples,docs,doc}/**'
+  - '!**/node_modules/.cache/**'
+  - '!**/node_modules/**/*.{ts,tsx,map,flow}'
+  - '!**/node_modules/**/*.d.ts'
+  - '!**/node_modules/**/tsconfig.json'
+  - '!**/node_modules/**/.eslintrc*'
+  - '!**/node_modules/**/.prettierrc*'
+  
+  # 排除源码映射和类型定义
+  - '!**/*.{ts,tsx,map}'
+  - '!**/*.d.ts'
 asarUnpack:
   - resources/**
 mac:
@@ -23,11 +47,6 @@ mac:
     - target: dmg
       arch:
         - arm64
-        - x64
-    - target: zip
-      arch:
-        - arm64
-        - x64
 dmg:
   artifactName: ${name}-${version}-${arch}.${ext}
 npmRebuild: false

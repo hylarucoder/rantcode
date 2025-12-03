@@ -1,6 +1,6 @@
 {
   "name": "rantcode",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Desktop app for managing AI coding agents like Claude Code and Codex",
   "main": "./out/main/index.js",
   "author": "hylarucoder",
@@ -30,7 +30,8 @@
     "build:stable": "tsx scripts/build-channel.ts stable",
     "build:nightly": "tsx scripts/build-channel.ts nightly",
     "release:stable": "tsx scripts/build-channel.ts stable --publish",
-    "release:nightly": "tsx scripts/build-channel.ts nightly --publish"
+    "release:nightly": "tsx scripts/build-channel.ts nightly --publish",
+    "publish:mac": "tsx scripts/build-channel.ts stable --publish"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.1.56",
@@ -96,7 +97,6 @@
     "@electron-toolkit/eslint-config-prettier": "^3.0.0",
     "@electron-toolkit/eslint-config-ts": "^3.1.0",
     "@electron-toolkit/tsconfig": "^2.0.0",
-    "@electron/rebuild": "^4.0.1",
     "@tailwindcss/typography": "^0.5.19",
     "@tailwindcss/vite": "^4.0.0",
     "@testing-library/jest-dom": "^6.4.5",

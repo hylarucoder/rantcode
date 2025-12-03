@@ -16,6 +16,12 @@
 | [task-board-enhancements.md](./task-board-enhancements.md) | doing | P2 | 任务看板增强 |
 | [session-enhancements.md](./session-enhancements.md) | doing | P2 | Session 增强功能 |
 | [refactor-runner-agent.md](./refactor-runner-agent.md) | doing | P1 | Runner Agent 重构 |
+| [optimize-build-pipeline.md](./optimize-build-pipeline.md) | todo | P1 | 优化打包构建流程 |
+| [implement-auto-update.md](./implement-auto-update.md) | todo | P1 | 实现自动更新功能（支持 Nightly/Stable 独立渠道） |
+| [support-windows-build.md](./support-windows-build.md) | todo | P2 | 支持 Windows 平台构建 |
+| [support-linux-build.md](./support-linux-build.md) | todo | P2 | 支持 Linux 平台构建 |
+| [doc-consistency-audit.md](./doc-consistency-audit.md) | todo | P1 | 文档一致性审核报告 |
+| [doc-consistency-audit-glm.md](./doc-consistency-audit-glm.md) | todo | P1 | 文档一致性审核报告（GLM-4） |
 
 ## Frontmatter 格式
 
