@@ -21,12 +21,8 @@ export function useProjectsQuery() {
   return useQuery({
     queryKey: ['projects', 'list'],
     queryFn: async () => {
-      const t0 = performance.now()
       const { list } = requireProjectsNamespace()
-      const result = await list.call()
-      const dt = performance.now() - t0
-      console.log(`[oRPC] projects.list call completed in ${dt.toFixed(2)}ms`)
-      return result
+      return list.call()
     }
   })
 }

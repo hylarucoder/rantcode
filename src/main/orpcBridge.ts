@@ -1,5 +1,5 @@
 import { ipcMain, BrowserWindow } from 'electron'
-import type { MessagePortMain } from 'electron'
+import type { MessagePortMain, WebContents } from 'electron'
 import { os } from '@orpc/server'
 // Optionally import the shared contract for alignment (types only)
 import { contract as rantcodeContract } from '../shared/orpc/contract'
@@ -77,6 +77,12 @@ import { readClaudeTokens, writeClaudeTokens, type ClaudeTokens } from './settin
 import { createJsonStore } from './settings/jsonStore'
 
 /**
+ * 记录已经为哪个 contentsId 注册过 destroyed 清理监听，
+ * 避免同一个 WebContents 多次触发 `once('destroyed', ...)` 导致 MaxListeners 警告。
+ */
+const notifyDestroyTracked = new Set<number>()
+
+/**
  * Set up oRPC server over Electron MessagePort (renderer <-> main).
  *
  * Renderer should call: ipcRenderer.postMessage('orpc:connect', null, [port])
@@ -151,6 +157,30 @@ export function setupOrpcBridge(): void {
         throw err
       }
     }
+  }
+
+  /**
+   * 获取当前用于 oRPC 调用的 WebContents。
+   *
+   * - 优先使用当前聚焦窗口；
+   * - 如果没有聚焦窗口，则回退到第一个可用窗口；
+   * - 如果仍然没有，则返回 null。
+   *
+   * 这样可以避免在某些平台 / 焦点边界情况下出现 "No active window" 报错，
+   * 同时在当前应用只存在单窗口的前提下也足够安全。
+   */
+  function getActiveWebContents(): WebContents | null {
+    const focused = BrowserWindow.getFocusedWindow()
+    if (focused && !focused.isDestroyed()) {
+      return focused.webContents
+    }
+
+    const candidates = BrowserWindow.getAllWindows().filter((w) => !w.isDestroyed())
+    if (candidates.length > 0) {
+      return candidates[0].webContents
+    }
+
+    return null
   }
 
   // Providers store
@@ -323,8 +353,7 @@ export function setupOrpcBridge(): void {
         .output(z.object({ traceId: z.string() }))
         .handler(
           withInputErrorHandler('runners.run', async (input) => {
-            const win = BrowserWindow.getFocusedWindow()
-            const wc = win?.webContents
+            const wc = getActiveWebContents()
             if (!wc) {
               throw new Error('No active window')
             }
@@ -418,8 +447,7 @@ export function setupOrpcBridge(): void {
         .handler(async ({ input }) => {
           try {
             // Attach to the renderer that owns the MessagePort connection (focused window)
-            const win = BrowserWindow.getFocusedWindow()
-            const wc = win?.webContents
+            const wc = getActiveWebContents()
             if (!wc) return { ok: false, error: 'No active window' }
             await addDocsSubscriber(input.projectId, wc)
             return { ok: true }
@@ -433,8 +461,7 @@ export function setupOrpcBridge(): void {
         .output(z.void())
         .handler(async ({ input }) => {
           try {
-            const win = BrowserWindow.getFocusedWindow()
-            const wc = win?.webContents
+            const wc = getActiveWebContents()
             if (wc) removeDocsSubscriber(input.projectId, wc.id)
           } catch {
             // ignore
@@ -560,10 +587,9 @@ export function setupOrpcBridge(): void {
         .message(data, handleRequest)
         .then(() => {
           const dt = Date.now() - t0
+          // 只在请求耗时超过阈值时打印警告，正常情况不打印日志
           if (dt > SLOW_ORPC_THRESHOLD_MS) {
             orpcLog.warn('orpc-message-slow', { durationMs: dt })
-          } else {
-            orpcLog.debug('orpc-message-handled', { durationMs: dt })
           }
         })
         .catch((err) => {
@@ -585,6 +611,12 @@ export function setupOrpcBridge(): void {
     if (!port) return
     const wc = event.sender
     registerNotifyPort(wc.id, port)
-    wc.once('destroyed', () => unregisterNotifyPort(wc.id))
+    if (!notifyDestroyTracked.has(wc.id)) {
+      notifyDestroyTracked.add(wc.id)
+      wc.once('destroyed', () => {
+        unregisterNotifyPort(wc.id)
+        notifyDestroyTracked.delete(wc.id)
+      })
+    }
   })
 }

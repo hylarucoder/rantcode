@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { orpc } from '@/lib/orpcQuery'
 import { create } from 'zustand'
@@ -157,13 +157,19 @@ export const useDocsStore = create<DocsWatcherState>((set) => ({
 }))
 
 export function useDocsWatcher(projectId?: string): void {
-  const handleEvent = useDocsStore((state) => state.handleEvent)
-  const clearProject = useDocsStore((state) => state.clearProject)
+  // Use refs to avoid unnecessary re-renders when these functions change
+  const handleEventRef = useRef(useDocsStore((state) => state.handleEvent))
+  const clearProjectRef = useRef(useDocsStore((state) => state.clearProject))
+
+  // Update refs only when the functions actually change (Zustand guarantees stability)
+  handleEventRef.current = useDocsStore((state) => state.handleEvent)
+  clearProjectRef.current = useDocsStore((state) => state.clearProject)
 
   useEffect(() => {
     if (!projectId) {
       return undefined
     }
+
     type DocsSubscribe = (
       opts: { projectId?: string },
       handler: (event: DocsWatcherEvent) => void
@@ -176,14 +182,15 @@ export function useDocsWatcher(projectId?: string): void {
     if (!docsApi?.subscribe) {
       return undefined
     }
+
     const unsubscribe = docsApi.subscribe({ projectId }, (event) => {
-      handleEvent(event)
+      handleEventRef.current(event)
     })
     return () => {
       unsubscribe?.()
-      clearProject(projectId)
+      clearProjectRef.current(projectId)
     }
-  }, [projectId, handleEvent, clearProject])
+  }, [projectId]) // Only depend on projectId, not the functions
 }
 
 export function useDocContent(projectId: string | undefined, path: string | undefined) {
@@ -224,7 +231,16 @@ export function useDocsTreeAutoRefetch(projectId?: string, depth: number = 8): v
     }
 
     const unsubscribe = docsApi.subscribe({ projectId }, (event) => {
-      if (event.kind === 'file' || event.kind === 'ready') {
+      // 只在会影响目录结构的变更时刷新：ready / 新增 / 删除
+      if (event.kind === 'ready') {
+        if (!scheduled) {
+          scheduled = true
+          queueMicrotask(flush)
+        }
+        return
+      }
+
+      if (event.kind === 'file' && event.changeType !== 'change') {
         if (!scheduled) {
           scheduled = true
           queueMicrotask(flush)

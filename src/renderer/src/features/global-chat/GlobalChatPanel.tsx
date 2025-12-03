@@ -314,7 +314,7 @@ function GlobalChatContent({
   // 当有引用文件路径时，预填到输入框
   useEffect(() => {
     if (referenceFilePath && loaded) {
-      // 格式：@agent-docs/task/xxx.md 关于这个任务...
+      // 格式：@agent-docs/task/xxx.mdx 关于这个任务...
       const reference = `@agent-docs/${referenceFilePath} `
       setInput(reference)
       // 消费引用，避免重复预填

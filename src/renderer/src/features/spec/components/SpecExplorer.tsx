@@ -18,8 +18,12 @@ import { PanelGroup, Panel, PanelResizeHandle } from 'react-resizable-panels'
 import { fetchFile } from '@/features/spec/api/fs'
 import { useFsTreeQuery } from '@/features/spec/api/hooks'
 import { usePreviewDocument } from '@/features/preview'
-import { useDocsWatcher, useDocContent, useDocsStore } from '../state/docsStore'
-import type { DocsWatcherEvent } from '@shared/types/webui'
+import {
+  useDocsWatcher,
+  useDocContent,
+  useDocsStore,
+  useDocsTreeAutoRefetch
+} from '../state/docsStore'
 import { useProject } from '@/app/providers'
 import type { FsTreeNode, SpecDocMeta } from '@/types'
 
@@ -85,34 +89,8 @@ export default function SpecExplorer({
 
   // 仅使用 agent-docs 目录，不再回退到 repo
   const docsTree = useFsTreeQuery({ base: 'agent-docs', depth: 8, projectId, enabled: !!projectId })
-  // 在当前组件内基于 watcher 事件触发文件树 refetch，避免 queryKey 不匹配问题
-  useEffect(() => {
-    if (!projectId) return undefined
-    type DocsSubscribe = (
-      opts: { projectId?: string },
-      handler: (event: DocsWatcherEvent) => void
-    ) => () => void
-    const docsApi = (
-      window as unknown as {
-        api?: { docs?: { subscribe?: DocsSubscribe } }
-      }
-    ).api?.docs
-    if (!docsApi?.subscribe) return undefined
-    let scheduled = false
-    const flush = () => {
-      scheduled = false
-      void docsTree.refetch()
-    }
-    const unsubscribe = docsApi.subscribe({ projectId }, (event) => {
-      if (event.kind === 'file' || event.kind === 'ready') {
-        if (!scheduled) {
-          scheduled = true
-          queueMicrotask(flush)
-        }
-      }
-    })
-    return () => unsubscribe?.()
-  }, [projectId, docsTree.refetch])
+  // 基于 docs watcher 自动触发文件树失效/刷新
+  useDocsTreeAutoRefetch(projectId, 8)
 
   const openPath = useCallback(
     async (p: string, base?: 'agent-docs' | 'repo') => {
@@ -155,8 +133,8 @@ export default function SpecExplorer({
         return
       }
 
-      // 处理相对路径的 .md 文件链接
-      if (href.endsWith('.md') && !href.startsWith('http://') && !href.startsWith('https://')) {
+      // 处理相对路径的 .mdx 文件链接
+      if (href.endsWith('.mdx') && !href.startsWith('http://') && !href.startsWith('https://')) {
         e.preventDefault()
         if (!doc?.path) return
 

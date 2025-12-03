@@ -5,7 +5,6 @@ import * as path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { loggerService } from './loggerService'
 import { getProjectsStorePath as getProjectsStorePathFromPaths } from '../paths'
-import { humanizeDuration } from '../../shared/utils/humanize'
 import type { ProjectInfo, CreateProjectInput, UpdateProjectInput } from '../../shared/orpc/schemas'
 
 type ProjectRecord = ProjectInfo
@@ -44,12 +43,15 @@ async function readProjects(): Promise<ProjectRecord[]> {
       })
       return []
     }
-    projectStoreLog.debug('projects store loaded', {
-      file,
-      durationMs: dt,
-      size: raw.length,
-      records: parsed.length
-    })
+    // 正常加载不打印日志，避免高频输出
+    if (dt > 50) {
+      projectStoreLog.debug('projects store loaded slowly', {
+        file,
+        durationMs: dt,
+        size: raw.length,
+        records: parsed.length
+      })
+    }
     return parsed
   } catch (err) {
     const dt = Date.now() - t0
@@ -152,11 +154,7 @@ export async function resolveBaseDir(
 
 export class ProjectService {
   async list(): Promise<ProjectInfo[]> {
-    const t0 = Date.now()
-    const result = await readProjects()
-    const dt = Date.now() - t0
-    console.log(`[projects.list] completed in ${humanizeDuration(dt)}, projects: ${result.length}`)
-    return result
+    return readProjects()
   }
 
   async add(input: CreateProjectInput): Promise<ProjectInfo> {

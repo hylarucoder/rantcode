@@ -101,12 +101,12 @@ describe('useProjectUIStore', () => {
   it('updates UI preferences independently', () => {
     const uiStore = useProjectUIStore.getState()
     uiStore.ensure(PROJECT_ID)
-    uiStore.setSelectedDocPath(PROJECT_ID, 'docs/readme.md')
+    uiStore.setSelectedDocPath(PROJECT_ID, 'docs/readme.mdx')
     uiStore.setRightTab(PROJECT_ID, 'trace')
     uiStore.setPreviewTocOpen(PROJECT_ID, true)
 
     const project = useProjectUIStore.getState().projects[PROJECT_ID]
-    expect(project?.selectedDocPath).toBe('docs/readme.md')
+    expect(project?.selectedDocPath).toBe('docs/readme.mdx')
     expect(project?.rightTab).toBe('trace')
     expect(project?.previewTocOpen).toBe(true)
   })

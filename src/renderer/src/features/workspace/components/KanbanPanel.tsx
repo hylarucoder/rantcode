@@ -55,6 +55,7 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
   const { t } = useTranslation()
   const log = getLogger('workspace.kanban')
   const [tasks, setTasks] = useState<Task[]>([])
+  // 控制任务加载状态（用于整体 loading 展示 & 刷新按钮动画）
   const [loading, setLoading] = useState(true)
   const [activeId, setActiveId] = useState<string | null>(null)
   const [dragStartStatus, setDragStartStatus] = useState<TaskStatus | null>(null)
@@ -114,8 +115,8 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
         (child) =>
           child &&
           !child.dir &&
-          child.name?.endsWith('.md') &&
-          child.name.toLowerCase() !== 'readme.md'
+          child.name?.endsWith('.mdx') &&
+          child.name.toLowerCase() !== 'readme.mdx'
       )
       .map((child) => ({
         name: child.name || '',
@@ -124,14 +125,20 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
   }, [taskTreeQuery.data])
 
   // 加载任务文件内容
-  const loadTasks = useCallback(async () => {
+  const loadTasks = useCallback(async (options?: { showSpinner?: boolean }) => {
+    const showSpinner = options?.showSpinner ?? false
+
     if (!projectId || taskFiles.length === 0) {
       setTasks([])
-      setLoading(false)
+      if (showSpinner) {
+        setLoading(false)
+      }
       return
     }
 
-    setLoading(true)
+    if (showSpinner) {
+      setLoading(true)
+    }
     const loadedTasks: Task[] = []
 
     for (const file of taskFiles) {
@@ -161,12 +168,14 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
     }
 
     setTasks(loadedTasks)
-    setLoading(false)
+    if (showSpinner) {
+      setLoading(false)
+    }
   }, [projectId, taskFiles, log])
 
-  // 文件变化时重新加载
+  // 首次加载任务列表（显示 loading）
   useEffect(() => {
-    void loadTasks()
+    void loadTasks({ showSpinner: true })
   }, [loadTasks])
 
   // 监听 task 目录文件变化
@@ -187,7 +196,8 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
     let scheduled = false
     const flush = () => {
       scheduled = false
-      void loadTasks()
+      // 文件变化时静默刷新，不让右上角刷新按钮一直转圈
+      void loadTasks({ showSpinner: false })
     }
 
     const unsubscribe = docsApi.subscribe({ projectId }, (event) => {
@@ -429,7 +439,7 @@ ${params.prompt}
             variant="ghost"
             size="sm"
             className="gap-2"
-            onClick={() => void loadTasks()}
+            onClick={() => void loadTasks({ showSpinner: true })}
             disabled={loading}
           >
             <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />

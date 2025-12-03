@@ -43,7 +43,20 @@ if (import.meta.env.DEV) {
   })
 }
 
-const queryClient = new QueryClient()
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // 数据在 30 秒内被认为是新鲜的，不会重新请求
+      staleTime: 30 * 1000,
+      // 组件卸载后缓存保留 5 分钟
+      gcTime: 5 * 60 * 1000,
+      // 窗口聚焦时不自动重新请求
+      refetchOnWindowFocus: false,
+      // 失败后重试 1 次
+      retry: 1
+    }
+  }
+})
 
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

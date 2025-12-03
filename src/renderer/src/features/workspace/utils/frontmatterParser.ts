@@ -77,7 +77,7 @@ export function updateFrontmatterFields(content: string, updates: Record<string,
  */
 export function titleFromFilename(filename: string): string {
   return filename
-    .replace(/\.md$/, '')
+    .replace(/\.mdx$/, '')
     .replace(/-/g, ' ')
     .replace(/\b\w/g, (c) => c.toUpperCase())
 }

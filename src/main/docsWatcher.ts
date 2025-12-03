@@ -14,7 +14,7 @@ const DEFAULT_WORKSPACE_KEY = '__default__'
 // ============ 性能优化配置 ============
 
 /** 只监听这些文档类型的文件 */
-const DOC_EXTENSIONS = new Set(['.md', '.mdx', '.json', '.yaml', '.yml', '.txt'])
+const DOC_EXTENSIONS = new Set(['.mdx', '.json', '.yaml', '.yml', '.txt'])
 
 /** 超过此大小的文件不内联 content（512KB） */
 const MAX_INLINE_SIZE = 512 * 1024
@@ -74,7 +74,7 @@ async function createWatcher(key: ProjectKey, projectId?: string): Promise<Watch
     ignored: ['**/.DS_Store', '**/node_modules/**', '**/*.swp', '**/*.tmp', '**/~$*'],
     awaitWriteFinish: {
       stabilityThreshold: 200,
-      pollInterval: 100
+      pollInterval: 3000
     }
   })
 
@@ -218,7 +218,6 @@ async function ensureWatcher(key: ProjectKey, projectId?: string): Promise<Watch
     if (existing.ttlTimer) {
       clearTimeout(existing.ttlTimer)
       existing.ttlTimer = undefined
-      log.debug('watcher-ttl-cancelled', { key })
     }
     return existing
   }
@@ -246,8 +245,6 @@ function scheduleWatcherClose(key: ProjectKey): void {
 
   // 已有 TTL 定时器，不重复设置
   if (entry.ttlTimer) return
-
-  log.debug('watcher-ttl-scheduled', { key, ttlMs: WATCHER_TTL_MS })
 
   entry.ttlTimer = setTimeout(() => {
     // 再次检查是否还是无订阅

@@ -24,13 +24,13 @@ describe('usePreviewDocument', () => {
   it('renders markdown and notifies path change when doc updates', async () => {
     const onDocPathChange = vi.fn()
     const { result } = renderHook(() => usePreviewDocument({ onDocPathChange }))
-    const doc: SpecDocMeta = { path: 'docs/demo.md', content: '# Title' }
+    const doc: SpecDocMeta = { path: 'docs/demo.mdx', content: '# Title' }
 
     await act(async () => {
       result.current.onDocChange(doc)
     })
 
-    expect(onDocPathChange).toHaveBeenCalledWith('docs/demo.md')
+    expect(onDocPathChange).toHaveBeenCalledWith('docs/demo.mdx')
     await waitFor(() => {
       expect(result.current.html).toContain('<h1>')
       expect(result.current.rendering).toBe(false)
@@ -41,7 +41,7 @@ describe('usePreviewDocument', () => {
   it('setDoc can skip notifying path changes', async () => {
     const onDocPathChange = vi.fn()
     const { result } = renderHook(() => usePreviewDocument({ onDocPathChange }))
-    const doc: SpecDocMeta = { path: 'docs/demo.md', content: '# Title' }
+    const doc: SpecDocMeta = { path: 'docs/demo.mdx', content: '# Title' }
 
     await act(async () => {
       result.current.setDoc(doc, { notifyPath: false })

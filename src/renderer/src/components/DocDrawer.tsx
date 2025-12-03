@@ -110,7 +110,7 @@ export function DocDrawer({
 
   // 从路径提取标题
   const extractTitle = (path: string): string => {
-    return path.split('/').pop()?.replace(/\.md$/, '').replace(/-/g, ' ') || path
+    return path.split('/').pop()?.replace(/\.mdx$/, '').replace(/-/g, ' ') || path
   }
 
   // 提取 TOC
@@ -211,8 +211,8 @@ export function DocDrawer({
         return
       }
 
-      // 处理相对路径的 .md 文件链接
-      if (href.endsWith('.md') && !href.startsWith('http://') && !href.startsWith('https://')) {
+      // 处理相对路径的 .mdx 文件链接
+      if (href.endsWith('.mdx') && !href.startsWith('http://') && !href.startsWith('https://')) {
         e.preventDefault()
         // 解析相对路径
         const basePath = currentPath.split('/').slice(0, -1).join('/')

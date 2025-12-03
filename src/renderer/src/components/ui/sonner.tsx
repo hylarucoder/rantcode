@@ -6,5 +6,13 @@ export type { ToasterProps } from 'sonner'
 
 export function Toaster(props: ToasterProps): React.JSX.Element {
   const mode = useThemeMode()
-  return <SonnerToaster theme={mode} {...props} />
+  const { position, ...rest } = props
+
+  return (
+    <SonnerToaster
+      theme={mode}
+      position={position ?? 'bottom-left'}
+      {...rest}
+    />
+  )
 }
