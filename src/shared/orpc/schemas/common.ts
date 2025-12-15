@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const baseKeySchema = z.union([z.literal('repo'), z.literal('agent-docs'), z.literal('')])
+export const baseKeySchema = z.union([z.literal('repo'), z.literal('rantflow'), z.literal('')])
 
 export const healthResponseSchema = z.object({
   status: z.string()

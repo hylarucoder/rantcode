@@ -136,7 +136,7 @@ async function resolveDefaultRepoRoot(): Promise<string> {
 }
 
 export async function resolveBaseDir(
-  baseKey: 'repo' | 'agent-docs' | '' | undefined,
+  baseKey: 'repo' | 'rantflow' | '' | undefined,
   projectId?: string
 ): Promise<string> {
   const root = path.resolve(await resolveProjectRoot(projectId))
@@ -145,8 +145,8 @@ export async function resolveBaseDir(
     case 'repo':
     case '':
       return root
-    case 'agent-docs':
-      return path.join(root, 'agent-docs')
+    case 'rantflow':
+      return path.join(root, 'rantflow')
     default:
       throw new Error('invalid base')
   }

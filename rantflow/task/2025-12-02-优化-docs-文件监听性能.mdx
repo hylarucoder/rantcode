@@ -1,6 +1,6 @@
 ---
 title: 优化 docs 文件监听性能与行为
-status: backlog
+status: doing
 priority: P2
 owner: AI
 ---
@@ -9,7 +9,7 @@ owner: AI
 
 ## 背景
 
-当前应用通过 `chokidar` 监听 `agent-docs` 目录的文件变化，并通过 `notifyBridge` 将事件推送到 renderer。核心逻辑位于：
+当前应用通过 `chokidar` 监听 `rantflow` 目录的文件变化，并通过 `notifyBridge` 将事件推送到 renderer。核心逻辑位于：
 
 - `src/main/docsWatcher.ts`
 - `src/main/notifyBridge.ts`
@@ -47,7 +47,7 @@ owner: AI
   - 在 docs watcher 中为文件扩展名添加白名单（例如：`.md`、`.mdx`、`.markdown`、`.json`，具体视当前产品实际使用而定）
   - 在 `add` / `change` / `unlink` 回调中，对非白名单后缀的文件直接忽略，不向前端广播事件
 - **合理调整 depth**  
-  - 评估 `agent-docs` 目录的实际层级深度，将 `chokidar` 的 `depth` 从较大的默认值（目前为 `12`）调整为更合理的值（如 `4~6`），避免无意义的深层遍历
+  - 评估 `rantflow` 目录的实际层级深度，将 `chokidar` 的 `depth` 从较大的默认值（目前为 `12`）调整为更合理的值（如 `4~6`），避免无意义的深层遍历
 
 ### 2. 降低主进程 I/O 压力
 
@@ -94,7 +94,7 @@ owner: AI
   - 高频保存同一个文档时，前端最终展示的是最新一次保存内容，没有明显的抖动或多次闪烁
   - 频繁切换 docs 面板 / 工作区视图，不会导致异常报错或监听彻底失效
 - 错误场景：
-  - 将 `agent-docs` 目录删除或移动后，前端可以收到合理的错误提示（或静默失败，视产品设计而定），主进程日志中有对应记录
+  - 将 `rantflow` 目录删除或移动后，前端可以收到合理的错误提示（或静默失败，视产品设计而定），主进程日志中有对应记录
 
 ## 后续扩展（非本次任务必做）
 

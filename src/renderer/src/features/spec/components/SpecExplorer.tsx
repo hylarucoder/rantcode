@@ -56,7 +56,7 @@ export default function SpecExplorer({
     onTocClick: handlePreviewTocClick
   } = usePreviewDocument()
   const initialDocOpenedRef = useRef(false)
-  const treeBaseRef = useRef<'agent-docs'>('agent-docs')
+  const treeBaseRef = useRef<'rantflow'>('rantflow')
   const { projectId } = useProject()
   useDocsWatcher(projectId)
   const setInitialDocContent = useDocsStore((state) => state.setInitialContent)
@@ -87,13 +87,13 @@ export default function SpecExplorer({
     return walk(node)
   }, [])
 
-  // 仅使用 agent-docs 目录，不再回退到 repo
-  const docsTree = useFsTreeQuery({ base: 'agent-docs', depth: 8, projectId, enabled: !!projectId })
+  // 仅使用 rantflow 目录，不再回退到 repo
+  const docsTree = useFsTreeQuery({ base: 'rantflow', depth: 8, projectId, enabled: !!projectId })
   // 基于 docs watcher 自动触发文件树失效/刷新
   useDocsTreeAutoRefetch(projectId, 8)
 
   const openPath = useCallback(
-    async (p: string, base?: 'agent-docs' | 'repo') => {
+    async (p: string, base?: 'rantflow' | 'repo') => {
       if (!projectId) return
       setSelectedPath(p)
       const effectiveBase = base ?? treeBaseRef.current
@@ -169,13 +169,13 @@ export default function SpecExplorer({
     if (!projectId) return
     if (docsTree.isSuccess && docsTree.data) {
       const node = docsTree.data as FsTreeNode
-      treeBaseRef.current = 'agent-docs'
+      treeBaseRef.current = 'rantflow'
       setRoot(node)
       if (!initialDocOpenedRef.current) {
         const firstPath = findFirstFilePath(node)
         if (firstPath) {
           initialDocOpenedRef.current = true
-          void openPath(firstPath, 'agent-docs')
+          void openPath(firstPath, 'rantflow')
         }
       }
       return
@@ -183,7 +183,7 @@ export default function SpecExplorer({
     // 发生错误时，仅提示一次，不再回退
     if (docsTree.isError) {
       const msg =
-        docsTree.error instanceof Error ? docsTree.error.message : 'Failed to load agent-docs'
+        docsTree.error instanceof Error ? docsTree.error.message : 'Failed to load rantflow'
       toast.error(msg)
     }
   }, [
@@ -226,7 +226,7 @@ export default function SpecExplorer({
   }, [doc?.path, liveDocEntry?.content, updatePreviewDoc])
 
   const decoratedRoot = useMemo(
-    () => (root ? { ...root, name: 'agent-docs' as string } : null),
+    () => (root ? { ...root, name: 'rantflow' as string } : null),
     [root]
   )
 
@@ -246,7 +246,7 @@ export default function SpecExplorer({
       if (onChatWithFile) {
         onChatWithFile(filePath)
       } else {
-        toast.info(`@agent-docs/${filePath}`, { description: '可以在聊天输入框中引用此文件' })
+        toast.info(`@rantflow/${filePath}`, { description: '可以在聊天输入框中引用此文件' })
       }
     },
     [onChatWithFile]
@@ -269,7 +269,7 @@ export default function SpecExplorer({
           <Copy className="h-4 w-4" />
           复制路径
         </ContextMenuItem>
-        <ContextMenuItem onClick={() => handleCopyPath(`@agent-docs/${filePath}`)}>
+        <ContextMenuItem onClick={() => handleCopyPath(`@rantflow/${filePath}`)}>
           <ExternalLink className="h-4 w-4" />
           复制引用
         </ContextMenuItem>

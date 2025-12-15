@@ -59,10 +59,10 @@ function isDocFile(filePath: string): boolean {
 }
 
 async function createWatcher(key: ProjectKey, projectId?: string): Promise<WatchEntry> {
-  const baseDir = await resolveBaseDir('agent-docs', projectId)
+  const baseDir = await resolveBaseDir('rantflow', projectId)
   const stat = await fs.stat(baseDir).catch(() => null)
   if (!stat || !stat.isDirectory()) {
-    throw new Error(`agent-docs directory not found at ${baseDir}`)
+    throw new Error(`rantflow directory not found at ${baseDir}`)
   }
 
   log.info('watcher-creating', { key, baseDir })

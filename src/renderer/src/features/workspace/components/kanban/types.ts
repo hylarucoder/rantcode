@@ -4,7 +4,7 @@
 
 import { Circle, Clock, AlertCircle, CheckCircle2 } from 'lucide-react'
 
-// Task 类型定义（与 agent-docs/design/data-model.md 对齐）
+// Task 类型定义（与 rantflow/design/data-model.md 对齐）
 export type TaskStatus = 'backlog' | 'todo' | 'doing' | 'in-review' | 'done' | 'canceled'
 export type TaskPriority = 'P0' | 'P1' | 'P2'
 

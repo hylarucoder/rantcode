@@ -1,6 +1,6 @@
 ---
 title: 文档一致性审核报告
-status: todo
+status: doing
 priority: P1
 owner: ''
 ---
@@ -42,7 +42,7 @@ owner: ''
 #### 2. 数据库 Schema 与文档不一致
 **标题**: 消息表缺少关键字段实现
 **严重级别**: P0
-**位置**: `src/main/db/schema.ts:29-53`, `agent-docs/spec/core-entities.md:270-293`
+**位置**: `src/main/db/schema.ts:29-53`, `rantflow/spec/core-entities.md:270-293`
 **证据**:
 - 文档片段: 数据库 Schema 包含 `error_message`, `logMeta`, `contextId` 等字段
 - 代码片段: `src/main/db/schema.ts:44` 只有 `errorMessage: text('error_message')`，缺少 `logMeta` 字段
@@ -53,7 +53,7 @@ owner: ''
 #### 3. 安全配置与文档不符
 **标题**: contextIsolation 安全设置缺失
 **严重级别**: P0
-**位置**: `agent-docs/spec/security.md:16`, `src/main/index.ts` (缺失相关配置)
+**位置**: `rantflow/spec/security.md:16`, `src/main/index.ts` (缺失相关配置)
 **证据**:
 - 文档片段: "建议补充 `contextIsolation: true` 以避免 Renderer 获取 Node 能力"
 - 代码片段: `src/main/index.ts` 中未找到 `contextIsolation: true` 配置
@@ -64,7 +64,7 @@ owner: ''
 #### 4. 测试框架配置不完整
 **标题**: 测试命令与实际配置不匹配
 **严重级别**: P0
-**位置**: `package.json:15-16`, `agent-docs/AGENTS.md:38-43`
+**位置**: `package.json:15-16`, `rantflow/AGENTS.md:38-43`
 **证据**:
 - 文档片段: "添加一个 `pnpm test` 脚本"，"Co‑locate tests next to source files as `*.test.ts(x)`"
 - 代码片段: `package.json:15` 有 `"test": "vitest run"` 但仅有2个测试文件，缺少核心功能的测试覆盖
@@ -86,7 +86,7 @@ owner: ''
 #### 6. Runner 事件类型不完整
 **标题**: RunnerEvent 缺少信号处理字段
 **严重级别**: P0
-**位置**: `src/shared/types/webui.ts:69-74`, `agent-docs/spec/core-entities.md:73-81`
+**位置**: `src/shared/types/webui.ts:69-74`, `rantflow/spec/core-entities.md:73-81`
 **证据**:
 - 文档片段: `signal: string | null`
 - 代码片段: `src/shared/types/webui.ts:72` 使用 `signal: NodeJS.Signals | null`
@@ -97,10 +97,10 @@ owner: ''
 #### 7. 项目结构与文档不符
 **标题**: 缺少 docs/ 目录实现
 **严重级别**: P0
-**位置**: `agent-docs/overview/concepts.md:53-58`, 项目根目录
+**位置**: `rantflow/overview/concepts.md:53-58`, 项目根目录
 **证据**:
 - 文档片段: 详细描述了 docs/ 目录结构 (overview/design/spec/task)
-- 代码片段: 项目根目录只有 `agent-docs/`，没有 `docs/` 目录
+- 代码片段: 项目根目录只有 `rantflow/`，没有 `docs/` 目录
 **影响**: 核心功能"文档驱动开发"无法实现，产品定位失效
 **建议**: 实现 docs/ 目录结构或更新产品定位描述
 **关联原则**: 面向用户的承诺优先
@@ -108,7 +108,7 @@ owner: ''
 #### 8. TTS 功能状态误导
 **标题**: TTS 功能描述与实现状态不符
 **严重级别**: P0
-**位置**: `agent-docs/task/implement-tts.md`, `src/renderer/src/features/workspace/types.ts:64`
+**位置**: `rantflow/task/implement-tts.md`, `src/renderer/src/features/workspace/types.ts:64`
 **证据**:
 - 文档片段: 任务文档标记为 "backlog | P2"
 - 代码片段: `types.ts:64` 已定义 `RightPanelTab = 'preview' | 'trace'`，包含 trace 功能
@@ -121,7 +121,7 @@ owner: ''
 #### 9. 架构文档与实现脱节
 **标题**: Workspace 组件架构描述过时
 **严重级别**: P1
-**位置**: `agent-docs/design/architecture.md:100-112`, `src/renderer/src/features/`
+**位置**: `rantflow/design/architecture.md:100-112`, `src/renderer/src/features/`
 **证据**:
 - 文档片段: 描述了完整的 Workspace 组件架构 (SessionsView/WorkspaceLayout/GitPanel)
 - 代码片段: 实际组件结构更为复杂，包含 `features/global-chat/`, `features/settings/` 等未在文档中体现的模块
@@ -132,7 +132,7 @@ owner: ''
 #### 10. API 合约文档不完整
 **标题**: oRPC 合约缺少完整端点描述
 **严重级别**: P1
-**位置**: `agent-docs/spec/orpc-contract.md:1-98`, `src/shared/orpc/contract.ts:44-100`
+**位置**: `rantflow/spec/orpc-contract.md:1-98`, `src/shared/orpc/contract.ts:44-100`
 **证据**:
 - 文档片段: 仅展示基础端点示例，缺少完整的 runners、sessions 等命名空间描述
 - 代码片段: `contract.ts` 包含复杂的 runners、vendors、sessions 等完整 API 定义
@@ -143,7 +143,7 @@ owner: ''
 #### 11. 构建脚本不一致
 **标题**: 缺少文档描述的构建命令
 **严重级别**: P1
-**位置**: `agent-docs/AGENTS.md:16-24`, `package.json:8-34`
+**位置**: `rantflow/AGENTS.md:16-24`, `package.json:8-34`
 **证据**:
 - 文档片段: 描述了 `pnpm dev`, `pnpm build`, `pnpm start` 等命令
 - 代码片段: `package.json` 还包含 `db:*`, `build:*`, `release:*` 等未在文档中提及的命令
@@ -176,7 +176,7 @@ owner: ''
 #### 14. 环境变量配置缺失
 **标题**: 缺少环境变量配置文档
 **严重级别**: P1
-**位置**: `agent-docs/AGENTS.md:56-58`, 项目配置文件
+**位置**: `rantflow/AGENTS.md:56-58`, 项目配置文件
 **证据**:
 - 文档片段: "Never commit secrets or API keys; use environment variables"
 - 代码片段: 没有 `.env.example` 或环境变量配置说明
@@ -187,7 +187,7 @@ owner: ''
 #### 15. Git 集成功能描述不准确
 **标题**: Git 集成状态与文档不符
 **严重级别**: P1
-**位置**: `agent-docs/design/architecture.md:191-194`, `src/renderer/src/features/workspace/`
+**位置**: `rantflow/design/architecture.md:191-194`, `src/renderer/src/features/workspace/`
 **证据**:
 - 文档片段: 描述 "Git 集成（新增实现）"
 - 代码片段: Git 功能已较为完善，但文档仍标注为"新增"
@@ -198,7 +198,7 @@ owner: ''
 #### 16. 多角色功能状态误导
 **标题**: 多角色协作功能标记错误
 **严重级别**: P1
-**位置**: `agent-docs/task/implement-multi-role.md`, 实际代码实现
+**位置**: `rantflow/task/implement-multi-role.md`, 实际代码实现
 **证据**:
 - 文档片段: 标记为 "backlog | P2"
 - 代码片段: `src/shared/agents.ts` 已包含完整的 Agent 抽象层实现
@@ -220,7 +220,7 @@ owner: ''
 #### 18. i18n 实现状态不准确
 **标题**: 国际化功能实现状态错误
 **严重级别**: P1
-**位置**: `agent-docs/task/implement-i18n.md`, `package.json:71-77`
+**位置**: `rantflow/task/implement-i18n.md`, `package.json:71-77`
 **证据**:
 - 文档片段: 标记为 "done | P1"
 - 代码片段: 包含 `i18next`, `react-i18next` 依赖，但缺少语言文件和使用示例
@@ -231,7 +231,7 @@ owner: ''
 #### 19. 日志系统实现不完整
 **标题**: 日志配置与文档不符
 **严重级别**: P1
-**位置**: `src/main/logging.ts`, `agent-docs/spec/logging.md` (缺失)
+**位置**: `src/main/logging.ts`, `rantflow/spec/logging.md` (缺失)
 **证据**:
 - 文档片段: 缺少日志系统设计文档
 - 代码片段: 实现了完整的 winston 日志系统
@@ -242,7 +242,7 @@ owner: ''
 #### 20. Provider 配置复杂度低估
 **标题**: Provider 配置功能描述过于简化
 **严重级别**: P1
-**位置**: `agent-docs/overview/concepts.md:120-142`, `src/renderer/src/settings/`
+**位置**: `rantflow/overview/concepts.md:120-142`, `src/renderer/src/settings/`
 **证据**:
 - 文档片段: 简单描述 Provider/Model 概念
 - 代码片段: 实际包含复杂的 Vendor 配置、测试逻辑、Token 管理等功能
@@ -255,7 +255,7 @@ owner: ''
 #### 21. Mermaid 图表语法过时
 **标题**: 架构图使用过时的 Mermaid 语法
 **严重级别**: P2
-**位置**: `agent-docs/design/architecture.md:7-85`
+**位置**: `rantflow/design/architecture.md:7-85`
 **证据**:
 - 文档片段: 使用 `flowchart LR` 语法
 - 代码片段: 当前 Mermaid 版本可能不完全兼容此语法
@@ -266,7 +266,7 @@ owner: ''
 #### 22. 命名约定不统一
 **标题**: Runner vs Agent 概念混用
 **严重级别**: P2
-**位置**: `src/shared/runners.ts:6-9`, `agent-docs/spec/core-entities.md:28-34`
+**位置**: `src/shared/runners.ts:6-9`, `rantflow/spec/core-entities.md:28-34`
 **证据**:
 - 文档片段: 同时使用 Runner 和 Agent 概念，未清晰区分
 - 代码片段: `runners.ts` 中注释区分了概念，但使用时仍有混淆
@@ -277,7 +277,7 @@ owner: ''
 #### 23. 错误处理策略缺失
 **标题**: 缺少统一的错误处理文档
 **严重级别**: P2
-**位置**: `agent-docs/spec/security.md:28-31`, 错误处理代码
+**位置**: `rantflow/spec/security.md:28-31`, 错误处理代码
 **证据**:
 - 文档片段: 简单提及错误处理原则
 - 代码片段: 实际代码中有详细的错误处理逻辑但文档缺失
@@ -287,7 +287,7 @@ owner: ''
 #### 24. 文档更新频率说明缺失
 **标题**: 缺少文档维护策略
 **严重级别**: P2
-**位置**: `agent-docs/overview/README.md:31`, 维护计划
+**位置**: `rantflow/overview/README.md:31`, 维护计划
 **证据**:
 - 文档片段: "保持文档精简、聚焦，代码变更时同步更新相关文档"
 - 代码片段: 没有自动化文档同步机制
@@ -340,7 +340,7 @@ owner: ''
 #### 29. 链接引用错误
 **标题**: 文档中的内部链接失效
 **严重级别**: P3
-**位置**: `agent-docs/design/architecture.md:175`, 链接引用
+**位置**: `rantflow/design/architecture.md:175`, 链接引用
 **证据**:
 - 文档片段: 引用了 `docs/design/agents-design.md` 等文件
 - 代码片段: 部分链接指向的文件不存在或路径错误
@@ -350,7 +350,7 @@ owner: ''
 #### 30. 代码示例不完整
 **标题**: 文档中的代码示例缺少导入语句
 **严重级别**: P3
-**位置**: `agent-docs/spec/orpc-contract.md:60-88`
+**位置**: `rantflow/spec/orpc-contract.md:60-88`
 **证据**:
 - 文档片段: 代码示例缺少完整的导入语句
 - 代码片段: 实际使用需要更多导入和配置
@@ -370,7 +370,7 @@ owner: ''
 #### 32. 文档目录结构过深
 **标题**: 文档层级过多导致导航困难
 **严重级别**: P3
-**位置**: `agent-docs/` 目录结构
+**位置**: `rantflow/` 目录结构
 **证据**:
 - 文档片段: 4级目录结构，访问特定文档困难
 - 代码片段: 缺少导航索引或搜索功能

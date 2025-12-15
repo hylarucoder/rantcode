@@ -18,7 +18,7 @@ interface GlobalChatState {
   selectedProjectId: string | null
   /** 面板宽度（像素），用户可拖拽调整 */
   panelWidth: number
-  /** 引用的文件路径，用于在输入框中预填 @agent-docs/路径 */
+  /** 引用的文件路径，用于在输入框中预填 @rantflow/路径 */
   referenceFilePath: string | null
   /** 初始提示词，用于预填完整的提示词内容 */
   initialPrompt: string | null

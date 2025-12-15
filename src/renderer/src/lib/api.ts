@@ -1,7 +1,7 @@
 import type { SpecDocMeta } from '../types'
 import { orpc } from '@/lib/orpcQuery'
 
-type FsBase = 'repo' | 'agent-docs' | ''
+type FsBase = 'repo' | 'rantflow' | ''
 
 const DUMMY_API_BASE = 'https://rantcode.local'
 

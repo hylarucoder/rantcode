@@ -1,6 +1,6 @@
 ---
 title: 任务看板增强功能
-status: doing
+status: in-review
 priority: P2
 owner: AI
 ---
@@ -31,7 +31,7 @@ owner: AI
   - 初始状态（默认 backlog，可选择）
   - 优先级选择（P0/P1/P2）
   - 负责人（可选）
-- [x] 通过 AI 助手自动生成 `.md` 文件到 `agent-docs/task/` 目录
+- [x] 通过 AI 助手自动生成 `.md` 文件到 `rantflow/task/` 目录
 - [x] 自动填充 frontmatter 模板
 - [x] 集成全局聊天，发送详细提示词给 AI 创建任务文档
 
@@ -81,7 +81,7 @@ owner: AI
 5. 文件系统监听器检测到新文件，自动刷新看板
 
 ### 文件监听机制
-- 通过 `window.api.docs.subscribe` 监听 `agent-docs/task/` 目录变化
+- 通过 `window.api.docs.subscribe` 监听 `rantflow/task/` 目录变化
 - 使用 `queueMicrotask` 防抖，避免频繁刷新
 - 支持实时同步任务状态变更
 

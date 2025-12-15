@@ -5,7 +5,7 @@
  * 逻辑已拆分到子组件和 utils 中。
  */
 
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   DndContext,
@@ -21,7 +21,7 @@ import {
   type DragOverEvent,
   type CollisionDetection
 } from '@dnd-kit/core'
-import { sortableKeyboardCoordinates, arrayMove } from '@dnd-kit/sortable'
+import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { FileText, RefreshCw } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -34,6 +34,7 @@ import type { FsTreeNode } from '@/types'
 import type { DocsWatcherEvent } from '@shared/types/webui'
 import { useGlobalChatStore } from '@/features/global-chat'
 import { getLogger } from '@/lib/logger'
+import { EMPTY_TASKS, useProjectKanbanStore } from '@/features/workspace/state/kanbanStore'
 
 import {
   type Task,
@@ -51,14 +52,75 @@ interface KanbanPanelProps {
   onChatWithFile?: (filePath: string) => void
 }
 
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(`timeout after ${ms}ms: ${label}`))
+    }, ms)
+
+    promise.then(
+      (v) => {
+        clearTimeout(timer)
+        resolve(v)
+      },
+      (err) => {
+        clearTimeout(timer)
+        reject(err)
+      }
+    )
+  })
+}
+
+function createEmptyTasksByStatus(): Record<TaskStatus, Task[]> {
+  return {
+    backlog: [],
+    todo: [],
+    doing: [],
+    'in-review': [],
+    done: [],
+    canceled: []
+  }
+}
+
+function isTaskStatus(v: unknown): v is TaskStatus {
+  return (
+    v === 'backlog' ||
+    v === 'todo' ||
+    v === 'doing' ||
+    v === 'in-review' ||
+    v === 'done' ||
+    v === 'canceled'
+  )
+}
+
 export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
   const { t } = useTranslation()
-  const log = getLogger('workspace.kanban')
-  const [tasks, setTasks] = useState<Task[]>([])
+  const log = useMemo(() => getLogger('workspace.kanban'), [])
+
+  const ensureKanban = useProjectKanbanStore((s) => s.ensure)
+  const setKanbanLoading = useProjectKanbanStore((s) => s.setLoading)
+  const applyLoadedTasks = useProjectKanbanStore((s) => s.applyLoadedTasks)
+  const applyTaskStatusLocal = useProjectKanbanStore((s) => s.applyTaskStatusLocal)
+  const moveWithinStatus = useProjectKanbanStore((s) => s.moveWithinStatus)
+  const moveToStatus = useProjectKanbanStore((s) => s.moveToStatus)
+  const setKanbanActiveId = useProjectKanbanStore((s) => s.setActiveId)
+  const setKanbanLastOverId = useProjectKanbanStore((s) => s.setLastOverId)
+
+  const tasks = useProjectKanbanStore((s) =>
+    projectId ? (s.projects[projectId]?.tasks ?? EMPTY_TASKS) : EMPTY_TASKS
+  )
   // 控制任务加载状态（用于整体 loading 展示 & 刷新按钮动画）
-  const [loading, setLoading] = useState(true)
-  const [activeId, setActiveId] = useState<string | null>(null)
-  const [dragStartStatus, setDragStartStatus] = useState<TaskStatus | null>(null)
+  const loading = useProjectKanbanStore((s) =>
+    projectId ? (s.projects[projectId]?.loading ?? true) : true
+  )
+  const activeId = useProjectKanbanStore((s) =>
+    projectId ? (s.projects[projectId]?.activeId ?? null) : null
+  )
+
+  const spinnerTokenRef = useRef(0)
+  const lastProjectIdRef = useRef<string | null>(null)
+  const tasksRef = useRef<Task[]>([])
+  const taskFilesRef = useRef<{ name: string; path: string }[]>([])
 
   // 文档抽屉状态
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -92,9 +154,9 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
     return closestCorners(args)
   }, [])
 
-  // 获取 agent-docs/task 目录树
+  // 获取 rantflow/task 目录树
   const taskTreeQuery = useFsTreeQuery({
-    base: 'agent-docs',
+    base: 'rantflow',
     depth: 2,
     projectId,
     enabled: !!projectId
@@ -124,59 +186,111 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
       }))
   }, [taskTreeQuery.data])
 
-  // 加载任务文件内容
-  const loadTasks = useCallback(async (options?: { showSpinner?: boolean }) => {
-    const showSpinner = options?.showSpinner ?? false
+  const taskFilesKey = useMemo(() => {
+    if (!projectId) return ''
+    // 用稳定 key 避免 taskTreeQuery.data 引用抖动导致 effect 死循环
+    return taskFiles
+      .map((f) => f.path)
+      .slice()
+      .sort()
+      .join('\n')
+  }, [projectId, taskFiles])
 
-    if (!projectId || taskFiles.length === 0) {
-      setTasks([])
-      if (showSpinner) {
-        setLoading(false)
+  useEffect(() => {
+    taskFilesRef.current = taskFiles
+  }, [taskFiles])
+
+  // 加载任务文件内容
+  const loadTasks = useCallback(
+    async (options?: { showSpinner?: boolean }) => {
+      const showSpinner = options?.showSpinner ?? false
+      const token = showSpinner ? (spinnerTokenRef.current += 1) : spinnerTokenRef.current
+
+      if (showSpinner && projectId) setKanbanLoading(projectId, true)
+
+      try {
+        const files = taskFilesRef.current
+        if (!projectId || files.length === 0) {
+          if (projectId) {
+            applyLoadedTasks(projectId, [], { replaceOrder: true })
+            setKanbanLoading(projectId, false)
+          }
+          lastProjectIdRef.current = projectId || null
+          return
+        }
+
+        const FILE_TIMEOUT_MS = 8000
+
+        const results = await Promise.allSettled(
+          files.map(async (file) => {
+            const { content } = await withTimeout(
+              fetchFile({
+                base: 'rantflow',
+                path: file.path,
+                projectId
+              }),
+              FILE_TIMEOUT_MS,
+              file.path
+            )
+
+            const fm = parseFrontmatter(content)
+            const task: Task = {
+              id: file.path,
+              title: fm.title || titleFromFilename(file.name),
+              status: isTaskStatus(fm.status) ? fm.status : 'backlog',
+              priority: fm.priority as TaskPriority | undefined,
+              owner: fm.owner,
+              filePath: file.path
+            }
+            return task
+          })
+        )
+
+        const loadedTasks: Task[] = []
+        let failedCount = 0
+        for (let i = 0; i < results.length; i += 1) {
+          const r = results[i]
+          const file = files[i]
+          if (r.status === 'fulfilled') {
+            loadedTasks.push(r.value)
+          } else {
+            failedCount += 1
+            log.error('task-file-load-failed', r.reason instanceof Error ? r.reason : undefined, {
+              projectId,
+              filePath: file?.path
+            })
+          }
+        }
+
+        if (failedCount > 0) {
+          toast.error(`有 ${failedCount} 个任务文件加载失败/超时`)
+        }
+
+        const shouldReplace = lastProjectIdRef.current !== projectId
+        lastProjectIdRef.current = projectId
+        applyLoadedTasks(projectId, loadedTasks, { replaceOrder: shouldReplace })
+      } finally {
+        if (showSpinner && spinnerTokenRef.current === token) {
+          if (projectId) setKanbanLoading(projectId, false)
+        }
       }
+    },
+    [projectId, log, setKanbanLoading, applyLoadedTasks]
+  )
+
+  // 首次/文件列表变化时加载任务列表
+  useEffect(() => {
+    if (!projectId) return
+    ensureKanban(projectId)
+    if (!taskFilesKey) {
+      applyLoadedTasks(projectId, [], { replaceOrder: true })
+      lastProjectIdRef.current = projectId
       return
     }
-
-    if (showSpinner) {
-      setLoading(true)
-    }
-    const loadedTasks: Task[] = []
-
-    for (const file of taskFiles) {
-      try {
-        const { content } = await fetchFile({
-          base: 'agent-docs',
-          path: file.path,
-          projectId
-        })
-
-        const fm = parseFrontmatter(content)
-        const task: Task = {
-          id: file.path,
-          title: fm.title || titleFromFilename(file.name),
-          status: (fm.status as TaskStatus) || 'backlog',
-          priority: fm.priority as TaskPriority | undefined,
-          owner: fm.owner,
-          filePath: file.path
-        }
-        loadedTasks.push(task)
-      } catch (err) {
-        log.error('task-file-load-failed', err instanceof Error ? err : undefined, {
-          projectId,
-          filePath: file.path
-        })
-      }
-    }
-
-    setTasks(loadedTasks)
-    if (showSpinner) {
-      setLoading(false)
-    }
-  }, [projectId, taskFiles, log])
-
-  // 首次加载任务列表（显示 loading）
-  useEffect(() => {
-    void loadTasks({ showSpinner: true })
-  }, [loadTasks])
+    // 只有“第一次真正有任务时”才展示 spinner；后续文件列表变化/自动刷新走静默
+    const showSpinner = tasksRef.current.length === 0
+    void loadTasks({ showSpinner })
+  }, [projectId, taskFilesKey, loadTasks, ensureKanban, applyLoadedTasks])
 
   // 监听 task 目录文件变化
   useEffect(() => {
@@ -192,37 +306,45 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
       }
     ).api?.docs
     if (!docsApi?.subscribe) return undefined
-
-    let scheduled = false
-    const flush = () => {
-      scheduled = false
-      // 文件变化时静默刷新，不让右上角刷新按钮一直转圈
-      void loadTasks({ showSpinner: false })
-    }
+    let timer: ReturnType<typeof setTimeout> | null = null
 
     const unsubscribe = docsApi.subscribe({ projectId }, (event) => {
       if (event.kind === 'file' && event.path?.startsWith('task/')) {
-        if (!scheduled) {
-          scheduled = true
-          queueMicrotask(flush)
-        }
+        // 文件变化时静默刷新：debounce 一下，避免 watcher 高频触发导致 UI 看起来“在不停刷新”
+        if (timer) clearTimeout(timer)
+        timer = setTimeout(() => {
+          void loadTasks({ showSpinner: false })
+        }, 200)
       }
     })
 
     return () => {
+      if (timer) clearTimeout(timer)
       unsubscribe?.()
     }
   }, [projectId, loadTasks])
 
   // 按状态分组任务
   const tasksByStatus = useMemo(() => {
-    return columns.reduce(
-      (acc, col) => {
-        acc[col.id] = tasks.filter((t) => t.status === col.id)
-        return acc
-      },
-      {} as Record<TaskStatus, Task[]>
-    )
+    const acc = createEmptyTasksByStatus()
+    for (const t of tasks) {
+      if (isTaskStatus(t.status)) {
+        acc[t.status].push(t)
+      } else {
+        // 理论上不会发生（TaskStatus 已约束），但要防止 frontmatter 非法值导致 UI 崩溃
+        log.warn('task-status-invalid', {
+          projectId,
+          taskId: t.id,
+          status: t.status
+        })
+        acc.backlog.push({ ...t, status: 'backlog' })
+      }
+    }
+    return acc
+  }, [tasks, log, projectId])
+
+  useEffect(() => {
+    tasksRef.current = tasks
   }, [tasks])
 
   // 获取当前拖拽的任务
@@ -233,14 +355,15 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
   // 更新任务状态
   const updateTaskStatus = useCallback(
     async (task: Task, newStatus: TaskStatus) => {
+      if (!projectId) return
       if (task.status === newStatus) return
 
       // 乐观更新
-      setTasks((prev) => prev.map((t) => (t.id === task.id ? { ...t, status: newStatus } : t)))
+      applyTaskStatusLocal(projectId, task.id, newStatus)
 
       try {
         const { content } = await fetchFile({
-          base: 'agent-docs',
+          base: 'rantflow',
           path: task.filePath,
           projectId
         })
@@ -257,7 +380,7 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
             }) => Promise<{ ok: boolean }>
           }
         ).call({
-          base: 'agent-docs',
+          base: 'rantflow',
           path: task.filePath,
           content: newContent,
           projectId
@@ -269,7 +392,7 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
         )
       } catch (err) {
         // 回滚
-        setTasks((prev) => prev.map((t) => (t.id === task.id ? { ...t, status: task.status } : t)))
+        applyTaskStatusLocal(projectId, task.id, task.status)
         toast.error(t('workspace.kanban.updateFailed'))
         log.error('task-status-update-failed', err instanceof Error ? err : undefined, {
           projectId,
@@ -279,35 +402,48 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
         })
       }
     },
-    [projectId, t, log]
+    [projectId, applyTaskStatusLocal, t, log]
   )
 
   // 拖拽处理
-  const handleDragStart = useCallback(
-    (event: DragStartEvent) => {
-      const id = event.active.id as string
-      const task = tasks.find((t) => t.id === id)
-      setActiveId(id)
-      setDragStartStatus(task?.status || null)
-    },
-    [tasks]
-  )
+  const handleDragStart = useCallback((event: DragStartEvent) => {
+    const id = event.active.id as string
+    if (projectId) setKanbanActiveId(projectId, id)
+  }, [])
 
-  const handleDragOver = useCallback(
-    (event: DragOverEvent) => {
+  const handleDragOver = useCallback((event: DragOverEvent) => {
+    const { active, over } = event
+    if (!over) return
+
+    const activeId = active.id as string
+    const overId = over.id as string
+
+    if (activeId === overId) return
+
+    // 不在 dragover 阶段更新 tasks（避免频繁 setState 造成“状态不停刷新/抖动”）
+    if (projectId) setKanbanLastOverId(projectId, overId)
+  }, [])
+
+  const handleDragEnd = useCallback(
+    (event: DragEndEvent) => {
       const { active, over } = event
-      if (!over) return
+      if (projectId) setKanbanActiveId(projectId, null)
 
       const activeId = active.id as string
-      const overId = over.id as string
+      const overId =
+        (over?.id as string | undefined) ??
+        (projectId ? useProjectKanbanStore.getState().projects[projectId]?.lastOverId : null) ??
+        null
+      if (projectId) setKanbanLastOverId(projectId, null)
 
-      if (activeId === overId) return
+      if (!overId || overId === activeId) return
 
-      const activeTask = tasks.find((t) => t.id === activeId)
+      const snapshot = tasksRef.current
+      const activeTask = snapshot.find((t) => t.id === activeId)
       if (!activeTask) return
 
       const isOverColumn = overId.startsWith('column-')
-      const overTask = isOverColumn ? null : tasks.find((t) => t.id === overId)
+      const overTask = isOverColumn ? null : snapshot.find((t) => t.id === overId)
 
       let targetStatus: TaskStatus
       if (isOverColumn) {
@@ -318,46 +454,28 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
         return
       }
 
+      // 先更新 UI 的排序/归属（一次性）
+      if (!projectId) return
+      if (activeTask.status === targetStatus) {
+        if (!overTask) return
+        moveWithinStatus(projectId, targetStatus, activeId, overId)
+      } else {
+        moveToStatus(projectId, activeId, targetStatus, overTask ? overId : null)
+      }
+
+      // 再持久化 status（只在跨列时）
       if (activeTask.status !== targetStatus) {
-        setTasks((prev) => {
-          const newTasks = prev.filter((t) => t.id !== activeId)
-          const updatedTask = { ...activeTask, status: targetStatus }
-
-          if (overTask) {
-            const overIndex = newTasks.findIndex((t) => t.id === overId)
-            newTasks.splice(overIndex, 0, updatedTask)
-          } else {
-            newTasks.push(updatedTask)
-          }
-
-          return newTasks
-        })
-      } else if (overTask) {
-        setTasks((prev) => {
-          const oldIndex = prev.findIndex((t) => t.id === activeId)
-          const newIndex = prev.findIndex((t) => t.id === overId)
-          return arrayMove(prev, oldIndex, newIndex)
-        })
+        void updateTaskStatus(activeTask, targetStatus)
       }
     },
-    [tasks]
-  )
-
-  const handleDragEnd = useCallback(
-    (event: DragEndEvent) => {
-      const { active } = event
-      setActiveId(null)
-
-      const activeId = active.id as string
-      const activeTask = tasks.find((t) => t.id === activeId)
-
-      if (activeTask && dragStartStatus && activeTask.status !== dragStartStatus) {
-        void updateTaskStatus({ ...activeTask, status: dragStartStatus }, activeTask.status)
-      }
-
-      setDragStartStatus(null)
-    },
-    [tasks, dragStartStatus, updateTaskStatus]
+    [
+      projectId,
+      setKanbanActiveId,
+      setKanbanLastOverId,
+      moveWithinStatus,
+      moveToStatus,
+      updateTaskStatus
+    ]
   )
 
   // 在编辑器中打开文件
@@ -371,11 +489,11 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
   // 创建新任务
   const handleCreateTask = useCallback(
     (params: { prompt: string; status: TaskStatus; priority: TaskPriority; owner: string }) => {
-      const fullPrompt = `请帮我在 agent-docs/task/ 目录下创建一个任务文档。
+      const fullPrompt = `请帮我在 rantflow/task/ 目录下创建一个任务文档。
 
 ## 要求
 
-1. **只操作文档**：只在 agent-docs/ 目录下创建或修改 Markdown 文件，**禁止修改任何代码文件**
+1. **只操作文档**：只在 rantflow/ 目录下创建或修改 Markdown 文件，**禁止修改任何代码文件**
 2. **文件命名**：根据任务内容概括一个简短的英文或中文标题作为文件名（使用连字符连接）
 3. **Frontmatter 格式**：
    \`\`\`yaml
@@ -392,7 +510,7 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
 ${params.prompt}
 
 ---
-请根据以上任务描述创建任务文档。记住：**只操作 agent-docs/ 下的文档，不要修改代码**。`
+请根据以上任务描述创建任务文档。记住：**只操作 rantflow/ 下的文档，不要修改代码**。`
 
       setSelectedProjectId(projectId)
       setInitialPrompt(fullPrompt)
@@ -415,7 +533,7 @@ ${params.prompt}
 
 ## 输出要求
 
-1. **只更新文档**：只修改 agent-docs/ 下的任务文档
+1. **只更新文档**：只修改 rantflow/ 下的任务文档
 2. **更新 frontmatter**：将 status 更新为最准确的值
 3. **添加分析说明**：在文档中添加实现情况分析章节`)
       openGlobalChat()

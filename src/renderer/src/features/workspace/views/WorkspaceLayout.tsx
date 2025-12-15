@@ -68,7 +68,7 @@ export function WorkspaceLayout({
   const handlePreviewNavigate = useCallback(
     async (path: string) => {
       try {
-        const file = await fetchFile({ base: 'agent-docs', path, projectId: project.id })
+        const file = await fetchFile({ base: 'rantflow', path, projectId: project.id })
         const doc: SpecDocMeta = {
           path: file.path,
           content: file.content,

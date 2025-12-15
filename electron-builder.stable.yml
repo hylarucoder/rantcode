@@ -8,7 +8,7 @@ files:
   - '!**/.idea/*'
   - '!**/src/**'
   - '!**/scripts/**'
-  - '!**/agent-docs/**'
+  - '!**/rantflow/**'
   - '!**/tmp/**'
   
   # 排除配置文件

@@ -94,7 +94,7 @@ async function buildTree(rootDir: string, dir: string, depth: number): Promise<F
 
 export class FsService {
   async tree(opts?: {
-    base?: 'repo' | 'agent-docs' | ''
+    base?: 'repo' | 'rantflow' | ''
     depth?: number
     projectId?: string
   }): Promise<FsTreeNode> {
@@ -112,7 +112,7 @@ export class FsService {
   }
 
   async read(opts: {
-    base?: 'repo' | 'agent-docs' | ''
+    base?: 'repo' | 'rantflow' | ''
     path: string
     projectId?: string
   }): Promise<FsFile> {
@@ -133,7 +133,7 @@ export class FsService {
   }
 
   async write(opts: {
-    base?: 'repo' | 'agent-docs' | ''
+    base?: 'repo' | 'rantflow' | ''
     path: string
     content: string
     projectId?: string

@@ -91,17 +91,19 @@ export const SortableTaskCard = memo(function SortableTaskCard({
       }}
     >
       <Card
+        {...attributes}
+        {...listeners}
         className={cn(
           'group rounded-lg border-border/50 bg-card p-3 shadow-sm',
           'hover:border-border hover:shadow-md',
+          'select-none',
+          'cursor-grab touch-none active:cursor-grabbing',
           isDragging && 'ring-2 ring-primary/50 shadow-lg',
           isOverlay && 'shadow-2xl cursor-grabbing border-primary/50'
         )}
       >
         <div className="flex items-start gap-2">
           <div
-            {...attributes}
-            {...listeners}
             className={cn(
               'mt-0.5 shrink-0 cursor-grab touch-none',
               'text-muted-foreground/50 opacity-0 transition-opacity group-hover:opacity-100',
@@ -113,6 +115,10 @@ export const SortableTaskCard = memo(function SortableTaskCard({
           <div className="min-w-0 flex-1">
             <button
               type="button"
+              onPointerDown={(e) => {
+                // 允许点击标题而不触发拖拽
+                e.stopPropagation()
+              }}
               onClick={(e) => {
                 e.stopPropagation()
                 if (!isOverlay) {
@@ -150,6 +156,10 @@ export const SortableTaskCard = memo(function SortableTaskCard({
                   variant="ghost"
                   size="icon"
                   className="h-6 w-6 shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
+                  onPointerDown={(e) => {
+                    // 允许打开菜单而不触发拖拽
+                    e.stopPropagation()
+                  }}
                 >
                   <MoreHorizontal className="h-3.5 w-3.5" />
                 </Button>
