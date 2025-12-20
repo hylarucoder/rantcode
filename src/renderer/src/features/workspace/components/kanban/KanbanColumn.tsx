@@ -76,17 +76,29 @@ export const KanbanColumn = memo(function KanbanColumn({
         >
           <AnimatePresence mode="popLayout">
             {tasks.map((task) => (
-              <SortableTaskCard
+              <motion.div
                 key={task.id}
-                task={task}
-                isDragging={activeId === task.id}
-                onOpenFile={onOpenFile}
-                onChatWithFile={onChatWithFile}
-                onCheckStatus={onCheckStatus}
-                onTitleClick={onTitleClick}
-                onStatusChange={onStatusChange}
-                t={t}
-              />
+                layout
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                transition={{
+                  layout: { type: 'spring', stiffness: 300, damping: 30 },
+                  scale: { duration: 0.15 },
+                  opacity: { duration: 0.15 }
+                }}
+              >
+                <SortableTaskCard
+                  task={task}
+                  isDragging={activeId === task.id}
+                  onOpenFile={onOpenFile}
+                  onChatWithFile={onChatWithFile}
+                  onCheckStatus={onCheckStatus}
+                  onTitleClick={onTitleClick}
+                  onStatusChange={onStatusChange}
+                  t={t}
+                />
+              </motion.div>
             ))}
           </AnimatePresence>
 

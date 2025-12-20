@@ -80,18 +80,17 @@ export const SortableTaskCard = memo(function SortableTaskCard({
   }
 
   return (
-    <motion.div
+    <div
       ref={setNodeRef}
       style={style}
-      layout
-      layoutId={isOverlay ? undefined : task.id}
-      initial={isOverlay ? { scale: 1.05, rotate: 3 } : false}
-      animate={isOverlay ? { scale: 1.05, rotate: 3 } : { scale: 1, rotate: 0 }}
-      whileHover={isOverlay ? undefined : { scale: 1.02 }}
-      transition={{
-        layout: { type: 'spring', stiffness: 350, damping: 30 },
-        scale: { type: 'spring', stiffness: 400, damping: 25 }
-      }}
+      className={cn(
+        'group rounded-lg border-border/50 bg-card p-3 shadow-sm',
+        'hover:border-border hover:shadow-md',
+        'select-none',
+        'cursor-grab touch-none active:cursor-grabbing',
+        isDragging && 'ring-2 ring-primary/50 shadow-lg',
+        isOverlay && 'shadow-2xl cursor-grabbing border-primary/50'
+      )}
     >
       <Card
         {...attributes}
@@ -198,7 +197,7 @@ export const SortableTaskCard = memo(function SortableTaskCard({
           )}
         </div>
       </Card>
-    </motion.div>
+    </div>
   )
 })
 

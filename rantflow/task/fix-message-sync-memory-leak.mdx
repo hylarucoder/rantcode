@@ -1,0 +1,57 @@
+---
+title: 修复消息同步队列内存泄漏
+status: completed
+priority: P1
+owner: AI
+---
+
+# 修复消息同步队列内存泄漏
+
+## 问题描述
+
+在 `src/renderer/src/features/workspace/state/chatStore.ts:15` 中：
+
+```typescript
+const messageSyncQueue = new Map<string, NodeJS.Timeout>()
+```
+
+`messageSyncQueue` 存储了 timeout 句柄但**没有清理机制**：
+
+1. 调用 `reset(projectId)` 删除项目时，相关的 timeout 从未被清除
+2. 应用关闭时，所有 pending timeout 仍驻留内存
+3. 随着项目/消息增加，Map 无限增长，造成显著内存泄漏
+
+## 影响
+
+- 内存使用持续增长
+- 大量 orphaned timeout 句柄
+- 性能随时间下降
+
+## 解决方案
+
+在 `reset` 方法中添加清理逻辑：
+
+```typescript
+reset: (projectId) =>
+  set((state) => {
+    // 清理项目的相关 timeout
+    for (const key of messageSyncQueue.keys()) {
+      if (key.startsWith(`${projectId}:`)) {
+        const timeout = messageSyncQueue.get(key)
+        if (timeout) clearTimeout(timeout)
+        messageSyncQueue.delete(key)
+      }
+    }
+    delete state.projects[projectId]
+  })
+```
+
+## 验收标准
+
+- [ ] 重置项目时相关 timeout 被正确清理
+- [ ] 应用关闭时无 orphaned timeout
+- [ ] 内存使用稳定
+
+## 关联文件
+
+- `src/renderer/src/features/workspace/state/chatStore.ts`

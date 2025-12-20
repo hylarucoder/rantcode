@@ -613,7 +613,12 @@ ${params.prompt}
             ))}
           </div>
 
-          <DragOverlay dropAnimation={null}>
+          <DragOverlay
+            dropAnimation={{
+              duration: 0.2,
+              easing: 'ease-out'
+            }}
+          >
             {activeTask ? <TaskCardOverlay task={activeTask} t={t} /> : null}
           </DragOverlay>
         </DndContext>

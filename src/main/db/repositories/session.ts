@@ -1,4 +1,4 @@
-import { eq, desc, and } from 'drizzle-orm'
+import { eq, desc, and, inArray } from 'drizzle-orm'
 import { getDatabase } from '../client'
 import { sessions, messages, type SessionRow, type MessageRow } from '../schema'
 import type { Runner } from '../../../shared/runners'
@@ -135,12 +135,7 @@ export async function listSessions(
   const allMessages = await db
     .select()
     .from(messages)
-    .where(
-      sessionIds.length === 1
-        ? eq(messages.sessionId, sessionIds[0])
-        : // 使用 inArray 会更好，但简单起见先用这个方式
-          eq(messages.sessionId, messages.sessionId) // 占位，实际应该用 inArray
-    )
+    .where(inArray(messages.sessionId, sessionIds))
     .orderBy(messages.createdAt)
 
   // 按 sessionId 分组消息

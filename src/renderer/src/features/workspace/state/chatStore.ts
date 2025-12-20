@@ -416,6 +416,14 @@ export const useProjectChatStore = create<ChatStoreState>()(
         },
         reset: (projectId) =>
           set((state) => {
+            // 清理项目的相关 timeout，防止内存泄漏
+            for (const key of messageSyncQueue.keys()) {
+              if (key.startsWith(`${projectId}:`)) {
+                const timeout = messageSyncQueue.get(key)
+                if (timeout) clearTimeout(timeout)
+                messageSyncQueue.delete(key)
+              }
+            }
             delete state.projects[projectId]
           })
       }))

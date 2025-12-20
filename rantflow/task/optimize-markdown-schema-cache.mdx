@@ -1,0 +1,75 @@
+---
+title: 优化 Markdown Schema 缓存
+status: completed
+priority: P2
+owner: AI
+---
+
+# 优化 Markdown Schema 缓存
+
+## 问题描述
+
+在 `src/renderer/src/lib/markdownRenderer.ts` 中，`getProcessor(mode)` 每次调用都会重建一个 ~200 行的 `sanitizeSchema` 对象：
+
+```typescript
+async function getProcessor(mode: ThemeMode): Promise<MarkdownProcessor> {
+  if (!PROCESSORS[mode]) {
+    // 每次都重新构建这个巨大的 schema 对象
+    const sanitizeSchema: SanitizeSchema = {
+      ...defaultSchema,
+      tagNames: [...],  // ~100 行
+      attributes: {...} // ~100 行
+    }
+    // ...
+  }
+  return PROCESSORS[mode]!
+}
+```
+
+浪费 CPU 资源，因为：
+- Schema 只依赖 `SUPPORTED_LANGS`，从不变
+- light/dark 模式使用相同配置
+- 每个主题模式首次请求时重复创建
+
+## 解决方案
+
+将 schema 提取到模块级别缓存，只创建一次：
+
+```typescript
+// 模块级别缓存
+const SANITIZE_SCHEMA: SanitizeSchema = (() => {
+  type AttrMap = Record<string, string[] | true>
+  return {
+    ...defaultSchema,
+    tagNames: [...],  // 配置
+    attributes: {...} // 配置
+  }
+})()
+
+async function getProcessor(mode: ThemeMode): Promise<MarkdownProcessor> {
+  if (!PROCESSORS[mode]) {
+    const themeName = THEME_BY_MODE[mode] ?? 'vitesse-light'
+    void getHighlighterInstance()
+
+    // 复用缓存的 schema
+    const base = unified()
+      .use(remarkParse)
+      .use(remarkGfm)
+      .use(remarkRehype, { allowDangerousHtml: true })
+      .use(rehypeRaw)
+      .use(rehypeSanitize, SANITIZE_SCHEMA) // 使用缓存
+      // ...
+  }
+  return PROCESSORS[mode]!
+}
+```
+
+## 验收标准
+
+- [ ] Schema 只创建一次
+- [ ] 主题切换功能正常
+- [ ] Markdown 渲染结果不变
+
+## 关联文件
+
+- `src/renderer/src/lib/markdownRenderer.ts`

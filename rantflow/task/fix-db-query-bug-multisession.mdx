@@ -1,0 +1,58 @@
+---
+title: 修复数据库查询 Bug - 多会话消息获取
+status: completed
+priority: P0
+owner: AI
+---
+
+# 修复数据库查询 Bug - 多会话消息获取
+
+## 问题描述
+
+在 `src/main/db/repositories/session.ts:135-143` 中存在严重的数据库查询 Bug：
+
+```typescript
+const allMessages = await db
+  .select()
+  .from(messages)
+  .where(
+    sessionIds.length === 1
+      ? eq(messages.sessionId, sessionIds[0])
+      : eq(messages.sessionId, messages.sessionId) // 占位，实际应该用 inArray
+  )
+  .orderBy(messages.createdAt)
+```
+
+当 `sessionIds.length > 1` 时，`eq(messages.sessionId, messages.sessionId)` 永远为真，导致：
+- 查询**所有**消息而非当前项目的消息
+- 数据库负载增加
+- 多项目时数据混淆
+
+## 根因
+
+注释明确指出应该使用 `inArray`，但使用了占位符代码。
+
+## 解决方案
+
+使用 Drizzle ORM 的 `inArray` 操作符：
+
+```typescript
+import { inArray } from 'drizzle-orm'
+
+const allMessages = await db
+  .select()
+  .from(messages)
+  .where(inArray(messages.sessionId, sessionIds))
+  .orderBy(messages.createdAt)
+```
+
+## 验收标准
+
+- [ ] 单会话查询正常
+- [ ] 多会话查询只返回对应会话的消息
+- [ ] 多项目场景下数据不会混淆
+
+## 关联文件
+
+- `src/main/db/repositories/session.ts`
+- `src/main/db/schema.ts`
