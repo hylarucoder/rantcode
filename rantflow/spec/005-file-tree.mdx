@@ -58,9 +58,10 @@ interface TreeViewElement {
 }
 ```
 
-### 扩展元数据（计划中）
+### 扩展元数据（设计阶段）
 
 ```typescript
+// 注意：以下元数据为设计阶段定义，尚未实现
 interface FsTreeNodeMeta extends FsTreeNode {
   /** 文件类型（用于图标和行为） */
   type?: 'markdown' | 'typescript' | 'json' | 'yaml' | 'image' | 'unknown'
@@ -68,7 +69,7 @@ interface FsTreeNodeMeta extends FsTreeNode {
   size?: number
   /** 最后修改时间 */
   modifiedAt?: number
-  /** Git 状态 */
+  /** Git 状态 - 待实现 */
   gitStatus?: 'modified' | 'added' | 'deleted' | 'untracked' | 'renamed'
   /** 是否有未保存更改 */
   dirty?: boolean
@@ -215,10 +216,10 @@ function useDocsWatcher(projectId?: string): {
 |------|----------|
 | 选中 | 背景高亮 `bg-accent/40` |
 | 悬停 | 背景淡色 `hover:bg-accent/20` |
-| Git 修改 | 文件名右侧显示 `M` 标记（橙色） |
-| Git 新增 | 文件名右侧显示 `A` 标记（绿色） |
-| Git 删除 | 文件名右侧显示 `D` 标记（红色） |
-| 未保存 | 文件名后显示 `*` 或圆点 |
+| Git 修改 | 文件名右侧显示 `M` 标记（橙色）- **待实现** |
+| Git 新增 | 文件名右侧显示 `A` 标记（绿色） - **待实现** |
+| Git 删除 | 文件名右侧显示 `D` 标记（红色） - **待实现** |
+| 未保存 | 文件名后显示 `*` 或圆点 - **待实现** |
 
 ### 缩进与连接线
 

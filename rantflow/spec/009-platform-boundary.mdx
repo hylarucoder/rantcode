@@ -10,9 +10,11 @@
 全局 API（Renderer）
 - `window.api`（由 Preload 暴露）：
   - `electron`：来自 `@electron-toolkit/preload` 的安全包装（有限 Electron 能力）。
-  - `rpc`：`@orpc/client` 的 typed client，契约见 `src/shared/orpc/contract.ts`。
+  - `orpcCall`：通用 oRPC 调用函数，契约见 `src/shared/orpc/contract.ts`。
+  - `runners`：代码执行器（Codex/Claude Code/Kimi）；`run/subscribe` 封装与 vendor 选择。
+  - `projects`：项目管理（项目列表、添加/移除/更新项目）。
   - `docs`：文档事件桥；`subscribe/unsubscribe` 封装。
-  - `agents`：代码执行代理（Codex/Claude Code/Kimi）；`run/subscribe` 封装与 vendor 选择。
+  - `updater`：应用更新检查与下载。
   - `logger`：渲染层日志桥（格式化输出 + 上报到主进程）。
   - `initialGeneral`：冷启动时用于主题/语言的初始设置（main 提供）。
 

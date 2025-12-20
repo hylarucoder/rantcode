@@ -1,8 +1,8 @@
-# Agent Trace（conversation.log）格式与渲染规范
+# Agent Trace 格式与渲染规范
 
 本文档拆解根目录 `conversation.log` 的结构，给出解析与渲染建议，便于构建更友好的"Agent 执行轨迹回放"视图。
 
-> **命名说明**：虽然文件名为 `conversation.log`（由 Codex CLI 生成），但其内容本质上是 **Agent 执行轨迹**（AgentTrace），包含工具调用、命令执行、文件修改等操作记录，而非单纯的"对话"。因此在代码中统一使用 `AgentTrace` / `Trace*` 命名。
+> **说明**：文件 `conversation.log` 由 Codex CLI 生成，其内容本质上是 **Agent 执行轨迹**（AgentTrace），包含工具调用、命令执行、文件修改等操作记录，因此在代码中统一使用 `AgentTrace` / `Trace*` 命名。
 
 ## 背景与目标
 
