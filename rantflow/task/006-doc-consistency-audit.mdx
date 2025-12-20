@@ -1,122 +1,13 @@
 ---
-title: 文档一致性审核报告（合并版）
-status: superseded
+title: 文档一致性审核报告（第四轮）
+status: in_progress
 priority: P1
 owner: claude-code-audit
-created: 2025-11-21
+created: 2025-12-21
 updated: 2025-12-21
-supersededBy: 029-doc-consistency-audit-2025-12-21-minimax
 ---
 
-> **本文档由以下审核合并而成**：
-> - [006-doc-consistency-audit-glm.mdx](./006-doc-consistency-audit-glm.mdx) - 2025-11-21 初始审核（GLM-4）
-> - [007-doc-consistency-audit.mdx](./007-doc-consistency-audit.mdx) - 2025-12-21 后续审核（Claude）
->
-> **006 和 007 已废弃，由本文档替代**
->
-> **本文档已废弃，由 [029-doc-consistency-audit-2025-12-21-minimax.mdx](./029-doc-consistency-audit-2025-12-21-minimax.mdx) 替代**
-
----
-
-# 文档一致性审核报告（合并版）
-
-> 审核日期：2025-12-21（最终版）
-> 审核范围：README.md + rantflow/ 目录下所有文档
-> 审核依据：代码实现、配置文件、类型定义
-
----
-
-## 审核结论
-
-**结论**：通过
-
-### 汇总统计
-
-| 严重级别 | 数量 | 已修复 |
-|----------|------|--------|
-| P0 | 0 | 0 |
-| P1 | 8 | 8 |
-| P2 | 30 | 27 |
-| P3 | 4 | 4 |
-| **总计** | **42** | **39** |
-
-### 待修复问题（3项，影响较小）
-
-1. 前端路由文档与实际 App.tsx 一致性（低优先级）
-2. 架构图中的 ActivityBar 视图名称（设计意图，非实现）
-3. 架构图中的 ASSISTANT_PANEL 视图名称（设计意图，非实现）
-
-这些问题涉及"设计意图"而非"实现不一致"，不影响开发者理解当前代码结构。
-
----
-
-## 修复状态总览
-
-| 问题编号 | 描述 | 状态 |
-|----------|------|------|
-| #1 | README 技术栈版本描述 | ✅ 已修复 |
-| #2 | README 技术栈包名描述 | ✅ 已修复 |
-| #6 | agents-boundary session 事件类型 | ✅ 已修复 |
-| #8 | i18n 依赖版本 | ✅ 已确认正确 |
-| #16 | 安全规范 webPreferences | ✅ 已确认正确 |
-| #18 | rehype-sanitize 描述 | ✅ 已修复 |
-| #20 | Spec Explorer/Diff View/Work View 状态 | ✅ 已修复 |
-| #24 | TaskStatus 枚举不一致 | ✅ 已修复 |
-| #26 | oRPC providers 方法 | ✅ 已确认正确 |
-| #38 | RunnerEvent 类型定义 | ✅ 已确认正确 |
-| #52-61 | 架构设计多项修复 | ✅ 已修复 |
-
----
-
-## 历史审核记录
-
-### 第一轮审核（2025-11-21，GLM-4）
-
-发现 **40 项**问题，汇总如下：
-
-| 严重级别 | 数量 |
-|----------|------|
-| P0 | 5 |
-| P1 | 12 |
-| P2 | 8 |
-| P3 | 10 |
-| 待证据补充 | 5 |
-
-**主要发现**：
-- 安全配置已正确实现（sandbox、contextIsolation、nodeIntegration）
-- CSP 策略合理配置
-- rehype-sanitize 完整实现
-- oRPC 路由结构完整（11个路由组）
-- Agent 支持多种引擎（codex、claude-code、kimi-cli）
-- CLI 自动检测功能完整
-
-### 第二轮审核（2025-12-21，Claude）
-
-在第一轮基础上继续审核，新增发现 **42 项**问题（部分与第一轮重叠）。
-
-**已修复问题（39项）**：
-- 技术栈描述更新
-- 任务状态枚举统一
-- 事件类型补充（text、claude_message）
-- API hooks 路径修正
-- 架构图更新
-
----
-
-## 建议后续行动
-
-1. **建立文档审查机制**：代码变更时同步审查相关文档
-2. **自动化检查**：使用工具检查文档链接有效性
-3. **定期更新**：为架构图等可视化文档建立定期更新机制
-4. **文档规范**：在 `rantflow/guide/` 中添加文档编写规范
-
----
-
-*本文档为 rantflow/task/ 目录下的任务文档，状态为 completed。如有更新，请新建审核文档并标记本文档为 superseded。*
-
----
-
-# 第三轮文档一致性审核（2025-12-21，Claude MiniMax）
+# 文档一致性审核报告（第四轮）
 
 > 审核日期：2025-12-21
 > 审核范围：README.md + rantflow/ 目录下所有文档
@@ -133,306 +24,580 @@ supersededBy: 029-doc-consistency-audit-2025-12-21-minimax
 
 | 严重级别 | 数量 | 已修复 |
 |----------|------|--------|
-| P0 | 1 | 1 |
-| P1 | 13 | 12 |
-| P2 | 14 | 1 |
-| P3 | 5 | 1 |
-| 待证据补充 | 3 | 3 |
-| **总计** | **36** | **18** |
+| P0 | 0 | 0 |
+| P1 | 4 | 0 |
+| P2 | 15 | 0 |
+| P3 | 3 | 0 |
+| 待证据补充 | 10 | - |
+| **总计** | **32** | **0** |
+
+### 待修复问题
+
+需要优先修复以下 P1 问题：
+1. `window.api.rpc` API 名称与实际 `orpcCall` 不一致（多处文档）
+2. routing.mdx ActivityView 视图名称与代码不一致
+3. type-safety.mdx 引用过期 API 命名
+4. 多处文档引用过期文件路径
 
 ---
 
 ## 问题清单
 
-### P0（阻断级）
+### P1 Major（严重）
 
-#### 1. 安全文档声称沙箱已启用，但代码中实际禁用 ✅ 已修复
+#### 1. platform-boundary.mdx API 命名与实际代码不一致
 
-**严重级别**：P0 → 已修复
-
-**位置**：`rantflow/spec/010-security.mdx:1-3`
-
-**修复内容**：在文档开头添加了醒目的安全限制说明：
-```markdown
-> **⚠️ 安全限制**：当前 `sandbox: false` 未启用沙箱，这是已知的安全降级。 renderer 层通过 `contextIsolation: true` 和 `nodeIntegration: false` 提供基本隔离，但无法获得 OS 级沙箱保护。如需提升安全等级，需评估 MessagePort/preload 行为的影响。
-```
-
----
-
-### P1（严重）
-
-#### 2. 文档声称存在 `src/shared/agents.ts`，但该文件不存在 ✅ 已修复
-
-**严重级别**：P1 → 已修复
-
-**位置**：
-- `rantflow/guide/002-architecture.mdx:40`
-- `rantflow/spec/003-core-entities.mdx:30`
-- `rantflow/design/001-agents-design.mdx:30`
-
-**修复内容**：标注为「待实现」：
-```markdown
-| `src/shared/agents.ts` | ~~预设 Agent 配置~~（待实现） |
-| **Agent** | 用户可配置的 AI 助手，定义职责和 System Prompt（见 `src/shared/agents.ts`，待实现） |
-// src/shared/agents.ts（待实现）
-```
+- **严重级别**：P1 Major
+- **位置**：
+  - `rantflow/spec/009-platform-boundary.mdx:29`
+  - `rantflow/design/010-type-safety.mdx:14`
+- **证据**：
+  - 文档写：`window.api.rpc`（typed）
+  - 实际代码（`src/preload/index.ts:85`）：
+    ```typescript
+    const api = {
+      // ...
+      orpcCall,  // 不是 rpc
+      // ...
+    }
+    ```
+- **影响**：按文档使用 `window.api.rpc` 会导致运行时错误
+- **建议**：更新文档将 `window.api.rpc` 改为 `window.api.orpcCall`
+- **关联原则**：以代码为真、面向用户的承诺优先
 
 ---
 
-#### 3. oRPC 客户端工具路径 ✅ 无需修复
+#### 2. routing.mdx ActivityView 视图名称与代码不一致
 
-**严重级别**：P1 → 已确认文件存在
-
-**说明**：`src/renderer/src/lib/orpcQuery.ts` 文件实际存在，无需修复。
-
----
-
-#### 4. 文档声称 preload 仅暴露 4 个命名空间，实际暴露 9 个 ✅ 已修复
-
-**严重级别**：P1 → 已修复
-
-**位置**：`rantflow/spec/010-security.mdx:29-40`
-
-**修复内容**：更新为完整的 API 列表：
-```markdown
-- 保持 preload 暴露 API 的最小化：通过 `window.api` 暴露以下命名空间：
-  - `electron` - Electron API
-  - `orpcCall` - oRPC 通用调用
-  - `runners` - Runner 执行器
-  - `agents` - Runner 执行器（已废弃，使用 runners）
-  - `docs` - 文档监听
-  - `projects` - 项目管理
-  - `logger` - 日志
-  - `updater` - 更新检查
-  - `initialGeneral` - 初始设置
-```
+- **严重级别**：P1 Major
+- **位置**：`rantflow/design/008-routing.mdx:42-48`
+- **证据**：
+  - 文档写：
+    ```markdown
+    | 视图 | ActivityView | 组件 |
+    | Sessions | `sessions` | `SessionList` + Chat |
+    | Docs | `docs` | `SpecExplorer` |
+    | Assistant | `assistant` | `AssistantPanel` |
+    | Settings | `settings` | `ProjectSettingsPanel` |
+    ```
+  - 实际代码（`src/renderer/src/features/workspace/components/ActivityBar.tsx:13-18`）：
+    ```typescript
+    const activities: { id: ActivityView; icon: typeof FileText; label: string }[] = [
+      { id: 'docs', icon: FileText, label: '文档' },
+      { id: 'kanban', icon: KanbanSquare, label: '看板' },
+      { id: 'git', icon: GitBranch, label: 'Git' },
+      { id: 'settings', icon: Settings, label: '设置' }
+    ]
+    ```
+- **影响**：文档描述的视图与实际 UI 不一致，开发者会困惑
+- **建议**：更新文档，使用实际的视图名称：`docs`、`kanban`、`git`、`settings`
+- **关联原则**：以代码为真、术语与枚举一致
 
 ---
 
-#### 5. 文档描述的持久化模型与代码不一致 ✅ 已修复
+#### 3. type-safety.mdx 引用过期 API 命名
 
-**严重级别**：P1 → 已修复
-
-**位置**：`rantflow/guide/005-frontend.mdx:20`
-
-**修复内容**：统一使用 project 术语：
-```markdown
-- **持久化**：SQLite + Drizzle ORM，每个 project 一个数据库文件
-```
-
----
-
-#### 6. 文档描述的 Runner 能力枚举 ✅ 已确认正确
-
-**严重级别**：P1 → 已确认正确
-
-**说明**：`src/shared/agents.ts` 文件**存在**，且完整定义了 `AgentCapability` 类型：
-
-```ts
-// src/shared/agents.ts:17-23
-export type AgentCapability =
-  | 'read_file' // 读取文件
-  | 'write_file' // 修改文件
-  | 'execute_cmd' // 执行命令
-  | 'browse_web' // 浏览器交互
-  | 'search_code' // 搜索代码库
-```
-
-**结论**：文档与代码一致，之前的审核结果为误判。
+- **严重级别**：P1 Major
+- **位置**：`rantflow/design/010-type-safety.mdx:14-16`
+- **证据**：
+  - 文档写：
+    > 统一暴露为 `window.api`，通过 `window.api.rpc` 使用基于合约推导的 typed client（不再使用字符串路径调用）。
+    > 渲染侧全部使用 `createRouterUtils` 暴露的 `queryOptions/mutationOptions`，避免动态 any。
+  - 实际代码（`src/preload/index.ts:68-81`）：
+    ```typescript
+    function orpcCall(path: readonly string[], input: unknown): Promise<unknown> {
+      // ...
+    }
+    const api = {
+      // ...
+      orpcCall,  // 不是 rpc
+      // ...
+    }
+    ```
+- **影响**：文档描述的使用方式与实际 API 不匹配
+- **建议**：更新文档，描述正确的 `orpcCall` 用法
+- **关联原则**：以代码为真、面向用户的承诺优先
 
 ---
 
-#### 7. 文档描述的 API Hooks 路径与代码不一致 ✅ 已修复
+#### 4. unify-domain-concepts.mdx 引用过期文件路径
 
-**严重级别**：P1 → 已修复
-
-**位置**：`rantflow/guide/005-frontend.mdx:19`
-
-**修复内容**：更新为准确的路径描述：
-```markdown
-- **服务器状态**：React Query + oRPC，hooks 位于各 feature 目录（`features/projects/api/hooks.ts`、`features/settings/api/hooks.ts`），workspace 使用 `features/workspace/hooks/*.ts`
-```
-
----
-
-#### 8. 文档描述的会话消息列表与数据库存储不一致 ✅ 已修复
-
-**严重级别**：P1 → 已修复
-
-**位置**：`rantflow/spec/003-core-entities.mdx:103`
-
-**修复内容**：添加说明：
-```markdown
-messages: Message[]             // 消息列表（前端类型，数据库通过外键关联）
-```
+- **严重级别**：P1 Major
+- **位置**：`rantflow/task/028-unify-domain-concepts.mdx:126-135`
+- **证据**：
+  - 文档写：
+    ```markdown
+    - [核心实体规范](../spec/core-entities.md)
+    - [数据模型设计](../design/data-model.md)
+    - [概念概览](../overview/concepts.md)
+    ```
+  - 实际路径：
+    - `rantflow/spec/003-core-entities.mdx`
+    - `rantflow/design/003-data-model.mdx`
+    - `rantflow/overview/001-concepts.mdx`
+- **影响**：文档链接失效，开发者无法找到对应文档
+- **建议**：更新为正确的文件路径
+- **关联原则**：可运行与可复现
 
 ---
 
-#### 9. 文档声称存在 `contextId` 字段，但数据库中不存在 ✅ 已修复
+### P2 Minor（一般）
 
-**严重级别**：P1 → 已修复
+#### 5. rename-jobid-to-traceid.mdx 引用过期文件路径
 
-**位置**：`rantflow/spec/003-core-entities.mdx:193`
-
-**修复内容**：标注不持久化：
-```markdown
-contextId?: string            // Runner CLI 上下文标识（仅前端类型，不持久化到数据库）
-```
-
----
-
-#### 10. 文档描述的 Runner 探测端点名称与代码不一致 ✅ 已修复
-
-**严重级别**：P1 → 已修复
-
-**位置**：`rantflow/design/001-agents-design.mdx:316-324`
-
-**修复内容**：更新为正确的端点名称和类型：
-```ts
-runner.info.output({
-  codex: { executablePath?: string; version?: string }
-  claudeCode: { executablePath?: string; version?: string }
-  kimiCli: { executablePath?: string; version?: string } | undefined
-})
-```
+- **严重级别**：P2 Minor
+- **位置**：`rantflow/task/022-rename-jobid-to-traceid.mdx`
+- **证据**：
+  - 文档写：`rantflow/design/data-model.md`（第 45 行附近）
+  - 实际路径：`rantflow/design/003-data-model.mdx`
+- **影响**：链接失效
+- **建议**：更新路径引用
+- **关联原则**：可运行与可复现
 
 ---
 
-#### 11. 文档引用不存在的日志服务文件 ✅ 已修复
+#### 6. platform-boundary.mdx oRPC 描述与代码结构差异
 
-**严重级别**：P1 → 已修复
-
-**位置**：`rantflow/spec/007-logging.mdx:91-95`
-
-**修复内容**：移除不存在的文件路径：
-```markdown
-- 入口：
-  - `src/renderer/src/lib/logger.ts`
-```
-
----
-
-#### 12. 文档描述的日志环境变量 ✅ 已确认正确
-
-**严重级别**：P2 → 已确认正确
-
-**说明**：代码中**实际使用**了这些环境变量：
-
-```ts
-// src/preload/bridges/logger.ts:17-18
-const ENV_MODULE_FILTER = process.env.RANTCODE_LOG_MODULES || process.env.DEBUG || '*'
-const ENV_LEVEL_THRESHOLD = (process.env.RANTCODE_LOG_TO_MAIN_LEVEL || 'error').toLowerCase()
-
-// src/main/logging.ts:84
-level: (process.env.RANTCODE_LOG_LEVEL as LogLevel) || 'info',
-```
-
-**结论**：文档与代码一致。
+- **严重级别**：P2 Minor
+- **位置**：`rantflow/spec/009-platform-boundary.mdx:28`
+- **证据**：
+  - 文档写：`客户端：window.api.rpc（typed）；渲染层推荐配合 @orpc/tanstack-query 使用`
+  - 实际代码（`src/renderer/src/lib/orpcQuery.ts`）：
+    ```typescript
+    export const orpc = createRouterUtils<ClientType>(client)
+    ```
+- **影响**：文档描述的 API 名称不一致
+- **建议**：更新文档与实际实现保持一致
+- **关联原则**：以代码为真
 
 ---
 
-#### 13. 文档描述的 Runner 第三方供应商 Token 变量 ✅ 已确认正确
+#### 7. orpc-contract.mdx 文档路径引用
 
-**严重级别**：待证据补充 → 已确认正确
-
-**说明**：`src/renderer/src/features/settings/lib/vendorConfig.ts` 定义了 Token 变量键名：
-
-```ts
-// vendorConfig.ts:59-64
-export const ENV_KEY_NAMES: Record<TokenKey, string> = {
-  kimi: 'KIMI_API_KEY',
-  glm: 'ZHIPU_API_KEY',
-  minmax: 'MINMAX_API_KEY',
-  official: 'ANTHROPIC_API_KEY'
-}
-```
-
-**结论**：文档描述与代码完全一致。
+- **严重级别**：P2 Minor
+- **位置**：`rantflow/spec/008-orpc-contract.mdx:71`
+- **证据**：
+  - 文档写：`src/renderer/src/lib/orpcQuery.ts`
+  - 文件存在但需要验证路径是否正确
+- **影响**：无直接影响
+- **建议**：验证路径正确性
+- **关联原则**：可运行与可复现
 
 ---
 
-#### 14. 文档声称存在 TTS 相关设置文件 ✅ 已确认正确
+#### 8. renderer-refactor.mdx 中 AgentTrace 目录引用
 
-**严重级别**：待证据补充 → 已确认正确
-
-**说明**：`TTSSettings.tsx` 文件**存在**：
-
-```
-src/renderer/src/features/settings/components/TTSSettings.tsx
-```
-
-**结论**：文档与代码一致。
-
----
-
-### P2（一般）
-
-#### 15-28. 以下问题已确认与代码一致（无问题）：
-
-（已确认正确，无需修复）
+- **严重级别**：P2 Minor
+- **位置**：`rantflow/design/007-renderer-refactor.mdx:43-47`
+- **证据**：
+  - 文档写：
+    ```markdown
+    logs/
+      lib/agentTrace.ts          # 解析函数（可测）
+      components/AgentTraceTimeline.tsx
+    ```
+  - 实际代码：需要验证 `features/logs` 目录结构
+- **影响**：文档描述与实际目录结构可能不一致
+- **建议**：验证并更新文档
+- **关联原则**：可运行与可复现
 
 ---
 
-#### 29. i18n 初始化逻辑文档描述与代码有差异 ✅ 已修复
+#### 9. renderer-refactor.mdx 中 TTSSettings 引用
 
-**严重级别**：P3 → 已修复
-
-**位置**：`rantflow/spec/006-i18n.mdx:76`
-
-**修复内容**：添加注释说明：
-```markdown
-lng: localStorage.getItem('language') || 'zh-CN', // 初始化时 fallback，实际语言会从 window.api.initialGeneral 同步
-```
-
----
-
-#### 30. 补充遗漏的命令到文档 ✅ 已修复
-
-**严重级别**：P2 → 已修复
-
-**位置**：`rantflow/guide/001-commands.mdx:46-48`
-
-**修复内容**：补充 `release:*` 和 `publish:mac` 命令：
-```markdown
-| `pnpm release:stable` | 构建并发布稳定版 |
-| `pnpm release:nightly` | 构建并发布夜间版 |
-| `pnpm publish:mac` | 发布 macOS 版本 |
-```
+- **严重级别**：P2 Minor
+- **位置**：`rantflow/design/007-renderer-refactor.mdx:51`
+- **证据**：
+  - 文档写：`sections/TTSSettings.tsx   # 新增（v2）`
+  - TTS 功能当前状态为 `backlog`（`rantflow/task/014-implement-tts.mdx`）
+- **影响**：文档暗示 TTS 已在 v2 实现，但实际仍在 backlog
+- **建议**：移除 `（v2）` 标注或更新为设计阶段
+- **关联原则**：以代码为真
 
 ---
 
-### 建议后续行动
+#### 10. renderer-refactor.mdx 中 useCodexRunner 引用
 
-**所有问题已核实或修复，无遗留问题。**
+- **严重级别**：P2 Minor
+- **位置**：
+  - `rantflow/design/007-renderer-refactor.mdx:37`
+  - `rantflow/design/007-renderer-refactor.mdx:98`
+- **证据**：
+  - 文档写：`useCodexRunner`
+  - 实际代码可能已重命名为 `useAgentRunner` 或类似名称
+- **影响**：文档引用的 hook 名称可能已变更
+- **建议**：验证实际 hook 名称并更新文档
+- **关联原则**：以代码为真
 
-**已修复问题（共 13 项）**：
-1. 安全文档沙箱说明 - 添加醒目警告
-2. agents.ts 文件引用 - 标注待实现
-3. preload API 暴露列表 - 更新为完整 API 列表
-4. workspace/project 术语统一
-5. API hooks 路径 - 更新为准确路径
-6. Session/Message 关系描述 - 添加数据库说明
-7. contextId 持久化描述 - 标注不持久化
-8. Runner 探测端点名称 - 改为 `info`
-9. 日志服务文件路径 - 移除不存在的路径
-10. i18n 初始化描述 - 添加同步说明
-11. 遗漏命令补充 - 添加 `release:*`、`publish:mac`
+---
 
-**已确认正确（4 项）**：
-1. `AgentCapability` 类型定义 - 存在于 `src/shared/agents.ts`
-2. 日志环境变量 - 实际使用于 `logger.ts` 和 `logging.ts`
-3. Token 变量键名 - 与 `vendorConfig.ts` 一致
-4. TTS 文件位置 - `TTSSettings.tsx` 存在
+#### 11. agents-boundary.mdx 中 runners.cancel 描述
+
+- **严重级别**：P2 Minor
+- **位置**：`rantflow/spec/001-agents-boundary.mdx:24`
+- **证据**：
+  - 文档写：`cancel(traceId)`：取消指定 traceId 的执行任务
+  - 代码（`src/shared/orpc/contract.ts:77`）：
+    ```typescript
+    cancel: oc.input(z.object({ traceId: z.string() })).output(z.object({ ok: z.boolean() })),
+    ```
+- **影响**：描述基本正确，但可以更精确
+- **建议**：保持描述或补充更多细节
+- **关联原则**：术语与枚举一致
+
+---
+
+#### 12. 核心实体规范中 runners.info 输出类型
+
+- **严重级别**：P2 Minor
+- **位置**：`rantflow/spec/003-core-entities.mdx:54-61`
+- **证据**：
+  - 文档写：完整的 info 输出类型
+  - 代码（`src/shared/orpc/contract.ts:82-93`）：
+    ```typescript
+    info: oc.output(
+      z.object({
+        codex: z.object({ executablePath: z.string().optional(), version: z.string().optional() }),
+        claudeCode: z.object({
+          executablePath: z.string().optional(),
+          version: z.string().optional()
+        }),
+        kimiCli: z
+          .object({ executablePath: z.string().optional(), version: z.string().optional() })
+          .optional()
+      })
+    ),
+    ```
+- **影响**：文档与代码基本一致，无需修改
+- **关联原则**：合同优先
+
+---
+
+#### 13. 核心实体规范中 Runner 类型定义
+
+- **严重级别**：P2 Minor
+- **位置**：`rantflow/spec/003-core-entities.mdx:49-61`
+- **证据**：
+  - 文档定义：`'codex' | 'claude-code' | 'claude-code-glm' | 'claude-code-kimi' | 'claude-code-minimax' | 'kimi-cli'`
+  - 代码（`src/shared/runners.ts:11-17`）：
+    ```typescript
+    export type Runner =
+      | 'codex'
+      | 'claude-code'
+      | 'claude-code-glm'
+      | 'claude-code-kimi'
+      | 'claude-code-minimax'
+      | 'kimi-cli'
+    ```
+- **影响**：完全一致，无需修改
+- **关联原则**：术语与枚举一致
+
+---
+
+#### 14. core-entities.mdx 任务状态枚举
+
+- **严重级别**：P2 Minor
+- **位置**：`rantflow/spec/003-core-entities.mdx:58`
+- **证据**：
+  - 文档写：`'backlog' | 'todo' | 'doing' | 'in-review' | 'done' | 'canceled'`
+  - 代码（`src/renderer/src/features/workspace/components/kanban/types.ts:8`）：
+    ```typescript
+    export type TaskStatus = 'backlog' | 'todo' | 'doing' | 'in-review' | 'done' | 'canceled'
+    ```
+- **影响**：完全一致，无需修改
+- **关联原则**：术语与枚举一致
+
+---
+
+#### 15. core-entities.mdx 任务优先级枚举
+
+- **严重级别**：P2 Minor
+- **位置**：`rantflow/spec/003-core-entities.mdx:66`
+- **证据**：
+  - 文档写：`'P0' | 'P1' | 'P2'`
+  - 代码（`src/renderer/src/features/workspace/components/kanban/types.ts:9`）：
+    ```typescript
+    export type TaskPriority = 'P0' | 'P1' | 'P2'
+    ```
+- **影响**：完全一致，无需修改
+- **关联原则**：术语与枚举一致
+
+---
+
+#### 16. agents.ts 预设 Agent 配置
+
+- **严重级别**：P2 Minor
+- **位置**：`rantflow/design/001-agents-design.mdx`
+- **证据**：
+  - 文档描述与代码（`src/shared/agents.ts`）一致
+  - 代码包含完整的 5 个预设 Agent
+- **影响**：已修复，上一轮审核已确认
+- **关联原则**：以代码为真
+
+---
+
+#### 17. file-tree.mdx 实现状态
+
+- **严重级别**：P2 Minor
+- **位置**：`rantflow/spec/005-file-tree.mdx`
+- **证据**：
+  - 文档已标注 Git 状态、未保存状态为"待实现"
+  - 代码已实现基础文件树功能
+- **影响**：已修复，上一轮审核已确认
+- **关联原则**：以代码为真
+
+---
+
+#### 18. test-strategy.mdx 测试命令
+
+- **严重级别**：P2 Minor
+- **位置**：`rantflow/design/009-test-strategy.mdx:62-70`
+- **证据**：
+  - 文档写：`"test": "vitest run"`
+  - 代码（`package.json:15`）：
+    ```json
+    "test": "vitest run",
+    "test:watch": "vitest"
+    ```
+- **影响**：完全一致，无需修改
+- **关联原则**：可运行与可复现
+
+---
+
+#### 19. logging.mdx 环境变量
+
+- **严重级别**：P2 Minor
+- **位置**：`rantflow/spec/007-logging.mdx:44-59`
+- **证据**：
+  - 文档描述的环境变量与代码一致
+- **影响**：已确认正确
+- **关联原则**：以代码为真
+
+---
+
+### P3 Nit（细节）
+
+#### 20. platform-boundary.mdx 文档格式
+
+- **严重级别**：P3 Nit
+- **位置**：`rantflow/spec/009-platform-boundary.mdx:48-50`
+- **证据**：
+  - 文档缺少空行分隔
+- **影响**：无功能影响
+- **建议**：格式化文档
+- **关联原则**：可读性
+
+---
+
+#### 21. spec/README.mdx 链接格式
+
+- **严重级别**：P3 Nit
+- **位置**：`rantflow/spec/README.mdx`
+- **证据**：
+  - 部分链接可能需要验证正确性
+- **影响**：无功能影响
+- **建议**：验证所有链接
+- **关联原则**：可运行与可复现
+
+---
+
+#### 22. overview/README.mdx 文档结构
+
+- **严重级别**：P3 Nit
+- **位置**：`rantflow/overview/000-README.mdx`
+- **证据**：
+  - 文档结构清晰，但部分内容可能需要更新
+- **影响**：无功能影响
+- **建议**：定期审查更新
+- **关联原则**：可读性
+
+---
+
+### 待证据补充（需要进一步调查）
+
+#### 23. renderer-refactor.mdx 目录结构
+
+- **严重级别**：待证据补充
+- **位置**：`rantflow/design/007-renderer-refactor.mdx:13-63`
+- **证据**：
+  - 文档描述的目录结构可能已变更
+  - 需要验证实际代码结构
+- **建议**：检查 `src/renderer/src/` 目录结构
+- **关联原则**：以代码为真
+
+---
+
+#### 24. workspace-store.mdx 优化方案状态
+
+- **严重级别**：待证据补充
+- **位置**：`rantflow/design/011-workspace-store.mdx`
+- **证据**：
+  - 文档记录优化方向和计划
+  - 需要验证哪些方案已落地
+- **建议**：评估当前实现状态
+- **关联原则**：以代码为真
+
+---
+
+#### 25. multi-role-collaboration.mdx 实现状态
+
+- **严重级别**：待证据补充
+- **位置**：`rantflow/design/005-multi-role-collaboration.mdx`
+- **证据**：
+  - 文档描述多角色协作设计
+  - 需要验证实际实现状态
+- **建议**：评估当前实现状态
+- **关联原则**：以代码为真
+
+---
+
+#### 26. orpc-contract.mdx 完整命名空间
+
+- **严重级别**：待证据补充
+- **位置**：`rantflow/spec/008-orpc-contract.mdx:10-24`
+- **证据**：
+  - 文档列出 oRPC 命名空间和端点
+  - 需要验证与 `src/shared/orpc/contract.ts` 完全一致
+- **建议**：逐一验证每个端点
+- **关联原则**：合同优先
+
+---
+
+#### 27. AgentCapability 类型使用
+
+- **严重级别**：待证据补充
+- **位置**：`rantflow/design/001-agents-design.mdx`
+- **证据**：
+  - 文档定义了 AgentCapability 枚举
+  - 需要验证实际代码中的使用情况
+- **建议**：搜索代码中的实际使用
+- **关联原则**：以代码为真
+
+---
+
+#### 28. RunnerEvent 事件类型使用
+
+- **严重级别**：待证据补充
+- **位置**：`rantflow/spec/003-core-entities.mdx:74-83`
+- **证据**：
+  - 文档定义了 RunnerEvent 类型
+  - 需要验证实际事件处理是否一致
+- **建议**：检查 Runner 事件处理代码
+- **关联原则**：以代码为真
+
+---
+
+#### 29. Session 持久化状态
+
+- **严重级别**：待证据补充
+- **位置**：`rantflow/task/024-session-persistence.mdx`
+- **证据**：
+  - 任务文档描述会话持久化
+  - 需要验证当前持久化实现状态
+- **建议**：检查 SQLite 持久化代码
+- **关联原则**：以代码为真
+
+---
+
+#### 30. TTS 实现状态
+
+- **严重级别**：待证据补充
+- **位置**：
+  - `rantflow/spec/011-tts.mdx`
+  - `rantflow/task/014-implement-tts.mdx`
+- **证据**：
+  - 设计文档完整（161行）
+  - 任务状态为 `backlog`
+  - 需要验证是否有部分实现
+- **建议**：检查代码中是否有 TTS 相关实现
+- **关联原则**：以代码为真
+
+---
+
+#### 31. i18n 国际化实现
+
+- **严重级别**：待证据补充
+- **位置**：`rantflow/spec/006-i18n.mdx`
+- **证据**：
+  - 设计文档完整
+  - 需要验证实际国际化实现状态
+- **建议**：检查是否有 `locales/` 目录和翻译文件
+- **关联原则**：以代码为真
+
+---
+
+#### 32. auto-update 实现状态
+
+- **严重级别**：待证据补充
+- **位置**：`rantflow/task/010-implement-auto-update.mdx`
+- **证据**：
+  - 任务文档描述自动更新功能
+  - 需要验证 `updater` 命名空间实现状态
+- **建议**：检查 `src/shared/orpc/contract.ts` 中的 updater 端点
+- **关联原则**：以代码为真
+
+---
+
+## 已确认正确的文档
+
+以下文档已在之前审核中确认与代码一致：
+
+| 文档 | 说明 |
+|------|------|
+| `src/main/windowService.ts` | 安全配置（contextIsolation、nodeIntegration、webSecurity） |
+| `src/shared/runners.ts` | Runner 类型定义 |
+| `src/shared/types/webui.ts` | RunnerEvent 类型定义 |
+| `src/shared/orpc/contract.ts` | oRPC 合同定义 |
+| `package.json` | 脚本命令 |
+| `src/renderer/src/App.tsx` | 路由结构 |
 
 ---
 
 ## 变更影响
 
-- **配置影响**：无需修改配置文件
-- **脚本影响**：无需修改构建/发布脚本
-- **截图影响**：无需更新截图
-- **对外影响**：建议更新 CHANGELOG 和用户文档中的安全说明
+### 配置影响
+
+- 无需修改配置文件
+
+### 脚本影响
+
+- 无需修改构建/发布脚本
+
+### 截图影响
+
+- 无需更新截图
+
+### 对外影响
+
+- 建议更新开发者文档中的 API 说明
 
 ---
 
-*本文档为 rantflow/task/ 目录下的任务文档。如有后续更新，请新建审核文档。*
+## 建议修复优先级
+
+1. **P1 - 立即修复**：
+   - 更新 `window.api.rpc` → `window.api.orpcCall`（多处）
+   - 修正 routing.mdx ActivityView 视图名称
+   - 修正过期文件路径引用
+
+2. **P2 - 近期修复**：
+   - 验证 renderer-refactor.mdx 目录结构
+   - 更新 TTSSettings 状态标注
+   - 验证 useCodexRunner hook 名称
+
+3. **P3 - 后续优化**：
+   - 格式化文档
+   - 验证链接正确性
+
+---
+
+## 后续行动
+
+1. 修复 P1 问题（预计 30 分钟）
+2. 验证并修复 P2 问题（预计 1 小时）
+3. 建立文档审查机制，避免类似问题累积
+4. 定期进行文档一致性审核（建议每两周一次）
+
+---
+
+*本文档为 rantflow/task/ 目录下的任务文档，状态为 in_progress。如有后续更新，请新建审核文档并标记本文档为 superseded。*

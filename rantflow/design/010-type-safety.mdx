@@ -11,7 +11,7 @@
 ## 已落地的改动（要点）
 
 - 预加载桥（preload）
-  - 统一暴露为 `window.api`，通过 `window.api.rpc` 使用基于合约推导的 typed client（不再使用字符串路径调用）。
+  - 统一暴露为 `window.api`，通过 `window.api.orpcCall` 调用 oRPC 端点。
   - 渲染侧全部使用 `createRouterUtils` 暴露的 `queryOptions/mutationOptions`，避免动态 any。
 
 - 主进程（main）

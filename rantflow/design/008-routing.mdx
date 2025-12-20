@@ -41,10 +41,12 @@
 
 | 视图 | ActivityView | 组件 |
 |------|--------------|------|
-| Sessions | `sessions` | `SessionList` + Chat |
-| Docs | `docs` | `SpecExplorer` |
-| Assistant | `assistant` | `AssistantPanel` |
-| Settings | `settings` | `ProjectSettingsPanel` |
+| 文档 | `docs` | SpecExplorer + 文档预览 |
+| 看板 | `kanban` | KanbanPanel 任务看板 |
+| Git | `git` | GitPanel 版本控制 |
+| 设置 | `settings` | ProjectSettingsPanel 项目设置 |
+
+> **说明**：会话聊天在项目工作区左侧主区域显示，不通过 ActivityBar 切换。
 
 视图状态保存在 React 组件状态中，不反映在 URL。
 

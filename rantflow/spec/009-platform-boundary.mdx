@@ -26,7 +26,7 @@ Preload 边界
 oRPC 规范
 - 合同：`src/shared/orpc/contract.ts`（使用 `@orpc/contract` 定义）。
 - 主进程路由：`src/main/orpcBridge.ts`（使用 `@orpc/server` 标准路由与 `ServerPeer`）。
-- 客户端：`window.api.rpc`（typed）；渲染层推荐配合 `@orpc/tanstack-query` 使用。
+- 客户端：通过 `window.api.orpcCall` 调用；渲染层配合 `@orpc/tanstack-query` 使用 `createRouterUtils` 生成的工具。
 - 错误转发：主进程在 handler 失败时通过 `orpc:error` 发到渲染层 devtools（仅调试用途）。
 
 Notify（消息端口）
