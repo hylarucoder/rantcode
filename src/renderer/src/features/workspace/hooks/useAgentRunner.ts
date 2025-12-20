@@ -2,35 +2,41 @@ import { useCallback } from 'react'
 import type { RunnerEvent, RunnerRunOptions } from '@shared/types/webui'
 
 /**
+ * Runners Bridge 类型定义
+ */
+interface RunnerBridge {
+  run: (opts: RunnerRunOptions) => Promise<{ traceId: string }>
+  subscribe: (handler: (event: RunnerEvent) => void) => () => void
+  cancel: (traceId: string) => Promise<{ ok: boolean }>
+}
+
+/**
+ * 从 window.api 获取 runners bridge，带类型安全
+ */
+function getRunnerBridge(): RunnerBridge {
+  const api = (window as { api?: { runners?: RunnerBridge } }).api
+  const bridge = api?.runners
+  if (!bridge) {
+    throw new Error('Runner bridge unavailable')
+  }
+  return bridge
+}
+
+/**
  * Thin wrapper over window.api.runners to normalize run/subscribe usage.
  * Keeps renderer code decoupled from the global bridge details.
  */
 export function useAgentRunner() {
   const run = useCallback(async (opts: RunnerRunOptions) => {
-    const win = window as unknown as {
-      api?: { runners?: { run?: (o: RunnerRunOptions) => Promise<{ traceId: string }> } }
-    }
-    const bridge = win.api?.runners
-    if (!bridge?.run) throw new Error('Runner bridge unavailable')
-    return bridge.run(opts)
+    return getRunnerBridge().run(opts)
   }, [])
 
   const subscribe = useCallback((handler: (event: RunnerEvent) => void) => {
-    const win = window as unknown as {
-      api?: { runners?: { subscribe?: (h: (e: RunnerEvent) => void) => () => void } }
-    }
-    const bridge = win.api?.runners
-    if (!bridge?.subscribe) return () => {}
-    return bridge.subscribe(handler)
+    return getRunnerBridge().subscribe(handler)
   }, [])
 
   const cancel = useCallback(async (traceId: string) => {
-    const win = window as unknown as {
-      api?: { runners?: { cancel?: (id: string) => Promise<{ ok: boolean }> } }
-    }
-    const bridge = win.api?.runners
-    if (!bridge?.cancel) return { ok: false }
-    return bridge.cancel(traceId)
+    return getRunnerBridge().cancel(traceId)
   }, [])
 
   return { run, subscribe, cancel }

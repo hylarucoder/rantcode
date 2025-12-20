@@ -17,6 +17,68 @@ const messageSyncQueue = new Map<string, NodeJS.Timeout>()
 // workspace 相关日志（统一模块名）
 const log = getLogger('workspace.sessions')
 
+/**
+ * 处理单个 Runner 事件的内部逻辑
+ * @param ws 工作区状态
+ * @param event 要处理的事件
+ * @returns 是否更新了消息（用于决定是否递增 version）
+ */
+function processRunnerEvent(
+  ws: ChatProjectState,
+  event: RunnerEvent
+): boolean {
+  const traceRef = ws.traceIndex[event.traceId]
+  if (!traceRef) {
+    // 如果没有找到索引，回退到全量扫描（适用于旧数据或特殊情况）
+    updateMessageByTraceId(
+      ws.sessions,
+      event.traceId,
+      (_session, message) => {
+        const updatedMsg = applyEventToMessage(message, event)
+        Object.assign(message, updatedMsg)
+        return {
+          shouldUpdateIndex: true,
+          isContextEvent: event.type === 'context',
+          contextId: event.type === 'context' ? event.contextId : undefined
+        }
+      },
+      { workspace: ws }
+    )
+    return false
+  }
+
+  // 快速路径：直接通过索引访问
+  const session = ws.sessions.find((s) => s.id === traceRef.sessionId)
+  if (!session) return false
+
+  const msg = session.messages[traceRef.messageIndex]
+  if (!msg || msg.traceId !== event.traceId) {
+    // 索引失效，回退到全量扫描
+    updateMessageByTraceId(
+      ws.sessions,
+      event.traceId,
+      (_session, message) => {
+        const updatedMsg = applyEventToMessage(message, event)
+        Object.assign(message, updatedMsg)
+        return { shouldUpdateIndex: true }
+      },
+      { workspace: ws }
+    )
+    return false
+  }
+
+  const updatedMsg = applyEventToMessage(msg, event)
+  Object.assign(msg, updatedMsg)
+  // 如果是上下文标识事件，同时写回会话级 runnerContexts，便于下次 resume
+  if (event.type === 'context' && event.contextId && msg.runner) {
+    if (!session.runnerContexts) {
+      session.runnerContexts = {}
+    }
+    session.runnerContexts[msg.runner] = event.contextId
+  }
+  return true
+}
+
 export function getSessionsApi(): SessionsNamespace | null {
   const sessions = (orpc as { sessions?: SessionsNamespace }).sessions
   return sessions ?? null
@@ -239,117 +301,25 @@ export const useProjectChatStore = create<ChatStoreState>()(
           set((state) => {
             const ws = state.projects[projectId]
             if (!ws) return
-
-            // 使用索引快速定位 O(1) 而不是 O(n*m)
-            const traceRef = ws.traceIndex[event.traceId]
-            if (!traceRef) {
-              // 如果没有找到索引，回退到全量扫描（适用于旧数据或特殊情况）
-              updateMessageByTraceId(
-                ws.sessions,
-                event.traceId,
-                (_session, message) => {
-                  const updatedMsg = applyEventToMessage(message, event)
-                  Object.assign(message, updatedMsg)
-                  return {
-                    shouldUpdateIndex: true,
-                    isContextEvent: event.type === 'context',
-                    contextId: event.type === 'context' ? event.contextId : undefined
-                  }
-                },
-                { workspace: ws }
-              )
-              return
-            }
-
-            // 快速路径：直接通过索引访问
-            const session = ws.sessions.find((s) => s.id === traceRef.sessionId)
-            if (!session) return
-
-            const msg = session.messages[traceRef.messageIndex]
-            if (!msg || msg.traceId !== event.traceId) {
-              // 索引失效，回退到全量扫描
-              updateMessageByTraceId(
-                ws.sessions,
-                event.traceId,
-                (_session, message) => {
-                  const updatedMsg = applyEventToMessage(message, event)
-                  Object.assign(message, updatedMsg)
-                  return { shouldUpdateIndex: true }
-                },
-                { workspace: ws }
-              )
-              return
-            }
-
-            const updatedMsg = applyEventToMessage(msg, event)
-            Object.assign(msg, updatedMsg)
-            // 如果是上下文标识事件，同时写回会话级 runnerContexts，便于下次 resume
-            if (event.type === 'context' && event.contextId && msg.runner) {
-              if (!session.runnerContexts) {
-                session.runnerContexts = {}
-              }
-              session.runnerContexts[msg.runner] = event.contextId
-            }
-            // 消息内容发生变化，递增版本触发 UI 更新
+            processRunnerEvent(ws, event)
+            // 每次事件后递增版本，触发 UI 更新
             ws.version += 1
           }),
         applyRunnerEventsBatch: (projectId, events) =>
           set((state) => {
             const ws = state.projects[projectId]
             if (!ws) return
-
             // 批量处理多个事件，只触发一次 set
-            events.forEach((event) => {
-              const traceRef = ws.traceIndex[event.traceId]
-              if (!traceRef) {
-                // 回退到全量扫描
-                updateMessageByTraceId(
-                  ws.sessions,
-                  event.traceId,
-                  (_session, message) => {
-                    const updatedMsg = applyEventToMessage(message, event)
-                    Object.assign(message, updatedMsg)
-                    return {
-                      shouldUpdateIndex: true,
-                      isContextEvent: event.type === 'context',
-                      contextId: event.type === 'context' ? event.contextId : undefined
-                    }
-                  },
-                  { workspace: ws }
-                )
-                return
+            let hasUpdates = false
+            for (const event of events) {
+              if (processRunnerEvent(ws, event)) {
+                hasUpdates = true
               }
-
-              const session = ws.sessions.find((s) => s.id === traceRef.sessionId)
-              if (!session) return
-
-              const msg = session.messages[traceRef.messageIndex]
-              if (!msg || msg.traceId !== event.traceId) {
-                // 索引失效，回退
-                updateMessageByTraceId(
-                  ws.sessions,
-                  event.traceId,
-                  (_session, message) => {
-                    const updatedMsg = applyEventToMessage(message, event)
-                    Object.assign(message, updatedMsg)
-                    return { shouldUpdateIndex: true }
-                  },
-                  { workspace: ws }
-                )
-                return
-              }
-
-              const updatedMsg = applyEventToMessage(msg, event)
-              Object.assign(msg, updatedMsg)
-              if (event.type === 'context' && event.contextId && msg.runner) {
-                if (!session.runnerContexts) {
-                  session.runnerContexts = {}
-                }
-                session.runnerContexts[msg.runner] = event.contextId
-              }
-            })
+            }
             // 批量事件处理后，仅递增一次版本，减少渲染次数
-            ws.version += 1
+            if (hasUpdates || events.length > 0) {
+              ws.version += 1
+            }
           }),
         syncToBackend: async (projectId, sessionId) => {
           const api = getSessionsApi()

@@ -66,12 +66,15 @@ export const SortableTaskCard = memo(function SortableTaskCard({
   }
 
   // 拖拽时隐藏原卡片（由 DragOverlay 显示）
+  // 使用 opacity + visibility 避免 React 卸载/挂载导致的闪烁
   if (isSortableDragging) {
     return (
-      <div
+      <motion.div
         ref={setNodeRef}
         style={style}
-        className="h-[72px] rounded-lg border-2 border-dashed border-primary/30 bg-primary/5"
+        layout
+        transition={{ layout: { duration: 0 } }} // 立即完成 layout 动画
+        className="pointer-events-none h-[72px] rounded-lg border-2 border-dashed border-primary/30 bg-primary/5 opacity-0"
       />
     )
   }

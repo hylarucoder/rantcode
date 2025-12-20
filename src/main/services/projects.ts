@@ -28,78 +28,125 @@ function getProjectsStorePath(): string {
   return getProjectsStorePathFromPaths()
 }
 
-async function readProjects(): Promise<ProjectRecord[]> {
-  const file = getProjectsStorePath()
-  const t0 = Date.now()
-  try {
-    const raw = await fs.readFile(file, 'utf8')
-    const parsed = JSON.parse(raw) as ProjectRecord[]
-    const dt = Date.now() - t0
-    if (!Array.isArray(parsed)) {
-      projectStoreLog.warn('projects store invalid payload', {
+/**
+ * 内存缓存 + 原子写入的 projects store
+ * 避免每次操作都读写整个文件
+ */
+class ProjectStore {
+  private cache: ProjectRecord[] | null = null
+  private writeQueue: Promise<void> = Promise.resolve()
+
+  /**
+   * 从缓存或文件读取项目列表
+   */
+  async read(): Promise<ProjectRecord[]> {
+    if (this.cache !== null) {
+      return this.cache
+    }
+
+    const file = getProjectsStorePath()
+    const t0 = Date.now()
+    try {
+      const raw = await fs.readFile(file, 'utf8')
+      const parsed = JSON.parse(raw) as ProjectRecord[]
+      const dt = Date.now() - t0
+
+      if (!Array.isArray(parsed)) {
+        projectStoreLog.warn('projects store invalid payload', {
+          file,
+          durationMs: dt,
+          size: raw.length
+        })
+        this.cache = []
+        return []
+      }
+
+      this.cache = parsed
+
+      if (dt > 50) {
+        projectStoreLog.debug('projects store loaded slowly', {
+          file,
+          durationMs: dt,
+          size: raw.length,
+          records: parsed.length
+        })
+      }
+      return parsed
+    } catch (err) {
+      const dt = Date.now() - t0
+      if ((err as NodeJS.ErrnoException)?.code === 'ENOENT') {
+        projectStoreLog.debug('projects store missing, initializing empty list', {
+          file,
+          durationMs: dt
+        })
+        this.cache = []
+        return []
+      }
+      projectStoreLog.error('failed to read projects store', {
         file,
         durationMs: dt,
-        size: raw.length
+        message: (err as { message?: string })?.message
       })
-      return []
+      throw err
     }
-    // 正常加载不打印日志，避免高频输出
-    if (dt > 50) {
-      projectStoreLog.debug('projects store loaded slowly', {
+  }
+
+  /**
+   * 原子写入项目列表（先写临时文件，再重命名）
+   */
+  private async writeAtomic(projects: ProjectRecord[]): Promise<void> {
+    const file = getProjectsStorePath()
+    const tmpFile = `${file}.tmp`
+    const t0 = Date.now()
+    const payload = JSON.stringify(projects, null, 2)
+
+    try {
+      await fs.mkdir(path.dirname(file), { recursive: true })
+      await fs.writeFile(tmpFile, payload, 'utf8')
+      await fs.rename(tmpFile, file)
+
+      const dt = Date.now() - t0
+      this.cache = projects
+
+      projectStoreLog.debug('projects store saved', {
         file,
         durationMs: dt,
-        size: raw.length,
-        records: parsed.length
+        size: payload.length,
+        records: projects.length
       })
-    }
-    return parsed
-  } catch (err) {
-    const dt = Date.now() - t0
-    if ((err as NodeJS.ErrnoException)?.code === 'ENOENT') {
-      projectStoreLog.debug('projects store missing, initializing empty list', {
+    } catch (err) {
+      const dt = Date.now() - t0
+      projectStoreLog.error('failed to write projects store', {
         file,
-        durationMs: dt
+        durationMs: dt,
+        size: payload.length,
+        records: projects.length,
+        message: (err as { message?: string })?.message
       })
-      return []
+      throw err
     }
-    projectStoreLog.error('failed to read projects store', {
-      file,
-      durationMs: dt,
-      message: (err as { message?: string })?.message
-    })
-    throw err
+  }
+
+  /**
+   * 入队写入操作，保证顺序和并发安全
+   */
+  enqueueWrite(projects: ProjectRecord[]): Promise<void> {
+    this.writeQueue = this.writeQueue.then(() => this.writeAtomic(projects))
+    return this.writeQueue
+  }
+
+  /**
+   * 使缓存失效，强制下次从文件读取
+   */
+  invalidate(): void {
+    this.cache = null
   }
 }
 
-async function writeProjects(projects: ProjectRecord[]): Promise<void> {
-  const file = getProjectsStorePath()
-  const t0 = Date.now()
-  const payload = JSON.stringify(projects, null, 2)
-  try {
-    await fs.mkdir(path.dirname(file), { recursive: true })
-    await fs.writeFile(file, payload, 'utf8')
-    const dt = Date.now() - t0
-    projectStoreLog.debug('projects store saved', {
-      file,
-      durationMs: dt,
-      size: payload.length,
-      records: projects.length
-    })
-  } catch (err) {
-    const dt = Date.now() - t0
-    projectStoreLog.error('failed to write projects store', {
-      file,
-      durationMs: dt,
-      size: payload.length,
-      records: projects.length,
-      message: (err as { message?: string })?.message
-    })
-    throw err
-  }
-}
+const projectStore = new ProjectStore()
 
 async function resolveProjectById(id: string): Promise<ProjectRecord | undefined> {
-  const projects = await readProjects()
+  const projects = await projectStore.read()
   return projects.find((p) => p.id === id)
 }
 
@@ -154,7 +201,7 @@ export async function resolveBaseDir(
 
 export class ProjectService {
   async list(): Promise<ProjectInfo[]> {
-    return readProjects()
+    return projectStore.read()
   }
 
   async add(input: CreateProjectInput): Promise<ProjectInfo> {
@@ -163,7 +210,7 @@ export class ProjectService {
     }
     const repoPath = normalizeRepoPath(input.repoPath)
     await ensureDirectoryExists(repoPath)
-    const projects = await readProjects()
+    const projects = await projectStore.read()
     const duplicate = projects.find((p) => normalizeRepoPath(p.repoPath) === repoPath)
     if (duplicate) {
       throw new Error('Project already exists')
@@ -177,7 +224,7 @@ export class ProjectService {
       updatedAt: now
     }
     projects.push(project)
-    await writeProjects(projects)
+    await projectStore.enqueueWrite(projects)
     return project
   }
 
@@ -185,7 +232,7 @@ export class ProjectService {
     if (!input?.id) {
       throw new Error('id is required')
     }
-    const projects = await readProjects()
+    const projects = await projectStore.read()
     const idx = projects.findIndex((p) => p.id === input.id)
     if (idx === -1) {
       throw new Error('Project not found')
@@ -210,7 +257,7 @@ export class ProjectService {
     }
     current.updatedAt = new Date().toISOString()
     projects[idx] = current
-    await writeProjects(projects)
+    await projectStore.enqueueWrite(projects)
     return current
   }
 
@@ -218,12 +265,12 @@ export class ProjectService {
     if (!opts?.id) {
       throw new Error('id is required')
     }
-    const projects = await readProjects()
+    const projects = await projectStore.read()
     const filtered = projects.filter((p) => p.id !== opts.id)
     if (filtered.length === projects.length) {
       throw new Error('Project not found')
     }
-    await writeProjects(filtered)
+    await projectStore.enqueueWrite(filtered)
     return { ok: true }
   }
 
