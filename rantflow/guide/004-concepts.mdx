@@ -1,0 +1,33 @@
+---
+title: 核心概念
+status: completed
+owner: human
+---
+
+# 核心概念
+
+## Runner vs Agent
+
+| 概念 | 描述 |
+|------|------|
+| **Runner** | 技术层 - CLI 执行器 (codex, claude-code-glm, claude-code-kimi 等) |
+| **Agent** | 业务层 - 用户可配置的助手，包含系统提示词 (analyst, architect, developer, tester, general) |
+
+## Session vs Message
+
+| 概念 | 描述 |
+|------|------|
+| **Session** | 聊天线程，包含 `runnerContexts` map 用于 per-runner 上下文持久化 |
+| **Message** | 单条消息，包含 `traceId` 链接到 RunnerEvent 流 |
+
+## 核心实体
+
+详见 [核心实体规范](/rantflow/spec/003-core-entities.mdx)：
+- Session, Message, Runner
+- traceId, contextId
+
+## oRPC 契约
+
+详见 [oRPC 契约规范](/rantflow/spec/008-orpc-contract.mdx)：
+- 所有 API 端点定义
+- 输入输出 schema

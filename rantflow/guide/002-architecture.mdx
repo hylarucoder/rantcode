@@ -1,0 +1,66 @@
+---
+title: 架构概览
+status: completed
+owner: human
+---
+
+# 架构概览
+
+## 三层 Electron 架构
+
+```
+┌─────────────────────────────────────────────────┐
+│  Main Process (src/main/)                       │
+│  - Window management, IPC handlers, services    │
+│  - Database (SQLite + Drizzle)                  │
+│  - Runner executors (codex, claude-code-*)      │
+│  - Docs watcher for rantflow/                   │
+├─────────────────────────────────────────────────┤
+│  Preload (src/preload/)                         │
+│  - oRPC client initialization                   │
+│  - Bridge modules (agents, docs, projects)      │
+│  - Exposes window.api to renderer               │
+├─────────────────────────────────────────────────┤
+│  Renderer (src/renderer/)                       │
+│  - React 19 UI components                       │
+│  - Zustand stores for local state               │
+│  - React Query hooks for data fetching          │
+│  - TanStack Query + oRPC for server sync        │
+└─────────────────────────────────────────────────┘
+```
+
+## 关键文件
+
+| 路径 | 用途 |
+|------|------|
+| `src/main/orpcBridge.ts` | oRPC 服务端实现 |
+| `src/preload/orpc.ts` | oRPC 客户端设置 |
+| `src/shared/orpc/contract.ts` | oRPC API 契约 (zod schemas) |
+| `src/shared/runners.ts` | Runner 类型定义 |
+| `src/shared/agents.ts` | 预设 Agent 配置 |
+| `src/shared/types/webui.ts` | RunnerEvent, RunnerRunOptions |
+| `src/main/db/schema.ts` | SQLite schema (Drizzle) |
+
+## oRPC 通信模式
+
+1. 在 `src/shared/orpc/contract.ts` 定义契约 (zod schemas)
+2. 在 `src/main/orpcBridge.ts` 实现 handler
+3. 在 renderer 通过 `src/renderer/src/lib/orpcQuery.ts` 使用
+
+```typescript
+// Contract definition
+export const contract = oc.router({
+  fs: { tree: oc.input(...).output(...), read: oc.input(...).output(...) },
+  sessions: { list: ..., create: ..., appendMessages: ... },
+  // ... more namespaces
+})
+
+// Usage in renderer
+const query = orpc.sessions.list.useQuery()
+const mutation = orpc.sessions.appendMessages.useMutation()
+```
+
+## 相关文档
+
+- [数据模型](/rantflow/design/003-data-model.mdx) - 数据库 schema
+- [oRPC 契约](/rantflow/spec/008-orpc-contract.mdx) - 所有 API 端点

@@ -1,0 +1,85 @@
+---
+title: 开发规范
+status: completed
+owner: human
+---
+
+# 开发规范
+
+## 提交前验证
+
+提交前运行完整检查流程：
+
+```bash
+pnpm check && pnpm test && ppnpm build
+```
+
+**不要**运行 `pnpm dev` 来验证构建错误。使用 `pnpm typecheck` 和 `pnpm build` 替代。
+
+## 类型安全
+
+- **禁止使用 `any`**，除非有明确注释说明理由
+- **oRPC 契约变更** 必须同步更新 `src/shared/orpc/contract.ts` 中的 zod schemas
+- **IPC 通信** 必须通过 oRPC，禁止直接使用 `ipcRenderer`
+- 提交前运行 `pnpm typecheck`
+
+## 状态管理决策树
+
+```
+是本地 UI 状态（切换、选择、临时表单数据）？
+  → 是：使用 Zustand store，`src/renderer/src/features/*/state/`
+
+是来自服务器的数据（sessions、agents、docs）？
+  → 是：使用 React Query + oRPC，`src/renderer/src/features/*/api/hooks.ts`
+
+需要跨应用重启持久化？
+  → 是：存储到 SQLite，通过 oRPC handlers
+```
+
+## Electron 安全边界
+
+| 关注点 | Main Process | Preload | Renderer |
+|--------|--------------|---------|----------|
+| 文件系统访问 | ✅ | ❌ | ❌ |
+| 数据库操作 | ✅ | ❌ | ❌ |
+| Node.js APIs | ✅ | ❌ | ❌ |
+| UI 渲染 | ❌ | ❌ | ✅ |
+| 直接 IPC | ✅ | ✅ | ❌ |
+
+**严格边界规则：**
+- 敏感操作（fs、数据库、进程生成）必须在 Main Process
+- Renderer 通过 contextBridge 的 oRPC 通信
+- 禁止直接将 Node.js APIs 暴露给 Renderer
+
+## 数据库 Schema 变更
+
+```bash
+# 1. 编辑 src/main/db/schema.ts
+# 2. 生成迁移
+pnpm db:generate
+# 3. 本地测试迁移
+pnpm db:migrate
+# 4. 提交 schema.ts 和迁移文件
+```
+
+## Runner vs Agent 维护
+
+- **Runner 变更**：编辑 `src/shared/runners.ts`（技术层）
+- **Agent 变更**：编辑 `src/shared/agents.ts`（业务层）
+- 保持分离 - Runners 执行代码，Agents 定义行为
+
+## 测试覆盖率要求
+
+| 组件类型 | 要求 |
+|----------|------|
+| oRPC handlers | 必须有单元测试 |
+| 关键 UI 组件 | 必须有组件测试 |
+| 数据库迁移 | 测试正向和逆向 |
+| 工具函数 | 复杂逻辑需单元测试 |
+
+## 代码质量标准
+
+- 提交前运行 `pnpm lint:fix`
+- 使用 `pnpm format` 保持一致格式
+- 遵循现有模式（不要重复造轮子）
+- 优先组合而非抽象 - 不要过度设计

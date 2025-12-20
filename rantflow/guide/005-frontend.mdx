@@ -1,0 +1,31 @@
+---
+title: 前端约定
+status: completed
+owner: human
+---
+
+# 前端约定
+
+## UI 组件模式
+
+- **基础组件**：Radix UI primitives (`@radix-ui/react-*`)
+- **样式**：Tailwind CSS 4
+- **变体**：使用 `class-variance-authority`
+- **图标**：`lucide-react` + `@lobehub/icons`
+
+## 状态管理
+
+- **本地 UI 状态**：Zustand stores，`src/renderer/src/features/workspace/state/`
+- **服务器状态**：React Query + oRPC，`src/renderer/src/features/*/api/hooks.ts`
+- **持久化**：SQLite + Drizzle ORM，每个 workspace 一个 DB
+
+## 测试
+
+- **单元测试**：Vitest
+- **组件测试**：`@testing-library/react`
+- **Mock**：通过 `src/renderer/src/lib/orpcQuery.ts` mock oRPC 客户端
+
+## 相关文档
+
+- [React 渲染稳定性](/rantflow/design/006-react-render-stability.mdx)
+- [类型安全策略](/rantflow/design/010-type-safety.mdx)

@@ -4,59 +4,18 @@ paths: "**/rantflow/**/*"
 
 # Rantflow Conventions
 
-Documentation-driven development structure for project knowledge management.
+编辑 rantflow 文档时遵循以下约定：
 
-## Directory Structure
+## 文档规范
 
-```
-rantflow/
-├── overview/    # Project overview and concepts (000-002)
-├── design/      # Architecture and design decisions (001-011)
-├── spec/        # API specs and module boundaries (001-011)
-└── task/        # Task backlog driving the Kanban board (001-028)
-```
+详见 [Rantflow 约定](/rantflow/guide/003-conventions.mdx)：
+- 目录结构
+- 编号约定
+- Frontmatter 要求
+- Status 和 Priority 值
 
-## Numbering Convention
+## 相关指南
 
-| Directory | Format | Sort Order |
-|-----------|--------|------------|
-| `overview/` | `NNN-name.mdx` | 000-README first, then alphabetical |
-| `task/` | `NNN-name.mdx` | Priority → Status (P0 pending first) |
-| `design/` | `NNN-name.mdx` | Alphabetical |
-| `spec/` | `NNN-name.mdx` | Alphabetical |
-
-## Document Frontmatter
-
-All `.mdx` files must include:
-
-```yaml
----
-title: Document Title
-status: pending | in-progress | in-review | completed
-priority: P0 | P1 | P2 | P3
-owner: AI | human
----
-```
-
-## Quick Reference
-
-### Key Specs
-
-- **Core Entities**: `spec/003-core-entities.mdx` - Session, Message, Runner, traceId, contextId
-- **oRPC Contract**: `spec/008-orpc-contract.mdx` - All API endpoints
-- **Architecture**: `design/002-architecture.mdx` - Main/Renderer/Preload layers
-- **Data Model**: `design/003-data-model.mdx` - Database schema
-
-### Status Values
-
-- `pending` - Not started
-- `in-progress` - Currently working
-- `in-review` - Awaiting review
-- `completed` - Done
-
-### Priority Values
-
-- `P0` - Critical bug fix
-- `P1` - Important feature
-- `P2` - Enhancement
-- `P3` - Low priority
+- [常用命令](/rantflow/guide/001-commands.mdx)
+- [架构概览](/rantflow/guide/002-architecture.mdx)
+- [核心概念](/rantflow/guide/004-concepts.mdx)
