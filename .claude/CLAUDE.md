@@ -131,3 +131,95 @@ Changes to `rantflow/task/*.mdx` automatically reflect in the task board UI.
 - Vitest for unit tests
 - `@testing-library/react` for component tests
 - Mock oRPC client in tests via `src/renderer/src/lib/orpcQuery.ts`
+
+## Development Rules
+
+### Pre-commit Verification
+
+Before committing changes, run the full check pipeline:
+
+```bash
+pnpm check && pnpm test && pnpm build
+```
+
+Do NOT run `pnpm dev` to verify build errors. Use `pnpm typecheck` and `pnpm build` instead.
+
+### Type Safety
+
+- **No `any` types** unless explicitly justified with a comment
+- **oRPC contract changes** must update zod schemas in `src/shared/orpc/contract.ts`
+- **IPC communication** must go through oRPC - never use `ipcRenderer` directly
+- Run `pnpm typecheck` before committing
+
+### State Management Decision Tree
+
+```
+Is it local UI state (toggles, selections, temporary form data)?
+  → Yes: Use Zustand store in `src/renderer/src/features/*/state/`
+
+Is it data from the server (sessions, agents, docs)?
+  → Yes: Use React Query + oRPC in `src/renderer/src/features/*/api/hooks.ts`
+
+Does it need to persist across app restarts?
+  → Yes: Store in SQLite via oRPC handlers
+```
+
+### Electron Security Boundaries
+
+| Concern | Main Process | Preload | Renderer |
+|---------|--------------|---------|----------|
+| File system access | ✅ | ❌ | ❌ |
+| Database operations | ✅ | ❌ | ❌ |
+| Node.js APIs | ✅ | ❌ | ❌ |
+| UI rendering | ❌ | ❌ | ✅ |
+| Direct IPC | ✅ | ✅ | ❌ |
+
+**Strict boundary rules:**
+- Sensitive operations (fs, database, process spawning) MUST be in Main Process
+- Renderer communicates via oRPC through contextBridge only
+- Never expose Node.js APIs directly to Renderer
+
+### Database Schema Changes
+
+When modifying database schema:
+
+```bash
+# 1. Edit src/main/db/schema.ts
+# 2. Generate migration
+pnpm db:generate
+# 3. Test migration locally
+pnpm db:migrate
+# 4. Commit both schema.ts and migration files
+```
+
+Always include migration files in commits when schema changes.
+
+### rantflow Documentation Sync
+
+- **Feature changes**: Update relevant docs in `rantflow/spec/` first
+- **New features**: Create RFC in `rantflow/design/` before implementation
+- **Task updates**: Edit `rantflow/task/*.mdx` - changes reflect in UI automatically
+
+### Runner vs Agent Maintenance
+
+When making changes to agent/runner configurations:
+
+- **Runner changes**: Edit `src/shared/runners.ts` (technical layer)
+- **Agent changes**: Edit `src/shared/agents.ts` (business layer)
+- Keep the separation clear - Runners execute code, Agents define behavior
+
+### Testing Coverage Requirements
+
+| Component Type | Requirement |
+|----------------|-------------|
+| oRPC handlers | Unit tests required |
+| Critical UI components | Component tests required |
+| Database migrations | Test both forward + backward |
+| Utility functions | Unit tests if complex logic |
+
+### Code Quality Standards
+
+- Run `pnpm lint:fix` before committing
+- Use Prettier for consistent formatting: `pnpm format`
+- Follow existing patterns in the codebase (don't reinvent)
+- Prefer composition over abstraction - don't over-engineer
