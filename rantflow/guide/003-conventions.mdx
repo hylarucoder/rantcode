@@ -92,10 +92,12 @@ pnpm db:migrate
 
 | 值 | 说明 |
 |---|------|
-| `pending` | 未开始 |
-| `in-progress` | 进行中 |
+| `backlog` | 待办（未开始） |
+| `todo` | 计划中 |
+| `doing` | 进行中 |
 | `in-review` | 待审查 |
-| `completed` | 已完成 |
+| `done` | 已完成 |
+| `canceled` | 已取消 |
 
 ### Priority 值
 
@@ -104,6 +106,5 @@ pnpm db:migrate
 | `P0` | 关键修复 |
 | `P1` | 重要功能 |
 | `P2` | 增强优化 |
-| `P3` | 低优先级 |
 
-> 状态定义与 `rantflow/design/003-data-model.mdx` 中的 `TaskStatus` 保持一致。
+> 状态定义与 `src/renderer/src/features/workspace/components/kanban/types.ts` 中的 `TaskStatus` 保持一致。

@@ -88,32 +88,35 @@
    - 顶部右侧有 TOC 图标，点击弹出浮动目录，快速跳转到文档各级标题。
    - 预览区域支持滚动，和中列聊天区互不干扰。
 
-### Spec Explorer（文档浏览器）
+### Spec Explorer（文档浏览器）[规划中]
 
 - 左：Docs / Repo 文件树。
 - 右：Markdown 预览 + TOC。
 - 主要用途：
   - 浏览规格文档、设计文档。
-  - 将某个文档“送入”右侧 Workspace 预览或会话上下文（后续可以加上显式操作）。
+  - 将某个文档"送入"右侧 Workspace 预览或会话上下文。
+- **当前状态**：通过 DocDrawer 实现部分功能，完整 Spec Explorer 待开发。
 
-### Diff View（变更视图）
+### Diff View（变更视图）[已实现]
 
-- 根据后端 `/api/diff/*` 接口展示当前仓库的变更：
+- 根据后端 `git.diff` 接口展示当前仓库的变更：
   - 左列：按 group（路径 / 类型）分组的文件列表。
   - 右列：Diff 内容（统一 / 左右对比视图）。
 - 设计目的：
-  - 把“文档里的任务/规范”和“真正的代码修改”对齐。
+  - 把"文档里的任务/规范"和"真正的代码修改"对齐。
   - 给 AI 一个结构化的变更视图，便于生成 review / 总结。
+- **当前状态**：GitPanel 组件已实现 diff 查看功能。
 
-### Work View（任务盘）
+### Work View（任务盘）[规划中]
 
 - 从 `rantflow/task/` 文档中提取 TaskItem（带状态、owner、优先级等）。
 - 视图包含：
   - 筛选区：Status / Owner / Priority / 关键词。
   - 列表区：任务表格（Title, Status, Owner, Priority, Due）。
 - 设计目的：
-  - 把“文档里的 TODO/任务”变成可操作的任务视图。
-  - 为 AI 和人类提供统一的“下一步工作清单”。
+  - 把"文档里的 TODO/任务"变成可操作的任务视图。
+  - 为 AI 和人类提供统一的"下一步工作清单"。
+- **当前状态**：KanbanPanel 组件已实现看板视图，任务盘完整功能待开发。
 
 ## 4. Provider / Model 配置（Settings）
 

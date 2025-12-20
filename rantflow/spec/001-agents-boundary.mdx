@@ -18,13 +18,15 @@
 ## 外部接口（Renderer API）
 - 入口位置：`src/preload/index.ts` 暴露 `window.api`
 - 类型声明：`src/preload/index.d.ts`
-- Runners API：`window.api.runners`（`window.api.agents` 作为 deprecated 别名保留）
+- Runners API：`window.api.runners`（`window.api.agents` 作为已废弃别名保留）
   - `run(opts)`：`opts` 为 `RunnerRunOptions`（在 `src/shared/types/webui.ts` 声明接口），可附带 `runner?: 'codex' | 'claude-code' | 'kimi-cli'`（在 preload 做了简化包装）。
   - `subscribe(handler)`：订阅 `codex` 主题事件，返回 `unsubscribe()`。
   - `cancel(traceId)`：取消指定 traceId 的执行任务。
 - 事件类型：`RunnerEvent`（见 `src/shared/types/webui.ts`）。常见事件：
   - `start`：包含 `traceId`、命令行与 `cwd`。
   - `log`：`stream: 'stdout' | 'stderr'`、文本块（按行拼接，结尾含 `\n`）。
+  - `text`：流式文本内容（从 Claude Code assistant 消息中提取）。
+  - `claude_message`：Claude Code 特有的结构化消息（init/assistant/result/user/system）。
   - `context`：Runner CLI 上下文标识，用于上下文续写。
   - `error`：运行时错误（无法 spawn、写 stdin 失败等）。
   - `exit`：`code`、`signal`、`durationMs`。
@@ -51,7 +53,7 @@
   - 失败（如无有效窗口/参数不合法/主进程异常）直接抛错给调用方（oRPC 层）。
 - 事件流：
   - 至少包含 `start` 与随后一个 `exit`（无论 code）。
-  - 一般在 `start` 与 `exit` 之间可能收到若干 `log`/`session`/`error`。
+  - 一般在 `start` 与 `exit` 之间可能收到若干 `log`/`text`/`claude_message`/`error`/`context`。
   - `error` 为流内错误，不会终止流；最终仍有 `exit`。
 
 ## 并发与状态
@@ -87,10 +89,10 @@
 ---
 
 相关文件索引（便于查看实现）：
-- 预加载暴露：src/preload/index.ts
-- 预加载桥：src/preload/bridges/runners.ts
-- oRPC 合同：src/shared/orpc/contract.ts
-- 类型接口：src/shared/types/webui.ts
-- oRPC 服务器：src/main/orpcBridge.ts
-- 执行器与事件：src/main/runners/codex/runner.ts
-- Notify 通道：src/main/notifyBridge.ts
+- 预加载暴露：`src/preload/index.ts`
+- 预加载桥：`src/preload/bridges/runners.ts`
+- oRPC 合同：`src/shared/orpc/contract.ts`
+- 类型接口：`src/shared/types/webui.ts`
+- oRPC 服务器：`src/main/orpcBridge.ts`
+- 执行器与事件：`src/main/runners/codex/runner.ts`
+- Notify 通道：`src/main/notifyBridge.ts`

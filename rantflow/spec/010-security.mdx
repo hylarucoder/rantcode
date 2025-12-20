@@ -20,7 +20,8 @@
 
 ## CSP 与 Markdown
 
-- `src/renderer/index.html` 已设置 CSP；在 Markdown 渲染管线中启用了 `rehype-raw`，建议新增 `rehype-sanitize` 基于 allowlist（heading、p、ul/ol、table、code/pre、a/img 等）来降低 XSS 风险。
+- `src/renderer/index.html` 已设置 CSP。
+- Markdown 渲染管线中已启用 `rehype-raw` 和 `rehype-sanitize`，基于 allowlist（heading、p、ul/ol、table、code/pre、a/img 等）来降低 XSS 风险。
 - 保留 Shiki 高亮，优先过滤/转义危险标签与属性（style/on\*）。
 
 ## IPC / oRPC

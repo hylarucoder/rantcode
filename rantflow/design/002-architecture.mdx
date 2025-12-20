@@ -14,18 +14,18 @@ flowchart LR
         ORPC["orpcBridge\nRPC 网关"]
         RUNNERS["runners/*\nRunner 执行器（codex/claudecode）"]
         DOCS["docsWatcher\n监控 rantflow/ 变更"]
-        SETTINGS["settings/*\n通用设置与 providers"]
-        SERVICES["services/*\n项目、日志等服务"]
+        SETTINGS["settings/*\n通用设置与 tokens"]
+        SERVICES["services/*\n日志/Git/项目服务"]
       end
 
       subgraph Preload["Preload Script"]
         direction TB
         ORPC_CLIENT["orpc 客户端"]
-        RUNNERS_BRIDGE["runnersBridge"]
-        DOCS_BRIDGE["docsBridge"]
-        PROJECTS_BRIDGE["projectsBridge"]
-        LOGGER_BRIDGE["loggerBridge"]
-        UPDATER_BRIDGE["updaterBridge"]
+        RUNNERS_BRIDGE["runnersBridge\n执行器桥"]
+        DOCS_BRIDGE["docsBridge\n文档桥"]
+        PROJECTS_BRIDGE["projectsBridge\n项目桥"]
+        LOGGER_BRIDGE["loggerBridge\n日志桥"]
+        UPDATER_BRIDGE["updaterBridge\n更新桥"]
         EXPOSE["window.api\n安全 API 暴露"]
       end
 
@@ -38,6 +38,7 @@ flowchart LR
           PROJECTS["ProjectsPage\n项目列表页"]
           WORKSPACE["ProjectPage + SessionsView\n项目工作区"]
           SETTINGS["SettingsPage\n设置页面"]
+          LOGS["LogsPage\n执行日志视图"]
         end
 
         subgraph WorkspaceComponents["Workspace 组件"]
@@ -49,10 +50,10 @@ flowchart LR
         end
 
         subgraph APIHooks["API Hooks 系统"]
-          WORKSPACE_HOOKS["features/workspace/api/*\n会话管理 hooks"]
+          WORKSPACE_HOOKS["features/workspace/hooks/*\n会话管理 hooks"]
           SETTINGS_HOOKS["features/settings/api/*\n设置管理 hooks"]
           PROJECTS_HOOKS["features/projects/api/hooks.ts\n项目管理 hooks"]
-          SPEC_HOOKS["features/spec/api/*\n文档管理 hooks"]
+          SPEC_HOOKS["features/spec/api/*\n文件系统 hooks"]
         end
 
         subgraph State["前端状态"]
@@ -90,6 +91,7 @@ flowchart LR
   - 通过 `orpcBridge` 暴露系统、文件、项目、settings 等 RPC 能力给渲染层。
   - `runners/codex/runner.ts` 与 `runners/claudecode-sdk/runner.ts` 封装了对本地 CLI 的调用与事件流（`RunnerEvent`）。
   - `docsWatcher.ts` 监控工作区的 `rantflow/` 目录变更，并经由 notify 通道推送到前端。
+  - `services/*` 提供日志、Git、项目、文件系统等服务。
 
 - **Preload (`src/preload/`)**
   - 初始化 orpc 客户端与通知订阅。
@@ -103,13 +105,13 @@ flowchart LR
     - `views/ProjectPage.tsx`：项目容器组件，提供项目级别上下文和错误处理。
     - `views/SessionsView.tsx`：核心会话与聊天功能。
     - `views/WorkspaceLayout.tsx`：布局管理器，支持多视图切换。
-    - `components/`：包含 `GitPanel`、`DocDrawer`、`Composer` 等 UI 组件。
+    - `components/`：包含 `GitPanel`、`DocDrawer`、`Composer`、`KanbanPanel` 等 UI 组件。
     - `state/chatStore.ts`：使用 Zustand 管理聊天消息和状态。
     - `state/kanbanStore.ts`：使用 Zustand 管理看板状态。
+    - `hooks/`：包含 `useProjectChat`、`useAgentRunner`、`useGitAutoRefresh` 等 hooks。
   - `features/settings`：设置管理，包含专门的 API hooks。
   - `features/spec`：文档浏览器 / Diff 视图，对 `rantflow/` 和 Git diff 做 UI 呈现。
-  - `features/logs`：解析执行日志，以 Session/事件流形式展示 Runner 的执行记录。
-  - `state/`：已迁移到各 feature 目录下。
+  - `features/logs`：解析执行日志，以 Session/事件流形式展示 Runner 的执行记录，包含 AgentTrace 时间线视图。
 
 - **Shared (`src/shared/`)**
   - `types/webui.ts`：前后端共享的领域模型，如 `ProjectInfo` / `TaskItem` / `SpecDocMeta` / `RunnerRunOptions` / `RunnerEvent` 等。
@@ -157,8 +159,8 @@ sequenceDiagram
   - 每个会话持有一个 `runnerContexts` 映射（`PartialRecord<Runner, string>`），存储各 Runner 的 contextId，支持同一会话切换不同 Runner 时保持各自上下文。
   - `chatStore` 负责在 workspace 维度下管理聊天状态。
 - **API Hooks 系统**：
-  - `features/workspace/api/*.ts` 提供了完整的会话管理 hooks（`useSessionsQuery`、`useCreateSessionMutation`、`useAppendMessagesMutation` 等）。
-  - 这些 hooks 基于 React Query，自动处理缓存、失效策略和与后端的同步。
+  - `features/workspace/hooks/*.ts` 提供了会话管理功能（`useProjectChatStore`、`useAgentRunner` 等）。
+  - 这些 hooks 基于 React Query + Zustand，自动处理缓存、失效策略和与后端的同步。
 - **Runner 上下文绑定**：
   - 当 Runner 在某次执行期间发送 `type: 'context'` 事件时，store 会根据消息中的 `runner` 字段，将 `event.contextId` 写入对应 Session 的 `runnerContexts[runner]`；
   - 之后同一 Session 内使用该 Runner 发送新请求时，会从 `runnerContexts[runner]` 读取 contextId 作为 `RunnerRunOptions` 传给 Main→Runner，使 CLI 端能够做上下文续写。
