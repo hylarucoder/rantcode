@@ -26,15 +26,15 @@ priority: P1
 | `Provider` | `Provider` | LLM 服务提供方（如 OpenAI, Anthropic） |
 
 **问题**：
-- `rantflow/spec/core-entities.md` 仍然使用 `Agent` 术语
-- `rantflow/design/data-model.md` 中 `Agent` 和 `Runner` 概念混用
+- `rantflow/spec/003-core-entities.mdx` 仍然使用 `Agent` 术语
+- `rantflow/design/003-data-model.mdx` 中 `Agent` 和 `Runner` 概念混用
 - 部分代码仍有 `agents` 命名残留（如 `@deprecated` 的 bridge）
 
 ### 2. Job / Message.traceId / Execution 概念重叠
 
 | 概念 | 定义位置 | 实际用途 |
 |------|----------|----------|
-| `Job` | `rantflow/design/data-model.md` | 设计文档中的完整执行实体 |
+| `Job` | `rantflow/design/003-data-model.mdx` | 设计文档中的完整执行实体 |
 | `Message.traceId` | 代码实现 | 实际用于追踪执行的字段 |
 | `traceId` | `RunnerEvent` | 事件流中的执行标识 |
 
@@ -132,6 +132,6 @@ priority: P1
 - [核心实体规范](../spec/003-core-entities.mdx)
 - [数据模型设计](../design/003-data-model.mdx)
 - [概念概览](../overview/001-concepts.mdx)
-- [重命名 jobId → traceId](./022-rename-jobid-to-traceid.md)
+- [重命名 jobId → traceId](./022-rename-jobid-to-traceid.mdx)
 
 
