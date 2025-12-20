@@ -1,6 +1,6 @@
 {
   "name": "rantcode",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "Desktop app for managing AI coding agents like Claude Code and Codex",
   "main": "./out/main/index.js",
   "author": "hylarucoder",
