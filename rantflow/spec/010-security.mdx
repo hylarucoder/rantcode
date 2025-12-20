@@ -1,3 +1,9 @@
+---
+title: 安全建议
+status: completed
+owner: human
+---
+
 # 安全建议（Electron + Markdown）
 
 > **⚠️ 安全限制**：当前 `sandbox: false` 未启用沙箱，这是已知的安全降级。 renderer 层通过 `contextIsolation: true` 和 `nodeIntegration: false` 提供基本隔离，但无法获得 OS 级沙箱保护。如需提升安全等级，需评估 MessagePort/preload 行为的影响。
