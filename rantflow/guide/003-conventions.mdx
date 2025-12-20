@@ -11,7 +11,7 @@ owner: human
 提交前运行完整检查流程：
 
 ```bash
-pnpm check && pnpm test && ppnpm build
+pnpm check && pnpm test && pnpm build
 ```
 
 **不要**运行 `pnpm dev` 来验证构建错误。使用 `pnpm typecheck` 和 `pnpm build` 替代。
@@ -83,3 +83,27 @@ pnpm db:migrate
 - 使用 `pnpm format` 保持一致格式
 - 遵循现有模式（不要重复造轮子）
 - 优先组合而非抽象 - 不要过度设计
+
+## 任务状态枚举
+
+任务文档使用以下 status 和 priority：
+
+### Status 值
+
+| 值 | 说明 |
+|---|------|
+| `pending` | 未开始 |
+| `in-progress` | 进行中 |
+| `in-review` | 待审查 |
+| `completed` | 已完成 |
+
+### Priority 值
+
+| 值 | 说明 |
+|---|------|
+| `P0` | 关键修复 |
+| `P1` | 重要功能 |
+| `P2` | 增强优化 |
+| `P3` | 低优先级 |
+
+> 状态定义与 `rantflow/design/003-data-model.mdx` 中的 `TaskStatus` 保持一致。
