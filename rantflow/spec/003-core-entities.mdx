@@ -27,7 +27,7 @@
 | 术语 | 说明 |
 |------|------|
 | **Runner** | 底层 CLI 执行器（如 codex, claude-code-glm），负责实际调用 CLI 工具 |
-| **Agent** | 用户可配置的 AI 助手，定义职责和 System Prompt（见 `src/shared/agents.ts`） |
+| **Agent** | 用户可配置的 AI 助手，定义职责和 System Prompt（见 `src/shared/agents.ts`，待实现） |
 | **Session** | 用户的对话会话线程 |
 | **Message** | 会话中的单条消息（user 或 assistant） |
 | **traceId** | 一次执行的追踪标识，用于关联 RunnerEvent |
@@ -100,7 +100,7 @@ type RunnerContextMap = Partial<Record<Runner, string>>
 interface Session {
   id: string                      // 唯一标识（UUID）
   title: string                   // 会话标题，如 "重构登录页"
-  messages: Message[]             // 消息列表
+  messages: Message[]             // 消息列表（前端类型，数据库通过外键关联）
   runnerContexts?: RunnerContextMap // 各 Runner 的 contextId 映射（用于上下文续写）
   createdAt?: string              // 创建时间
   updatedAt?: string              // 最后更新时间
@@ -187,10 +187,10 @@ interface Message {
   // 以下字段仅 assistant 消息使用
   traceId?: string              // 执行追踪标识（关联 RunnerEvent）
   status?: MessageStatus        // 执行状态
-  logs?: LogEntry[]             // 执行日志（stdout/stderr）
+  logs?: LogEntry[]             // 执行日志（stdout/stderr），@deprecated 使用 getMessageLogs 按需加载
   output?: string               // 最终输出摘要
   errorMessage?: string         // 错误信息
-  contextId?: string            // Runner CLI 上下文标识
+  contextId?: string            // Runner CLI 上下文标识（仅前端类型，不持久化到数据库）
   startedAt?: number            // 开始执行时间戳
   runner?: string               // 执行任务的 Runner
 }

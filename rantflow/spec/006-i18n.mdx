@@ -73,7 +73,7 @@ i18n.use(initReactI18next).init({
     'zh-CN': { translation: zhCN },
     'en-US': { translation: enUS },
   },
-  lng: localStorage.getItem('language') || 'zh-CN',
+  lng: localStorage.getItem('language') || 'zh-CN', // 初始化时 fallback，实际语言会从 window.api.initialGeneral 同步
   fallbackLng: 'en-US',
   interpolation: {
     escapeValue: false, // React 已自动转义

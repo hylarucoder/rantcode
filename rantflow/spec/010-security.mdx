@@ -1,5 +1,7 @@
 # 安全建议（Electron + Markdown）
 
+> **⚠️ 安全限制**：当前 `sandbox: false` 未启用沙箱，这是已知的安全降级。 renderer 层通过 `contextIsolation: true` 和 `nodeIntegration: false` 提供基本隔离，但无法获得 OS 级沙箱保护。如需提升安全等级，需评估 MessagePort/preload 行为的影响。
+
 下面是针对当前工程的几条实用强化建议，均为低风险、可渐进引入：
 
 ## 窗口与 WebPreferences
@@ -26,7 +28,16 @@
 
 ## IPC / oRPC
 
-- 保持 preload 暴露 API 的最小化：仅输出 `electron/orpc/docs/codex` 四个命名空间。
+- 保持 preload 暴露 API 的最小化：通过 `window.api` 暴露以下命名空间：
+  - `electron` - Electron API
+  - `orpcCall` - oRPC 通用调用
+  - `runners` - Runner 执行器
+  - `agents` - Runner 执行器（已废弃，使用 runners）
+  - `docs` - 文档监听
+  - `projects` - 项目管理
+  - `logger` - 日志
+  - `updater` - 更新检查
+  - `initialGeneral` - 初始设置
 - oRPC 入参与出参已通过 zod 验证（main 侧仍建议对 filesystem path 再做一次范围校验）。
 
 ## 错误处理

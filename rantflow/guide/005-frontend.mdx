@@ -16,8 +16,8 @@ owner: human
 ## 状态管理
 
 - **本地 UI 状态**：Zustand stores，`src/renderer/src/features/workspace/state/`
-- **服务器状态**：React Query + oRPC，`src/renderer/src/features/*/api/hooks.ts`
-- **持久化**：SQLite + Drizzle ORM，每个 workspace 一个 DB
+- **服务器状态**：React Query + oRPC，hooks 位于各 feature 目录（`features/projects/api/hooks.ts`、`features/settings/api/hooks.ts`），workspace 使用 `features/workspace/hooks/*.ts`
+- **持久化**：SQLite + Drizzle ORM，每个 project 一个数据库文件
 
 ## 测试
 

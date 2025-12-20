@@ -27,7 +27,7 @@
 ### 2.1 Agent 能力枚举
 
 ```ts
-// src/shared/agents.ts
+// src/shared/agents.ts（待实现）
 export type AgentCapability =
   | 'read_file'    // 读取文件
   | 'write_file'   // 修改文件
@@ -313,14 +313,13 @@ runner.cancel.input({ traceId: string })
 runner.cancel.output({ ok: boolean })
 ```
 
-### 8.3 探测 Runner
+### 8.3 获取 Runner 信息
 
 ```ts
-runner.detect.input({ runner: Runner })
-runner.detect.output({
-  name: Runner
-  executablePath?: string
-  version?: string
+runner.info.output({
+  codex: { executablePath?: string; version?: string }
+  claudeCode: { executablePath?: string; version?: string }
+  kimiCli: { executablePath?: string; version?: string } | undefined
 })
 ```
 
