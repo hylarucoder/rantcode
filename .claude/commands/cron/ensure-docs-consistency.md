@@ -206,5 +206,5 @@
 
 举例
 
-请你调研之后输出一份报告,需要覆盖 rantflow/task/006-doc-consistency-audit.mdx,然后把状态标记为 todo
+请你调研之后输出报告覆盖 rantflow/task/006-doc-consistency-audit.mdx, 如果存在这个文件则覆盖
 
