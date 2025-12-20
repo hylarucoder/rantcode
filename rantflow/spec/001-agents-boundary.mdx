@@ -16,34 +16,34 @@
   - Notify（服务端 -> 渲染端事件）：主题 `codex`，推送流式事件（stdout/stderr/exit 等）。
 
 ## 外部接口（Renderer API）
-- 入口位置：`src/preload/index.ts:95` 暴露 `window.api`
-- 类型声明：`src/preload/index.d.ts:24`
+- 入口位置：`src/preload/index.ts` 暴露 `window.api`
+- 类型声明：`src/preload/index.d.ts`
 - Runners API：`window.api.runners`（`window.api.agents` 作为 deprecated 别名保留）
-  - `run(opts)`：`opts` 为 `RunnerRunOptions`（在 `src/shared/types/webui.ts:166` 声明接口），可附带 `runner?: 'codex' | 'claude-code' | 'kimi-cli'`（在 preload 做了简化包装）。
+  - `run(opts)`：`opts` 为 `RunnerRunOptions`（在 `src/shared/types/webui.ts` 声明接口），可附带 `runner?: 'codex' | 'claude-code' | 'kimi-cli'`（在 preload 做了简化包装）。
   - `subscribe(handler)`：订阅 `codex` 主题事件，返回 `unsubscribe()`。
   - `cancel(traceId)`：取消指定 traceId 的执行任务。
 - 事件类型：`RunnerEvent`（见 `src/shared/types/webui.ts`）。常见事件：
   - `start`：包含 `traceId`、命令行与 `cwd`。
   - `log`：`stream: 'stdout' | 'stderr'`、文本块（按行拼接，结尾含 `\n`）。
-  - `session`：解析到会话 ID（Codex CLI 的 stderr 启动信息）。
+  - `context`：Runner CLI 上下文标识，用于上下文续写。
   - `error`：运行时错误（无法 spawn、写 stdin 失败等）。
   - `exit`：`code`、`signal`、`durationMs`。
 
 ## 主进程实现边界
-- oRPC Handler：`src/main/orpcBridge.ts:286` `runners.run`（静态导入 `runCodex`）。
+- oRPC Handler：`src/main/orpcBridge.ts` `runners.run`（静态导入 `runCodex`）。
 - 执行器：`src/main/runners/codex/runner.ts`
   - 解析 `RunnerRunOptions` → 定位工作目录（`resolveProjectRoot`，基于 `projectId`）。
   - 根据 `runner`（底层执行器）与参数构造最终命令行（`buildCodexArgs`）。
   - `spawn` 子进程，分别处理 `stdout`/`stderr`，按"完整行"分发 `log` 事件。
   - 追踪 `traceId` 与 `sessionId`，在 `exit` 时清理状态，发出最终 `exit` 事件。
   - 成功/失败后通过系统通知（`Notification`）提示（失败不崩溃）。
-- 事件分发：`src/main/notifyBridge.ts:29` `notifyCodex(contentsId, payload)` 将结构 `{ topic:'codex', payload }` 经 `MessagePort` 推送给渲染端。
+- 事件分发：`src/main/notifyBridge.ts` `notifyCodex(contentsId, payload)` 将结构 `{ topic:'codex', payload }` 经 `MessagePort` 推送给渲染端。
 
 ## 预加载边界
 - 预加载不做任何特权操作，仅：
-  - 建立 oRPC 客户端与 notify 通道：`src/preload/index.ts:1-57`
-  - 暴露 `window.api`：`src/preload/index.ts:81-95`
-  - 封装 Runners Bridge：`src/preload/bridges/runners.ts:12`（简化 `runner` 的选择、统一订阅接口）。
+  - 建立 oRPC 客户端与 notify 通道：`src/preload/index.ts`
+  - 暴露 `window.api`：`src/preload/index.ts`
+  - 封装 Runners Bridge：`src/preload/bridges/runners.ts`（简化 `runner` 的选择、统一订阅接口）。
 
 ## 输入/输出与错误语义
 - `run()`：
@@ -87,10 +87,10 @@
 ---
 
 相关文件索引（便于查看实现）：
-- 预加载暴露：src/preload/index.ts:95
-- 预加载桥：src/preload/bridges/runners.ts:12
+- 预加载暴露：src/preload/index.ts
+- 预加载桥：src/preload/bridges/runners.ts
 - oRPC 合同：src/shared/orpc/contract.ts
-- 类型接口：src/shared/types/webui.ts:166
-- oRPC 服务器：src/main/orpcBridge.ts:286
-- 执行器与事件：src/main/runners/codex/runner.ts:77
-- Notify 通道：src/main/notifyBridge.ts:29
+- 类型接口：src/shared/types/webui.ts
+- oRPC 服务器：src/main/orpcBridge.ts
+- 执行器与事件：src/main/runners/codex/runner.ts
+- Notify 通道：src/main/notifyBridge.ts

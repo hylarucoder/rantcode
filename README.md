@@ -72,8 +72,8 @@ rantflow/           # 文档驱动开发的文档目录
 ## 技术栈
 
 - **框架**：Electron + React 19 + TypeScript
-- **构建**：electron-vite + Vite 7
-- **状态管理**：Zustand + React Query (TanStack Query)
+- **构建**：electron-vite + Vite ^7.2.2
+- **状态管理**：Zustand + TanStack Query (@tanstack/react-query)
 - **RPC**：oRPC（类型安全的 IPC 通信）
 - **数据库**：SQLite (libsql) + Drizzle ORM
 - **样式**：Tailwind CSS 4
