@@ -5,7 +5,7 @@ export type ClaudeTokens = {
   official?: string
   kimi?: string
   glm?: string
-  minmax?: string
+  minimax?: string
 }
 
 function getClaudeTokensPath(): string {

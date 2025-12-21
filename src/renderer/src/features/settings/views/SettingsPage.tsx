@@ -12,7 +12,10 @@ import {
   Sparkles,
   Music2,
   Mic,
-  ChevronRight
+  ChevronRight,
+  Flame,
+  Brain,
+  Cpu
 } from 'lucide-react'
 import SingleClaudeVendor from '../components/SingleClaudeVendor'
 import { useAgentsInfoQuery } from '../api/agentsHooks'
@@ -22,7 +25,7 @@ import TTSSettings from '../components/TTSSettings'
 import { AgentInfoCard, GeneralSettingsPanel } from '../components'
 
 type Cat = 'general' | 'agents' | 'sounds'
-type AgentsItem = 'codex' | 'claude' | 'kimi' | 'glm' | 'minmax'
+type AgentsItem = 'codex' | 'claude' | 'kimi' | 'glm' | 'minimax'
 type SoundsItem = 'sfx' | 'audioFx' | 'tts'
 
 export default function SettingsPage() {
@@ -51,19 +54,21 @@ export default function SettingsPage() {
     }
   ]
 
-  const AGENTS_ITEMS: { key: AgentsItem; label: string; icon: React.ReactNode }[] = [
-    { key: 'codex', label: t('settings.agents.codex'), icon: <Terminal className="h-3.5 w-3.5" /> },
+  const AGENTS_ITEMS: { key: AgentsItem; label: string; icon: React.ReactNode; iconColor: string }[] = [
+    { key: 'codex', label: t('settings.agents.codex'), icon: <Terminal className="h-3.5 w-3.5" />, iconColor: 'text-blue-500' },
     {
       key: 'claude',
       label: t('settings.agents.claude'),
-      icon: <Sparkles className="h-3.5 w-3.5" />
+      icon: <Sparkles className="h-3.5 w-3.5" />,
+      iconColor: 'text-violet-500'
     },
-    { key: 'kimi', label: t('settings.agents.kimi'), icon: <Sparkles className="h-3.5 w-3.5" /> },
-    { key: 'glm', label: t('settings.agents.glm'), icon: <Sparkles className="h-3.5 w-3.5" /> },
+    { key: 'kimi', label: t('settings.agents.kimi'), icon: <Flame className="h-3.5 w-3.5" />, iconColor: 'text-orange-500' },
+    { key: 'glm', label: t('settings.agents.glm'), icon: <Brain className="h-3.5 w-3.5" />, iconColor: 'text-cyan-500' },
     {
-      key: 'minmax',
-      label: t('settings.agents.minmax'),
-      icon: <Sparkles className="h-3.5 w-3.5" />
+      key: 'minimax',
+      label: t('settings.agents.minimax'),
+      icon: <Cpu className="h-3.5 w-3.5" />,
+      iconColor: 'text-emerald-500'
     }
   ]
 
@@ -79,7 +84,7 @@ export default function SettingsPage() {
 
   // 从 URL 参数读取初始选中的 agent
   const agentsParam = searchParams.get('agents') as AgentsItem | null
-  const validAgentsItems: AgentsItem[] = ['codex', 'claude', 'kimi', 'glm', 'minmax']
+  const validAgentsItems: AgentsItem[] = ['codex', 'claude', 'kimi', 'glm', 'minimax']
   const initialAgentsItem =
     agentsParam && validAgentsItems.includes(agentsParam) ? agentsParam : 'kimi'
 
@@ -192,14 +197,18 @@ export default function SettingsPage() {
                     <button
                       type="button"
                       onClick={() => setAgentsItem(item.key)}
-                      className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm transition-all duration-150 ${
+                      className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm transition-all duration-150 relative ${
                         agentsItem === item.key
                           ? 'bg-accent text-accent-foreground font-medium'
                           : 'text-muted-foreground hover:bg-accent/40 hover:text-foreground'
                       }`}
                     >
+                      {/* 左侧选中指示器 */}
+                      {agentsItem === item.key && (
+                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 bg-primary rounded-r-full" />
+                      )}
                       <span
-                        className={`transition-colors ${agentsItem === item.key ? 'text-primary' : ''}`}
+                        className={`transition-colors ${agentsItem === item.key ? item.iconColor : ''}`}
                       >
                         {item.icon}
                       </span>
@@ -215,12 +224,16 @@ export default function SettingsPage() {
                     <button
                       type="button"
                       onClick={() => setSoundsItem(item.key)}
-                      className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm transition-all duration-150 ${
+                      className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm transition-all duration-150 relative ${
                         soundsItem === item.key
                           ? 'bg-accent text-accent-foreground font-medium'
                           : 'text-muted-foreground hover:bg-accent/40 hover:text-foreground'
                       }`}
                     >
+                      {/* 左侧选中指示器 */}
+                      {soundsItem === item.key && (
+                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 bg-primary rounded-r-full" />
+                      )}
                       <span
                         className={`transition-colors ${soundsItem === item.key ? 'text-primary' : ''}`}
                       >
@@ -318,14 +331,14 @@ export default function SettingsPage() {
               />
             )}
 
-            {cat === 'agents' && agentsItem === 'minmax' && (
+            {cat === 'agents' && agentsItem === 'minimax' && (
               <SingleClaudeVendor
-                id="claude-minmax"
-                label="Claude Code · Minmax"
+                id="claude-minimax"
+                label="Claude Code · Minimax"
                 defaultConfig={{
-                  id: 'claude-minmax',
-                  displayName: 'Claude Code · Minmax',
-                  vendorKey: 'minmax',
+                  id: 'claude-minimax',
+                  displayName: 'Claude Code · Minimax',
+                  vendorKey: 'minimax',
                   binPath: '',
                   args: ['--dangerously-skip-permissions'],
                   promptMode: 'stdin',

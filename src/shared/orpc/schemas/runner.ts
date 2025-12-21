@@ -51,7 +51,7 @@ export const claudeTokensSchema = z.object({
   official: z.string().optional(),
   kimi: z.string().optional(),
   glm: z.string().optional(),
-  minmax: z.string().optional()
+  minimax: z.string().optional()
 })
 
 // ============================================================================

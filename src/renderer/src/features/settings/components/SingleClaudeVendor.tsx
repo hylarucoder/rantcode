@@ -109,12 +109,15 @@ export default function SingleClaudeVendor({
           type="button"
           size="sm"
           variant={config.active ? 'default' : 'outline'}
-          className="gap-1.5 shrink-0"
+          className={`gap-1.5 shrink-0 ${config.active ? 'relative overflow-hidden' : ''}`}
           onClick={() => updateField('active', !config.active)}
         >
+          {config.active && (
+            <span className="absolute inset-0 rounded animate-pulse bg-primary/20" />
+          )}
           {config.active ? (
             <>
-              <PinOff className="h-3.5 w-3.5" />
+              <PinOff className="h-3.5 w-3.5 relative z-10" />
               {t('common.status.enabled')}
             </>
           ) : (

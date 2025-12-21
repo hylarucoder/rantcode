@@ -57,9 +57,9 @@ const RUNNER_CONFIGS: Record<Runner, RunnerConfig> = {
       ? ['claude-code.exe', 'claude.exe', 'claude-code', 'claude']
       : ['claude-code', 'claude'],
     envOverride: 'CLAUDE_CODE_BIN',
-    displayName: 'Claude Code (MiniMax)',
+    displayName: 'Claude Code (Minimax)',
     baseUrl: 'https://api.minimax.chat/v1/text/chatcompletion_v2',
-    tokenEnvKey: 'minmax'
+    tokenEnvKey: 'minimax'
   },
   'kimi-cli': {
     binaries: isWin

@@ -96,7 +96,7 @@ export const contract = oc.router({
         official: z.string().optional(),
         kimi: z.string().optional(),
         glm: z.string().optional(),
-        minmax: z.string().optional()
+        minimax: z.string().optional()
       })
     ),
     setClaudeTokens: oc
@@ -105,7 +105,7 @@ export const contract = oc.router({
           official: z.string().optional(),
           kimi: z.string().optional(),
           glm: z.string().optional(),
-          minmax: z.string().optional()
+          minimax: z.string().optional()
         })
       )
       .output(
@@ -113,7 +113,7 @@ export const contract = oc.router({
           official: z.string().optional(),
           kimi: z.string().optional(),
           glm: z.string().optional(),
-          minmax: z.string().optional()
+          minimax: z.string().optional()
         })
       )
   },

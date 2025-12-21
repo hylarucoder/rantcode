@@ -116,7 +116,10 @@ export function UpdateSection() {
               <span className="text-muted-foreground">{t('settings.update.downloading')}</span>
               <span className="font-medium">{progress?.toFixed(0)}%</span>
             </div>
-            <Progress value={progress} className="h-2" />
+            <Progress
+              value={progress}
+              className="h-2 [&>div]:bg-gradient-to-r [&>div]:from-blue-500 [&>div]:to-emerald-500 [&>div]:animate-pulse"
+            />
           </div>
         )
       case 'downloaded':

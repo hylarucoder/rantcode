@@ -22,7 +22,7 @@ export const claudeVendorKeySchema = z.union([
   z.literal('anthropic'),
   z.literal('kimi'),
   z.literal('glm'),
-  z.literal('minmax'),
+  z.literal('minimax'),
   z.literal('custom')
 ])
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
 import { useRunClaudePromptMutation } from '../api/hooks'
 import { ClaudeVendorConfig, TokenKey, ENV_KEY_NAMES } from '../lib/vendorConfig'
 
@@ -62,6 +63,14 @@ export function useVendorTest({
       setTestError(res.ok ? null : res.error || null)
       setTestCommand(res.command || null)
       onTestComplete?.(!!res.ok)
+
+      if (!res.ok) {
+        toast.error(res.error || '连接测试失败')
+      }
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : '连接测试失败'
+      toast.error(errorMessage)
+      setTestError(errorMessage)
     } finally {
       setTesting(false)
     }

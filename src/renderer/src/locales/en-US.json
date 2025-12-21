@@ -188,7 +188,7 @@
       "claudeSubtitle": "Anthropic Claude CLI",
       "kimi": "Kimi",
       "glm": "GLM",
-      "minmax": "Minmax",
+      "minimax": "Minimax",
       "executablePath": "Executable Path",
       "version": "Version",
       "codexNotFound": "codex not found, check your PATH",

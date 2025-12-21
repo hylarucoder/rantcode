@@ -36,7 +36,7 @@ import type { Runner } from '@shared/runners'
  * 获取 runner 对应的 token key
  * 返回 null 表示该 runner 不需要检查 token
  */
-function getTokenKeyForRunner(runner: Runner): 'official' | 'kimi' | 'glm' | 'minmax' | null {
+function getTokenKeyForRunner(runner: Runner): 'official' | 'kimi' | 'glm' | 'minimax' | null {
   switch (runner) {
     case 'claude-code-glm':
       return 'glm'
@@ -44,7 +44,7 @@ function getTokenKeyForRunner(runner: Runner): 'official' | 'kimi' | 'glm' | 'mi
     case 'kimi-cli':
       return 'kimi'
     case 'claude-code-minimax':
-      return 'minmax'
+      return 'minimax'
     case 'claude-code':
       return 'official'
     case 'codex':
@@ -63,7 +63,7 @@ function getSettingsRouteForRunner(runner: Runner): string {
     case 'kimi-cli':
       return '/settings?agents=kimi'
     case 'claude-code-minimax':
-      return '/settings?agents=minmax'
+      return '/settings?agents=minimax'
     case 'claude-code':
       return '/settings?agents=claude'
     case 'codex':
