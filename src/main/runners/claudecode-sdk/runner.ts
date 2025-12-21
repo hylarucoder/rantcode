@@ -590,8 +590,8 @@ export async function runClaudeOnce(input: ClaudeRunInput): Promise<ClaudeRunRes
       ? 'KIMI_API_KEY'
       : vendorKey === 'glm'
         ? 'ZHIPU_API_KEY'
-        : vendorKey === 'minmax'
-          ? 'MINMAX_API_KEY'
+        : vendorKey === 'minimax'
+          ? 'MINIMAX_API_KEY'
           : 'ANTHROPIC_API_KEY'
   const tokenVal = finalEnv[tokenVar] as string | undefined
   if (tokenVal) {
@@ -601,6 +601,7 @@ export async function runClaudeOnce(input: ClaudeRunInput): Promise<ClaudeRunRes
   if (!finalEnv.ANTHROPIC_BASE_URL) {
     if (vendorKey === 'glm') finalEnv.ANTHROPIC_BASE_URL = 'https://open.bigmodel.cn/api/anthropic'
     if (vendorKey === 'kimi') finalEnv.ANTHROPIC_BASE_URL = 'https://api.moonshot.cn/anthropic'
+    if (vendorKey === 'minimax') finalEnv.ANTHROPIC_BASE_URL = 'https://api.minimax.chat/v1/text/chatcompletion_v2'
   }
   if (cfg.modelPrimary && !finalEnv.ANTHROPIC_MODEL) finalEnv.ANTHROPIC_MODEL = cfg.modelPrimary
   if (cfg.modelFast && !finalEnv.ANTHROPIC_SMALL_FAST_MODEL)
