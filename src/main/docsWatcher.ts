@@ -66,6 +66,100 @@ function isDocFile(filePath: string): boolean {
   return DOC_EXTENSIONS.has(ext)
 }
 
+// ============ 辅助函数：读取文件内容（带大文件保护） ============
+async function readFileContent(filePath: string): Promise<string | undefined> {
+  const fileStat = await fs.stat(filePath).catch(() => null)
+  if (!fileStat || !fileStat.isFile()) {
+    return undefined
+  }
+
+  // 大文件保护：超过阈值不内联 content
+  if (fileStat.size > MAX_INLINE_SIZE) {
+    log.debug('large-file-skipped-inline', { filePath, size: fileStat.size })
+    return undefined
+  }
+
+  return fs.readFile(filePath, 'utf8').catch(() => undefined)
+}
+
+// ============ 辅助函数：广播文件事件 ============
+function broadcastFileEvent(
+  key: ProjectKey,
+  projectId: string | undefined,
+  baseDir: string,
+  changeType: 'add' | 'change' | 'unlink',
+  filePath: string
+): void {
+  const rel = path.relative(baseDir, filePath)
+  if (!rel || rel.startsWith('..')) {
+    return
+  }
+
+  const normalized = rel.split(path.sep).join('/')
+
+  broadcast(key, {
+    projectId,
+    kind: 'file',
+    changeType,
+    path: normalized,
+    updatedAt: Date.now()
+  })
+}
+
+// ============ 辅助函数：处理文件变更事件 ============
+async function handleFileChange(
+  key: ProjectKey,
+  projectId: string | undefined,
+  baseDir: string,
+  changeType: 'add' | 'change' | 'unlink',
+  filePath: string
+): Promise<void> {
+  // unlink 不需要读取内容
+  if (changeType === 'unlink') {
+    broadcastFileEvent(key, projectId, baseDir, changeType, filePath)
+    return
+  }
+
+  const content = await readFileContent(filePath)
+  const rel = path.relative(baseDir, filePath)
+  if (!rel || rel.startsWith('..')) {
+    return
+  }
+
+  broadcast(key, {
+    projectId,
+    kind: 'file',
+    changeType,
+    path: rel.split(path.sep).join('/'),
+    updatedAt: Date.now(),
+    content
+  })
+}
+
+// ============ 辅助函数：带错误处理的 emit ============
+async function emitFileEventWithErrorHandling(
+  key: ProjectKey,
+  projectId: string | undefined,
+  baseDir: string,
+  changeType: 'add' | 'change' | 'unlink',
+  filePath: string
+): Promise<void> {
+  try {
+    await handleFileChange(key, projectId, baseDir, changeType, filePath)
+  } catch (error) {
+    log.error('emit-file-event-failed', {
+      changeType,
+      filePath,
+      error: error?.message
+    })
+    broadcast(key, {
+      projectId,
+      kind: 'error',
+      message: error?.message || `Failed to handle docs ${changeType} event`
+    })
+  }
+}
+
 async function createWatcher(key: ProjectKey, projectId?: string): Promise<WatchEntry> {
   const baseDir = await resolveBaseDir('rantflow', projectId)
   const stat = await fs.stat(baseDir).catch(() => null)
@@ -95,45 +189,6 @@ async function createWatcher(key: ProjectKey, projectId?: string): Promise<Watch
   }
 
   /**
-   * 实际执行文件事件发送（经过 debounce 后调用）
-   */
-  const doEmitFileEvent = async (
-    changeType: 'add' | 'change' | 'unlink',
-    filePath: string
-  ): Promise<void> => {
-    const rel = path.relative(entry.baseDir, filePath)
-    if (!rel || rel.startsWith('..')) {
-      return
-    }
-
-    const normalized = rel.split(path.sep).join('/')
-    let content: string | undefined
-
-    if (changeType !== 'unlink') {
-      const fileStat = await fs.stat(filePath).catch(() => null)
-      if (!fileStat || !fileStat.isFile()) {
-        return
-      }
-
-      // 大文件保护：超过阈值不内联 content
-      if (fileStat.size <= MAX_INLINE_SIZE) {
-        content = await fs.readFile(filePath, 'utf8').catch(() => undefined)
-      } else {
-        log.debug('large-file-skipped-inline', { filePath, size: fileStat.size })
-      }
-    }
-
-    broadcast(key, {
-      projectId: entry.projectId,
-      kind: 'file',
-      changeType,
-      path: normalized,
-      updatedAt: Date.now(),
-      content
-    })
-  }
-
-  /**
    * Debounce 包装：同一文件短时间内多次变更只发一次事件
    */
   const scheduleFileEvent = (changeType: 'add' | 'change' | 'unlink', filePath: string): void => {
@@ -151,23 +206,13 @@ async function createWatcher(key: ProjectKey, projectId?: string): Promise<Watch
     // 设置新的 debounce 定时器
     const timer = setTimeout(() => {
       entry.debounceTimers.delete(filePath)
-      doEmitFileEvent(changeType, filePath).catch((error) => {
-        log.error('emit-file-event-failed', {
-          changeType,
-          filePath,
-          error: error?.message
-        })
-        broadcast(key, {
-          projectId: entry.projectId,
-          kind: 'error',
-          message: error?.message || `Failed to handle docs ${changeType} event`
-        })
-      })
+      emitFileEventWithErrorHandling(key, projectId, baseDir, changeType, filePath)
     }, DEBOUNCE_MS)
 
     entry.debounceTimers.set(filePath, timer)
   }
 
+  // ============ 设置事件监听器 ============
   watcher.on('add', (filePath: string) => {
     scheduleFileEvent('add', filePath)
   })
@@ -181,35 +226,23 @@ async function createWatcher(key: ProjectKey, projectId?: string): Promise<Watch
     if (!isDocFile(filePath)) {
       return
     }
-
-    const rel = path.relative(entry.baseDir, filePath)
-    if (!rel || rel.startsWith('..')) {
-      return
-    }
-
     // unlink 不需要 debounce，直接发送
-    broadcast(key, {
-      projectId: entry.projectId,
-      kind: 'file',
-      changeType: 'unlink',
-      path: rel.split(path.sep).join('/'),
-      updatedAt: Date.now()
-    })
+    broadcastFileEvent(key, projectId, baseDir, 'unlink', filePath)
   })
 
   watcher.on('ready', () => {
     log.info('watcher-ready', { key, baseDir })
     broadcast(key, {
-      projectId: entry.projectId,
+      projectId,
       kind: 'ready',
-      root: entry.baseDir
+      root: baseDir
     })
   })
 
   watcher.on('error', (error) => {
     log.error('watcher-error', { key, error: error?.message })
     broadcast(key, {
-      projectId: entry.projectId,
+      projectId,
       kind: 'error',
       message: error?.message || 'docs watcher error'
     })

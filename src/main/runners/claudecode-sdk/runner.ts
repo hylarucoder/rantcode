@@ -196,6 +196,97 @@ async function buildSDKOptions(
   return options
 }
 
+// ============ 辅助函数：处理单条 SDK 消息 ============
+function processSDKMessage(
+  targetId: number,
+  traceId: string,
+  message: SDKMessage,
+  contextIdRef: { current: string | undefined }
+): void {
+  // 提取 session_id 作为 contextId
+  if ('session_id' in message && message.session_id && !contextIdRef.current) {
+    contextIdRef.current = message.session_id as string
+    dispatchEvent(targetId, {
+      type: 'context',
+      traceId,
+      contextId: contextIdRef.current
+    })
+  }
+
+  // 提取文本内容
+  const extractedText = extractTextFromSDKMessage(message)
+  if (extractedText) {
+    dispatchEvent(targetId, {
+      type: 'text',
+      traceId,
+      text: extractedText,
+      delta: false
+    })
+  }
+
+  // 发送原始消息用于调试
+  const messageType = message.type as
+    | 'init'
+    | 'assistant'
+    | 'result'
+    | 'user'
+    | 'system'
+    | string
+  if (['init', 'assistant', 'result', 'user', 'system'].includes(messageType)) {
+    dispatchEvent(targetId, {
+      type: 'claude_message',
+      traceId,
+      messageType: messageType as 'init' | 'assistant' | 'result' | 'user' | 'system',
+      content: extractedText || undefined,
+      raw: message
+    })
+  }
+
+  // 发送日志事件
+  dispatchEvent(targetId, {
+    type: 'log',
+    traceId,
+    stream: 'stdout',
+    data: JSON.stringify(message) + '\n'
+  })
+}
+
+// ============ 辅助函数：处理 SDK 完成 ============
+function handleSDKComplete(
+  targetId: number,
+  traceId: string,
+  startedAt: number,
+  error?: Error
+): void {
+  const isAborted = error instanceof Error &&
+    (error.name === 'AbortError' || error.message.includes('aborted'))
+
+  if (isAborted) {
+    dispatchEvent(targetId, {
+      type: 'exit',
+      traceId,
+      code: 130, // SIGINT
+      signal: 'SIGINT',
+      durationMs: Date.now() - startedAt
+    })
+  } else {
+    if (error) {
+      dispatchEvent(targetId, {
+        type: 'error',
+        traceId,
+        message: error.message
+      })
+    }
+    dispatchEvent(targetId, {
+      type: 'exit',
+      traceId,
+      code: error ? 1 : 0,
+      signal: null,
+      durationMs: Date.now() - startedAt
+    })
+  }
+}
+
 /**
  * 使用 SDK 流式运行 Claude Code
  */
@@ -243,56 +334,11 @@ export async function runClaudeCodeSDKStreaming(
 
     // 异步处理消息流
     ;(async () => {
-      let contextId: string | undefined
+      const contextIdRef = { current: undefined as string | undefined }
 
       try {
         for await (const message of q) {
-          // 提取 session_id 作为 contextId
-          if ('session_id' in message && message.session_id && !contextId) {
-            contextId = message.session_id as string
-            dispatchEvent(targetContentsId, {
-              type: 'context',
-              traceId,
-              contextId
-            })
-          }
-
-          // 提取文本内容
-          const extractedText = extractTextFromSDKMessage(message)
-          if (extractedText) {
-            dispatchEvent(targetContentsId, {
-              type: 'text',
-              traceId,
-              text: extractedText,
-              delta: false
-            })
-          }
-
-          // 发送原始消息用于调试
-          const messageType = message.type as
-            | 'init'
-            | 'assistant'
-            | 'result'
-            | 'user'
-            | 'system'
-            | string
-          if (['init', 'assistant', 'result', 'user', 'system'].includes(messageType)) {
-            dispatchEvent(targetContentsId, {
-              type: 'claude_message',
-              traceId,
-              messageType: messageType as 'init' | 'assistant' | 'result' | 'user' | 'system',
-              content: extractedText || undefined,
-              raw: message
-            })
-          }
-
-          // 发送日志事件
-          dispatchEvent(targetContentsId, {
-            type: 'log',
-            traceId,
-            stream: 'stdout',
-            data: JSON.stringify(message) + '\n'
-          })
+          processSDKMessage(targetContentsId, traceId, message, contextIdRef)
         }
 
         // 成功完成
@@ -306,33 +352,7 @@ export async function runClaudeCodeSDKStreaming(
         })
       } catch (error) {
         runningQueries.delete(traceId)
-
-        const isAborted =
-          error instanceof Error &&
-          (error.name === 'AbortError' || error.message.includes('aborted'))
-
-        if (isAborted) {
-          dispatchEvent(targetContentsId, {
-            type: 'exit',
-            traceId,
-            code: 130, // SIGINT
-            signal: 'SIGINT',
-            durationMs: Date.now() - startedAt
-          })
-        } else {
-          dispatchEvent(targetContentsId, {
-            type: 'error',
-            traceId,
-            message: error instanceof Error ? error.message : 'Unknown error'
-          })
-          dispatchEvent(targetContentsId, {
-            type: 'exit',
-            traceId,
-            code: 1,
-            signal: null,
-            durationMs: Date.now() - startedAt
-          })
-        }
+        handleSDKComplete(targetContentsId, traceId, startedAt, error as Error)
       }
     })()
   } catch (error) {
