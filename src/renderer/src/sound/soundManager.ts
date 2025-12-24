@@ -79,9 +79,7 @@ class SoundManager {
   /** Ensure AudioContext and master gain exist. */
   private ensure() {
     if (!this._ctx) {
-      const Ctor = (window as unknown as { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext
-      this._ctx = new (window.AudioContext || Ctor!)()
+      this._ctx = new AudioContext()
     }
     if (!this._master) {
       this._master = this._ctx.createGain()
