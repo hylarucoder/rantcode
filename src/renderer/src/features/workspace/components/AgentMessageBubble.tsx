@@ -5,53 +5,13 @@ import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { useThemeMode } from '@/shared/hooks/use-theme-mode'
 import { renderMarkdownToHtml } from '@/lib/markdown'
-import { renderMermaidIn } from '@/lib/mermaidRuntime'
+import { MarkdownContent } from '@/components/MarkdownContent'
 import { ExecAgentTrace } from '@/features/logs'
 import { useAutoScrollBottom } from '@/shared/hooks/useAutoScroll'
 import type { Message, LogEntry } from '@/features/workspace/types'
-import type { ThemeMode } from '@/types/theme'
 import { RUNNER_UI_LIST } from '@shared/runners'
 import { useMessageLogs } from '../hooks/useMessageLogs'
 import { MessageTimestamp, type TimeDisplayMode } from './MessageTimestamp'
-
-/**
- * 独立的 Markdown 渲染组件
- * 不使用 dangerouslySetInnerHTML，而是在 useEffect 中手动设置 innerHTML
- * 这样确保只在 html/themeMode 真正变化时才更新 DOM，避免覆盖 mermaid SVG
- */
-const MarkdownContent = memo(function MarkdownContent({
-  html,
-  themeMode
-}: {
-  html: string
-  themeMode: ThemeMode
-}) {
-  const containerRef = useRef<HTMLDivElement | null>(null)
-  // 用 ref 跟踪已渲染的 html 和 theme，避免 StrictMode 双重运行导致的覆盖问题
-  const renderedRef = useRef<{ html: string; theme: ThemeMode } | null>(null)
-
-  useEffect(() => {
-    if (!containerRef.current) return
-    const container = containerRef.current
-
-    // 如果内容和主题都没变，跳过 DOM 更新以保留已渲染的 mermaid SVG
-    if (renderedRef.current?.html === html && renderedRef.current?.theme === themeMode) {
-      return
-    }
-
-    // 更新 DOM
-    container.innerHTML = html
-    renderedRef.current = { html, theme: themeMode }
-
-    // 等待下一帧，确保 DOM 已完全渲染后再调用 mermaid
-    const frameId = requestAnimationFrame(() => {
-      void renderMermaidIn(container, themeMode).catch(() => {})
-    })
-    return () => cancelAnimationFrame(frameId)
-  }, [html, themeMode])
-
-  return <div ref={containerRef} className="markdown-body mt-2 max-h-96 overflow-auto text-xs" />
-})
 
 interface AgentMessageBubbleProps {
   msg: Message
@@ -271,7 +231,13 @@ export const AgentMessageBubble = memo(function AgentMessageBubble({
                 <ExecAgentTrace logs={displayLogs} />
               )}
             </div>
-            {displayHtml && <MarkdownContent html={displayHtml} themeMode={themeMode} />}
+            {displayHtml && (
+              <MarkdownContent
+                html={displayHtml}
+                themeMode={themeMode}
+                className="mt-2 max-h-96 overflow-auto text-xs"
+              />
+            )}
             {!displayHtml && trimmedOutput && (
               <pre className="mt-2 max-h-96 overflow-auto whitespace-pre-wrap rounded-md bg-muted/40 p-2 text-xs font-mono">
                 {trimmedOutput}

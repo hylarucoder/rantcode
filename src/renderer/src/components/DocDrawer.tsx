@@ -6,9 +6,8 @@ import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { fetchFile } from '@/features/spec/api/fs'
 import { renderMarkdownToHtml, stripFrontmatter } from '@/lib/markdown'
-import { renderMermaidIn } from '@/lib/mermaidRuntime'
+import { MarkdownContent } from '@/components/MarkdownContent'
 import { useThemeMode } from '@/shared/hooks/use-theme-mode'
-import type { ThemeMode } from '@/types/theme'
 
 interface TocItem {
   text: string
@@ -38,49 +37,6 @@ export interface DocDrawerProps {
     top?: number | string
     bottom?: number | string
   }
-}
-
-/**
- * Markdown 内容渲染组件
- * 支持 Mermaid 图表渲染，链接点击处理
- */
-function MarkdownContent({
-  html,
-  onLinkClick
-}: {
-  html: string
-  onLinkClick: (e: React.MouseEvent<HTMLDivElement>) => void
-}) {
-  const themeMode = useThemeMode()
-  const containerRef = useRef<HTMLDivElement>(null)
-  const renderedRef = useRef<{ html: string; theme: ThemeMode } | null>(null)
-
-  useEffect(() => {
-    const container = containerRef.current
-    if (!container) return
-
-    // 内容和主题都没变时，不重复写入 DOM，避免覆盖已渲染的 mermaid SVG
-    if (renderedRef.current?.html === html && renderedRef.current?.theme === themeMode) {
-      return
-    }
-
-    container.innerHTML = html
-    renderedRef.current = { html, theme: themeMode }
-
-    // 渲染 Mermaid 图表
-    const frameId = requestAnimationFrame(() => {
-      void renderMermaidIn(container, themeMode).catch(() => {})
-    })
-    return () => cancelAnimationFrame(frameId)
-  }, [html, themeMode])
-
-  return (
-    <div
-      ref={containerRef}
-      className="markdown-body prose prose-sm dark:prose-invert max-w-none [&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
-      onClick={onLinkClick}
-    />
-  )
 }
 
 /**
@@ -346,7 +302,11 @@ export function DocDrawer({
                       <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                     </div>
                   ) : (
-                    <MarkdownContent html={htmlContent} onLinkClick={handleContentClick} />
+                    <MarkdownContent
+                      html={htmlContent}
+                      onLinkClick={handleContentClick}
+                      className="prose prose-sm dark:prose-invert max-w-none [&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
+                    />
                   )}
                 </div>
               </ScrollArea>
