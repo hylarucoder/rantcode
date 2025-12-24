@@ -80,7 +80,7 @@ function getEarlyConfigRoot(): string {
 function readEarlySettings(): GeneralSettings {
   try {
     const configRoot = getEarlyConfigRoot()
-    // Prefer electron-store file
+    // 读取 settings.json
     const storeFile = path.join(configRoot, 'settings.json')
     try {
       const raw = fs.readFileSync(storeFile, 'utf8')
