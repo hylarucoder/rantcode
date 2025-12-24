@@ -3,6 +3,7 @@ import fs from 'node:fs/promises'
 import { constants as fsConstants } from 'node:fs'
 import { spawn } from 'node:child_process'
 import type { Runner } from '../../shared/runners'
+import { CLAUDE_VENDOR_CONFIGS } from '../../shared/config/claudeVendors'
 
 export type { Runner }
 
@@ -17,6 +18,11 @@ interface RunnerConfig {
 
 const isWin = process.platform === 'win32'
 
+// Shared binary configuration for all claude-code variants
+const CLAUDE_CODE_BINARIES = isWin
+  ? ['claude-code.exe', 'claude.exe', 'claude-code', 'claude']
+  : ['claude-code', 'claude']
+
 const RUNNER_CONFIGS: Record<Runner, RunnerConfig> = {
   codex: {
     binaries: isWin
@@ -25,41 +31,33 @@ const RUNNER_CONFIGS: Record<Runner, RunnerConfig> = {
     envOverride: 'CODEX_BIN',
     displayName: 'Codex'
   },
-  // 所有 claude-code 相关 runner 都使用 Agent SDK 模式
+  // All claude-code related runners use Agent SDK mode
   'claude-code': {
-    binaries: isWin
-      ? ['claude-code.exe', 'claude.exe', 'claude-code', 'claude']
-      : ['claude-code', 'claude'],
+    binaries: CLAUDE_CODE_BINARIES,
     envOverride: 'CLAUDE_CODE_BIN',
     displayName: 'Claude Code',
     tokenEnvKey: 'official'
   },
   'claude-code-glm': {
-    binaries: isWin
-      ? ['claude-code.exe', 'claude.exe', 'claude-code', 'claude']
-      : ['claude-code', 'claude'],
+    binaries: CLAUDE_CODE_BINARIES,
     envOverride: 'CLAUDE_CODE_BIN',
     displayName: 'Claude Code (GLM)',
-    baseUrl: 'https://open.bigmodel.cn/api/anthropic',
-    tokenEnvKey: 'glm'
+    baseUrl: CLAUDE_VENDOR_CONFIGS.glm.baseUrl,
+    tokenEnvKey: CLAUDE_VENDOR_CONFIGS.glm.tokenEnvKey
   },
   'claude-code-kimi': {
-    binaries: isWin
-      ? ['claude-code.exe', 'claude.exe', 'claude-code', 'claude']
-      : ['claude-code', 'claude'],
+    binaries: CLAUDE_CODE_BINARIES,
     envOverride: 'CLAUDE_CODE_BIN',
     displayName: 'Claude Code (Kimi)',
-    baseUrl: 'https://api.moonshot.cn/anthropic',
-    tokenEnvKey: 'kimi'
+    baseUrl: CLAUDE_VENDOR_CONFIGS.kimi.baseUrl,
+    tokenEnvKey: CLAUDE_VENDOR_CONFIGS.kimi.tokenEnvKey
   },
   'claude-code-minimax': {
-    binaries: isWin
-      ? ['claude-code.exe', 'claude.exe', 'claude-code', 'claude']
-      : ['claude-code', 'claude'],
+    binaries: CLAUDE_CODE_BINARIES,
     envOverride: 'CLAUDE_CODE_BIN',
     displayName: 'Claude Code (Minimax)',
-    baseUrl: 'https://api.minimax.chat/v1/text/chatcompletion_v2',
-    tokenEnvKey: 'minimax'
+    baseUrl: CLAUDE_VENDOR_CONFIGS.minimax.baseUrl,
+    tokenEnvKey: CLAUDE_VENDOR_CONFIGS.minimax.tokenEnvKey
   },
   'kimi-cli': {
     binaries: isWin

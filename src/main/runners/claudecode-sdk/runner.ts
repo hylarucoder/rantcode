@@ -12,6 +12,7 @@ import { findExecutable, RUNNER_CONFIGS } from '../detect'
 import type { Runner } from '../../../shared/runners'
 import { resolveProjectRoot } from '../../rpc'
 import { readClaudeTokens, type ClaudeTokens } from '../../settings/tokens'
+import { CLAUDE_VENDOR_CONFIGS } from '../../../shared/config/claudeVendors'
 
 // 正在运行的查询，用于取消操作
 const runningQueries = new Map<
@@ -598,10 +599,11 @@ export async function runClaudeOnce(input: ClaudeRunInput): Promise<ClaudeRunRes
     if (!finalEnv.ANTHROPIC_API_KEY) finalEnv.ANTHROPIC_API_KEY = tokenVal as string
     if (!finalEnv.ANTHROPIC_AUTH_TOKEN) finalEnv.ANTHROPIC_AUTH_TOKEN = tokenVal as string
   }
-  if (!finalEnv.ANTHROPIC_BASE_URL) {
-    if (vendorKey === 'glm') finalEnv.ANTHROPIC_BASE_URL = 'https://open.bigmodel.cn/api/anthropic'
-    if (vendorKey === 'kimi') finalEnv.ANTHROPIC_BASE_URL = 'https://api.moonshot.cn/anthropic'
-    if (vendorKey === 'minimax') finalEnv.ANTHROPIC_BASE_URL = 'https://api.minimax.chat/v1/text/chatcompletion_v2'
+  if (!finalEnv.ANTHROPIC_BASE_URL && vendorKey) {
+    const vendorConfig = CLAUDE_VENDOR_CONFIGS[vendorKey as keyof typeof CLAUDE_VENDOR_CONFIGS]
+    if (vendorConfig) {
+      finalEnv.ANTHROPIC_BASE_URL = vendorConfig.baseUrl
+    }
   }
   if (cfg.modelPrimary && !finalEnv.ANTHROPIC_MODEL) finalEnv.ANTHROPIC_MODEL = cfg.modelPrimary
   if (cfg.modelFast && !finalEnv.ANTHROPIC_SMALL_FAST_MODEL)

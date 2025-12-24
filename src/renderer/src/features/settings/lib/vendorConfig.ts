@@ -2,6 +2,8 @@
  * Claude vendor configuration constants
  */
 
+import { CLAUDE_VENDOR_CONFIGS } from '@/shared/config/claudeVendors'
+
 export type VendorKey = 'anthropic' | 'kimi' | 'glm' | 'minimax' | 'custom'
 
 export type ClaudeVendorConfig = {
@@ -40,11 +42,11 @@ export const VENDOR_LABELS: Record<VendorKey, string> = {
   custom: 'Custom'
 }
 
-export const MODEL_OPTIONS: Record<VendorKey, string[]> = {
-  anthropic: ['claude-3-5-sonnet-latest', 'claude-3-haiku-latest'],
-  kimi: ['kimi-k2-preview', 'kimi-k2-turbo-preview', 'kimi-k2-thinking', 'kimi-k2-thinking-turbo'],
-  glm: ['GLM-4.6'],
-  minimax: ['MiniMax-M2'],
+export const MODEL_OPTIONS: Record<VendorKey, readonly string[]> = {
+  anthropic: ['claude-3-5-sonnet-latest', 'claude-3-haiku-latest'] as const,
+  kimi: CLAUDE_VENDOR_CONFIGS.kimi.models.options,
+  glm: CLAUDE_VENDOR_CONFIGS.glm.models.options,
+  minimax: CLAUDE_VENDOR_CONFIGS.minimax.models.options,
   custom: []
 }
 
@@ -57,9 +59,9 @@ export const TOKEN_KEYS: Record<VendorKey, TokenKey> = {
 }
 
 export const ENV_KEY_NAMES: Record<TokenKey, string> = {
-  kimi: 'KIMI_API_KEY',
-  glm: 'ZHIPU_API_KEY',
-  minimax: 'MINIMAX_API_KEY',
+  kimi: CLAUDE_VENDOR_CONFIGS.kimi.apiKeyEnv,
+  glm: CLAUDE_VENDOR_CONFIGS.glm.apiKeyEnv,
+  minimax: CLAUDE_VENDOR_CONFIGS.minimax.apiKeyEnv,
   official: 'ANTHROPIC_API_KEY'
 }
 

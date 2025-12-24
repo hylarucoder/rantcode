@@ -23,10 +23,31 @@ import AudioFxSettings from '../components/AudioFxSettings'
 import SfxSettings from '../components/SfxSettings'
 import TTSSettings from '../components/TTSSettings'
 import { AgentInfoCard, GeneralSettingsPanel } from '../components'
+import {
+  CLAUDE_VENDOR_CONFIGS,
+  type ClaudeVendorConfigKey
+} from '@/shared/config/claudeVendors'
 
 type Cat = 'general' | 'agents' | 'sounds'
 type AgentsItem = 'codex' | 'claude' | 'kimi' | 'glm' | 'minimax'
 type SoundsItem = 'sfx' | 'audioFx' | 'tts'
+
+// Helper function to create default config from unified configuration
+function createVendorDefaultConfig(key: ClaudeVendorConfigKey) {
+  const config = CLAUDE_VENDOR_CONFIGS[key]
+  return {
+    id: config.id,
+    displayName: config.displayName,
+    vendorKey: config.vendorKey,
+    binPath: '',
+    args: ['--dangerously-skip-permissions'],
+    promptMode: 'stdin' as const,
+    envVars: { ANTHROPIC_BASE_URL: config.baseUrl },
+    modelPrimary: config.models.primary,
+    modelFast: config.models.fast,
+    active: config.active
+  }
+}
 
 export default function SettingsPage() {
   const { t } = useTranslation()
@@ -295,58 +316,25 @@ export default function SettingsPage() {
 
             {cat === 'agents' && agentsItem === 'kimi' && (
               <SingleClaudeVendor
-                id="claude-kimi"
-                label="Claude Code · Kimi"
-                defaultConfig={{
-                  id: 'claude-kimi',
-                  displayName: 'Claude Code · Kimi',
-                  vendorKey: 'kimi',
-                  binPath: '',
-                  args: ['--dangerously-skip-permissions'],
-                  promptMode: 'stdin',
-                  envVars: { ANTHROPIC_BASE_URL: 'https://api.moonshot.cn/anthropic' },
-                  modelPrimary: 'kimi-k2-preview',
-                  modelFast: 'kimi-k2-turbo-preview',
-                  active: true
-                }}
+                id={CLAUDE_VENDOR_CONFIGS.kimi.id}
+                label={CLAUDE_VENDOR_CONFIGS.kimi.displayName}
+                defaultConfig={createVendorDefaultConfig('kimi')}
               />
             )}
 
             {cat === 'agents' && agentsItem === 'glm' && (
               <SingleClaudeVendor
-                id="claude-glm"
-                label="Claude Code · GLM"
-                defaultConfig={{
-                  id: 'claude-glm',
-                  displayName: 'Claude Code · GLM',
-                  vendorKey: 'glm',
-                  binPath: '',
-                  args: ['--dangerously-skip-permissions'],
-                  promptMode: 'stdin',
-                  envVars: { ANTHROPIC_BASE_URL: 'https://open.bigmodel.cn/api/anthropic' },
-                  modelPrimary: 'GLM-4.6',
-                  modelFast: 'GLM-4.6',
-                  active: false
-                }}
+                id={CLAUDE_VENDOR_CONFIGS.glm.id}
+                label={CLAUDE_VENDOR_CONFIGS.glm.displayName}
+                defaultConfig={createVendorDefaultConfig('glm')}
               />
             )}
 
             {cat === 'agents' && agentsItem === 'minimax' && (
               <SingleClaudeVendor
-                id="claude-minimax"
-                label="Claude Code · Minimax"
-                defaultConfig={{
-                  id: 'claude-minimax',
-                  displayName: 'Claude Code · Minimax',
-                  vendorKey: 'minimax',
-                  binPath: '',
-                  args: ['--dangerously-skip-permissions'],
-                  promptMode: 'stdin',
-                  envVars: {},
-                  modelPrimary: 'MiniMax-M2',
-                  modelFast: 'MiniMax-M2',
-                  active: false
-                }}
+                id={CLAUDE_VENDOR_CONFIGS.minimax.id}
+                label={CLAUDE_VENDOR_CONFIGS.minimax.displayName}
+                defaultConfig={createVendorDefaultConfig('minimax')}
               />
             )}
 
