@@ -27,7 +27,7 @@ export interface DocDrawerProps {
   /** 项目 ID */
   projectId: string
   /** 文件基础目录，默认 'rantflow' */
-  base?: 'rantflow' | 'repo'
+  base?: 'rantflow' | 'projectRoot'
   /** 抽屉宽度，默认 720px */
   width?: number | string
   /** 从哪边滑入，默认 'left' */
@@ -75,14 +75,14 @@ export function DocDrawer({
     const headings = Array.from(
       contentRef.current.querySelectorAll('h1, h2, h3') as NodeListOf<HTMLHeadingElement>
     )
-    const items: TocItem[] = headings
+    const tocEntries: TocItem[] = headings
       .map((el, index) => ({
         text: (el.textContent || '').trim(),
         level: Number(el.tagName.substring(1)) || 2,
         index
       }))
-      .filter((item) => item.text.length > 0)
-    setToc(items)
+      .filter((tocEntry) => tocEntry.text.length > 0)
+    setToc(tocEntries)
   }, [])
 
   // 加载文档内容的函数
@@ -327,22 +327,22 @@ export function DocDrawer({
                   >
                     <div className="mb-1.5 px-1.5 font-semibold text-muted-foreground">目录</div>
                     <div className="flex flex-col gap-0.5">
-                      {toc.map((item) => (
+                      {toc.map((tocEntry) => (
                         <button
-                          key={`${item.level}-${item.index}-${item.text}`}
+                          key={`${tocEntry.level}-${tocEntry.index}-${tocEntry.text}`}
                           type="button"
-                          onClick={() => handleTocClick(item.index)}
+                          onClick={() => handleTocClick(tocEntry.index)}
                           className={cn(
                             'w-full rounded px-1.5 py-1 text-left hover:bg-accent/50 transition-colors',
-                            item.level === 1
+                            tocEntry.level === 1
                               ? 'font-semibold'
-                              : item.level === 3
+                              : tocEntry.level === 3
                                 ? 'opacity-70'
                                 : '',
-                            item.level === 2 ? 'pl-4' : item.level === 3 ? 'pl-6' : ''
+                            tocEntry.level === 2 ? 'pl-4' : tocEntry.level === 3 ? 'pl-6' : ''
                           )}
                         >
-                          {item.text}
+                          {tocEntry.text}
                         </button>
                       ))}
                     </div>

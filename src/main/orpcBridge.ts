@@ -100,11 +100,11 @@ export function setupOrpcBridge(): void {
 
   function extractInputContext(input: unknown): Record<string, unknown> | undefined {
     if (!input || typeof input !== 'object') return undefined
-    const obj = input as Record<string, unknown>
+    const inputRecord = input as Record<string, unknown>
     const keys = ['projectId', 'sessionId', 'messageId', 'traceId'] as const
     const ctx: Record<string, unknown> = {}
     for (const key of keys) {
-      const value = obj[key]
+      const value = inputRecord[key]
       if (typeof value === 'string') {
         ctx[key] = value
       }
@@ -114,18 +114,18 @@ export function setupOrpcBridge(): void {
 
   /** 广播错误到所有窗口并记录日志 */
   function broadcastError(label: string, error: unknown, input?: unknown): void {
-    const asErr = error as { stack?: string; message?: string }
-    const msg = asErr?.message || String(error)
+    const errorWithStack = error as { stack?: string; message?: string }
+    const msg = errorWithStack?.message || String(error)
     const inputCtx = extractInputContext(input)
     orpcLog.error(`call failed: ${label}`, {
       label,
       message: msg,
-      stack: asErr?.stack,
+      stack: errorWithStack?.stack,
       ...(inputCtx || {})
     })
     try {
       BrowserWindow.getAllWindows().forEach((w) =>
-        w.webContents.send('orpc:error', { label, stack: asErr?.stack, message: asErr?.message })
+        w.webContents.send('orpc:error', { label, stack: errorWithStack?.stack, message: errorWithStack?.message })
       )
     } catch {
       // ignored - notification is best-effort

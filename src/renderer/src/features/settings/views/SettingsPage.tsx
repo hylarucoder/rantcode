@@ -168,33 +168,33 @@ export default function SettingsPage() {
           </div>
 
           <nav className="p-3 space-y-1">
-            {PRIMARY_CATEGORIES.map((item) => (
+            {PRIMARY_CATEGORIES.map((category) => (
               <button
-                key={item.key}
+                key={category.key}
                 type="button"
-                onClick={() => setCat(item.key)}
+                onClick={() => setCat(category.key)}
                 className={`group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-all duration-200 ${
-                  cat === item.key
+                  cat === category.key
                     ? 'bg-primary/15 text-primary shadow-sm'
                     : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
                 }`}
               >
                 <span
                   className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
-                    cat === item.key
+                    cat === category.key
                       ? 'bg-primary/20 text-primary'
                       : 'bg-muted/50 text-muted-foreground group-hover:bg-muted group-hover:text-foreground'
                   }`}
                 >
-                  {item.icon}
+                  {category.icon}
                 </span>
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium truncate">{item.label}</div>
-                  <div className="text-[10px] text-muted-foreground truncate">{item.desc}</div>
+                  <div className="text-sm font-medium truncate">{category.label}</div>
+                  <div className="text-[10px] text-muted-foreground truncate">{category.desc}</div>
                 </div>
                 <ChevronRight
                   className={`h-4 w-4 opacity-0 transition-all ${
-                    cat === item.key ? 'opacity-100' : 'group-hover:opacity-50'
+                    cat === category.key ? 'opacity-100' : 'group-hover:opacity-50'
                   }`}
                 />
               </button>
@@ -213,54 +213,54 @@ export default function SettingsPage() {
           <div className="p-2">
             {cat === 'agents' ? (
               <ul className="space-y-0.5">
-                {AGENTS_ITEMS.map((item) => (
-                  <li key={item.key}>
+                {AGENTS_ITEMS.map((agentItem) => (
+                  <li key={agentItem.key}>
                     <button
                       type="button"
-                      onClick={() => setAgentsItem(item.key)}
+                      onClick={() => setAgentsItem(agentItem.key)}
                       className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm transition-all duration-150 relative ${
-                        agentsItem === item.key
+                        agentsItem === agentItem.key
                           ? 'bg-accent text-accent-foreground font-medium'
                           : 'text-muted-foreground hover:bg-accent/40 hover:text-foreground'
                       }`}
                     >
                       {/* 左侧选中指示器 */}
-                      {agentsItem === item.key && (
+                      {agentsItem === agentItem.key && (
                         <span className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 bg-primary rounded-r-full" />
                       )}
                       <span
-                        className={`transition-colors ${agentsItem === item.key ? item.iconColor : ''}`}
+                        className={`transition-colors ${agentsItem === agentItem.key ? agentItem.iconColor : ''}`}
                       >
-                        {item.icon}
+                        {agentItem.icon}
                       </span>
-                      <span className="truncate">{item.label}</span>
+                      <span className="truncate">{agentItem.label}</span>
                     </button>
                   </li>
                 ))}
               </ul>
             ) : cat === 'sounds' ? (
               <ul className="space-y-0.5">
-                {SOUNDS_ITEMS.map((item) => (
-                  <li key={item.key}>
+                {SOUNDS_ITEMS.map((soundItem) => (
+                  <li key={soundItem.key}>
                     <button
                       type="button"
-                      onClick={() => setSoundsItem(item.key)}
+                      onClick={() => setSoundsItem(soundItem.key)}
                       className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm transition-all duration-150 relative ${
-                        soundsItem === item.key
+                        soundsItem === soundItem.key
                           ? 'bg-accent text-accent-foreground font-medium'
                           : 'text-muted-foreground hover:bg-accent/40 hover:text-foreground'
                       }`}
                     >
                       {/* 左侧选中指示器 */}
-                      {soundsItem === item.key && (
+                      {soundsItem === soundItem.key && (
                         <span className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 bg-primary rounded-r-full" />
                       )}
                       <span
-                        className={`transition-colors ${soundsItem === item.key ? 'text-primary' : ''}`}
+                        className={`transition-colors ${soundsItem === soundItem.key ? 'text-primary' : ''}`}
                       >
-                        {item.icon}
+                        {soundItem.icon}
                       </span>
-                      <span className="truncate">{item.label}</span>
+                      <span className="truncate">{soundItem.label}</span>
                     </button>
                   </li>
                 ))}

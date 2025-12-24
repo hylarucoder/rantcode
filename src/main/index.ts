@@ -26,15 +26,15 @@ function fixPath(): void {
     // 获取用户默认 shell
     const shell = process.env.SHELL || '/bin/zsh'
     // 运行 shell 并获取 PATH 环境变量
-    const result = execSync(`${shell} -ilc 'echo $PATH'`, {
+    const pathOutput = execSync(`${shell} -ilc 'echo $PATH'`, {
       encoding: 'utf8',
       timeout: 5000,
       env: { ...process.env, DISABLE_AUTO_UPDATE: 'true' }
     }).trim()
 
-    if (result) {
+    if (pathOutput) {
       // 移除可能的 ANSI 转义序列
-      const cleanPath = result.replace(/\x1B\[[0-9;]*[a-zA-Z]/g, '')
+      const cleanPath = pathOutput.replace(/\x1B\[[0-9;]*[a-zA-Z]/g, '')
       process.env.PATH = cleanPath
     }
   } catch {

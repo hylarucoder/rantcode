@@ -36,7 +36,7 @@ export default function DocCommandPalette({
   const [open, setOpen] = useState(false)
   const docsTree = useFsTreeQuery({ base: 'rantflow', depth: 8, projectId, enabled: !!projectId })
   const repoTree = useFsTreeQuery({
-    base: 'repo',
+    base: 'projectRoot',
     depth: 8,
     projectId,
     enabled: !!projectId && !!docsTree.isError
@@ -62,11 +62,11 @@ export default function DocCommandPalette({
   const groups = useMemo(() => {
     if (docsFiles.length > 0)
       return [{ label: 'rantflow', files: docsFiles, base: 'rantflow' as const }]
-    if (repoFiles.length > 0) return [{ label: 'repo', files: repoFiles, base: 'repo' as const }]
+    if (repoFiles.length > 0) return [{ label: 'projectRoot', files: repoFiles, base: 'projectRoot' as const }]
     return []
   }, [docsFiles, repoFiles])
 
-  const handleSelect = async (path: string, base: 'rantflow' | 'repo') => {
+  const handleSelect = async (path: string, base: 'rantflow' | 'projectRoot') => {
     if (!projectId) return
     try {
       const file = await fetchFile({ base, path, projectId })

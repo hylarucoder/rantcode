@@ -183,13 +183,13 @@ async function resolveDefaultRepoRoot(): Promise<string> {
 }
 
 export async function resolveBaseDir(
-  baseKey: 'repo' | 'rantflow' | '' | undefined,
+  baseKey: 'projectRoot' | 'rantflow' | '' | undefined,
   projectId?: string
 ): Promise<string> {
   const root = path.resolve(await resolveProjectRoot(projectId))
-  const key = baseKey ?? 'repo'
+  const key = baseKey ?? 'projectRoot'
   switch (key) {
-    case 'repo':
+    case 'projectRoot':
     case '':
       return root
     case 'rantflow':
@@ -276,17 +276,17 @@ export class ProjectService {
 
   async pickRepoPath(): Promise<{ path: string } | null> {
     const win = BrowserWindow.getFocusedWindow()
-    const result = win
+    const dialogResult = win
       ? await dialog.showOpenDialog(win, {
           properties: ['openDirectory', 'createDirectory']
         })
       : await dialog.showOpenDialog({
           properties: ['openDirectory', 'createDirectory']
         })
-    if (result.canceled || !result.filePaths.length) {
+    if (dialogResult.canceled || !dialogResult.filePaths.length) {
       return null
     }
-    return { path: normalizeRepoPath(result.filePaths[0]) }
+    return { path: normalizeRepoPath(dialogResult.filePaths[0]) }
   }
 }
 

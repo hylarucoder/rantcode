@@ -1,6 +1,6 @@
 import { orpc } from '@/lib/orpcQuery'
 
-export type FsBase = 'repo' | 'rantflow' | ''
+export type FsBase = 'projectRoot' | 'rantflow' | ''
 
 export async function fetchFsTree(opts: { base?: FsBase; depth?: number; projectId?: string }) {
   return (await (

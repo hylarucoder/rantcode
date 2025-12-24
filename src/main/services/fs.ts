@@ -94,11 +94,11 @@ async function buildTree(rootDir: string, dir: string, depth: number): Promise<F
 
 export class FsService {
   async tree(opts?: {
-    base?: 'repo' | 'rantflow' | ''
+    base?: 'projectRoot' | 'rantflow' | ''
     depth?: number
     projectId?: string
   }): Promise<FsTreeNode> {
-    const baseKey = opts?.base ?? 'repo'
+    const baseKey = opts?.base ?? 'projectRoot'
     let depth = typeof opts?.depth === 'number' ? opts.depth : 2
     if (!depth || depth <= 0 || depth > 8) {
       depth = 2
@@ -112,14 +112,14 @@ export class FsService {
   }
 
   async read(opts: {
-    base?: 'repo' | 'rantflow' | ''
+    base?: 'projectRoot' | 'rantflow' | ''
     path: string
     projectId?: string
   }): Promise<FsFile> {
     if (!opts?.path) {
       throw new Error('path is required')
     }
-    const baseDir = await resolveBaseDir(opts.base ?? 'repo', opts.projectId)
+    const baseDir = await resolveBaseDir(opts.base ?? 'projectRoot', opts.projectId)
     const absPath = resolvePathInBase(baseDir, opts.path)
     const stat = await fs.stat(absPath).catch(() => null)
     if (!stat || !stat.isFile()) {

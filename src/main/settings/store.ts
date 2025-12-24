@@ -40,8 +40,8 @@ export function getSettingsStore(): Store<RootSchema> {
 
 export function readGeneral(): GeneralSettings {
   const raw = getSettingsStore().get('general')
-  const result = generalSettingsSchema.safeParse(raw)
-  return result.success ? result.data : defaults.general
+  const parseResult = generalSettingsSchema.safeParse(raw)
+  return parseResult.success ? parseResult.data : defaults.general
 }
 
 export function writeGeneral(next: GeneralSettings): void {

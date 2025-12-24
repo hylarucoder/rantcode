@@ -189,7 +189,7 @@ async function trySpawnForVersion(bin: string, args: string[]): Promise<string |
     child.stderr.setEncoding('utf8')
     child.stdout.on('data', (d) => (out += String(d)))
     child.stderr.on('data', (d) => (errOut += String(d)))
-    const result: string | undefined = await new Promise((resolve) => {
+    const detectionOutput: string | undefined = await new Promise((resolve) => {
       const timer = setTimeout(() => {
         try {
           child.kill()

@@ -93,7 +93,7 @@ export default function SpecExplorer({
   useDocsTreeAutoRefetch(projectId, 8)
 
   const openPath = useCallback(
-    async (p: string, base?: 'rantflow' | 'repo') => {
+    async (p: string, base?: 'rantflow' | 'projectRoot') => {
       if (!projectId) return
       setSelectedPath(p)
       const effectiveBase = base ?? treeBaseRef.current
