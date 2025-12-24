@@ -26,7 +26,7 @@ import { AgentInfoCard, GeneralSettingsPanel } from '../components'
 import {
   CLAUDE_VENDOR_CONFIGS,
   type ClaudeVendorConfigKey
-} from '@/shared/config/claudeVendors'
+} from '@shared/config/claudeVendors'
 
 type Cat = 'general' | 'agents' | 'sounds'
 type AgentsItem = 'codex' | 'claude' | 'kimi' | 'glm' | 'minimax'
