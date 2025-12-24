@@ -6,7 +6,6 @@ import { setupOrpc } from './orpc'
 import { createRunnersBridge } from './bridges/runners'
 import { createLoggerBridge } from './bridges/logger'
 import { createDocsBridge } from './bridges/docs'
-// import { createRouterUtils } from '@orpc/tanstack-query'
 import { createProjectsBridge } from './bridges/projects'
 import { createUpdaterBridge } from './bridges/updater'
 
@@ -15,8 +14,6 @@ setupTelemetry()
 
 // 2) oRPC + notify side channel
 const { client: orpcClient, subscribeNotify } = setupOrpc()
-// 2.1) 在 preload 内部可选使用（当前不暴露 utils，避免跨上下文传递 Proxy）
-// const orpcUtils = createRouterUtils(orpcClient)
 
 // 3) Bootstrap theme and capture initial settings (for window.api)
 type WindowWithApi = Window & {

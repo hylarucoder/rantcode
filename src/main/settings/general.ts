@@ -30,7 +30,9 @@ export async function readGeneralSettings(): Promise<GeneralSettings> {
   // Prefer new electron-store
   try {
     return readGeneral()
-  } catch {}
+  } catch (err) {
+    console.warn('Failed to read general settings from store, falling back:', err)
+  }
   // Fallback legacy file
   const legacy = getLegacyPath()
   try {
@@ -38,14 +40,17 @@ export async function readGeneralSettings(): Promise<GeneralSettings> {
     const parsed = JSON.parse(raw)
     const result = generalSettingsSchema.safeParse(parsed)
     if (result.success) return result.data
-  } catch {}
+  } catch (err) {
+    console.warn('Failed to read general settings from legacy file:', err)
+  }
   return defaultGeneral()
 }
 
 export async function writeGeneralSettings(settings: GeneralSettings): Promise<void> {
   try {
     writeGeneral(settings)
-  } catch {
+  } catch (err) {
+    console.warn('Failed to write general settings to store, using legacy fallback:', err)
     // legacy fallback
     const file = getLegacyPath()
     await fs.mkdir(getConfigRoot(), { recursive: true })

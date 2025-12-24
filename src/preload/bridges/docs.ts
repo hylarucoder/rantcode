@@ -43,7 +43,9 @@ export function createDocsBridge(
 
       return () => {
         unNotify()
-        client.docs.unsubscribe({ projectId }).catch(() => void 0)
+        client.docs.unsubscribe({ projectId }).catch((err) => {
+          console.warn('Failed to unsubscribe from docs watcher:', err)
+        })
       }
     }
   }

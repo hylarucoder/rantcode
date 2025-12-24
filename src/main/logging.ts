@@ -33,7 +33,9 @@ function getCrashExtra(): Record<string, string> | undefined {
 function buildLogger(): winston.Logger {
   const userLogs = getLogsPath()
   // ensure dir
-  fs.mkdir(userLogs, { recursive: true }).catch(() => {})
+  fs.mkdir(userLogs, { recursive: true }).catch((err) => {
+    console.error('Failed to create logs directory:', err)
+  })
 
   const { combine, timestamp, printf, colorize, splat, errors, json, metadata } = winston.format
 

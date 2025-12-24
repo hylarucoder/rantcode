@@ -283,7 +283,9 @@ async function doStopWatcher(key: ProjectKey): Promise<void> {
   }
 
   watchers.delete(key)
-  await entry.watcher.close().catch(() => undefined)
+  await entry.watcher.close().catch((err) => {
+    log.warn('Failed to close file watcher', { key, error: err?.message })
+  })
 }
 
 export async function addDocsSubscriber(
