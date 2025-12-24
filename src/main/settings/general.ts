@@ -31,7 +31,8 @@ export async function readGeneralSettings(): Promise<GeneralSettings> {
   try {
     return readGeneral()
   } catch (err) {
-    console.warn('Failed to read general settings from store, falling back:', err)
+    const message = err instanceof Error ? err.message : String(err)
+    console.warn(`Failed to read settings from store, falling back: ${message}`)
   }
   // Fallback legacy file
   const legacy = getLegacyPath()
@@ -41,7 +42,8 @@ export async function readGeneralSettings(): Promise<GeneralSettings> {
     const result = generalSettingsSchema.safeParse(parsed)
     if (result.success) return result.data
   } catch (err) {
-    console.warn('Failed to read general settings from legacy file:', err)
+    const message = err instanceof Error ? err.message : String(err)
+    console.warn(`Failed to read settings from legacy file: ${message}`)
   }
   return defaultGeneral()
 }
@@ -50,7 +52,8 @@ export async function writeGeneralSettings(settings: GeneralSettings): Promise<v
   try {
     writeGeneral(settings)
   } catch (err) {
-    console.warn('Failed to write general settings to store, using legacy fallback:', err)
+    const message = err instanceof Error ? err.message : String(err)
+    console.warn(`Failed to write settings to store, using legacy fallback: ${message}`)
     // legacy fallback
     const file = getLegacyPath()
     await fs.mkdir(getConfigRoot(), { recursive: true })
