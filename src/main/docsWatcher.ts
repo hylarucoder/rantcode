@@ -19,6 +19,14 @@ const DOC_EXTENSIONS = new Set(['.mdx', '.json', '.yaml', '.yml', '.txt'])
 /** 超过此大小的文件不内联 content（512KB） */
 const MAX_INLINE_SIZE = 512 * 1024
 
+// ============ 文件监听配置 ============
+
+/** 文件稳定性检测阈值（毫秒） */
+const FILE_STABILITY_THRESHOLD_MS = 200
+
+/** 文件轮询间隔（毫秒） */
+const FILE_POLL_INTERVAL_MS = 3000
+
 /** 同一文件变更的 debounce 时间（ms） */
 const DEBOUNCE_MS = 300
 
@@ -73,8 +81,8 @@ async function createWatcher(key: ProjectKey, projectId?: string): Promise<Watch
     depth: 6, // 从 12 降到 6，大多数 docs 目录不会这么深
     ignored: ['**/.DS_Store', '**/node_modules/**', '**/*.swp', '**/*.tmp', '**/~$*'],
     awaitWriteFinish: {
-      stabilityThreshold: 200,
-      pollInterval: 3000
+      stabilityThreshold: FILE_STABILITY_THRESHOLD_MS,
+      pollInterval: FILE_POLL_INTERVAL_MS
     }
   })
 

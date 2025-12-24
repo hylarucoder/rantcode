@@ -17,6 +17,9 @@ import { initDatabase, closeDatabase } from './db/client'
 import { humanizeDuration } from '../shared/utils/humanize'
 import { updateService } from './updater'
 
+/** Shell 命令超时时间（毫秒） */
+const SHELL_COMMAND_TIMEOUT_MS = 5000
+
 // 修复 macOS/Linux 打包后 PATH 环境变量问题
 // GUI 应用不会继承 shell 的 PATH，导致找不到 node/codex/claude-code 等命令
 function fixPath(): void {
@@ -28,7 +31,7 @@ function fixPath(): void {
     // 运行 shell 并获取 PATH 环境变量
     const pathOutput = execSync(`${shell} -ilc 'echo $PATH'`, {
       encoding: 'utf8',
-      timeout: 5000,
+      timeout: SHELL_COMMAND_TIMEOUT_MS,
       env: { ...process.env, DISABLE_AUTO_UPDATE: 'true' }
     }).trim()
 

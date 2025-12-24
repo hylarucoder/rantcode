@@ -1,13 +1,13 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { Copy, Check } from 'lucide-react'
 import { Claude } from '@lobehub/icons'
-import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { useThemeMode } from '@/shared/hooks/use-theme-mode'
 import { renderMarkdownToHtml } from '@/lib/markdown'
 import { MarkdownContent } from '@/components/MarkdownContent'
 import { ExecAgentTrace } from '@/features/logs'
 import { useAutoScrollBottom } from '@/shared/hooks/useAutoScroll'
+import { useCopyToClipboard } from '@/hooks/useCopyToClipboard'
 import type { Message, LogEntry } from '@/features/workspace/types'
 import { RUNNER_UI_LIST } from '@shared/runners'
 import { useMessageLogs } from '../hooks/useMessageLogs'
@@ -114,24 +114,16 @@ export const AgentMessageBubble = memo(function AgentMessageBubble({
   useAutoScrollBottom(execScrollRef, logTab === 'exec', [displayLogs.length, logTab])
 
   const displayHtml = trimmedOutput ? renderedHtml : null
-  const [copied, setCopied] = useState(false)
+  const { copied, copy } = useCopyToClipboard()
 
   const runnerLabel =
     RUNNER_UI_LIST.find((a) => a.value === msg.runner)?.label || msg.runner || 'Runner'
   const isClaudeRunner =
     typeof msg.runner === 'string' ? msg.runner.startsWith('claude-code') : false
 
-  const handleCopy = async () => {
+  const handleCopy = () => {
     const textToCopy = msg.output || msg.content || ''
-    if (!textToCopy) return
-    try {
-      await navigator.clipboard.writeText(textToCopy)
-      setCopied(true)
-      toast.success('已复制到剪贴板')
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      toast.error('复制失败')
-    }
+    copy(textToCopy)
   }
 
   return (

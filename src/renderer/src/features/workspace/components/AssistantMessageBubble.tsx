@@ -1,7 +1,7 @@
-import { memo, useState } from 'react'
+import { memo } from 'react'
 import { Copy, Check } from 'lucide-react'
-import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
+import { useCopyToClipboard } from '@/hooks/useCopyToClipboard'
 import { MessageTimestamp, type TimeDisplayMode } from './MessageTimestamp'
 
 interface AssistantMessageBubbleProps {
@@ -17,18 +17,7 @@ export const AssistantMessageBubble = memo(function AssistantMessageBubble({
   timeMode = 'relative',
   onTimeModeChange
 }: AssistantMessageBubbleProps) {
-  const [copied, setCopied] = useState(false)
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopied(true)
-      toast.success('已复制到剪贴板')
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      toast.error('复制失败')
-    }
-  }
+  const { copied, copy } = useCopyToClipboard()
 
   return (
     <div className={cn('flex justify-start group')}>
@@ -44,7 +33,7 @@ export const AssistantMessageBubble = memo(function AssistantMessageBubble({
           {/* 复制按钮 - hover 时显示 */}
           <button
             type="button"
-            onClick={handleCopy}
+            onClick={() => copy(text)}
             className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted"
             title="复制消息"
           >
