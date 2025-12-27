@@ -85,8 +85,8 @@ export function ThumbnailPoolPanel({ projectId }: ThumbnailPoolPanelProps) {
       const thumbnails: Thumbnail[] = []
 
       try {
-        // 获取目录树
-        const { data: thumbnailFiles } = await orpc.fs.tree.call({
+        // 获取目录树 - orpc 直接返回结果，不需要解构 data
+        const thumbnailFiles = await orpc.fs.tree.call({
           base: FS_BASE_KEYS.RANTNOTE,
           path: thumbnailPath,
           projectId

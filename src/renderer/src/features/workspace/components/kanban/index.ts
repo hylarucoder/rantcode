@@ -1,4 +1,5 @@
-export { type Task, type TaskStatus, type TaskPriority, columns, priorityConfig } from './types'
+export { type Task, type TaskStatus, type TaskPriority } from './types'
+export { TASK_COLUMNS, PRIORITY_CONFIG, canTransitionTaskStatus } from './constants'
 export { SortableTaskCard, TaskCardOverlay } from './TaskCard'
 export { KanbanColumn } from './KanbanColumn'
 export { NewTaskDialog } from './NewTaskDialog'

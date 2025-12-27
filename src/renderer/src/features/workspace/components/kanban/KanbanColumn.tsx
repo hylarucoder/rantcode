@@ -1,5 +1,6 @@
 /**
  * 可放置的看板列组件
+ * 重构版本：与 TopicColumn 保持一致的UI风格
  */
 
 import { memo, useMemo } from 'react'
@@ -7,39 +8,44 @@ import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useDroppable } from '@dnd-kit/core'
 import { motion, AnimatePresence } from 'motion/react'
 import { cn } from '@/lib/utils'
-
-import { type Task, type TaskStatus, columns } from './types'
+import { type Task } from './types'
+import { TASK_COLUMNS } from './constants'
 import { SortableTaskCard } from './TaskCard'
 
 interface KanbanColumnProps {
-  column: (typeof columns)[number]
+  columnId: 'backlog' | 'todo' | 'doing' | 'in-review' | 'done' | 'canceled'
   tasks: Task[]
   activeId: string | null
   onOpenFile: (filePath: string) => void
   onChatWithFile?: (filePath: string) => void
-  onCheckStatus?: (filePath: string) => void
-  onTitleClick: (task: Task) => void
-  onStatusChange: (task: Task, newStatus: TaskStatus) => void
-  t: (key: string, options?: Record<string, string>) => string
+  onStatusChange: (task: Task, newStatus: any) => void
+  onDelete?: (task: Task) => void
+  t?: (key: string) => string
 }
 
 export const KanbanColumn = memo(function KanbanColumn({
-  column,
+  columnId,
   tasks,
   activeId,
   onOpenFile,
   onChatWithFile,
-  onCheckStatus,
-  onTitleClick,
   onStatusChange,
+  onDelete,
   t
 }: KanbanColumnProps) {
   const taskIds = useMemo(() => tasks.map((t) => t.id), [tasks])
 
-  // 使列本身成为可放置目标（用于空列或拖到列底部）
+  // 获取列配置
+  const columnConfig = TASK_COLUMNS.find((c) => c.id === columnId)
+
+  if (!columnConfig) {
+    return null
+  }
+
+  // 使列本身成为可放置目标
   const { setNodeRef: setDroppableRef, isOver } = useDroppable({
-    id: `column-${column.id}`,
-    data: { type: 'column', status: column.id }
+    id: `column-${columnId}`,
+    data: { type: 'column', status: columnId }
   })
 
   return (
@@ -54,8 +60,8 @@ export const KanbanColumn = memo(function KanbanColumn({
     >
       {/* Column Header */}
       <div className="flex items-center gap-2 px-3 py-2.5">
-        <span className={cn('h-2 w-2 rounded-full', column.color)} />
-        <span className="text-sm font-medium">{t(column.labelKey)}</span>
+        <span className={cn('h-2 w-2 rounded-full', columnConfig.color)} />
+        <span className="text-sm font-medium">{columnConfig.label}</span>
         <motion.span
           key={tasks.length}
           className="ml-auto rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"
@@ -90,9 +96,8 @@ export const KanbanColumn = memo(function KanbanColumn({
                   isDragging={activeId === task.id}
                   onOpenFile={onOpenFile}
                   onChatWithFile={onChatWithFile}
-                  onCheckStatus={onCheckStatus}
-                  onTitleClick={onTitleClick}
                   onStatusChange={onStatusChange}
+                  onDelete={onDelete}
                   t={t}
                 />
               </motion.div>
@@ -110,7 +115,7 @@ export const KanbanColumn = memo(function KanbanColumn({
               )}
             >
               <span className="text-xs text-muted-foreground">
-                {activeId ? t('workspace.kanban.dropHere') : t('workspace.kanban.dragHere')}
+                {activeId ? '拖放到这里' : '空'}
               </span>
             </motion.div>
           )}

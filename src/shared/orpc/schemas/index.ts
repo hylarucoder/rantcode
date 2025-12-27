@@ -22,9 +22,9 @@ export {
   fsTreeInputSchema,
   fsReadInputSchema,
   fsWriteInputSchema,
+  fsRemoveInputSchema,
   type FsTreeNode,
-  type FsFile,
-  type FsBase
+  type FsFile
 } from './fs'
 
 // Project

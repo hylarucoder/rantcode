@@ -23,9 +23,17 @@ import {
   type CollisionDetection
 } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
-import { FileText, RefreshCw } from 'lucide-react'
+import { FileText, RefreshCw, Search, Filter } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
 import { DocDrawer } from '@/components/DocDrawer'
 import { useFsTreeQuery } from '@/features/spec/api/hooks'
 import { fetchFile } from '@/features/spec/api/fs'
@@ -43,7 +51,9 @@ import {
   type Task,
   type TaskStatus,
   type TaskPriority,
-  columns,
+  TASK_COLUMNS,
+  PRIORITY_CONFIG,
+  canTransitionTaskStatus,
   TaskCardOverlay,
   KanbanColumn,
   NewTaskDialog
@@ -132,6 +142,11 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
 
   // 新建任务对话框状态
   const [newTaskDialogOpen, setNewTaskDialogOpen] = useState(false)
+
+  // 筛选和搜索状态
+  const [searchQuery, setSearchQuery] = useState('')
+  const [priorityFilter, setPriorityFilter] = useState<TaskPriority | 'all'>('all')
+  const [ownerFilter, setOwnerFilter] = useState<string | undefined>(undefined)
 
   // Cmd+N 快捷键打开新建任务对话框
   useEffect(() => {
@@ -365,6 +380,36 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
     return acc
   }, [tasks, log, projectId])
 
+  // 筛选后的任务
+  const filteredTasks = useMemo(() => {
+    return tasks.filter((task) => {
+      // 搜索筛选
+      if (searchQuery && !task.title.toLowerCase().includes(searchQuery.toLowerCase())) {
+        return false
+      }
+      // 优先级筛选
+      if (priorityFilter !== 'all' && task.priority !== priorityFilter) {
+        return false
+      }
+      // 负责人筛选
+      if (ownerFilter !== undefined && task.owner !== ownerFilter) {
+        return false
+      }
+      return true
+    })
+  }, [tasks, searchQuery, priorityFilter, ownerFilter])
+
+  // 筛选后按状态分组
+  const filteredTasksByStatus = useMemo(() => {
+    const acc = createEmptyTasksByStatus()
+    for (const t of filteredTasks) {
+      if (isTaskStatus(t.status)) {
+        acc[t.status].push(t)
+      }
+    }
+    return acc
+  }, [filteredTasks])
+
   useEffect(() => {
     tasksRef.current = tasks
   }, [tasks])
@@ -535,6 +580,28 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
     [projectId, setSelectedProjectId, setInitialPrompt, openGlobalChat]
   )
 
+  // 删除任务
+  const handleDeleteTask = useCallback(
+    async (task: Task) => {
+      if (!projectId) return
+
+      try {
+        await orpc.fs.remove.call({
+          base: FS_BASE_KEYS.RANTNOTE,
+          path: task.filePath,
+          projectId
+        })
+
+        toast.success('任务已删除')
+        await handleRefresh()
+      } catch (error) {
+        console.error('Failed to delete task:', error)
+        toast.error('删除任务失败')
+      }
+    },
+    [projectId, handleRefresh]
+  )
+
   return (
     <div className="flex h-full flex-col overflow-hidden bg-background/50">
       {/* Header */}
@@ -542,7 +609,7 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-semibold">{t('workspace.kanban.title')}</h2>
           <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-            {t('workspace.kanban.taskCount', { count: tasks.length })}
+            {filteredTasks.length}/{tasks.length}
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -564,6 +631,51 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
             {t('common.button.refresh')}
           </Button>
         </div>
+      </div>
+
+      {/* Filter Bar */}
+      <div className="flex items-center gap-3 border-b border-border/50 px-4 py-2">
+        <div className="flex items-center gap-2">
+          <Search className="h-4 w-4 text-muted-foreground" />
+          <Input
+            type="text"
+            placeholder="搜索任务..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="h-8 w-48"
+          />
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Filter className="h-4 w-4 text-muted-foreground" />
+          <Select value={priorityFilter} onValueChange={(v) => setPriorityFilter(v as TaskPriority | 'all')}>
+            <SelectTrigger className="w-32 h-8">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">全部优先级</SelectItem>
+              <SelectItem value="P0">P0</SelectItem>
+              <SelectItem value="P1">P1</SelectItem>
+              <SelectItem value="P2">P2</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* 筛选状态清除按钮 */}
+        {(searchQuery || priorityFilter !== 'all' || ownerFilter !== undefined) && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setSearchQuery('')
+              setPriorityFilter('all')
+              setOwnerFilter(undefined)
+            }}
+            className="ml-auto text-xs"
+          >
+            清除筛选
+          </Button>
+        )}
       </div>
 
       {/* Loading state */}
@@ -588,7 +700,7 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
       )}
 
       {/* Kanban Board */}
-      {tasks.length > 0 && (
+      {filteredTasks.length > 0 && (
         <DndContext
           sensors={sensors}
           collisionDetection={collisionDetection}
@@ -597,17 +709,16 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
           onDragEnd={handleDragEnd}
         >
           <div className="flex flex-1 gap-3 overflow-x-auto p-4">
-            {columns.map((column) => (
+            {TASK_COLUMNS.map((column) => (
               <KanbanColumn
                 key={column.id}
-                column={column}
-                tasks={tasksByStatus[column.id] || []}
+                columnId={column.id}
+                tasks={filteredTasksByStatus[column.id] || []}
                 activeId={activeId}
                 onOpenFile={openInEditor}
                 onChatWithFile={onChatWithFile}
-                onCheckStatus={handleCheckTaskStatus}
-                onTitleClick={handleTitleClick}
                 onStatusChange={(task, newStatus) => void updateTaskStatus(task, newStatus)}
+                onDelete={handleDeleteTask}
                 t={t}
               />
             ))}

@@ -51,6 +51,12 @@ export interface TopicPoolStoreState {
   applyLoadedTopics: (projectId: string, loaded: Topic[], opts?: { replaceOrder?: boolean }) => void
   // 乐观更新：仅更新实体的 status，并调整 orderByStatus
   applyTopicStatusLocal: (projectId: string, topicId: string, newStatus: TopicStatus) => void
+  // 乐观更新：添加新选题
+  addTopicLocal: (projectId: string, topic: Topic) => void
+  // 乐观更新：更新选题
+  updateTopicLocal: (projectId: string, topicId: string, updates: Partial<Topic>) => void
+  // 移除选题
+  removeTopicLocal: (projectId: string, topicId: string) => void
   // 列内排序
   moveWithinStatus: (
     projectId: string,
@@ -108,6 +114,13 @@ export const useTopicPoolStore = create<TopicPoolStoreState>()(
           const ws = state.projects[projectId]
           if (!ws) return
 
+          console.log('[TopicPoolStore] applyLoadedTopics:', {
+            projectId,
+            loadedCount: loaded.length,
+            loaded: loaded.map(t => ({ id: t.id, title: t.title, status: t.status })),
+            replaceOrder: opts?.replaceOrder
+          })
+
           const replaceOrder = opts?.replaceOrder ?? false
           const loadedById: Record<string, Topic> = {}
           for (const t of loaded) loadedById[t.id] = t
@@ -135,6 +148,12 @@ export const useTopicPoolStore = create<TopicPoolStoreState>()(
 
           ws.orderByStatus = nextOrder
           ws.topics = flattenTopics(ws.topicsById, ws.orderByStatus)
+
+          console.log('[TopicPoolStore] After applyLoadedTopics:', {
+            topicsByIdCount: Object.keys(ws.topicsById).length,
+            topicsCount: ws.topics.length,
+            orderByStatus: ws.orderByStatus
+          })
         }),
       applyTopicStatusLocal: (projectId, topicId, newStatus) =>
         set((state) => {
@@ -152,6 +171,58 @@ export const useTopicPoolStore = create<TopicPoolStoreState>()(
           }
           topic.status = newStatus
           ws.orderByStatus[newStatus].push(topicId)
+          ws.topics = flattenTopics(ws.topicsById, ws.orderByStatus)
+        }),
+      addTopicLocal: (projectId, topic) =>
+        set((state) => {
+          const ws = state.projects[projectId]
+          if (!ws) return
+          ws.topicsById[topic.id] = topic
+          const ids = ws.orderByStatus[topic.status]
+          if (!ids.includes(topic.id)) {
+            ids.push(topic.id)
+          }
+          ws.topics = flattenTopics(ws.topicsById, ws.orderByStatus)
+        }),
+      updateTopicLocal: (projectId, topicId, updates) =>
+        set((state) => {
+          const ws = state.projects[projectId]
+          if (!ws) return
+          const topic = ws.topicsById[topicId]
+          if (!topic) return
+
+          const oldStatus = topic.status
+          const newStatus = updates.status
+
+          // 更新选题对象
+          Object.assign(topic, updates)
+
+          // 如果状态改变了，更新 orderByStatus
+          if (newStatus && newStatus !== oldStatus) {
+            // 从旧状态列中移除
+            const oldIds = ws.orderByStatus[oldStatus]
+            const oldIdx = oldIds.indexOf(topicId)
+            if (oldIdx >= 0) oldIds.splice(oldIdx, 1)
+
+            // 添加到新状态列
+            const newIds = ws.orderByStatus[newStatus]
+            if (!newIds.includes(topicId)) {
+              newIds.push(topicId)
+            }
+          }
+
+          ws.topics = flattenTopics(ws.topicsById, ws.orderByStatus)
+        }),
+      removeTopicLocal: (projectId, topicId) =>
+        set((state) => {
+          const ws = state.projects[projectId]
+          if (!ws) return
+          delete ws.topicsById[topicId]
+          for (const status of TOPIC_STATUSES) {
+            const ids = ws.orderByStatus[status]
+            const idx = ids.indexOf(topicId)
+            if (idx >= 0) ids.splice(idx, 1)
+          }
           ws.topics = flattenTopics(ws.topicsById, ws.orderByStatus)
         }),
       moveWithinStatus: (projectId, status, activeId, overId) =>

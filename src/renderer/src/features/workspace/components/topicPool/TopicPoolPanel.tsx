@@ -67,6 +67,9 @@ export function TopicPoolPanel({ projectId, onManageThumbnails }: TopicPoolPanel
   const setTopicPoolLoading = useTopicPoolStore((s) => s.setLoading)
   const applyLoadedTopics = useTopicPoolStore((s) => s.applyLoadedTopics)
   const applyTopicStatusLocal = useTopicPoolStore((s) => s.applyTopicStatusLocal)
+  const addTopicLocal = useTopicPoolStore((s) => s.addTopicLocal)
+  const updateTopicLocal = useTopicPoolStore((s) => s.updateTopicLocal)
+  const removeTopicLocal = useTopicPoolStore((s) => s.removeTopicLocal)
   const moveWithinStatus = useTopicPoolStore((s) => s.moveWithinStatus)
   const moveToStatus = useTopicPoolStore((s) => s.moveToStatus)
   const setTopicPoolActiveId = useTopicPoolStore((s) => s.setActiveId)
@@ -112,6 +115,8 @@ export function TopicPoolPanel({ projectId, onManageThumbnails }: TopicPoolPanel
   const loadTopics = useCallback(async () => {
     if (!projectId) return
 
+    console.log('[TopicPool] Loading topics for project:', projectId)
+
     setTopicPoolLoading(projectId, true)
     refreshKeyRef.current += 1
 
@@ -121,42 +126,56 @@ export function TopicPoolPanel({ projectId, onManageThumbnails }: TopicPoolPanel
       const topics: Topic[] = []
 
       try {
-        // 获取目录树
-        const { data: topicFiles } = await orpc.fs.tree.call({
+        // 获取目录树 - orpc 直接返回结果，不需要解构 data
+        const topicFiles = await orpc.fs.tree.call({
           base: FS_BASE_KEYS.RANTNOTE,
           path: topicPath,
           projectId
         })
+
+        console.log('[TopicPool] Topic files:', topicFiles)
 
         if (topicFiles?.children) {
           // 遍历所有 .mdx 文件
           for (const file of topicFiles.children) {
             if (file.type === 'file' && file.name.endsWith('.mdx')) {
               try {
+                const filePath = `${topicPath}/${file.name}`
+                console.log('[TopicPool] Reading file:', filePath)
+
                 const { content } = await fetchFile({
                   base: FS_BASE_KEYS.RANTNOTE,
-                  path: `${topicPath}/${file.name}`,
+                  path: filePath,
                   projectId
                 })
 
-                const parsed = parseTopicMDX(`${topicPath}/${file.name}`, content)
+                console.log('[TopicPool] File content:', {
+                  file: file.name,
+                  content: content.substring(0, 200) + '...'
+                })
+
+                const parsed = parseTopicMDX(filePath, content)
+                console.log('[TopicPool] Parsed topic:', parsed)
+
                 if (parsed) {
                   topics.push(parsed)
                 }
               } catch (err) {
-                console.error(`Failed to parse topic file ${file.name}:`, err)
+                console.error(`[TopicPool] Failed to parse topic file ${file.name}:`, err)
               }
             }
           }
         }
       } catch (err) {
         // 目录不存在是正常情况，第一次使用时还没有 topic 目录
-        console.log('Topic directory does not exist yet:', err)
+        console.log('[TopicPool] Topic directory does not exist yet:', err)
       }
+
+      console.log('[TopicPool] Total topics loaded:', topics.length)
 
       applyLoadedTopics(projectId, topics, { replaceOrder: false })
     } catch (error) {
-      console.error('Failed to load topics:', error)
+      console.error('[TopicPool] Failed to load topics:', error)
       toast.error('加载选题失败')
     } finally {
       setTopicPoolLoading(projectId, false)
@@ -349,28 +368,52 @@ export function TopicPoolPanel({ projectId, onManageThumbnails }: TopicPoolPanel
       try {
         // 生成唯一 ID
         const timestamp = Date.now()
-        const slug = data.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+        const slug = data.title.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5]+/g, '-')
         const topicId = `topic/${timestamp}-${slug}.mdx`
+        const now = new Date().toISOString()
+
+        // 创建临时选题对象用于乐观更新
+        const tempTopic: Topic = {
+          id: topicId,
+          title: data.title,
+          status: data.status,
+          description: data.description || undefined,
+          sourceType: data.sourceType,
+          tags: data.tags.length > 0 ? data.tags : undefined,
+          createdAt: now,
+          updatedAt: now
+        }
 
         // 生成 MDX 内容
-        const content = generateTopicMDX(data)
+        const content = generateTopicMDX(tempTopic)
+
+        console.log('[TopicPool] Creating topic:', {
+          topicId,
+          projectId,
+          content: content.substring(0, 200) + '...'
+        })
 
         // 写入文件
-        await orpc.fs.write.call({
+        const result = await orpc.fs.write.call({
           base: FS_BASE_KEYS.RANTNOTE,
           path: topicId,
           content,
           projectId
         })
 
+        console.log('[TopicPool] Write result:', result)
+
+        // 写入成功后才做乐观更新，避免写入失败时UI不一致
+        addTopicLocal(projectId, tempTopic)
         toast.success('选题已创建')
-        loadTopics()
       } catch (error) {
-        console.error('Failed to create topic:', error)
-        toast.error('创建选题失败')
+        console.error('[TopicPool] Failed to create topic:', error)
+        toast.error('创建选题失败: ' + (error as Error).message)
+        // 失败时重新加载以确保数据一致性
+        loadTopics()
       }
     },
-    [projectId, loadTopics]
+    [projectId, loadTopics, addTopicLocal]
   )
 
   // 处理保存编辑
@@ -409,14 +452,17 @@ export function TopicPoolPanel({ projectId, onManageThumbnails }: TopicPoolPanel
           projectId
         })
 
+        // 写入成功后更新 store
+        updateTopicLocal(projectId, topicId, updatedTopic)
         toast.success('选题已更新')
-        loadTopics()
       } catch (error) {
         console.error('Failed to update topic:', error)
-        toast.error('更新选题失败')
+        toast.error('更新选题失败: ' + (error as Error).message)
+        // 失败时重新加载以确保数据一致性
+        loadTopics()
       }
     },
-    [projectId, loadTopics]
+    [projectId, loadTopics, updateTopicLocal]
   )
 
   // 处理删除选题
@@ -431,14 +477,17 @@ export function TopicPoolPanel({ projectId, onManageThumbnails }: TopicPoolPanel
           projectId
         })
 
+        // 删除成功后才做乐观更新
+        removeTopicLocal(projectId, topic.id)
         toast.success('选题已删除')
-        loadTopics()
       } catch (error) {
         console.error('Failed to delete topic:', error)
-        toast.error('删除选题失败')
+        toast.error('删除选题失败: ' + (error as Error).message)
+        // 失败时重新加载以确保数据一致性
+        loadTopics()
       }
     },
-    [projectId, loadTopics]
+    [projectId, loadTopics, removeTopicLocal]
   )
 
   // 处理状态变化（通过菜单）

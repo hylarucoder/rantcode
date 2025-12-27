@@ -43,6 +43,12 @@ export const fsWriteInputSchema = z.object({
   projectId: z.string().optional()
 })
 
+export const fsRemoveInputSchema = z.object({
+  base: baseKeySchema.optional(),
+  path: z.string().min(1),
+  projectId: z.string().optional()
+})
+
 // ============================================================================
 // Inferred Types
 // ============================================================================

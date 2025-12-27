@@ -11,12 +11,17 @@ import type { Topic, Thumbnail } from '@/features/workspace/types'
  */
 export function parseTopicMDX(id: string, content: string): Topic | null {
   try {
+    console.log('[parseTopicMDX] Parsing:', id, 'content length:', content.length)
+
     const frontmatter = parseAdvancedFrontmatter(content)
     if (!frontmatter) {
+      console.warn('[parseTopicMDX] No frontmatter found in:', id)
       return null
     }
 
-    return {
+    console.log('[parseTopicMDX] Frontmatter parsed:', frontmatter)
+
+    const topic = {
       id,
       title: frontmatter.title || 'Untitled',
       status: frontmatter.status || 'idea',
@@ -31,8 +36,12 @@ export function parseTopicMDX(id: string, content: string): Topic | null {
       createdAt: frontmatter.createdAt || new Date().toISOString(),
       updatedAt: frontmatter.updatedAt || new Date().toISOString()
     }
+
+    console.log('[parseTopicMDX] Topic parsed:', topic)
+
+    return topic
   } catch (error) {
-    console.error('Failed to parse topic MDX:', error)
+    console.error('[parseTopicMDX] Failed to parse topic MDX:', error)
     return null
   }
 }
@@ -43,43 +52,49 @@ export function parseTopicMDX(id: string, content: string): Topic | null {
 export function generateTopicMDX(topic: Partial<Topic> & { title: string }): string {
   const now = new Date().toISOString()
 
-  const frontmatter: Record<string, string> = {
-    title: topic.title,
-    status: topic.status || 'idea',
-    createdAt: topic.createdAt || now,
-    updatedAt: now
-  }
+  const lines: string[] = []
 
+  // title 和 status 是必需的
+  lines.push(`title: "${escapeYamlString(topic.title)}"`)
+  lines.push(`status: ${topic.status || 'idea'}`)
+
+  // 可选字段
   if (topic.description) {
-    frontmatter.description = topic.description
+    lines.push(`description: "${escapeYamlString(topic.description)}"`)
   }
   if (topic.sourceType) {
-    frontmatter.sourceType = topic.sourceType
+    lines.push(`sourceType: ${topic.sourceType}`)
   }
   if (topic.sourceRef) {
-    frontmatter.sourceRef = topic.sourceRef
+    lines.push(`sourceRef: "${escapeYamlString(topic.sourceRef)}"`)
   }
   if (topic.confidence !== undefined) {
-    frontmatter.confidence = String(topic.confidence)
+    lines.push(`confidence: ${topic.confidence}`)
   }
   if (topic.projectId) {
-    frontmatter.projectId = topic.projectId
+    lines.push(`projectId: "${escapeYamlString(topic.projectId)}"`)
   }
   if (topic.tags && topic.tags.length > 0) {
-    frontmatter.tags = JSON.stringify(topic.tags)
+    const tagsJson = JSON.stringify(topic.tags)
+    lines.push(`tags: ${tagsJson}`)
   }
 
-  const frontmatterYAML = Object.entries(frontmatter)
-    .map(([key, value]) => {
-      // 处理数组和特殊字符
-      if (key === 'tags' && value.startsWith('[')) {
-        return `${key}: ${value}`
-      }
-      return `${key}: ${value}`
-    })
-    .join('\n')
+  lines.push(`createdAt: ${topic.createdAt || now}`)
+  lines.push(`updatedAt: ${now}`)
 
-  return `---\n${frontmatterYAML}\n---\n\n# ${topic.title}\n\n`
+  return `---\n${lines.join('\n')}\n---\n\n# ${topic.title}\n\n`
+}
+
+/**
+ * 转义 YAML 字符串中的特殊字符
+ */
+function escapeYamlString(str: string): string {
+  return str
+    .replace(/\\/g, '\\\\')  // 反斜杠
+    .replace(/"/g, '\\"')    // 双引号
+    .replace(/\n/g, '\\n')   // 换行
+    .replace(/\r/g, '\\r')   // 回车
+    .replace(/\t/g, '\\t')   // 制表符
 }
 
 /**
@@ -115,29 +130,28 @@ export function parseThumbnailMDX(id: string, content: string): Thumbnail | null
 export function generateThumbnailMDX(thumbnail: Partial<Thumbnail> & { imagePath: string; topicId: string }): string {
   const now = new Date().toISOString()
 
-  const frontmatter: Record<string, string> = {
-    imagePath: thumbnail.imagePath,
-    topicId: thumbnail.topicId,
-    status: thumbnail.status || 'draft',
-    createdAt: thumbnail.createdAt || now,
-    updatedAt: now
-  }
+  const lines: string[] = []
 
+  // 必需字段
+  lines.push(`imagePath: "${escapeYamlString(thumbnail.imagePath)}"`)
+  lines.push(`topicId: "${escapeYamlString(thumbnail.topicId)}"`)
+  lines.push(`status: ${thumbnail.status || 'draft'}`)
+
+  // 可选字段
   if (thumbnail.title) {
-    frontmatter.title = thumbnail.title
+    lines.push(`title: "${escapeYamlString(thumbnail.title)}"`)
   }
   if (thumbnail.width) {
-    frontmatter.width = String(thumbnail.width)
+    lines.push(`width: ${thumbnail.width}`)
   }
   if (thumbnail.height) {
-    frontmatter.height = String(thumbnail.height)
+    lines.push(`height: ${thumbnail.height}`)
   }
 
-  const frontmatterYAML = Object.entries(frontmatter)
-    .map(([key, value]) => `${key}: ${value}`)
-    .join('\n')
+  lines.push(`createdAt: ${thumbnail.createdAt || now}`)
+  lines.push(`updatedAt: ${now}`)
 
-  return `---\n${frontmatterYAML}\n---\n\n# ${thumbnail.title || 'Thumbnail'}\n\n`
+  return `---\n${lines.join('\n')}\n---\n\n# ${thumbnail.title || 'Thumbnail'}\n\n`
 }
 
 /**
@@ -157,8 +171,18 @@ function parseAdvancedFrontmatter(content: string): Record<string, any> | null {
     const key = line.slice(0, colonIndex).trim()
     let value = line.slice(colonIndex + 1).trim()
 
-    // 处理带引号的字符串
-    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+    // 空值处理
+    if (!value) {
+      result[key] = ''
+      continue
+    }
+
+    // 处理带引号的字符串（包括转义字符）
+    if (value.startsWith('"') && value.endsWith('"')) {
+      result[key] = parseQuotedString(value.slice(1, -1))
+      continue
+    }
+    if (value.startsWith("'") && value.endsWith("'")) {
       result[key] = value.slice(1, -1)
       continue
     }
@@ -197,4 +221,16 @@ function parseAdvancedFrontmatter(content: string): Record<string, any> | null {
   }
 
   return result
+}
+
+/**
+ * 解析带转义字符的字符串
+ */
+function parseQuotedString(str: string): string {
+  return str
+    .replace(/\\n/g, '\n')
+    .replace(/\\r/g, '\r')
+    .replace(/\\t/g, '\t')
+    .replace(/\\"/g, '"')
+    .replace(/\\\\/g, '\\')
 }

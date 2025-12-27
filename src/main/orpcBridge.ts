@@ -26,6 +26,7 @@ import {
   fsFileSchema,
   fsReadInputSchema,
   fsWriteInputSchema,
+  fsRemoveInputSchema,
   fsTreeInputSchema,
   fsTreeNodeSchema,
   healthResponseSchema,
@@ -287,7 +288,11 @@ export function setupOrpcBridge(): void {
       write: os
         .input(fsWriteInputSchema)
         .output(okResponseSchema)
-        .handler(withInputErrorHandler('fs.write', (input) => fsSvc.write(input)))
+        .handler(withInputErrorHandler('fs.write', (input) => fsSvc.write(input))),
+      remove: os
+        .input(fsRemoveInputSchema)
+        .output(okResponseSchema)
+        .handler(withInputErrorHandler('fs.remove', (input) => fsSvc.remove(input)))
     },
     projects: {
       list: os

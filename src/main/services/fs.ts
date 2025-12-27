@@ -153,4 +153,18 @@ export class FsService {
     await fs.writeFile(absPath, opts.content, 'utf8')
     return { ok: true }
   }
+
+  async remove(opts: {
+    base?: FsBase
+    path: string
+    projectId?: string
+  }): Promise<{ ok: boolean }> {
+    if (!opts?.path) {
+      throw new Error('path is required')
+    }
+    const baseDir = await resolveBaseDir(opts.base ?? DEFAULT_FS_BASE, opts.projectId)
+    const absPath = resolvePathInBase(baseDir, opts.path)
+    await fs.unlink(absPath)
+    return { ok: true }
+  }
 }
