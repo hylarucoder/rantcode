@@ -33,8 +33,7 @@ import { TopicCardOverlay } from './TopicCard'
 import { NewTopicDialog } from './NewTopicDialog'
 import { EditTopicDialog } from './EditTopicDialog'
 import { parseTopicMDX, generateTopicMDX } from '@/features/workspace/utils/topicParser'
-import { useFsTreeQuery } from '@/features/spec/api/hooks'
-import type { FsTreeNode } from '@/shared/orpc/schemas'
+import { useMdxFiles } from '@/features/workspace/hooks/useMdxFiles'
 
 export interface TopicPoolPanelProps {
   projectId: string
@@ -89,7 +88,12 @@ export function TopicPoolPanel({ projectId, onManageThumbnails }: TopicPoolPanel
 
   const lastProjectIdRef = useRef<string | null>(null)
   const refreshKeyRef = useRef(0)
-  const topicFilesRef = useRef<string[]>([])
+
+  // 使用共享 hook 获取 topic 文件
+  const { files: topicFiles, filesKey: topicFilesKey, filesRef: topicFilesRef } = useMdxFiles({
+    dirName: 'topic',
+    projectId
+  })
 
   // 编辑对话框状态
   const [editingTopic, setEditingTopic] = useState<Topic | null>(null)
@@ -106,52 +110,6 @@ export function TopicPoolPanel({ projectId, onManageThumbnails }: TopicPoolPanel
       coordinateGetter: sortableKeyboardCoordinates
     })
   )
-
-  // 获取 .rantnote 目录树
-  const topicTreeQuery = useFsTreeQuery({
-    base: FS_BASE_KEYS.RANTNOTE,
-    depth: 2,
-    projectId,
-    enabled: !!projectId
-  })
-
-  // 从目录树中提取 topic 文件
-  const topicFiles = useMemo(() => {
-    const root = topicTreeQuery.data as FsTreeNode | null
-    if (!root?.children) return []
-
-    const topicDir = root.children.find(
-      (child) => child?.dir && (child.name === 'topic' || child.path?.endsWith('/topic'))
-    )
-    if (!topicDir?.children) return []
-
-    const collectMdxFiles = (node: FsTreeNode): string[] => {
-      const mdxFiles: string[] = []
-
-      if (!node.dir && node.name?.endsWith('.mdx')) {
-        mdxFiles.push(node.path || node.name)
-      } else if (node.dir && node.children) {
-        for (const child of node.children) {
-          mdxFiles.push(...collectMdxFiles(child))
-        }
-      }
-
-      return mdxFiles
-    }
-
-    return collectMdxFiles(topicDir)
-  }, [topicTreeQuery.data])
-
-  // 生成稳定的文件列表 key，避免引用抖动
-  const topicFilesKey = useMemo(() => {
-    if (!projectId) return ''
-    return topicFiles.slice().sort().join('\n')
-  }, [projectId, topicFiles])
-
-  // 更新 ref 保持最新值
-  useEffect(() => {
-    topicFilesRef.current = topicFiles
-  }, [topicFiles])
 
   // 初始化 store
   useEffect(() => {

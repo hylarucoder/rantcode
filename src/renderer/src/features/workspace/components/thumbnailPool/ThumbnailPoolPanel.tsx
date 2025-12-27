@@ -25,8 +25,7 @@ import type { Thumbnail, ThumbnailStatus, Topic } from '@/features/workspace/typ
 import { ThumbnailGrid } from './ThumbnailGrid'
 import { UploadDialog } from './UploadDialog'
 import { parseThumbnailMDX, generateThumbnailMDX } from '@/features/workspace/utils/topicParser'
-import { useFsTreeQuery } from '@/features/spec/api/hooks'
-import type { FsTreeNode } from '@/shared/orpc/schemas'
+import { useMdxFiles } from '@/features/workspace/hooks/useMdxFiles'
 
 export interface ThumbnailPoolPanelProps {
   projectId: string
@@ -60,59 +59,18 @@ export function ThumbnailPoolPanel({ projectId }: ThumbnailPoolPanelProps) {
   )
 
   const lastProjectIdRef = useRef<string | null>(null)
-  const thumbnailFilesRef = useRef<string[]>([])
+
+  // 使用共享 hook 获取 thumbnail 文件
+  const { files: thumbnailFilesList, filesKey: thumbnailFilesKey, filesRef: thumbnailFilesRef } = useMdxFiles({
+    dirName: 'thumbnail',
+    projectId
+  })
 
   // 筛选状态
   const [statusFilter, setStatusFilter] = useState<ThumbnailStatus | 'all'>('all')
   const [selectedTopicId, setSelectedTopicId] = useState<string | undefined>(undefined)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [previewImage, setPreviewImage] = useState<Thumbnail | null>(null)
-
-  // 获取 .rantnote 目录树
-  const thumbnailTreeQuery = useFsTreeQuery({
-    base: FS_BASE_KEYS.RANTNOTE,
-    depth: 2,
-    projectId,
-    enabled: !!projectId
-  })
-
-  // 从目录树中提取 thumbnail 文件
-  const thumbnailFilesList = useMemo(() => {
-    const root = thumbnailTreeQuery.data as FsTreeNode | null
-    if (!root?.children) return []
-
-    const thumbnailDir = root.children.find(
-      (child) => child?.dir && (child.name === 'thumbnail' || child.path?.endsWith('/thumbnail'))
-    )
-    if (!thumbnailDir?.children) return []
-
-    const collectMdxFiles = (node: FsTreeNode): string[] => {
-      const mdxFiles: string[] = []
-
-      if (!node.dir && node.name?.endsWith('.mdx')) {
-        mdxFiles.push(node.path || node.name)
-      } else if (node.dir && node.children) {
-        for (const child of node.children) {
-          mdxFiles.push(...collectMdxFiles(child))
-        }
-      }
-
-      return mdxFiles
-    }
-
-    return collectMdxFiles(thumbnailDir)
-  }, [thumbnailTreeQuery.data])
-
-  // 生成稳定的文件列表 key，避免引用抖动
-  const thumbnailFilesKey = useMemo(() => {
-    if (!projectId) return ''
-    return thumbnailFilesList.slice().sort().join('\n')
-  }, [projectId, thumbnailFilesList])
-
-  // 更新 ref 保持最新值
-  useEffect(() => {
-    thumbnailFilesRef.current = thumbnailFilesList
-  }, [thumbnailFilesList])
 
   // 初始化 store
   useEffect(() => {
