@@ -3,6 +3,10 @@ import type { RightPanelTab, ActivityView } from '@/features/workspace/types'
 import type { PreviewTocItem } from '@/features/preview/types'
 import { useProjectUIStore } from '../state/uiStore'
 
+/**
+ * 完整的项目 UI hook，包含自动初始化
+ * 用于主要的容器组件（如 SessionsView, WorkspaceLayout）
+ */
 export function useProjectUI(projectId: string) {
   // 检查项目是否已存在，用于初始化判断
   const projectExists = useProjectUIStore((s) => !!s.projects[projectId])
@@ -96,4 +100,17 @@ export function useProjectUI(projectId: string) {
     setGitStagedExpanded: (expanded: boolean) => setGitStagedExpanded(projectId, expanded),
     setGitUnstagedExpanded: (expanded: boolean) => setGitUnstagedExpanded(projectId, expanded)
   }
+}
+
+/**
+ * 轻量级的时间显示模式 hook，不包含自动初始化
+ * 用于频繁渲染的组件（如 MessageTimestamp），避免重复初始化和过多 selectors
+ */
+export function useTimeDisplayMode(projectId: string) {
+  const timeDisplayMode = useProjectUIStore(
+    (s) => s.projects[projectId]?.timeDisplayMode ?? 'relative'
+  )
+  const setTimeDisplayMode = useProjectUIStore((s) => s.setTimeDisplayMode)
+
+  return { timeDisplayMode, setTimeDisplayMode }
 }
