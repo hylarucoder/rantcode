@@ -12,6 +12,9 @@ export {
   type HealthResponse
 } from './common'
 
+// Constants
+export { FS_BASE_KEYS, DEFAULT_FS_BASE, type FsBase } from '../../constants'
+
 // File System
 export {
   fsTreeNodeSchema,
@@ -20,7 +23,8 @@ export {
   fsReadInputSchema,
   fsWriteInputSchema,
   type FsTreeNode,
-  type FsFile
+  type FsFile,
+  type FsBase
 } from './fs'
 
 // Project

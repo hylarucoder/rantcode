@@ -10,14 +10,15 @@ import type { CreatorStats } from '../types/para'
 import { getParaStructure, isThisWeek } from '../utils/paraScanner'
 import { parseFrontmatter } from '../utils/frontmatterParser'
 import { collectMarkdownFiles, findNodeByPath } from '../utils/fileTreeUtils'
+import { FS_BASE_KEYS } from '@shared/constants'
 
 export function useCreatorStats(projectId: string) {
   const [stats, setStats] = useState<CreatorStats | null>(null)
   const [loading, setLoading] = useState(true)
 
-  // Get the file tree from project root (base='projectRoot' means workspace root)
+  // Get the file tree from project root (base=FS_BASE_KEYS.PROJECT_ROOT means workspace root)
   const treeQuery = useFsTreeQuery({
-    base: 'projectRoot',
+    base: FS_BASE_KEYS.PROJECT_ROOT,
     depth: 3,
     projectId,
     enabled: !!projectId
@@ -56,7 +57,7 @@ export function useCreatorStats(projectId: string) {
       for (const file of files) {
         try {
           const { content } = await fetchFile({
-            base: 'projectRoot',
+            base: FS_BASE_KEYS.PROJECT_ROOT,
             path: file.path,
             projectId
           })

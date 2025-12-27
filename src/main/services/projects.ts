@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { loggerService } from './loggerService'
 import { getProjectsStorePath as getProjectsStorePathFromPaths } from '../paths'
 import type { ProjectInfo, CreateProjectInput, UpdateProjectInput } from '../../shared/orpc/schemas'
+import { FS_BASE_KEYS, DEFAULT_FS_BASE, type FsBase } from '../../shared/constants'
 
 type ProjectRecord = ProjectInfo
 
@@ -194,17 +195,17 @@ async function resolveDefaultRepoRoot(): Promise<string> {
 }
 
 export async function resolveBaseDir(
-  baseKey: 'projectRoot' | 'rantflow' | '' | undefined,
+  baseKey: FsBase | undefined,
   projectId?: string
 ): Promise<string> {
   const root = path.resolve(await resolveProjectRoot(projectId))
-  const key = baseKey ?? 'projectRoot'
+  const key = baseKey ?? DEFAULT_FS_BASE
   switch (key) {
-    case 'projectRoot':
-    case '':
+    case FS_BASE_KEYS.PROJECT_ROOT:
+    case FS_BASE_KEYS.EMPTY:
       return root
-    case 'rantflow': {
-      const dir = path.join(root, 'rantflow')
+    case FS_BASE_KEYS.RANTNOTE: {
+      const dir = path.join(root, FS_BASE_KEYS.RANTNOTE)
       await ensureOrCreateDirectory(dir)
       return dir
     }

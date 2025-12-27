@@ -8,7 +8,7 @@ import type { RunnerEvent, DocsWatcherEvent } from '@shared/types/webui'
  *
  * 监听以下事件来触发刷新：
  * 1. Runner 执行完成（exit 事件）- AI 操作完成后刷新
- * 2. Docs 文件变化（rantflow 目录）- 文档变更时刷新
+ * 2. Docs 文件变化（.rantnote 目录）- 文档变更时刷新
  *
  * 使用防抖机制避免频繁刷新：
  * - 默认等待 800ms 无新事件后才执行刷新

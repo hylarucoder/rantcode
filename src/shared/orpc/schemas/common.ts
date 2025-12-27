@@ -1,9 +1,10 @@
 import { z } from 'zod'
+import { FS_BASE_KEYS } from '../../constants'
 
 export const baseKeySchema = z.union([
-  z.literal('projectRoot'),
-  z.literal('rantflow'),
-  z.literal('')
+  z.literal(FS_BASE_KEYS.PROJECT_ROOT),
+  z.literal(FS_BASE_KEYS.RANTNOTE),
+  z.literal(FS_BASE_KEYS.EMPTY)
 ])
 
 export const healthResponseSchema = z.object({

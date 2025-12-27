@@ -13,6 +13,7 @@ import { fetchFile } from '@/features/spec/api/fs'
 import type { ProjectInfo, SpecDocMeta } from '@/types'
 import type { PreviewTocItem } from '@/features/preview'
 import { useGlobalChatStore } from '@/features/global-chat'
+import { FS_BASE_KEYS } from '@shared/constants'
 import { useProjectUI } from '@/features/workspace/hooks/useProjectUI'
 
 /**
@@ -58,7 +59,7 @@ export function WorkspaceLayout({
       const path = pendingDocPathRef.current
       pendingDocPathRef.current = null
       // 调用 fetchFile 打开文档
-      fetchFile({ base: 'projectRoot', path, projectId: project.id })
+      fetchFile({ base: FS_BASE_KEYS.PROJECT_ROOT, path, projectId: project.id })
         .then((file) => {
           const doc: SpecDocMeta = {
             path: file.path,
@@ -103,7 +104,7 @@ export function WorkspaceLayout({
   const handlePreviewNavigate = useCallback(
     async (path: string) => {
       try {
-        const file = await fetchFile({ base: 'rantflow', path, projectId: project.id })
+        const file = await fetchFile({ base: FS_BASE_KEYS.RANTNOTE, path, projectId: project.id })
         const doc: SpecDocMeta = {
           path: file.path,
           content: file.content,

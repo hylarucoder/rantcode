@@ -8,6 +8,8 @@ import { fetchFile } from '@/features/spec/api/fs'
 import { renderMarkdownToHtml, stripFrontmatter } from '@/lib/markdown'
 import { MarkdownContent } from '@/components/MarkdownContent'
 import { useThemeMode } from '@/shared/hooks/use-theme-mode'
+import type { FsBase } from '@shared/constants'
+import { DEFAULT_FS_BASE } from '@shared/constants'
 
 interface TocItem {
   text: string
@@ -26,8 +28,8 @@ export interface DocDrawerProps {
   title?: string
   /** 项目 ID */
   projectId: string
-  /** 文件基础目录，默认 'rantflow' */
-  base?: 'rantflow' | 'projectRoot'
+  /** 文件基础目录，默认 '.rantnote' */
+  base?: FsBase
   /** 抽屉宽度，默认 720px */
   width?: number | string
   /** 从哪边滑入，默认 'left' */
@@ -49,7 +51,7 @@ export function DocDrawer({
   filePath,
   title,
   projectId,
-  base = 'rantflow',
+  base = DEFAULT_FS_BASE,
   width = 720,
   side = 'left',
   inset

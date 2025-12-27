@@ -13,6 +13,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import type { RunnerRunOptions } from '@shared/types/webui'
+import { FS_BASE_KEYS } from '@shared/constants'
 import { RUNNER_UI_LIST } from '@shared/runners'
 import { Send, Square, Loader2 } from 'lucide-react'
 import { Claude } from '@lobehub/icons'
@@ -41,9 +42,9 @@ export function Composer({
   runnerConfigured?: boolean
 }) {
   const { t } = useTranslation()
-  // 工作区与 rantflow 列表
+  // 工作区与 .rantnote 列表
   const { projectId } = useProject()
-  const docsTree = useFsTreeQuery({ base: 'rantflow', depth: 8, projectId, enabled: !!projectId })
+  const docsTree = useFsTreeQuery({ base: FS_BASE_KEYS.RANTNOTE, depth: 8, projectId, enabled: !!projectId })
   const filePaths = useMemo(() => {
     type TreeNode = { dir: boolean; path: string; children?: TreeNode[] }
     const out: string[] = []
@@ -53,9 +54,10 @@ export function Composer({
       if (n.dir) {
         ;(n.children || []).forEach(walk)
       } else if (n.path) {
-        // 规范化成 rantflow 相对路径（fs.tree 已返回相对仓库根的路径）
-        // 这里直接使用 path 即可，它已是相对路径，且我们只查询 base='rantflow'
-        out.push(n.path.startsWith('rantflow/') ? n.path.slice('rantflow/'.length) : n.path)
+        // 规范化成 .rantnote 相对路径（fs.tree 已返回相对仓库根的路径）
+        // 这里直接使用 path 即可，它已是相对路径，且我们只查询 base='.rantnote'
+        const prefix = `${FS_BASE_KEYS.RANTNOTE}/`
+        out.push(n.path.startsWith(prefix) ? n.path.slice(prefix.length) : n.path)
       }
     }
     walk(node)
@@ -98,7 +100,7 @@ export function Composer({
     if (!active) return
     const before = value.slice(0, active.start)
     const after = value.slice(caret)
-    const insert = `@rantflow/${selected} `
+    const insert = `@${FS_BASE_KEYS.RANTNOTE}/${selected} `
     const next = `${before}${insert}${after}`
     onChange(next)
     // 将光标移动到插入后
@@ -147,7 +149,7 @@ export function Composer({
                 idx === activeIndex ? 'bg-accent text-accent-foreground' : ''
               )}
             >
-              @rantflow/{p}
+              @{FS_BASE_KEYS.RANTNOTE}/{p}
             </button>
           ))}
         </div>

@@ -11,6 +11,8 @@ import {
 import { useFsTreeQuery, fetchFile } from '@/features/spec'
 import type { FsTreeNode, SpecDocMeta } from '@/types'
 import { useProject } from '@/app/providers'
+import type { FsBase } from '@shared/constants'
+import { FS_BASE_KEYS } from '@shared/constants'
 
 function flattenTree(root: FsTreeNode | null): { path: string; name: string }[] {
   if (!root) return []
@@ -34,7 +36,7 @@ export default function DocCommandPalette({
 }) {
   const { projectId } = useProject()
   const [open, setOpen] = useState(false)
-  const docsTree = useFsTreeQuery({ base: 'rantflow', depth: 8, projectId, enabled: !!projectId })
+  const docsTree = useFsTreeQuery({ base: '.rantnote', depth: 8, projectId, enabled: !!projectId })
   const repoTree = useFsTreeQuery({
     base: 'projectRoot',
     depth: 8,
@@ -61,13 +63,13 @@ export default function DocCommandPalette({
   const loading = !!docsTree.isLoading || (!!docsTree.isError && !!repoTree.isLoading)
   const groups = useMemo(() => {
     if (docsFiles.length > 0)
-      return [{ label: 'rantflow', files: docsFiles, base: 'rantflow' as const }]
+      return [{ label: FS_BASE_KEYS.RANTNOTE, files: docsFiles, base: FS_BASE_KEYS.RANTNOTE }]
     if (repoFiles.length > 0)
-      return [{ label: 'projectRoot', files: repoFiles, base: 'projectRoot' as const }]
+      return [{ label: FS_BASE_KEYS.PROJECT_ROOT, files: repoFiles, base: FS_BASE_KEYS.PROJECT_ROOT }]
     return []
   }, [docsFiles, repoFiles])
 
-  const handleSelect = async (path: string, base: 'rantflow' | 'projectRoot') => {
+  const handleSelect = async (path: string, base: FsBase) => {
     if (!projectId) return
     try {
       const file = await fetchFile({ base, path, projectId })

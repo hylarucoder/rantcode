@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { orpc } from '@/lib/orpcQuery'
+import { FS_BASE_KEYS } from '@shared/constants'
 import { create } from 'zustand'
 import type { DocsWatcherEvent } from '@shared/types/webui'
 
@@ -220,7 +221,7 @@ export function useDocsTreeAutoRefetch(projectId?: string, depth: number = 8): v
     ).api?.docs
     if (!docsApi?.subscribe) return undefined
 
-    const input = { base: 'rantflow' as const, depth, projectId }
+    const input = { base: FS_BASE_KEYS.RANTNOTE, depth, projectId }
     const treeQuery = orpc.fs.tree.queryOptions({ input })
 
     let scheduled = false

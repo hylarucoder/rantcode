@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { baseKeySchema } from './common'
+import type { FsBase } from '../../constants'
 
 /** 文件系统节点（递归类型） */
 export interface FsTreeNode {
@@ -48,3 +49,6 @@ export const fsWriteInputSchema = z.object({
 
 /** 文件系统文件 */
 export type FsFile = z.infer<typeof fsFileSchema>
+
+/** 重新导出 FsBase 类型 */
+export type { FsBase }

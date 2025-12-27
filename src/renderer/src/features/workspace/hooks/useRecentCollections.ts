@@ -10,6 +10,7 @@ import type { RecentCollection } from '../types/para'
 import { getParaStructure } from '../utils/paraScanner'
 import { parseFrontmatter, titleFromFilename } from '../utils/frontmatterParser'
 import { collectMarkdownFiles, findNodeByPath } from '../utils/fileTreeUtils'
+import { FS_BASE_KEYS } from '@shared/constants'
 
 export function useRecentCollections(projectId: string, limit = 5) {
   const [collections, setCollections] = useState<RecentCollection[]>([])
@@ -17,7 +18,7 @@ export function useRecentCollections(projectId: string, limit = 5) {
 
   // Get the file tree from project root
   const treeQuery = useFsTreeQuery({
-    base: 'projectRoot',
+    base: FS_BASE_KEYS.PROJECT_ROOT,
     depth: 3,
     projectId,
     enabled: !!projectId
@@ -53,7 +54,7 @@ export function useRecentCollections(projectId: string, limit = 5) {
     for (const file of files) {
       try {
         const { content } = await fetchFile({
-          base: 'projectRoot',
+          base: FS_BASE_KEYS.PROJECT_ROOT,
           path: file.path,
           projectId
         })

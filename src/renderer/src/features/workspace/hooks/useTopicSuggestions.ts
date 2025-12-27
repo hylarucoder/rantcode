@@ -12,6 +12,7 @@ import { getParaStructure } from '../utils/paraScanner'
 import { parseFrontmatter } from '../utils/frontmatterParser'
 import { collectMarkdownFiles, findNodeByPath } from '../utils/fileTreeUtils'
 import { useGlobalChatStore } from '@/features/global-chat'
+import { FS_BASE_KEYS } from '@shared/constants'
 
 /**
  * Collect recent content from PARA directories for AI analysis
@@ -35,7 +36,7 @@ async function collectContentForAnalysis(
 
     for (const file of files) {
       try {
-        const { content } = await fetchFile({ base: 'projectRoot', path: file.path, projectId })
+        const { content } = await fetchFile({ base: FS_BASE_KEYS.PROJECT_ROOT, path: file.path, projectId })
         // Extract title and brief content (first 200 chars)
         const fm = parseFrontmatter(content)
         const title = fm.title || file.name
@@ -71,7 +72,7 @@ export function useTopicSuggestions(projectId: string) {
 
   // Get the file tree from project root
   const treeQuery = useFsTreeQuery({
-    base: 'projectRoot',
+    base: FS_BASE_KEYS.PROJECT_ROOT,
     depth: 3,
     projectId,
     enabled: !!projectId

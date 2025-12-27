@@ -10,6 +10,7 @@ import type { ActiveProject } from '../types/para'
 import { getParaStructure, parseStatus, parsePriority } from '../utils/paraScanner'
 import { parseFrontmatter, titleFromFilename } from '../utils/frontmatterParser'
 import { findNodeByPath } from '../utils/fileTreeUtils'
+import { FS_BASE_KEYS } from '@shared/constants'
 
 export function useActiveProjects(projectId: string) {
   const [projects, setProjects] = useState<ActiveProject[]>([])
@@ -17,7 +18,7 @@ export function useActiveProjects(projectId: string) {
 
   // Get the file tree from project root
   const treeQuery = useFsTreeQuery({
-    base: 'projectRoot',
+    base: FS_BASE_KEYS.PROJECT_ROOT,
     depth: 3,
     projectId,
     enabled: !!projectId
@@ -71,7 +72,7 @@ export function useActiveProjects(projectId: string) {
 
         if (indexFile) {
           const { content } = await fetchFile({
-            base: 'projectRoot',
+            base: FS_BASE_KEYS.PROJECT_ROOT,
             path: indexFile.path,
             projectId
           })

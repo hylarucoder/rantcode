@@ -26,6 +26,8 @@ import {
 } from '../state/docsStore'
 import { useProject } from '@/app/providers'
 import type { FsTreeNode, SpecDocMeta } from '@/types'
+import type { FsBase } from '@shared/constants'
+import { FS_BASE_KEYS, DEFAULT_FS_BASE } from '@shared/constants'
 
 interface ExplorerProps {
   showPreview?: boolean
@@ -56,7 +58,7 @@ export default function SpecExplorer({
     onTocClick: handlePreviewTocClick
   } = usePreviewDocument()
   const initialDocOpenedRef = useRef(false)
-  const treeBaseRef = useRef<'rantflow'>('rantflow')
+  const treeBaseRef = useRef<FsBase>(DEFAULT_FS_BASE)
   const { projectId } = useProject()
   useDocsWatcher(projectId)
   const setInitialDocContent = useDocsStore((state) => state.setInitialContent)
@@ -87,13 +89,13 @@ export default function SpecExplorer({
     return walk(node)
   }, [])
 
-  // 仅使用 rantflow 目录，不再回退到 repo
-  const docsTree = useFsTreeQuery({ base: 'rantflow', depth: 8, projectId, enabled: !!projectId })
+  // 仅使用 .rantnote 目录，不再回退到 repo
+  const docsTree = useFsTreeQuery({ base: '.rantnote', depth: 8, projectId, enabled: !!projectId })
   // 基于 docs watcher 自动触发文件树失效/刷新
   useDocsTreeAutoRefetch(projectId, 8)
 
   const openPath = useCallback(
-    async (p: string, base?: 'rantflow' | 'projectRoot') => {
+    async (p: string, base?: FsBase) => {
       if (!projectId) return
       setSelectedPath(p)
       const effectiveBase = base ?? treeBaseRef.current
@@ -169,13 +171,13 @@ export default function SpecExplorer({
     if (!projectId) return
     if (docsTree.isSuccess && docsTree.data) {
       const node = docsTree.data as FsTreeNode
-      treeBaseRef.current = 'rantflow'
+      treeBaseRef.current = FS_BASE_KEYS.RANTNOTE
       setRoot(node)
       if (!initialDocOpenedRef.current) {
         const firstPath = findFirstFilePath(node)
         if (firstPath) {
           initialDocOpenedRef.current = true
-          void openPath(firstPath, 'rantflow')
+          void openPath(firstPath, '.rantnote')
         }
       }
       return
@@ -183,7 +185,7 @@ export default function SpecExplorer({
     // 发生错误时，仅提示一次，不再回退
     if (docsTree.isError) {
       const msg =
-        docsTree.error instanceof Error ? docsTree.error.message : 'Failed to load rantflow'
+        docsTree.error instanceof Error ? docsTree.error.message : 'Failed to load .rantnote'
       toast.error(msg)
     }
   }, [
@@ -226,7 +228,7 @@ export default function SpecExplorer({
   }, [doc?.path, liveDocEntry?.content, updatePreviewDoc])
 
   const decoratedRoot = useMemo(
-    () => (root ? { ...root, name: 'rantflow' as string } : null),
+    () => (root ? { ...root, name: FS_BASE_KEYS.RANTNOTE as string } : null),
     [root]
   )
 
@@ -246,7 +248,7 @@ export default function SpecExplorer({
       if (onChatWithFile) {
         onChatWithFile(filePath)
       } else {
-        toast.info(`@rantflow/${filePath}`, { description: '可以在聊天输入框中引用此文件' })
+        toast.info(`@${FS_BASE_KEYS.RANTNOTE}/${filePath}`, { description: '可以在聊天输入框中引用此文件' })
       }
     },
     [onChatWithFile]
@@ -269,7 +271,7 @@ export default function SpecExplorer({
           <Copy className="h-4 w-4" />
           复制路径
         </ContextMenuItem>
-        <ContextMenuItem onClick={() => handleCopyPath(`@rantflow/${filePath}`)}>
+        <ContextMenuItem onClick={() => handleCopyPath(`@${FS_BASE_KEYS.RANTNOTE}/${filePath}`)}>
           <ExternalLink className="h-4 w-4" />
           复制引用
         </ContextMenuItem>

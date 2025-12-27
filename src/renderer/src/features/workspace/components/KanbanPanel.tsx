@@ -36,6 +36,7 @@ import { useGlobalChatStore } from '@/features/global-chat'
 import { getLogger } from '@/lib/logger'
 import { EMPTY_TASKS, useProjectKanbanStore } from '@/features/workspace/state/kanbanStore'
 import { getTaskCreatePrompt, getTaskCheckStatusPrompt } from '@shared/prompts'
+import { FS_BASE_KEYS } from '@shared/constants'
 
 import {
   type Task,
@@ -155,9 +156,9 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
     return closestCorners(args)
   }, [])
 
-  // 获取 rantflow/task 目录树
+  // 获取 .rantnote/task 目录树
   const taskTreeQuery = useFsTreeQuery({
-    base: 'rantflow',
+    base: FS_BASE_KEYS.RANTNOTE,
     depth: 2,
     projectId,
     enabled: !!projectId
@@ -228,7 +229,7 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
           files.map(async (file) => {
             const { content } = await withTimeout(
               fetchFile({
-                base: 'rantflow',
+                base: FS_BASE_KEYS.RANTNOTE,
                 path: file.path,
                 projectId
               }),
@@ -376,7 +377,7 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
 
       try {
         const { content } = await fetchFile({
-          base: 'rantflow',
+          base: FS_BASE_KEYS.RANTNOTE,
           path: task.filePath,
           projectId
         })
@@ -393,7 +394,7 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
             }) => Promise<{ ok: boolean }>
           }
         ).call({
-          base: 'rantflow',
+          base: FS_BASE_KEYS.RANTNOTE,
           path: task.filePath,
           content: newContent,
           projectId

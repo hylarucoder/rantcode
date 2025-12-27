@@ -1,7 +1,7 @@
 import type { SpecDocMeta } from '../types'
 import { orpc } from '@/lib/orpcQuery'
-
-type FsBase = 'projectRoot' | 'rantflow' | ''
+import type { FsBase } from '@shared/constants'
+import { DEFAULT_FS_BASE } from '@shared/constants'
 
 const DUMMY_API_BASE = 'https://rantnote.local'
 
@@ -44,14 +44,14 @@ function toUrl(path: string): URL {
 }
 
 async function callFsTree<T>(url: URL): Promise<T> {
-  const base = (url.searchParams.get('base') || 'projectRoot') as FsBase
+  const base = (url.searchParams.get('base') || DEFAULT_FS_BASE) as FsBase
   const depthParam = Number(url.searchParams.get('depth') || '0')
   const depth = Number.isFinite(depthParam) && depthParam > 0 ? depthParam : undefined
   return (await getFsApi().tree({ base, depth })) as T
 }
 
 async function callSpecDoc<T>(url: URL): Promise<T> {
-  const base = (url.searchParams.get('base') || 'projectRoot') as FsBase
+  const base = (url.searchParams.get('base') || DEFAULT_FS_BASE) as FsBase
   const relPath = url.searchParams.get('path') || ''
   if (!relPath) {
     throw new Error('path is required')

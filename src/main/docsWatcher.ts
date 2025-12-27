@@ -6,6 +6,7 @@ import type { DocsWatcherEvent } from '../shared/types/webui'
 import { resolveBaseDir } from './rpc'
 import { notifyDocs } from './notifyBridge'
 import { loggerService } from './services/loggerService'
+import { FS_BASE_KEYS } from '../shared/constants'
 
 type ProjectKey = string
 
@@ -161,10 +162,10 @@ async function emitFileEventWithErrorHandling(
 }
 
 async function createWatcher(key: ProjectKey, projectId?: string): Promise<WatchEntry> {
-  const baseDir = await resolveBaseDir('rantflow', projectId)
+  const baseDir = await resolveBaseDir(FS_BASE_KEYS.RANTNOTE, projectId)
   const stat = await fs.stat(baseDir).catch(() => null)
   if (!stat || !stat.isDirectory()) {
-    throw new Error(`rantflow directory not found at ${baseDir}`)
+    throw new Error(`${FS_BASE_KEYS.RANTNOTE} directory not found at ${baseDir}`)
   }
 
   log.info('watcher-creating', { key, baseDir })
