@@ -14,10 +14,10 @@ import { SpecExplorer } from '@/features/spec'
 import DocCommandPalette from '@/features/spec/components/DocCommandPalette'
 import { fetchFile } from '@/features/spec/api/fs'
 import type { ProjectInfo, SpecDocMeta } from '@/types'
-import type { PreviewTocItem } from '@/features/preview'
 import { useGlobalChatStore } from '@/features/global-chat'
 import { FS_BASE_KEYS } from '@shared/constants'
 import { useProjectUI } from '@/features/workspace/hooks/useProjectUI'
+import { usePreviewRefManager } from '@/features/workspace/hooks/usePreviewRefManager'
 
 /**
  * WorkspaceLayout - 项目工作区布局
@@ -28,30 +28,27 @@ import { useProjectUI } from '@/features/workspace/hooks/useProjectUI'
 export function WorkspaceLayout({
   project,
   onDocChange,
-  previewDocPath,
-  previewHtml,
-  previewRendering,
-  previewRef,
-  previewToc,
-  onTocClick,
-  previewTocOpen,
-  onTogglePreviewToc,
   onRemoveProject
 }: {
   project: ProjectInfo
   onDocChange: (doc: SpecDocMeta | null) => void
-  previewDocPath: string | null
-  previewHtml: string | null
-  previewRendering: boolean
-  previewRef: React.RefObject<HTMLDivElement | null>
-  previewToc: PreviewTocItem[]
-  onTocClick: (index: number) => void
-  previewTocOpen: boolean
-  onTogglePreviewToc: (open: boolean) => void
   onRemoveProject?: () => void
 }) {
-  // 使用持久化的活动视图状态，而不是本地 useState
-  const { activeView, setActiveView, setSelectedDocPath } = useProjectUI(project.id)
+  // 从 store 读取 UI 状态（包括预览状态）
+  const {
+    activeView,
+    setActiveView,
+    setSelectedDocPath,
+    selectedDocPath: previewDocPath,
+    previewHtml,
+    previewRendering,
+    previewToc,
+    previewTocOpen,
+    setPreviewTocOpen
+  } = useProjectUI(project.id)
+
+  // 使用 ref 管理器获取预览 ref 和 TOC 点击处理
+  const { previewRef, onTocClick } = usePreviewRefManager(project.id)
 
   // 缓存待打开的文档路径，用于视图切换后打开文档
   const pendingDocPathRef = useRef<string | null>(null)
@@ -233,14 +230,8 @@ export function WorkspaceLayout({
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <Card className="relative flex min-h-0 flex-1 flex-col gap-3 rounded-none border-0 px-3 pb-0 pt-3 shadow-none">
               <RightPanel
-                docPath={previewDocPath}
-                previewHtml={previewHtml}
-                previewRendering={previewRendering}
-                previewRef={previewRef}
-                previewToc={previewToc}
-                tocOpen={previewTocOpen}
-                onToggleToc={onTogglePreviewToc}
-                onTocClick={onTocClick}
+                projectId={project.id}
+                onDocChange={onDocChange}
                 onNavigate={handlePreviewNavigate}
               />
             </Card>

@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import type { RightPanelTab, ActivityView } from '@/features/workspace/types'
+import type { PreviewTocItem } from '@/features/preview/types'
 import { useProjectUIStore } from '../state/uiStore'
 
 export function useProjectUI(projectId: string) {
@@ -7,6 +8,10 @@ export function useProjectUI(projectId: string) {
   const rightTab = useProjectUIStore((s) => s.projects[projectId]?.rightTab ?? 'preview')
   const previewTocOpen = useProjectUIStore((s) => s.projects[projectId]?.previewTocOpen ?? false)
   const activeView = useProjectUIStore((s) => s.projects[projectId]?.activeView ?? 'docs')
+  // 文档预览状态
+  const previewHtml = useProjectUIStore((s) => s.projects[projectId]?.previewHtml ?? null)
+  const previewRendering = useProjectUIStore((s) => s.projects[projectId]?.previewRendering ?? false)
+  const previewToc = useProjectUIStore((s) => s.projects[projectId]?.previewToc ?? [])
   // Sessions/Assistants 面板状态
   const chatPanelTab = useProjectUIStore((s) => s.projects[projectId]?.chatPanelTab ?? 'sessions')
   const showArchivedSessions = useProjectUIStore(
@@ -26,8 +31,14 @@ export function useProjectUI(projectId: string) {
   const setRightTab = useProjectUIStore((s) => s.setRightTab)
   const setPreviewTocOpen = useProjectUIStore((s) => s.setPreviewTocOpen)
   const setActiveView = useProjectUIStore((s) => s.setActiveView)
+  // 文档预览 actions
+  const setPreviewHtml = useProjectUIStore((s) => s.setPreviewHtml)
+  const setPreviewRendering = useProjectUIStore((s) => s.setPreviewRendering)
+  const setPreviewToc = useProjectUIStore((s) => s.setPreviewToc)
+  // Sessions/Assistants 面板
   const setChatPanelTab = useProjectUIStore((s) => s.setChatPanelTab)
   const setShowArchivedSessions = useProjectUIStore((s) => s.setShowArchivedSessions)
+  // Git 面板
   const setGitSelectedFile = useProjectUIStore((s) => s.setGitSelectedFile)
   const setGitViewMode = useProjectUIStore((s) => s.setGitViewMode)
   const setGitStagedExpanded = useProjectUIStore((s) => s.setGitStagedExpanded)
@@ -43,16 +54,26 @@ export function useProjectUI(projectId: string) {
     rightTab,
     previewTocOpen,
     activeView,
+    // 文档预览状态
+    previewHtml,
+    previewRendering,
+    previewToc,
+    // Sessions/Assistants 面板
     chatPanelTab,
     showArchivedSessions,
+    // Git 面板
     gitSelectedFile,
     gitViewMode,
     gitStagedExpanded,
     gitUnstagedExpanded,
+    // Actions
     setSelectedDocPath: (path: string | null) => setSelectedDocPath(projectId, path),
     setRightTab: (tab: RightPanelTab) => setRightTab(projectId, tab),
     setPreviewTocOpen: (open: boolean) => setPreviewTocOpen(projectId, open),
     setActiveView: (view: ActivityView) => setActiveView(projectId, view),
+    setPreviewHtml: (html: string | null) => setPreviewHtml(projectId, html),
+    setPreviewRendering: (rendering: boolean) => setPreviewRendering(projectId, rendering),
+    setPreviewToc: (toc: PreviewTocItem[]) => setPreviewToc(projectId, toc),
     setChatPanelTab: (tab: 'sessions' | 'assistants') => setChatPanelTab(projectId, tab),
     setShowArchivedSessions: (show: boolean) => setShowArchivedSessions(projectId, show),
     setGitSelectedFile: (file: string | null) => setGitSelectedFile(projectId, file),

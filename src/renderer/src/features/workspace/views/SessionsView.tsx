@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import type { ProjectInfo } from '@/types'
 import { WorkspaceLayout } from '@/features/workspace/views/WorkspaceLayout'
@@ -22,8 +23,15 @@ export default function SessionsView({ project }: SessionsViewProps) {
   const { removeProject } = useProjects()
 
   const projectId = project.id
-  const { selectedDocPath, setSelectedDocPath, previewTocOpen, setPreviewTocOpen } =
-    useProjectUI(projectId)
+  const {
+    selectedDocPath,
+    setSelectedDocPath,
+    previewTocOpen,
+    setPreviewTocOpen,
+    setPreviewHtml,
+    setPreviewRendering,
+    setPreviewToc
+  } = useProjectUI(projectId)
 
   const {
     html: previewHtml,
@@ -35,6 +43,13 @@ export default function SessionsView({ project }: SessionsViewProps) {
   } = usePreviewDocument({
     onDocPathChange: (path) => setSelectedDocPath(path)
   })
+
+  // 同步预览状态到 store（让其他组件可以访问）
+  useEffect(() => {
+    setPreviewHtml(previewHtml)
+    setPreviewRendering(previewRendering)
+    setPreviewToc(previewToc)
+  }, [previewHtml, previewRendering, previewToc, setPreviewHtml, setPreviewRendering, setPreviewToc])
 
   const handleRemoveProject = async () => {
     if (!project) return
@@ -50,14 +65,6 @@ export default function SessionsView({ project }: SessionsViewProps) {
     <WorkspaceLayout
       project={project}
       onDocChange={handlePreviewDocChange}
-      previewDocPath={selectedDocPath}
-      previewHtml={previewHtml}
-      previewRendering={previewRendering}
-      previewRef={previewRef}
-      previewToc={previewToc}
-      onTocClick={handlePreviewTocClick}
-      previewTocOpen={previewTocOpen}
-      onTogglePreviewToc={setPreviewTocOpen}
       onRemoveProject={handleRemoveProject}
     />
   )

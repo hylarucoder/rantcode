@@ -2,12 +2,17 @@ import { create } from 'zustand'
 import { persist, createJSONStorage, subscribeWithSelector } from 'zustand/middleware'
 import { immer } from 'zustand/middleware/immer'
 import type { RightPanelTab, ActivityView } from '@/features/workspace/types'
+import type { PreviewTocItem } from '@/features/preview/types'
 
 export type UIProjectState = {
   selectedDocPath: string | null
   rightTab: RightPanelTab
   previewTocOpen: boolean
   activeView: ActivityView
+  // 文档预览状态
+  previewHtml: string | null
+  previewRendering: boolean
+  previewToc: PreviewTocItem[]
   // Sessions/Assistants 面板状态
   chatPanelTab: 'sessions' | 'assistants'
   showArchivedSessions: boolean
@@ -25,6 +30,10 @@ export interface UIStoreState {
   setRightTab: (projectId: string, tab: RightPanelTab) => void
   setPreviewTocOpen: (projectId: string, open: boolean) => void
   setActiveView: (projectId: string, view: ActivityView) => void
+  // 文档预览 actions
+  setPreviewHtml: (projectId: string, html: string | null) => void
+  setPreviewRendering: (projectId: string, rendering: boolean) => void
+  setPreviewToc: (projectId: string, toc: PreviewTocItem[]) => void
   // Sessions/Assistants 面板
   setChatPanelTab: (projectId: string, tab: 'sessions' | 'assistants') => void
   setShowArchivedSessions: (projectId: string, show: boolean) => void
@@ -41,6 +50,10 @@ export const defaultUIProjectState = (): UIProjectState => ({
   rightTab: 'preview',
   previewTocOpen: false,
   activeView: 'docs',
+  // 文档预览状态
+  previewHtml: null,
+  previewRendering: false,
+  previewToc: [],
   // Sessions/Assistants 面板状态
   chatPanelTab: 'sessions',
   showArchivedSessions: false,
@@ -91,6 +104,25 @@ export const useProjectUIStore = create<UIStoreState>()(
             const ws = state.projects[projectId]
             if (!ws) return
             ws.activeView = view
+          }),
+        // 文档预览 actions
+        setPreviewHtml: (projectId, html) =>
+          set((state) => {
+            const ws = state.projects[projectId]
+            if (!ws) return
+            ws.previewHtml = html
+          }),
+        setPreviewRendering: (projectId, rendering) =>
+          set((state) => {
+            const ws = state.projects[projectId]
+            if (!ws) return
+            ws.previewRendering = rendering
+          }),
+        setPreviewToc: (projectId, toc) =>
+          set((state) => {
+            const ws = state.projects[projectId]
+            if (!ws) return
+            ws.previewToc = toc
           }),
         // Sessions/Assistants 面板
         setChatPanelTab: (projectId, tab) =>
