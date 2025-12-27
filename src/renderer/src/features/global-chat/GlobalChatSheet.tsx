@@ -17,7 +17,6 @@ import { Composer } from '@/features/workspace/components/Composer'
 import { AgentMessageBubble } from '@/features/workspace/components/AgentMessageBubble'
 import { UserMessageBubble } from '@/features/workspace/components/UserMessageBubble'
 import { AssistantMessageBubble } from '@/features/workspace/components/AssistantMessageBubble'
-import type { TimeDisplayMode } from '@/features/workspace/components/MessageTimestamp'
 import { useGlobalChatStore } from './state/chatStore'
 import { useProjects } from '@/app/providers'
 import { humanizeDuration } from '@shared/utils/humanize'
@@ -230,7 +229,6 @@ function GlobalChatContent({
   const [runner, setRunner] = useState<NonNullable<RunnerRunOptions['runner']>>('claude-code-glm')
   const [agentId] = useState('general')
   const [runningTraceId, setRunningTraceId] = useState<string | null>(null)
-  const [timeMode, setTimeMode] = useState<TimeDisplayMode>('relative')
 
   // 当有引用文件路径时，预填到输入框
   useEffect(() => {
@@ -397,6 +395,7 @@ function GlobalChatContent({
   }, [subscribe, activeSessionId, chat, playSfx, t])
 
   // 渲染消息气泡
+  // 气泡组件已用 memo 包装，不需要任何依赖项
   const renderBubble = useCallback(
     (msg: Message) => {
       const timestamp = getMessageTimestamp(msg)
@@ -409,8 +408,6 @@ function GlobalChatContent({
             projectId={project.id}
             sessionId={activeSessionId ?? ''}
             timestamp={timestamp}
-            timeMode={timeMode}
-            onTimeModeChange={setTimeMode}
           />
         )
       }
@@ -419,9 +416,8 @@ function GlobalChatContent({
           <UserMessageBubble
             key={msg.id}
             text={msg.content}
+            projectId={project.id}
             timestamp={timestamp}
-            timeMode={timeMode}
-            onTimeModeChange={setTimeMode}
           />
         )
       }
@@ -429,13 +425,12 @@ function GlobalChatContent({
         <AssistantMessageBubble
           key={msg.id}
           text={msg.content}
+          projectId={project.id}
           timestamp={timestamp}
-          timeMode={timeMode}
-          onTimeModeChange={setTimeMode}
         />
       )
     },
-    [project.id, activeSessionId, timeMode]
+    []
   )
 
   return (

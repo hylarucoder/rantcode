@@ -3,3 +3,4 @@ export { TASK_COLUMNS, PRIORITY_CONFIG, canTransitionTaskStatus } from './consta
 export { SortableTaskCard, TaskCardOverlay } from './TaskCard'
 export { KanbanColumn } from './KanbanColumn'
 export { NewTaskDialog } from './NewTaskDialog'
+export { KanbanContext, KanbanProvider, useKanbanContext } from './KanbanContext'

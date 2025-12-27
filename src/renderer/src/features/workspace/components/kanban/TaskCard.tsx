@@ -20,14 +20,15 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { type Task, type TaskStatus } from './types'
 import { TASK_COLUMNS, PRIORITY_CONFIG, canTransitionTaskStatus } from './constants'
+import { useKanbanContext } from './KanbanContext'
 
 export interface TaskCardProps {
   task: Task
   isDragging?: boolean
   isOverlay?: boolean
-  onOpenFile: (filePath: string) => void
+  onOpenFile?: (filePath: string) => void
   onChatWithFile?: (filePath: string) => void
-  onStatusChange: (task: Task, newStatus: TaskStatus) => void
+  onStatusChange?: (task: Task, newStatus: TaskStatus) => void
   onDelete?: (task: Task) => void
   t?: (key: string, options?: Record<string, string>) => string
 }
@@ -36,12 +37,19 @@ export const SortableTaskCard = memo(function SortableTaskCard({
   task,
   isDragging,
   isOverlay,
-  onOpenFile,
-  onChatWithFile,
-  onStatusChange,
-  onDelete,
+  onOpenFile: propOnOpenFile,
+  onChatWithFile: propOnChatWithFile,
+  onStatusChange: propOnStatusChange,
+  onDelete: propOnDelete,
   t: _t
 }: TaskCardProps) {
+  // 从 context 读取回调，如果没有 prop 提供的话（向后兼容 TaskCardOverlay）
+  // context 可能为 null（TaskCardOverlay 不在 Provider 内）
+  const context = useKanbanContext()
+  const onOpenFile = propOnOpenFile ?? context?.onOpenFile ?? (() => {})
+  const onChatWithFile = propOnChatWithFile ?? context?.onChatWithFile
+  const onStatusChange = propOnStatusChange ?? context?.onStatusChange ?? (() => {})
+  const onDelete = propOnDelete ?? context?.onDelete
   const {
     attributes,
     listeners,

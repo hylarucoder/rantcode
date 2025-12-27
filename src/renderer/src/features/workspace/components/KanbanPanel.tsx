@@ -54,7 +54,8 @@ import {
   TASK_COLUMNS,
   TaskCardOverlay,
   KanbanColumn,
-  NewTaskDialog
+  NewTaskDialog,
+  KanbanProvider
 } from './kanban'
 import { parseFrontmatter, updateFrontmatter, titleFromFilename } from '../utils/frontmatterParser'
 
@@ -699,38 +700,43 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
 
       {/* Kanban Board */}
       {filteredTasks.length > 0 && (
-        <DndContext
-          sensors={sensors}
-          collisionDetection={collisionDetection}
-          onDragStart={handleDragStart}
-          onDragOver={handleDragOver}
-          onDragEnd={handleDragEnd}
+        <KanbanProvider
+          value={{
+            onOpenFile: openInEditor,
+            onChatWithFile,
+            onStatusChange: (task, newStatus) => void updateTaskStatus(task, newStatus),
+            onDelete: handleDeleteTask
+          }}
         >
-          <div className="flex flex-1 gap-3 overflow-x-auto p-4">
-            {TASK_COLUMNS.map((column) => (
-              <KanbanColumn
-                key={column.id}
-                columnId={column.id}
-                tasks={filteredTasksByStatus[column.id] || []}
-                activeId={activeId}
-                onOpenFile={openInEditor}
-                onChatWithFile={onChatWithFile}
-                onStatusChange={(task, newStatus) => void updateTaskStatus(task, newStatus)}
-                onDelete={handleDeleteTask}
-                t={t}
-              />
-            ))}
-          </div>
-
-          <DragOverlay
-            dropAnimation={{
-              duration: 0.2,
-              easing: 'ease-out'
-            }}
+          <DndContext
+            sensors={sensors}
+            collisionDetection={collisionDetection}
+            onDragStart={handleDragStart}
+            onDragOver={handleDragOver}
+            onDragEnd={handleDragEnd}
           >
-            {activeTask ? <TaskCardOverlay task={activeTask} t={t} /> : null}
-          </DragOverlay>
-        </DndContext>
+            <div className="flex flex-1 gap-3 overflow-x-auto p-4">
+              {TASK_COLUMNS.map((column) => (
+                <KanbanColumn
+                  key={column.id}
+                  columnId={column.id}
+                  tasks={filteredTasksByStatus[column.id] || []}
+                  activeId={activeId}
+                  t={t}
+                />
+              ))}
+            </div>
+
+            <DragOverlay
+              dropAnimation={{
+                duration: 0.2,
+                easing: 'ease-out'
+              }}
+            >
+              {activeTask ? <TaskCardOverlay task={activeTask} t={t} /> : null}
+            </DragOverlay>
+          </DndContext>
+        </KanbanProvider>
       )}
 
       {/* Footer hint */}

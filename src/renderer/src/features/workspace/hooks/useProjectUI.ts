@@ -12,6 +12,10 @@ export function useProjectUI(projectId: string) {
   const previewHtml = useProjectUIStore((s) => s.projects[projectId]?.previewHtml ?? null)
   const previewRendering = useProjectUIStore((s) => s.projects[projectId]?.previewRendering ?? false)
   const previewToc = useProjectUIStore((s) => s.projects[projectId]?.previewToc ?? [])
+  // 时间显示模式
+  const timeDisplayMode = useProjectUIStore(
+    (s) => s.projects[projectId]?.timeDisplayMode ?? 'relative'
+  )
   // Sessions/Assistants 面板状态
   const chatPanelTab = useProjectUIStore((s) => s.projects[projectId]?.chatPanelTab ?? 'sessions')
   const showArchivedSessions = useProjectUIStore(
@@ -35,6 +39,8 @@ export function useProjectUI(projectId: string) {
   const setPreviewHtml = useProjectUIStore((s) => s.setPreviewHtml)
   const setPreviewRendering = useProjectUIStore((s) => s.setPreviewRendering)
   const setPreviewToc = useProjectUIStore((s) => s.setPreviewToc)
+  // 时间显示模式 actions
+  const setTimeDisplayMode = useProjectUIStore((s) => s.setTimeDisplayMode)
   // Sessions/Assistants 面板
   const setChatPanelTab = useProjectUIStore((s) => s.setChatPanelTab)
   const setShowArchivedSessions = useProjectUIStore((s) => s.setShowArchivedSessions)
@@ -58,6 +64,8 @@ export function useProjectUI(projectId: string) {
     previewHtml,
     previewRendering,
     previewToc,
+    // 时间显示模式
+    timeDisplayMode,
     // Sessions/Assistants 面板
     chatPanelTab,
     showArchivedSessions,
@@ -74,6 +82,7 @@ export function useProjectUI(projectId: string) {
     setPreviewHtml: (html: string | null) => setPreviewHtml(projectId, html),
     setPreviewRendering: (rendering: boolean) => setPreviewRendering(projectId, rendering),
     setPreviewToc: (toc: PreviewTocItem[]) => setPreviewToc(projectId, toc),
+    setTimeDisplayMode: (mode: 'relative' | 'absolute') => setTimeDisplayMode(projectId, mode),
     setChatPanelTab: (tab: 'sessions' | 'assistants') => setChatPanelTab(projectId, tab),
     setShowArchivedSessions: (show: boolean) => setShowArchivedSessions(projectId, show),
     setGitSelectedFile: (file: string | null) => setGitSelectedFile(projectId, file),

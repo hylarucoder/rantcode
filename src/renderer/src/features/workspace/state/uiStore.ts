@@ -13,6 +13,8 @@ export type UIProjectState = {
   previewHtml: string | null
   previewRendering: boolean
   previewToc: PreviewTocItem[]
+  // 时间显示模式
+  timeDisplayMode: 'relative' | 'absolute'
   // Sessions/Assistants 面板状态
   chatPanelTab: 'sessions' | 'assistants'
   showArchivedSessions: boolean
@@ -34,6 +36,8 @@ export interface UIStoreState {
   setPreviewHtml: (projectId: string, html: string | null) => void
   setPreviewRendering: (projectId: string, rendering: boolean) => void
   setPreviewToc: (projectId: string, toc: PreviewTocItem[]) => void
+  // 时间显示模式
+  setTimeDisplayMode: (projectId: string, mode: 'relative' | 'absolute') => void
   // Sessions/Assistants 面板
   setChatPanelTab: (projectId: string, tab: 'sessions' | 'assistants') => void
   setShowArchivedSessions: (projectId: string, show: boolean) => void
@@ -54,6 +58,8 @@ export const defaultUIProjectState = (): UIProjectState => ({
   previewHtml: null,
   previewRendering: false,
   previewToc: [],
+  // 时间显示模式
+  timeDisplayMode: 'relative',
   // Sessions/Assistants 面板状态
   chatPanelTab: 'sessions',
   showArchivedSessions: false,
@@ -161,6 +167,12 @@ export const useProjectUIStore = create<UIStoreState>()(
             const ws = state.projects[projectId]
             if (!ws) return
             ws.gitUnstagedExpanded = expanded
+          }),
+        setTimeDisplayMode: (projectId, mode) =>
+          set((state) => {
+            const ws = state.projects[projectId]
+            if (!ws) return
+            ws.timeDisplayMode = mode
           }),
         reset: (projectId) =>
           set((state) => {

@@ -15,7 +15,6 @@ import { Composer } from '@/features/workspace/components/Composer'
 import { AgentMessageBubble } from '@/features/workspace/components/AgentMessageBubble'
 import { UserMessageBubble } from '@/features/workspace/components/UserMessageBubble'
 import { AssistantMessageBubble } from '@/features/workspace/components/AssistantMessageBubble'
-import type { TimeDisplayMode } from '@/features/workspace/components/MessageTimestamp'
 import { useGlobalChatStore } from './state/chatStore'
 import { useProjects } from '@/app/providers'
 import { humanizeDuration } from '@shared/utils/humanize'
@@ -309,7 +308,6 @@ function GlobalChatContent({
   const [runner, setRunner] = useState<NonNullable<RunnerRunOptions['runner']>>('claude-code-glm')
   const [agentId] = useState('general')
   const [runningTraceId, setRunningTraceId] = useState<string | null>(null)
-  const [timeMode, setTimeMode] = useState<TimeDisplayMode>('relative')
 
   // 当有引用文件路径时，预填到输入框
   useEffect(() => {
@@ -482,7 +480,7 @@ function GlobalChatContent({
   sessionIdRef.current = activeSessionId ?? ''
 
   // 渲染消息气泡
-  // 依赖项只有 timeMode，因为气泡组件已用 memo 包装
+  // 气泡组件已用 memo 包装，不需要任何依赖项
   const renderBubble = useCallback(
     (msg: Message) => {
       const timestamp = getMessageTimestamp(msg)
@@ -495,8 +493,6 @@ function GlobalChatContent({
             projectId={projectIdRef.current}
             sessionId={sessionIdRef.current}
             timestamp={timestamp}
-            timeMode={timeMode}
-            onTimeModeChange={setTimeMode}
           />
         )
       }
@@ -504,22 +500,20 @@ function GlobalChatContent({
         return (
           <UserMessageBubble
             text={msg.content}
+            projectId={projectIdRef.current}
             timestamp={timestamp}
-            timeMode={timeMode}
-            onTimeModeChange={setTimeMode}
           />
         )
       }
       return (
         <AssistantMessageBubble
           text={msg.content}
+          projectId={projectIdRef.current}
           timestamp={timestamp}
-          timeMode={timeMode}
-          onTimeModeChange={setTimeMode}
         />
       )
     },
-    [timeMode]
+    []
   )
 
   return (

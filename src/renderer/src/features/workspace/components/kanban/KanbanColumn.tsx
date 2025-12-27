@@ -11,15 +11,12 @@ import { cn } from '@/lib/utils'
 import { type Task } from './types'
 import { TASK_COLUMNS } from './constants'
 import { SortableTaskCard } from './TaskCard'
+import { useKanbanContext } from './KanbanContext'
 
 interface KanbanColumnProps {
   columnId: 'backlog' | 'todo' | 'doing' | 'in-review' | 'done' | 'canceled'
   tasks: Task[]
   activeId: string | null
-  onOpenFile: (filePath: string) => void
-  onChatWithFile?: (filePath: string) => void
-  onStatusChange: (task: Task, newStatus: any) => void
-  onDelete?: (task: Task) => void
   t?: (key: string) => string
 }
 
@@ -27,12 +24,9 @@ export const KanbanColumn = memo(function KanbanColumn({
   columnId,
   tasks,
   activeId,
-  onOpenFile,
-  onChatWithFile,
-  onStatusChange,
-  onDelete,
   t
 }: KanbanColumnProps) {
+  const { onOpenFile, onChatWithFile, onStatusChange, onDelete } = useKanbanContext()
   const taskIds = useMemo(() => tasks.map((t) => t.id), [tasks])
 
   // 获取列配置

@@ -2,20 +2,18 @@ import { memo } from 'react'
 import { Copy, Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useCopyToClipboard } from '@/hooks/useCopyToClipboard'
-import { MessageTimestamp, type TimeDisplayMode } from './MessageTimestamp'
+import { MessageTimestamp } from './MessageTimestamp'
 
 interface AssistantMessageBubbleProps {
   text: string
+  projectId: string
   timestamp?: number
-  timeMode?: TimeDisplayMode
-  onTimeModeChange?: (mode: TimeDisplayMode) => void
 }
 
 export const AssistantMessageBubble = memo(function AssistantMessageBubble({
   text,
-  timestamp,
-  timeMode = 'relative',
-  onTimeModeChange
+  projectId,
+  timestamp
 }: AssistantMessageBubbleProps) {
   const { copied, copy } = useCopyToClipboard()
 
@@ -46,8 +44,7 @@ export const AssistantMessageBubble = memo(function AssistantMessageBubble({
         </div>
         <MessageTimestamp
           timestamp={timestamp}
-          mode={timeMode}
-          onModeChange={onTimeModeChange}
+          projectId={projectId}
           className="ml-1"
         />
       </div>

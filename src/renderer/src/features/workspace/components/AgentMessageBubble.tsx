@@ -11,24 +11,20 @@ import { useCopyToClipboard } from '@/hooks/useCopyToClipboard'
 import type { Message, LogEntry } from '@/features/workspace/types'
 import { RUNNER_UI_LIST } from '@shared/runners'
 import { useMessageLogs } from '../hooks/useMessageLogs'
-import { MessageTimestamp, type TimeDisplayMode } from './MessageTimestamp'
+import { MessageTimestamp } from './MessageTimestamp'
 
 interface AgentMessageBubbleProps {
   msg: Message
   projectId: string
   sessionId: string
   timestamp?: number
-  timeMode?: TimeDisplayMode
-  onTimeModeChange?: (mode: TimeDisplayMode) => void
 }
 
 export const AgentMessageBubble = memo(function AgentMessageBubble({
   msg,
   projectId,
   sessionId,
-  timestamp,
-  timeMode = 'relative',
-  onTimeModeChange
+  timestamp
 }: AgentMessageBubbleProps) {
   const [renderedHtml, setRenderedHtml] = useState<string | null>(null)
   const themeMode = useThemeMode()
@@ -253,8 +249,7 @@ export const AgentMessageBubble = memo(function AgentMessageBubble({
         </div>
         <MessageTimestamp
           timestamp={timestamp}
-          mode={timeMode}
-          onModeChange={onTimeModeChange}
+          projectId={projectId}
           className="ml-1"
         />
       </div>
