@@ -2,7 +2,7 @@
  * 新建任务对话框
  */
 
-import { memo, useState, useCallback } from 'react'
+import { memo, useState, useCallback, useEffect } from 'react'
 import { Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -29,6 +29,8 @@ import { toast } from 'sonner'
 import { type TaskStatus, type TaskPriority, columns, priorityConfig } from './types'
 
 interface NewTaskDialogProps {
+  open?: boolean  // 外部控制的打开状态（可选，用于支持快捷键）
+  onOpenChange?: (open: boolean) => void  // 状态变化回调
   projectId: string
   onCreateTask: (params: {
     prompt: string
@@ -39,8 +41,18 @@ interface NewTaskDialogProps {
   t: (key: string, options?: Record<string, string>) => string
 }
 
-export const NewTaskDialog = memo(function NewTaskDialog({ onCreateTask, t }: NewTaskDialogProps) {
-  const [open, setOpen] = useState(false)
+export const NewTaskDialog = memo(function NewTaskDialog({
+  open: externalOpen,
+  onOpenChange: externalOnOpenChange,
+  onCreateTask,
+  t
+}: NewTaskDialogProps) {
+  // 内部状态（向后兼容：如果没有传入 externalOpen，使用内部状态）
+  const [internalOpen, setInternalOpen] = useState(false)
+
+  // 使用外部状态或内部状态
+  const open = externalOpen !== undefined ? externalOpen : internalOpen
+  const setOpen = externalOnOpenChange || setInternalOpen
   const [prompt, setPrompt] = useState('')
   const [status, setStatus] = useState<TaskStatus>('backlog')
   const [priority, setPriority] = useState<TaskPriority>('P2')
@@ -69,6 +81,22 @@ export const NewTaskDialog = memo(function NewTaskDialog({ onCreateTask, t }: Ne
     setOpen(false)
     resetForm()
   }, [prompt, status, priority, owner, onCreateTask, t, resetForm])
+
+  // Cmd+Enter 快捷键提交表单
+  useEffect(() => {
+    if (!open) return
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Cmd/Ctrl + Enter 提交表单
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault()
+        handleSubmit()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [open, handleSubmit])
 
   return (
     <Dialog

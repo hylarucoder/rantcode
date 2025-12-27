@@ -128,6 +128,23 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [selectedTask, setSelectedTask] = useState<Task | null>(null)
 
+  // 新建任务对话框状态
+  const [newTaskDialogOpen, setNewTaskDialogOpen] = useState(false)
+
+  // Cmd+N 快捷键打开新建任务对话框
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Cmd/Ctrl + N 打开新建任务对话框
+      if ((e.metaKey || e.ctrlKey) && e.key === 'n') {
+        e.preventDefault()
+        setNewTaskDialogOpen(true)
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [])
+
   // 全局聊天 store
   const { setInitialPrompt, setSelectedProjectId, open: openGlobalChat } = useGlobalChatStore()
 
@@ -538,7 +555,13 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <NewTaskDialog projectId={projectId} onCreateTask={handleCreateTask} t={t} />
+          <NewTaskDialog
+            projectId={projectId}
+            onCreateTask={handleCreateTask}
+            t={t}
+            open={newTaskDialogOpen}
+            onOpenChange={setNewTaskDialogOpen}
+          />
           <Button
             variant="ghost"
             size="sm"
