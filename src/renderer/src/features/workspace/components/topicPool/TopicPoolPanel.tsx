@@ -34,6 +34,7 @@ import { NewTopicDialog } from './NewTopicDialog'
 import { EditTopicDialog } from './EditTopicDialog'
 import { parseTopicMDX, generateTopicMDX } from '@/features/workspace/utils/topicParser'
 import { useMdxFiles } from '@/features/workspace/hooks/useMdxFiles'
+import { useEntityFileLoader, useEntityAutoLoad } from '@/features/workspace/hooks/useEntityFileLoader'
 
 export interface TopicPoolPanelProps {
   projectId: string
@@ -87,12 +88,35 @@ export function TopicPoolPanel({ projectId, onManageThumbnails }: TopicPoolPanel
   )
 
   const lastProjectIdRef = useRef<string | null>(null)
-  const refreshKeyRef = useRef(0)
 
   // 使用共享 hook 获取 topic 文件
   const { files: topicFiles, filesKey: topicFilesKey, filesRef: topicFilesRef } = useMdxFiles({
     dirName: 'topic',
     projectId
+  })
+
+  // 使用共享 hook 加载选题数据
+  const { load: loadTopics } = useEntityFileLoader({
+    projectId,
+    filesRef: topicFilesRef,
+    parseFile: parseTopicMDX,
+    ensure: ensureTopicPool,
+    setLoading: setTopicPoolLoading,
+    applyLoaded: applyLoadedTopics,
+    errorMessage: '加载选题失败',
+    debug: true,
+    entityName: 'Topic'
+  })
+
+  // 自动加载：文件列表变化时重新加载
+  useEntityAutoLoad({
+    projectId,
+    filesKey: topicFilesKey,
+    load: loadTopics,
+    ensure: ensureTopicPool,
+    setLoading: setTopicPoolLoading,
+    applyLoaded: applyLoadedTopics,
+    debug: true
   })
 
   // 编辑对话框状态
@@ -110,83 +134,6 @@ export function TopicPoolPanel({ projectId, onManageThumbnails }: TopicPoolPanel
       coordinateGetter: sortableKeyboardCoordinates
     })
   )
-
-  // 初始化 store
-  useEffect(() => {
-    if (projectId) {
-      ensureTopicPool(projectId)
-    }
-  }, [projectId, ensureTopicPool])
-
-  // 加载选题数据
-  const loadTopics = useCallback(async () => {
-    if (!projectId) return
-
-    console.log('[TopicPool] Loading topics for project:', projectId)
-
-    setTopicPoolLoading(projectId, true)
-    refreshKeyRef.current += 1
-
-    try {
-      const topics: Topic[] = []
-      const files = topicFilesRef.current
-
-      console.log('[TopicPool] Found MDX files:', files)
-
-      // 读取每个 .mdx 文件
-      for (const relativePath of files) {
-        try {
-          console.log('[TopicPool] Reading file:', relativePath)
-
-          const { content } = await fetchFile({
-            base: FS_BASE_KEYS.RANTNOTE,
-            path: relativePath,
-            projectId
-          })
-
-          console.log('[TopicPool] File content:', {
-            file: relativePath,
-            contentLength: content.length
-          })
-
-          const parsed = parseTopicMDX(relativePath, content)
-          console.log('[TopicPool] Parsed topic:', parsed)
-
-          if (parsed) {
-            topics.push(parsed)
-          }
-        } catch (err) {
-          console.error(`[TopicPool] Failed to parse topic file ${relativePath}:`, err)
-        }
-      }
-
-      console.log('[TopicPool] Total topics loaded:', topics.length)
-
-      applyLoadedTopics(projectId, topics, { replaceOrder: false })
-    } catch (error) {
-      console.error('[TopicPool] Failed to load topics:', error)
-      toast.error('加载选题失败')
-    } finally {
-      setTopicPoolLoading(projectId, false)
-    }
-  }, [projectId, setTopicPoolLoading, applyLoadedTopics])
-
-  // 首次/文件列表变化时加载选题
-  useEffect(() => {
-    if (!projectId) return
-    ensureTopicPool(projectId)
-
-    if (!topicFilesKey) {
-      console.log('[TopicPool] No topic files found, clearing topics')
-      applyLoadedTopics(projectId, [], { replaceOrder: false })
-      setTopicPoolLoading(projectId, false)
-      lastProjectIdRef.current = projectId
-      return
-    }
-
-    console.log('[TopicPool] Files changed, loading topics')
-    void loadTopics()
-  }, [projectId, topicFilesKey, loadTopics, ensureTopicPool, applyLoadedTopics, setTopicPoolLoading])
 
   // 按状态分组
   const topicsByStatus = useMemo(() => {

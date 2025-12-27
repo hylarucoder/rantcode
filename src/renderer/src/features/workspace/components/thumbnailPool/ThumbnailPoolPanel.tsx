@@ -26,6 +26,7 @@ import { ThumbnailGrid } from './ThumbnailGrid'
 import { UploadDialog } from './UploadDialog'
 import { parseThumbnailMDX, generateThumbnailMDX } from '@/features/workspace/utils/topicParser'
 import { useMdxFiles } from '@/features/workspace/hooks/useMdxFiles'
+import { useEntityFileLoader, useEntityAutoLoad } from '@/features/workspace/hooks/useEntityFileLoader'
 
 export interface ThumbnailPoolPanelProps {
   projectId: string
@@ -66,70 +67,42 @@ export function ThumbnailPoolPanel({ projectId }: ThumbnailPoolPanelProps) {
     projectId
   })
 
+  // 使用共享 hook 加载缩略图数据
+  const { load: loadThumbnails } = useEntityFileLoader({
+    projectId,
+    filesRef: thumbnailFilesRef,
+    parseFile: parseThumbnailMDX,
+    ensure: ensureThumbnailPool,
+    setLoading: setThumbnailPoolLoading,
+    applyLoaded: applyLoadedThumbnails,
+    errorMessage: '加载缩略图失败',
+    debug: false,
+    entityName: 'Thumbnail'
+  })
+
+  // 自动加载：文件列表变化时重新加载
+  useEntityAutoLoad({
+    projectId,
+    filesKey: thumbnailFilesKey,
+    load: loadThumbnails,
+    ensure: ensureThumbnailPool,
+    setLoading: setThumbnailPoolLoading,
+    applyLoaded: applyLoadedThumbnails,
+    debug: false
+  })
+
+  // 初始化 topic pool（用于获取选题列表）
+  useEffect(() => {
+    if (projectId) {
+      ensureTopicPool(projectId)
+    }
+  }, [projectId, ensureTopicPool])
+
   // 筛选状态
   const [statusFilter, setStatusFilter] = useState<ThumbnailStatus | 'all'>('all')
   const [selectedTopicId, setSelectedTopicId] = useState<string | undefined>(undefined)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [previewImage, setPreviewImage] = useState<Thumbnail | null>(null)
-
-  // 初始化 store
-  useEffect(() => {
-    if (projectId) {
-      ensureThumbnailPool(projectId)
-      ensureTopicPool(projectId)
-    }
-  }, [projectId, ensureThumbnailPool, ensureTopicPool])
-
-  // 加载缩略图数据
-  const loadThumbnails = useCallback(async () => {
-    if (!projectId) return
-
-    setThumbnailPoolLoading(projectId, true)
-
-    try {
-      const thumbnails: Thumbnail[] = []
-      const files = thumbnailFilesRef.current
-
-      // 读取每个 .mdx 文件
-      for (const relativePath of files) {
-        try {
-          const { content } = await fetchFile({
-            base: FS_BASE_KEYS.RANTNOTE,
-            path: relativePath,
-            projectId
-          })
-
-          const parsed = parseThumbnailMDX(relativePath, content)
-          if (parsed) {
-            thumbnails.push(parsed)
-          }
-        } catch (err) {
-          console.error(`Failed to parse thumbnail file ${relativePath}:`, err)
-        }
-      }
-
-      applyLoadedThumbnails(projectId, thumbnails)
-    } catch (error) {
-      console.error('Failed to load thumbnails:', error)
-      toast.error('加载缩略图失败')
-    } finally {
-      setThumbnailPoolLoading(projectId, false)
-    }
-  }, [projectId, setThumbnailPoolLoading, applyLoadedThumbnails])
-
-  // 首次/文件列表变化时加载缩略图
-  useEffect(() => {
-    if (!projectId) return
-
-    if (!thumbnailFilesKey) {
-      applyLoadedThumbnails(projectId, [])
-      setThumbnailPoolLoading(projectId, false)
-      lastProjectIdRef.current = projectId
-      return
-    }
-
-    void loadThumbnails()
-  }, [projectId, thumbnailFilesKey, loadThumbnails, applyLoadedThumbnails, setThumbnailPoolLoading])
 
   // 筛选后的缩略图
   const filteredThumbnails = useMemo(() => {
