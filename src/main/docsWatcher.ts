@@ -17,22 +17,16 @@ const DEFAULT_WORKSPACE_KEY = '__default__'
 /** 只监听这些文档类型的文件 */
 const DOC_EXTENSIONS = new Set(['.mdx', '.json', '.yaml', '.yml', '.txt'])
 
-/** 超过此大小的文件不内联 content（512KB） */
-const MAX_INLINE_SIZE = 512 * 1024
-
 // ============ 文件监听配置 ============
 
-/** 文件稳定性检测阈值（毫秒） */
-const FILE_STABILITY_THRESHOLD_MS = 200
-
-/** 文件轮询间隔（毫秒） */
-const FILE_POLL_INTERVAL_MS = 3000
-
-/** 同一文件变更的 debounce 时间（ms） */
-const DEBOUNCE_MS = 300
-
-/** watcher 无订阅后延迟关闭的时间（ms），避免频繁创建/销毁 */
-const WATCHER_TTL_MS = 30_000
+import {
+  DOCS_MAX_INLINE_SIZE,
+  DOCS_FILE_STABILITY_THRESHOLD_MS,
+  DOCS_FILE_POLL_INTERVAL_MS,
+  DOCS_DEBOUNCE_MS,
+  DOCS_WATCHER_TTL_MS,
+  LOG_MODULE_DETECT
+} from '../../shared/config/constants'
 
 const log = loggerService.child('docs-watcher')
 
@@ -75,7 +69,7 @@ async function readFileContent(filePath: string): Promise<string | undefined> {
   }
 
   // 大文件保护：超过阈值不内联 content
-  if (fileStat.size > MAX_INLINE_SIZE) {
+  if (fileStat.size > DOCS_MAX_INLINE_SIZE) {
     log.debug('large-file-skipped-inline', { filePath, size: fileStat.size })
     return undefined
   }
@@ -176,8 +170,8 @@ async function createWatcher(key: ProjectKey, projectId?: string): Promise<Watch
     depth: 6, // 从 12 降到 6，大多数 docs 目录不会这么深
     ignored: ['**/.DS_Store', '**/node_modules/**', '**/*.swp', '**/*.tmp', '**/~$*'],
     awaitWriteFinish: {
-      stabilityThreshold: FILE_STABILITY_THRESHOLD_MS,
-      pollInterval: FILE_POLL_INTERVAL_MS
+      stabilityThreshold: DOCS_FILE_STABILITY_THRESHOLD_MS,
+      pollInterval: DOCS_FILE_POLL_INTERVAL_MS
     }
   })
 
@@ -208,7 +202,7 @@ async function createWatcher(key: ProjectKey, projectId?: string): Promise<Watch
     const timer = setTimeout(() => {
       entry.debounceTimers.delete(filePath)
       emitFileEventWithErrorHandling(key, projectId, baseDir, changeType, filePath)
-    }, DEBOUNCE_MS)
+    }, DOCS_DEBOUNCE_MS)
 
     entry.debounceTimers.set(filePath, timer)
   }
@@ -293,7 +287,7 @@ function scheduleWatcherClose(key: ProjectKey): void {
     if (entry.subscribers.size === 0) {
       void doStopWatcher(key)
     }
-  }, WATCHER_TTL_MS)
+  }, DOCS_WATCHER_TTL_MS)
 }
 
 /**

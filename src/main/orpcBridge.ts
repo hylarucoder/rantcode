@@ -1,5 +1,5 @@
 import { ipcMain, BrowserWindow } from 'electron'
-import type { MessagePortMain, WebContents } from 'electron'
+import type { WebContents } from 'electron'
 import { os } from '@orpc/server'
 // Optionally import the shared contract for alignment (types only)
 import { contract as rantnoteContract } from '../shared/orpc/contract'
@@ -16,11 +16,9 @@ import { registerNotifyPort, unregisterNotifyPort } from './notifyBridge'
 import { loggerService } from './services/loggerService'
 import { z } from 'zod'
 import * as fs from 'node:fs/promises'
-
-// Extend MessagePortMain to include optional start() method
-type MessagePortMainWithStart = MessagePortMain & {
-  start?(): void
-}
+import { SLOW_ORPC_THRESHOLD_MS } from '../shared/config/constants'
+import type { generalSettingsSchema, GeneralSettings } from '../shared/orpc/schemas'
+import type { MessagePortMainWithStart } from '../shared/types/electron'
 import {
   createProjectInputSchema,
   fsFileSchema,
@@ -97,7 +95,6 @@ export function setupOrpcBridge(): void {
   const sessionSvc = dbSessionService
 
   const orpcLog = loggerService.child('orpc')
-  const SLOW_ORPC_THRESHOLD_MS = 200
 
   function extractInputContext(input: unknown): Record<string, unknown> | undefined {
     if (!input || typeof input !== 'object') return undefined
@@ -213,9 +210,6 @@ export function setupOrpcBridge(): void {
   // Agents (Codex) store
   type AgentsCatalog = z.infer<typeof agentsCatalogSchema>
   const agentsStore = createJsonStore<AgentsCatalog>('agents.json')
-
-  // App-level general settings helpers moved to src/main/settings/general.ts
-  type GeneralSettings = z.infer<typeof generalSettingsSchema>
 
   async function testCodexAgent(cfg: {
     binPath?: string

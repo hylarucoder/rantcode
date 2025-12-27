@@ -4,6 +4,10 @@ import { constants as fsConstants } from 'node:fs'
 import { spawn } from 'node:child_process'
 import type { Runner } from '../../shared/runners'
 import { CLAUDE_VENDOR_CONFIGS } from '../../shared/config/claudeVendors'
+import { loggerService } from '../services/loggerService'
+import { buildEnv } from '../../../shared/utils/env'
+
+const log = loggerService.child('detect')
 
 export type { Runner }
 
@@ -181,7 +185,7 @@ async function trySpawnForVersion(bin: string, args: string[]): Promise<string |
   try {
     const child = spawn(bin, args, {
       stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...process.env, NO_COLOR: '1' }
+      env: buildEnv()
     })
     let out = ''
     let errOut = ''
@@ -193,7 +197,9 @@ async function trySpawnForVersion(bin: string, args: string[]): Promise<string |
       const timer = setTimeout(() => {
         try {
           child.kill()
-        } catch {}
+        } catch (err) {
+          log.debug('kill-process-failed', { bin, args, error: err })
+        }
         const text = (out || errOut || '').trim()
         resolve(text || undefined)
       }, 1500)

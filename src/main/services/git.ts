@@ -7,6 +7,7 @@ import type {
   GitDiffFile
 } from '../../shared/orpc/schemas'
 import { resolveProjectRoot } from './projects'
+import { GIT_MAX_BUFFER_SIZE } from '../../shared/config/constants'
 
 export class GitService {
   async status(opts: { projectId: string }): Promise<GitStatus> {
@@ -179,7 +180,7 @@ export class GitService {
 
   private runGit(cwd: string, args: string[]): Promise<string> {
     return new Promise((resolve, reject) => {
-      execFile('git', args, { cwd, maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
+      execFile('git', args, { cwd, maxBuffer: GIT_MAX_BUFFER_SIZE }, (err, stdout, stderr) => {
         if (err) {
           reject(new Error(stderr || err.message))
           return

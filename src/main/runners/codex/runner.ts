@@ -10,6 +10,7 @@ import { buildCodexArgs } from './cli'
 import { findExecutable, RUNNER_CONFIGS } from '../detect'
 import { runClaudeCodeSDKStreaming, cancelClaudeCodeSDK } from '../claudecode-sdk'
 import { isAgentSDKRunner } from '../../../shared/runners'
+import { buildEnvWithCustom } from '../../../shared/utils/env'
 
 type ExecRunner = NonNullable<RunnerRunOptions['runner']>
 
@@ -31,10 +32,6 @@ function getWebContents(targetId: number): WebContents | null {
 }
 
 import { notifyCodex } from '../../notifyBridge'
-
-function dispatchEvent(targetId: number, payload: RunnerEvent): void {
-  notifyCodex(targetId, payload)
-}
 
 function notifyRunResult(
   targetId: number,
@@ -73,11 +70,11 @@ function notifyRunResult(
 // ============ 辅助函数：构建环境变量 ============
 function buildRunnerEnv(runner: ExecRunner, payload: RunnerRunOptions): NodeJS.ProcessEnv {
   const runnerConfig = RUNNER_CONFIGS[runner]
-  const env: NodeJS.ProcessEnv = { ...process.env, NO_COLOR: '1' }
+  const customEnv: Record<string, string> = {}
   if (runnerConfig.baseUrl) {
-    env.ANTHROPIC_BASE_URL = runnerConfig.baseUrl
+    customEnv.ANTHROPIC_BASE_URL = runnerConfig.baseUrl
   }
-  return env
+  return buildEnvWithCustom(customEnv)
 }
 
 // ============ 辅助函数：日志输出 ============
@@ -105,7 +102,7 @@ function dispatchLogLines(
 ): void {
   for (const line of lines) {
     const text = line + '\n'
-    dispatchEvent(targetId, {
+    notifyCodex(targetId, {
       type: 'log',
       traceId,
       stream,
@@ -122,7 +119,7 @@ function handleStdoutData(
   state: CodexJobState | undefined
 ): void {
   if (!state) {
-    dispatchEvent(targetId, { type: 'log', traceId, stream: 'stdout', data: chunk })
+    notifyCodex(targetId, { type: 'log', traceId, stream: 'stdout', data: chunk })
     return
   }
 
@@ -141,7 +138,7 @@ function handleStderrData(
   state: CodexJobState | undefined
 ): void {
   if (!state) {
-    dispatchEvent(targetId, { type: 'log', traceId, stream: 'stderr', data: chunk })
+    notifyCodex(targetId, { type: 'log', traceId, stream: 'stderr', data: chunk })
     return
   }
 
@@ -151,7 +148,7 @@ function handleStderrData(
     const contextId = extractContextId(state.stderrBuffer)
     if (contextId) {
       state.contextId = contextId
-      dispatchEvent(targetId, { type: 'context', traceId, contextId } as RunnerEvent)
+      notifyCodex(targetId, { type: 'context', traceId, contextId } as RunnerEvent)
     }
   }
 
@@ -177,7 +174,7 @@ function handleProcessClose(
   // 刷新剩余的日志行
   if (state) {
     if (state.stdoutLineBuffer) {
-      dispatchEvent(targetId, {
+      notifyCodex(targetId, {
         type: 'log',
         traceId,
         stream: 'stdout',
@@ -185,7 +182,7 @@ function handleProcessClose(
       })
     }
     if (state.stderrLineBuffer) {
-      dispatchEvent(targetId, {
+      notifyCodex(targetId, {
         type: 'log',
         traceId,
         stream: 'stderr',
@@ -198,7 +195,7 @@ function handleProcessClose(
   jobStates.delete(traceId)
 
   const durationMs = Date.now() - startedAt
-  dispatchEvent(targetId, { type: 'exit', traceId, code, signal, durationMs })
+  notifyCodex(targetId, { type: 'exit', traceId, code, signal, durationMs })
   notifyRunResult(targetId, {
     ok: (code ?? 1) === 0,
     durationMs,
@@ -259,7 +256,7 @@ export async function runCodex(
   runningProcesses.set(traceId, child)
 
   const startedAt = Date.now()
-  dispatchEvent(targetContentsId, {
+  notifyCodex(targetContentsId, {
     type: 'start',
     traceId,
     command: [bin, ...args],
@@ -282,7 +279,7 @@ export async function runCodex(
 
   // 设置错误事件监听
   child.on('error', (error) => {
-    dispatchEvent(targetContentsId, {
+    notifyCodex(targetContentsId, {
       type: 'error',
       traceId,
       message: isErrorLike(error) ? error.message : `${runner} process error`
@@ -305,7 +302,7 @@ export async function runCodex(
     child.stdin.write(prompt)
     child.stdin.end()
   } catch (err) {
-    dispatchEvent(targetContentsId, {
+    notifyCodex(targetContentsId, {
       type: 'error',
       traceId,
       message: err instanceof Error ? err.message : `Failed to pass prompt to ${runner}`

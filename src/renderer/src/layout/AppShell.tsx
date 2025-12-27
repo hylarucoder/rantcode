@@ -31,10 +31,8 @@ import {
 } from '@/features/settings/api/generalHooks'
 import { StatusBar } from './StatusBar'
 import { GlobalChatPanel, useGlobalChatStore } from '@/features/global-chat'
-import type { z } from 'zod'
-import type { generalSettingsSchema } from '@shared/orpc/schemas'
+import type { GeneralSettings } from '@shared/orpc/schemas'
 
-type GeneralSettings = z.infer<typeof generalSettingsSchema>
 type Theme = GeneralSettings['theme']
 
 export default function AppShell() {

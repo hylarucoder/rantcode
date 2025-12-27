@@ -13,6 +13,10 @@ import type { Runner } from '../../../shared/runners'
 import { resolveProjectRoot } from '../../rpc'
 import { readClaudeTokens, type ClaudeTokens } from '../../settings/tokens'
 import { CLAUDE_VENDOR_CONFIGS } from '../../../shared/config/claudeVendors'
+import { buildEnvWithPath, buildEnvWithCustom } from '../../../shared/utils/env'
+
+// dispatchEvent 直接使用 notifyCodex
+const dispatchEvent = notifyCodex
 
 // 正在运行的查询，用于取消操作
 const runningQueries = new Map<
@@ -22,10 +26,6 @@ const runningQueries = new Map<
     query: ReturnType<typeof query>
   }
 >()
-
-function dispatchEvent(targetId: number, payload: RunnerEvent): void {
-  notifyCodex(targetId, payload)
-}
 
 /**
  * 从 SDK 消息中提取文本内容
@@ -145,19 +145,14 @@ async function buildSDKOptions(
 
   // 构建环境变量，继承当前进程环境并扩展 PATH
   const extendedPath = await buildExtendedPath()
-  const env: Record<string, string> = {
-    ...Object.fromEntries(
-      Object.entries(process.env).filter(
-        (entry): entry is [string, string] => entry[1] !== undefined
-      )
-    ),
-    NO_COLOR: '1',
-    PATH: extendedPath
-  }
+  const delimiter = process.platform === 'win32' ? ';' : ':'
+  const extraPaths = extendedPath.split(delimiter).filter(Boolean)
+  const env: Record<string, string> = buildEnvWithPath(extraPaths)
 
   // 设置 base URL（用于第三方供应商）
+  const customEnv: Record<string, string> = {}
   if (runnerConfig.baseUrl) {
-    env.ANTHROPIC_BASE_URL = runnerConfig.baseUrl
+    customEnv.ANTHROPIC_BASE_URL = runnerConfig.baseUrl
   }
 
   // 读取并设置 API token
@@ -165,10 +160,13 @@ async function buildSDKOptions(
     const tokens = await readClaudeTokens()
     const tokenValue = tokens[runnerConfig.tokenEnvKey as keyof ClaudeTokens]
     if (tokenValue) {
-      env.ANTHROPIC_API_KEY = tokenValue
-      env.ANTHROPIC_AUTH_TOKEN = tokenValue
+      customEnv.ANTHROPIC_API_KEY = tokenValue
+      customEnv.ANTHROPIC_AUTH_TOKEN = tokenValue
     }
   }
+
+  // 合并自定义环境变量
+  Object.assign(env, customEnv)
 
   // 尝试找到 claude 可执行文件路径
   let pathToClaudeCodeExecutable: string | undefined

@@ -1,6 +1,9 @@
 import { app } from 'electron'
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
+import { loggerService } from '../services/loggerService'
+
+const log = loggerService.child('autoLaunch')
 
 export async function applyAutoLaunch(enabled: boolean): Promise<void> {
   try {
@@ -18,7 +21,9 @@ export async function applyAutoLaunch(enabled: boolean): Promise<void> {
     if (!enabled) {
       try {
         await fs.unlink(file)
-      } catch {}
+      } catch (err) {
+        log.debug('unlink-autostart-file-failed', { file, error: err })
+      }
       return
     }
     const exec = process.execPath

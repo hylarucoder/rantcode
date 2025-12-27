@@ -1,11 +1,7 @@
 import type { MessagePortMain } from 'electron'
 import { loggerService } from './services/loggerService'
 import type { NotifyTopic, NotifyPayloadMap, NotifyMessage } from '../shared/notify'
-
-// Extend MessagePortMain to include optional start() method
-type MessagePortMainWithStart = MessagePortMain & {
-  start?(): void
-}
+import type { MessagePortMainWithStart } from '../shared/types/electron'
 
 const ports = new Map<number, MessagePortMain>()
 const log = loggerService.child('notify')

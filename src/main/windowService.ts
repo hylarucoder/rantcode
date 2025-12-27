@@ -5,9 +5,30 @@ import { is } from '@electron-toolkit/utils'
 // Types are not provided; treat as untyped module
 import windowStateKeeper from 'electron-window-state'
 import { getConfigRoot } from './paths'
+import { loggerService } from './services/loggerService'
+import {
+  getWindowConfig,
+  getVibrancyConfig,
+  applyDockIcon,
+  isMacOS
+} from '../../shared/utils/platform'
+import {
+  MAIN_WINDOW_DEFAULT_WIDTH,
+  MAIN_WINDOW_DEFAULT_HEIGHT,
+  CHILD_WINDOW_DEFAULT_WIDTH,
+  CHILD_WINDOW_DEFAULT_HEIGHT,
+  ZOOM_APPLY_DEBOUNCE_MS,
+  TITLE_BAR_OVERLAY_HEIGHT,
+  TITLE_BAR_OVERLAY_COLOR,
+  TITLE_BAR_OVERLAY_SYMBOL_COLOR,
+  TRAFFIC_LIGHT_POSITION_X,
+  TRAFFIC_LIGHT_POSITION_Y,
+  LOG_MODULE_WINDOW_SERVICE
+} from '../../shared/config/constants'
 
 import icon from '../../resources/icon.png?asset'
 const appIcon = nativeImage.createFromPath(icon)
+const log = loggerService.child(LOG_MODULE_WINDOW_SERVICE)
 
 // Extend BrowserWindow to support newer Electron vibrancy strings on Windows
 type BrowserWindowWithExtendedVibrancy = BrowserWindow & {
@@ -43,13 +64,15 @@ export class WindowService {
     const apply = () => {
       try {
         win.webContents.setZoomFactor(this.zoomFactor)
-      } catch {}
+      } catch (err) {
+        log.debug('set-zoom-factor-failed', { error: err })
+      }
     }
     apply()
     let resizeTimer: NodeJS.Timeout | null = null
     const schedule = () => {
       if (resizeTimer) clearTimeout(resizeTimer)
-      resizeTimer = setTimeout(apply, 150)
+      resizeTimer = setTimeout(apply, ZOOM_APPLY_DEBOUNCE_MS)
     }
     win.on('ready-to-show', apply)
     win.on('show', apply)
@@ -81,24 +104,22 @@ export class WindowService {
     const state = windowStateKeeper({
       file: 'main-window.json',
       path: getConfigRoot(),
-      defaultWidth: 1200,
-      defaultHeight: 800,
+      defaultWidth: MAIN_WINDOW_DEFAULT_WIDTH,
+      defaultHeight: MAIN_WINDOW_DEFAULT_HEIGHT,
       maximize: true,
       fullScreen: true
     })
 
     const vib = this.appearance.vibrancy
     const enableTransparent = this.appearance.transparent || !!vib
-    // macOS 在开发环境下，显示 dock 图标
-    try {
-      if (process.platform === 'darwin' && !app.isReady()) {
-        // no-op; ensure app ready elsewhere
-      }
-      if (process.platform === 'darwin' && appIcon && !appIcon.isEmpty()) {
-        app.dock?.setIcon(appIcon)
-      }
-    } catch {}
 
+    // macOS 在开发环境下，显示 dock 图标
+    if (!app.isReady()) {
+      // no-op; ensure app ready elsewhere
+    }
+    applyDockIcon(app, appIcon)
+
+    const windowConfig = getWindowConfig(!appIcon.isEmpty())
     const win = new BrowserWindow({
       x: state.x,
       y: state.y,
@@ -107,20 +128,23 @@ export class WindowService {
       show: false,
       autoHideMenuBar: true,
       transparent: enableTransparent,
-      backgroundColor: enableTransparent ? '#00000000' : undefined,
-      titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden',
+      backgroundColor: enableTransparent ? TITLE_BAR_OVERLAY_COLOR : undefined,
+      titleBarStyle: windowConfig.titleBarStyle,
       titleBarOverlay: {
-        height: 40,
-        color: '#00000000',
-        symbolColor: '#1f1f1f'
+        height: TITLE_BAR_OVERLAY_HEIGHT,
+        color: TITLE_BAR_OVERLAY_COLOR,
+        symbolColor: TITLE_BAR_OVERLAY_SYMBOL_COLOR
       },
-      ...(process.platform === 'darwin'
+      ...(windowConfig.trafficLightPosition
         ? {
-            trafficLightPosition: { x: 12, y: 10 } as const
+            trafficLightPosition: {
+              x: TRAFFIC_LIGHT_POSITION_X,
+              y: TRAFFIC_LIGHT_POSITION_Y
+            } as const
           }
         : {}),
       // Linux/Windows 设置窗口图标；macOS 通过 dock 图标控制
-      ...(process.platform !== 'darwin' && !appIcon.isEmpty() ? { icon: appIcon } : {}),
+      ...(windowConfig.needsIcon ? { icon: appIcon } : {}),
       webPreferences: {
         preload: join(__dirname, '../preload/index.js'),
         contextIsolation: true,
@@ -132,19 +156,21 @@ export class WindowService {
 
     if (vib) {
       try {
-        if (process.platform === 'darwin') {
-          win.setVibrancy(
-            (typeof vib === 'string' ? vib : 'under-window') as Parameters<
-              BrowserWindow['setVibrancy']
-            >[0]
-          )
-        } else if (process.platform === 'win32') {
-          // Acrylic/Mica like effect
-          ;(win as BrowserWindowWithExtendedVibrancy).setVibrancy(
-            typeof vib === 'string' ? vib : 'acrylic'
-          )
+        const vibrancyConfig = getVibrancyConfig(vib)
+        if (vibrancyConfig.supported) {
+          if (isMacOS()) {
+            win.setVibrancy(
+              vibrancyConfig.type as Parameters<BrowserWindow['setVibrancy']>[0]
+            )
+          } else {
+            ;(win as BrowserWindowWithExtendedVibrancy).setVibrancy(
+              vibrancyConfig.type
+            )
+          }
         }
-      } catch {}
+      } catch (err) {
+        log.warn('set-vibrancy-failed', { error: err, vib })
+      }
     }
 
     state.manage(win)
@@ -190,6 +216,7 @@ export class WindowService {
 
     const vib = this.appearance.vibrancy
     const enableTransparent = this.appearance.transparent || !!vib
+    const windowConfig = getWindowConfig(!appIcon.isEmpty())
     const win = new BrowserWindow({
       x: state.x,
       y: state.y,
@@ -201,8 +228,8 @@ export class WindowService {
       alwaysOnTop: true,
       autoHideMenuBar: true,
       transparent: enableTransparent,
-      backgroundColor: enableTransparent ? '#00000000' : undefined,
-      ...(process.platform !== 'darwin' && !appIcon.isEmpty() ? { icon: appIcon } : {}),
+      backgroundColor: enableTransparent ? TITLE_BAR_OVERLAY_COLOR : undefined,
+      ...(windowConfig.needsIcon ? { icon: appIcon } : {}),
       webPreferences: {
         preload: join(__dirname, '../preload/index.js'),
         contextIsolation: true,
@@ -214,18 +241,21 @@ export class WindowService {
 
     if (vib) {
       try {
-        if (process.platform === 'darwin') {
-          win.setVibrancy(
-            (typeof vib === 'string' ? vib : 'under-window') as Parameters<
-              BrowserWindow['setVibrancy']
-            >[0]
-          )
-        } else if (process.platform === 'win32') {
-          ;(win as BrowserWindowWithExtendedVibrancy).setVibrancy(
-            typeof vib === 'string' ? vib : 'acrylic'
-          )
+        const vibrancyConfig = getVibrancyConfig(vib)
+        if (vibrancyConfig.supported) {
+          if (isMacOS()) {
+            win.setVibrancy(
+              vibrancyConfig.type as Parameters<BrowserWindow['setVibrancy']>[0]
+            )
+          } else {
+            ;(win as BrowserWindowWithExtendedVibrancy).setVibrancy(
+              vibrancyConfig.type
+            )
+          }
         }
-      } catch {}
+      } catch (err) {
+        log.warn('mini-window-set-vibrancy-failed', { error: err, vib })
+      }
     }
 
     state.manage(win)
@@ -259,14 +289,15 @@ export class WindowService {
     const state = windowStateKeeper({
       file: `child-${key}.json`,
       path: getConfigRoot(),
-      defaultWidth: options?.width ?? 800,
-      defaultHeight: options?.height ?? 600,
+      defaultWidth: options?.width ?? CHILD_WINDOW_DEFAULT_WIDTH,
+      defaultHeight: options?.height ?? CHILD_WINDOW_DEFAULT_HEIGHT,
       maximize: true,
       fullScreen: false
     })
 
     const vib = this.appearance.vibrancy
     const enableTransparent = this.appearance.transparent || !!vib
+    const windowConfig = getWindowConfig(!appIcon.isEmpty())
     const win = new BrowserWindow({
       x: state.x,
       y: state.y,
@@ -277,8 +308,8 @@ export class WindowService {
       parent: options?.parent ?? undefined,
       modal: options?.modal ?? false,
       transparent: enableTransparent,
-      backgroundColor: enableTransparent ? '#00000000' : undefined,
-      ...(process.platform !== 'darwin' && !appIcon.isEmpty() ? { icon: appIcon } : {}),
+      backgroundColor: enableTransparent ? TITLE_BAR_OVERLAY_COLOR : undefined,
+      ...(windowConfig.needsIcon ? { icon: appIcon } : {}),
       webPreferences: {
         preload: join(__dirname, '../preload/index.js'),
         contextIsolation: true,
@@ -290,18 +321,21 @@ export class WindowService {
 
     if (vib) {
       try {
-        if (process.platform === 'darwin') {
-          win.setVibrancy(
-            (typeof vib === 'string' ? vib : 'under-window') as Parameters<
-              BrowserWindow['setVibrancy']
-            >[0]
-          )
-        } else if (process.platform === 'win32') {
-          ;(win as BrowserWindowWithExtendedVibrancy).setVibrancy(
-            typeof vib === 'string' ? vib : 'acrylic'
-          )
+        const vibrancyConfig = getVibrancyConfig(vib)
+        if (vibrancyConfig.supported) {
+          if (isMacOS()) {
+            win.setVibrancy(
+              vibrancyConfig.type as Parameters<BrowserWindow['setVibrancy']>[0]
+            )
+          } else {
+            ;(win as BrowserWindowWithExtendedVibrancy).setVibrancy(
+              vibrancyConfig.type
+            )
+          }
         }
-      } catch {}
+      } catch (err) {
+        log.warn('child-window-set-vibrancy-failed', { error: err, vib })
+      }
     }
 
     state.manage(win)
