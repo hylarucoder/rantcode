@@ -1,9 +1,9 @@
 import * as fs from 'node:fs/promises'
 import type { Dirent } from 'node:fs'
 import * as path from 'node:path'
-import type { FsTreeNode, FsFile } from '../../shared/orpc/schemas'
+import type { FsTreeNode, FsFile } from '@shared/orpc/schemas'
 import { resolveBaseDir } from './projects'
-import { DEFAULT_FS_BASE, type FsBase } from '../../shared/constants'
+import { DEFAULT_FS_BASE, type FsBase } from '@shared/constants'
 
 const IGNORED_DIRS = new Set<string>([
   'node_modules',

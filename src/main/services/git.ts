@@ -5,9 +5,9 @@ import type {
   GitDiff,
   GitDiffHunk,
   GitDiffFile
-} from '../../shared/orpc/schemas'
+} from '@shared/orpc/schemas'
 import { resolveProjectRoot } from './projects'
-import { GIT_MAX_BUFFER_SIZE } from '../../shared/config/constants'
+import { GIT_MAX_BUFFER_SIZE } from '@shared/config/constants'
 
 export class GitService {
   async status(opts: { projectId: string }): Promise<GitStatus> {

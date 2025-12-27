@@ -25,7 +25,7 @@ import {
   DOCS_FILE_POLL_INTERVAL_MS,
   DOCS_DEBOUNCE_MS,
   DOCS_WATCHER_TTL_MS
-} from '../../shared/config/constants'
+} from '@shared/config/constants'
 
 const log = loggerService.child('docs-watcher')
 

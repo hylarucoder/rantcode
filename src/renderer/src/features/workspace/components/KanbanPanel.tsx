@@ -348,8 +348,12 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
     ensureKanban(projectId)
     if (!taskFilesKey) {
       log.debug('useEffect-noTaskFiles')
-      applyLoadedTasks(projectId, [], { replaceOrder: true })
-      setKanbanLoading(projectId, false)
+      // 检查当前状态，避免不必要的 state 更新（否则会与 @dnd-kit sortable refs 产生无限循环）
+      const currentState = useProjectKanbanStore.getState().projects[projectId]
+      if (!currentState || currentState.tasks.length > 0 || currentState.loading) {
+        applyLoadedTasks(projectId, [], { replaceOrder: true })
+        setKanbanLoading(projectId, false)
+      }
       lastProjectIdRef.current = projectId
       return
     }

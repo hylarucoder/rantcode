@@ -11,7 +11,7 @@ import { getDatabase, getClient } from './client'
 import { sessions, messages } from './schema'
 import { loggerService } from '../services/loggerService'
 import { getSessionsDir as getSessionsDirFromPaths } from '../paths'
-import { humanizeDuration } from '../../shared/utils/humanize'
+import { humanizeDuration } from '@shared/utils/humanize'
 
 const log = loggerService.child('db.migration')
 

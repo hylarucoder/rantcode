@@ -6,12 +6,7 @@ import { is } from '@electron-toolkit/utils'
 import windowStateKeeper from 'electron-window-state'
 import { getConfigRoot } from './paths'
 import { loggerService } from './services/loggerService'
-import {
-  getWindowConfig,
-  getVibrancyConfig,
-  applyDockIcon,
-  isMacOS
-} from '../../shared/utils/platform'
+import { getWindowConfig, getVibrancyConfig, applyDockIcon, isMacOS } from '@shared/utils/platform'
 import {
   MAIN_WINDOW_DEFAULT_WIDTH,
   MAIN_WINDOW_DEFAULT_HEIGHT,
@@ -24,7 +19,7 @@ import {
   TRAFFIC_LIGHT_POSITION_X,
   TRAFFIC_LIGHT_POSITION_Y,
   LOG_MODULE_WINDOW_SERVICE
-} from '../../shared/config/constants'
+} from '@shared/config/constants'
 
 import icon from '../../resources/icon.png?asset'
 const appIcon = nativeImage.createFromPath(icon)
@@ -159,13 +154,9 @@ export class WindowService {
         const vibrancyConfig = getVibrancyConfig(vib)
         if (vibrancyConfig.supported) {
           if (isMacOS()) {
-            win.setVibrancy(
-              vibrancyConfig.type as Parameters<BrowserWindow['setVibrancy']>[0]
-            )
+            win.setVibrancy(vibrancyConfig.type as Parameters<BrowserWindow['setVibrancy']>[0])
           } else {
-            ;(win as BrowserWindowWithExtendedVibrancy).setVibrancy(
-              vibrancyConfig.type
-            )
+            ;(win as BrowserWindowWithExtendedVibrancy).setVibrancy(vibrancyConfig.type)
           }
         }
       } catch (err) {
@@ -244,13 +235,9 @@ export class WindowService {
         const vibrancyConfig = getVibrancyConfig(vib)
         if (vibrancyConfig.supported) {
           if (isMacOS()) {
-            win.setVibrancy(
-              vibrancyConfig.type as Parameters<BrowserWindow['setVibrancy']>[0]
-            )
+            win.setVibrancy(vibrancyConfig.type as Parameters<BrowserWindow['setVibrancy']>[0])
           } else {
-            ;(win as BrowserWindowWithExtendedVibrancy).setVibrancy(
-              vibrancyConfig.type
-            )
+            ;(win as BrowserWindowWithExtendedVibrancy).setVibrancy(vibrancyConfig.type)
           }
         }
       } catch (err) {
@@ -324,13 +311,9 @@ export class WindowService {
         const vibrancyConfig = getVibrancyConfig(vib)
         if (vibrancyConfig.supported) {
           if (isMacOS()) {
-            win.setVibrancy(
-              vibrancyConfig.type as Parameters<BrowserWindow['setVibrancy']>[0]
-            )
+            win.setVibrancy(vibrancyConfig.type as Parameters<BrowserWindow['setVibrancy']>[0])
           } else {
-            ;(win as BrowserWindowWithExtendedVibrancy).setVibrancy(
-              vibrancyConfig.type
-            )
+            ;(win as BrowserWindowWithExtendedVibrancy).setVibrancy(vibrancyConfig.type)
           }
         }
       } catch (err) {

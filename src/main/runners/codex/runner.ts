@@ -3,14 +3,14 @@ import type { WebContents } from 'electron'
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
-import type { RunnerEvent, RunnerRunOptions } from '../../../shared/types/webui'
+import type { RunnerEvent, RunnerRunOptions } from '@shared/types/webui'
 import { resolveProjectRoot } from '../../rpc'
-import { isErrorLike } from '../../../shared/utils/errorLike'
+import { isErrorLike } from '@shared/utils/errorLike'
 import { buildCodexArgs } from './cli'
 import { findExecutable, RUNNER_CONFIGS } from '../detect'
 import { runClaudeCodeSDKStreaming, cancelClaudeCodeSDK } from '../claudecode-sdk'
-import { isAgentSDKRunner } from '../../../shared/runners'
-import { buildEnvWithCustom } from '../../../shared/utils/env'
+import { isAgentSDKRunner } from '@shared/runners'
+import { buildEnvWithCustom } from '@shared/utils/env'
 
 type ExecRunner = NonNullable<RunnerRunOptions['runner']>
 

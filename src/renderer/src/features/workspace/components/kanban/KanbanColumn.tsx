@@ -6,12 +6,11 @@
 import { memo, useMemo } from 'react'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useDroppable } from '@dnd-kit/core'
-import { motion, AnimatePresence } from 'motion/react'
+import { motion } from 'motion/react'
 import { cn } from '@/lib/utils'
 import { type Task } from './types'
 import { TASK_COLUMNS } from './constants'
 import { SortableTaskCard } from './TaskCard'
-import { useKanbanContext } from './KanbanContext'
 
 interface KanbanColumnProps {
   columnId: 'backlog' | 'todo' | 'doing' | 'in-review' | 'done' | 'canceled'
@@ -26,7 +25,8 @@ export const KanbanColumn = memo(function KanbanColumn({
   activeId,
   t
 }: KanbanColumnProps) {
-  const { onOpenFile, onChatWithFile, onStatusChange, onDelete } = useKanbanContext()
+  // 不在这里解构 context！让 SortableTaskCard 自己从 context 读取
+  // 否则每次渲染都会创建新的 () => {} 函数引用，导致 memo 失效
   const taskIds = useMemo(() => tasks.map((t) => t.id), [tasks])
 
   // 获取列配置
@@ -43,14 +43,12 @@ export const KanbanColumn = memo(function KanbanColumn({
   })
 
   return (
-    <motion.div
+    <div
       ref={setDroppableRef}
-      layout
       className={cn(
         'flex w-72 min-w-[288px] flex-col rounded-lg bg-muted/30 transition-colors',
         isOver && activeId && 'ring-2 ring-primary/50 ring-inset'
       )}
-      transition={{ type: 'spring', stiffness: 300, damping: 30 }}
     >
       {/* Column Header */}
       <div className="flex items-center gap-2 px-3 py-2.5">
@@ -72,31 +70,16 @@ export const KanbanColumn = memo(function KanbanColumn({
             isOver && activeId && 'bg-primary/5'
           )}
         >
-          <AnimatePresence mode="popLayout">
-            {tasks.map((task) => (
-              <motion.div
-                key={task.id}
-                layout
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{
-                  layout: { type: 'spring', stiffness: 300, damping: 30 },
-                  opacity: { duration: 0.15 }
-                }}
-              >
-                <SortableTaskCard
-                  task={task}
-                  isDragging={activeId === task.id}
-                  onOpenFile={onOpenFile}
-                  onChatWithFile={onChatWithFile}
-                  onStatusChange={onStatusChange}
-                  onDelete={onDelete}
-                  t={t}
-                />
-              </motion.div>
-            ))}
-          </AnimatePresence>
+          {/* 移除 AnimatePresence：与 @dnd-kit 的 useSortable callback ref 结合会导致无限循环 */}
+          {/* 参考: rantflow/design/006-react-render-stability.mdx */}
+          {tasks.map((task) => (
+            <SortableTaskCard
+              key={task.id}
+              task={task}
+              isDragging={activeId === task.id}
+              t={t}
+            />
+          ))}
 
           {/* Empty column placeholder */}
           {tasks.length === 0 && (
@@ -115,6 +98,6 @@ export const KanbanColumn = memo(function KanbanColumn({
           )}
         </div>
       </SortableContext>
-    </motion.div>
+    </div>
   )
 })

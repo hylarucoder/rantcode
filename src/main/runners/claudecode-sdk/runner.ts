@@ -6,14 +6,14 @@
  */
 import { query, type Options, type SDKMessage } from '@anthropic-ai/claude-agent-sdk'
 import { randomUUID } from 'node:crypto'
-import type { RunnerRunOptions } from '../../../shared/types/webui'
+import type { RunnerRunOptions } from '@shared/types/webui'
 import { notifyCodex } from '../../notifyBridge'
 import { findExecutable, RUNNER_CONFIGS } from '../detect'
-import type { Runner } from '../../../shared/runners'
+import type { Runner } from '@shared/runners'
 import { resolveProjectRoot } from '../../rpc'
 import { readClaudeTokens, type ClaudeTokens } from '../../settings/tokens'
-import { CLAUDE_VENDOR_CONFIGS } from '../../../shared/config/claudeVendors'
-import { buildEnvWithPath } from '../../../shared/utils/env'
+import { CLAUDE_VENDOR_CONFIGS } from '@shared/config/claudeVendors'
+import { buildEnvWithPath } from '@shared/utils/env'
 
 // dispatchEvent 直接使用 notifyCodex
 const dispatchEvent = notifyCodex
@@ -436,7 +436,7 @@ export async function testClaudeCodeSDK(runner: Runner): Promise<{
 // ============================================================================
 
 import { z } from 'zod'
-import { claudeVendorRunInputSchema } from '../../../shared/orpc/schemas'
+import { claudeVendorRunInputSchema } from '@shared/orpc/schemas'
 import * as fs from 'node:fs/promises'
 import { constants as fsConstants } from 'node:fs'
 import { spawn } from 'node:child_process'

@@ -5,8 +5,8 @@ import * as path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { loggerService } from './loggerService'
 import { getProjectsStorePath as getProjectsStorePathFromPaths } from '../paths'
-import type { ProjectInfo, CreateProjectInput, UpdateProjectInput } from '../../shared/orpc/schemas'
-import { FS_BASE_KEYS, DEFAULT_FS_BASE, type FsBase } from '../../shared/constants'
+import type { ProjectInfo, CreateProjectInput, UpdateProjectInput } from '@shared/orpc/schemas'
+import { FS_BASE_KEYS, DEFAULT_FS_BASE, type FsBase } from '@shared/constants'
 
 type ProjectRecord = ProjectInfo
 

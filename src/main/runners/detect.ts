@@ -2,10 +2,10 @@ import path from 'node:path'
 import fs from 'node:fs/promises'
 import { constants as fsConstants } from 'node:fs'
 import { spawn } from 'node:child_process'
-import type { Runner } from '../../shared/runners'
-import { CLAUDE_VENDOR_CONFIGS } from '../../shared/config/claudeVendors'
+import type { Runner } from '@shared/runners'
+import { CLAUDE_VENDOR_CONFIGS } from '@shared/config/claudeVendors'
 import { loggerService } from '../services/loggerService'
-import { buildEnv } from '../../../shared/utils/env'
+import { buildEnv } from '@shared/utils/env'
 
 const log = loggerService.child('detect')
 

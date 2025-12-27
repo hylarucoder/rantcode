@@ -1,5 +1,5 @@
 import { app } from 'electron'
-import type { HealthResponse } from '../../shared/orpc/schemas'
+import type { HealthResponse } from '@shared/orpc/schemas'
 
 export class SystemService {
   async health(): Promise<HealthResponse> {

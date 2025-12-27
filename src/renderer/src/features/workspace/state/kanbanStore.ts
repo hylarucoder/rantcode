@@ -86,24 +86,37 @@ export const useProjectKanbanStore = create<KanbanStoreState>()(
   subscribeWithSelector(
     immer<KanbanStoreState>((set) => ({
       projects: {},
-      ensure: (projectId, initializer) =>
+      ensure: (projectId, initializer) => {
+        // 先检查项目是否已存在，避免不必要的 set() 调用
+        const current = useProjectKanbanStore.getState().projects[projectId]
+        if (current && !initializer) return
         set((state) => {
-          const current = state.projects[projectId]
-          if (current) {
+          const existing = state.projects[projectId]
+          if (existing) {
             if (!initializer) return
             const patch = initializer() ?? {}
-            Object.assign(current, patch)
+            Object.assign(existing, patch)
             return
           }
           state.projects[projectId] = { ...defaultKanbanProjectState(), ...initializer?.() }
-        }),
-      setLoading: (projectId, loading) =>
+        })
+      },
+      setLoading: (projectId, loading) => {
+        // 检查是否需要更新，避免不必要的 set()
+        const ws = useProjectKanbanStore.getState().projects[projectId]
+        if (!ws || ws.loading === loading) return
         set((state) => {
-          const ws = state.projects[projectId]
-          if (!ws) return
-          ws.loading = loading
-        }),
-      applyLoadedTasks: (projectId, loaded, opts) =>
+          const s = state.projects[projectId]
+          if (!s) return
+          s.loading = loading
+        })
+      },
+      applyLoadedTasks: (projectId, loaded, opts) => {
+        // 如果加载的是空列表且当前已经是空状态，则跳过更新
+        const currentWs = useProjectKanbanStore.getState().projects[projectId]
+        if (loaded.length === 0 && currentWs && currentWs.tasks.length === 0) {
+          return
+        }
         set((state) => {
           const ws = state.projects[projectId]
           if (!ws) return
@@ -137,7 +150,8 @@ export const useProjectKanbanStore = create<KanbanStoreState>()(
 
           ws.orderByStatus = nextOrder
           ws.tasks = flattenTasks(ws.tasksById, ws.orderByStatus)
-        }),
+        })
+      },
       applyTaskStatusLocal: (projectId, taskId, newStatus) =>
         set((state) => {
           const ws = state.projects[projectId]

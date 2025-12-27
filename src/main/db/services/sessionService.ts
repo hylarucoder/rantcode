@@ -16,8 +16,8 @@ import type {
   updateMessageInputSchema,
   listSessionsInputSchema,
   getSessionInputSchema
-} from '../../../shared/orpc/schemas'
-import { RUNNER_VALUES } from '../../../shared/runners'
+} from '@shared/orpc/schemas'
+import { RUNNER_VALUES } from '@shared/runners'
 
 // 有效的 runner 值集合
 const VALID_RUNNERS = new Set<string>(RUNNER_VALUES)

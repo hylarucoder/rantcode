@@ -1,7 +1,7 @@
 import { eq, desc, and, inArray } from 'drizzle-orm'
 import { getDatabase } from '../client'
 import { sessions, messages, type SessionRow, type MessageRow } from '../schema'
-import type { Runner } from '../../../shared/runners'
+import type { Runner } from '@shared/runners'
 
 /**
  * 清理遗留的 running 状态消息

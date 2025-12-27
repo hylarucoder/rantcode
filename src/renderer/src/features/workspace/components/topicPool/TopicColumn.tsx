@@ -48,14 +48,12 @@ export const TopicColumn = memo(function TopicColumn({
   })
 
   return (
-    <motion.div
+    <div
       ref={setDroppableRef}
-      layout
       className={cn(
         'flex w-72 min-w-[288px] flex-col rounded-lg bg-muted/30 transition-colors',
         isOver && activeId && 'ring-2 ring-primary/50 ring-inset'
       )}
-      transition={{ type: 'spring', stiffness: 300, damping: 30 }}
     >
       {/* Column Header */}
       <div className="flex items-center gap-2 px-3 py-2.5">
@@ -77,18 +75,14 @@ export const TopicColumn = memo(function TopicColumn({
             isOver && activeId && 'bg-primary/5'
           )}
         >
-          <AnimatePresence mode="popLayout">
+          <AnimatePresence mode="sync">
             {topics.map((topic) => (
               <motion.div
                 key={topic.id}
-                layout
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{
-                  layout: { type: 'spring', stiffness: 300, damping: 30 },
-                  opacity: { duration: 0.15 }
-                }}
+                transition={{ duration: 0.15 }}
               >
                 <SortableTopicCard
                   topic={topic}
@@ -119,6 +113,6 @@ export const TopicColumn = memo(function TopicColumn({
           )}
         </div>
       </SortableContext>
-    </motion.div>
+    </div>
   )
 })

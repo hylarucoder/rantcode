@@ -5,7 +5,7 @@
 import { memo } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { motion } from 'motion/react'
+
 import { MoreHorizontal, GripVertical, Image, Tag } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -56,13 +56,13 @@ export const SortableTopicCard = memo(function SortableTopicCard({
   }
 
   // 拖拽时显示占位符
+  // 使用普通 div 而非 motion.div，避免 layout 动画 + ref 回调引发无限循环
+  // 参考: rantflow/design/006-react-render-stability.mdx
   if (isSortableDragging) {
     return (
-      <motion.div
+      <div
         ref={setNodeRef}
         style={style}
-        layout
-        transition={{ layout: { duration: 0 } }}
         className="pointer-events-none h-[100px] rounded-lg border-2 border-dashed border-primary/30 bg-primary/5 opacity-0"
       />
     )
@@ -230,9 +230,9 @@ export function TopicCardOverlay({ topic }: { topic: Topic }) {
     <SortableTopicCard
       topic={topic}
       isOverlay
-      onEdit={() => {}}
-      onDelete={() => {}}
-      onStatusChange={() => {}}
+      onEdit={() => { }}
+      onDelete={() => { }}
+      onStatusChange={() => { }}
     />
   )
 }

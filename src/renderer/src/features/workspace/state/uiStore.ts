@@ -112,24 +112,43 @@ export const useProjectUIStore = create<UIStoreState>()(
             ws.activeView = view
           }),
         // 文档预览 actions
-        setPreviewHtml: (projectId, html) =>
+        setPreviewHtml: (projectId, html) => {
+          const current = useProjectUIStore.getState().projects[projectId]?.previewHtml
+          if (current === html) return
           set((state) => {
             const ws = state.projects[projectId]
             if (!ws) return
             ws.previewHtml = html
-          }),
-        setPreviewRendering: (projectId, rendering) =>
+          })
+        },
+        setPreviewRendering: (projectId, rendering) => {
+          const current = useProjectUIStore.getState().projects[projectId]?.previewRendering
+          if (current === rendering) return
           set((state) => {
             const ws = state.projects[projectId]
             if (!ws) return
             ws.previewRendering = rendering
-          }),
-        setPreviewToc: (projectId, toc) =>
+          })
+        },
+        setPreviewToc: (projectId, toc) => {
+          // 浅比较数组，避免因新数组引用触发无限循环
+          const currentToc = useProjectUIStore.getState().projects[projectId]?.previewToc
+          if (currentToc && currentToc.length === toc.length) {
+            let equal = true
+            for (let i = 0; i < toc.length; i++) {
+              if (currentToc[i] !== toc[i]) {
+                equal = false
+                break
+              }
+            }
+            if (equal) return
+          }
           set((state) => {
             const ws = state.projects[projectId]
             if (!ws) return
             ws.previewToc = toc
-          }),
+          })
+        },
         // Sessions/Assistants 面板
         setChatPanelTab: (projectId, tab) =>
           set((state) => {
