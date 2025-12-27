@@ -453,7 +453,7 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
           projectId
         })
 
-        const columnLabel = columns.find((c) => c.id === newStatus)?.labelKey
+        const columnLabel = TASK_COLUMNS.find((c) => c.id === newStatus)?.labelKey
         toast.success(
           t('workspace.kanban.movedTo', { column: columnLabel ? t(columnLabel) : newStatus })
         )
