@@ -127,7 +127,7 @@ export function Composer({
     }
   }, [value])
 
-  const isMac = process.platform === 'darwin'
+  const isMac = window.api.electron.process.platform === 'darwin'
 
   return (
     <div className="relative flex flex-col overflow-hidden rounded-xl border border-border/60 bg-muted/30 shadow-sm transition-colors focus-within:border-primary/50 focus-within:ring-1 focus-within:ring-primary/20">

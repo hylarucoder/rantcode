@@ -46,8 +46,8 @@ export default function PreviewPanel({
         return
       }
 
-      // 处理相对路径的 .mdx 文件链接
-      if (href.endsWith('.mdx') && !href.startsWith('http://') && !href.startsWith('https://')) {
+      // 处理相对路径的 .md 文件链接
+      if (href.endsWith('.md') && !href.startsWith('http://') && !href.startsWith('https://')) {
         e.preventDefault()
         if (!docPath || !onNavigate) return
 

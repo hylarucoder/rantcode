@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { useRunClaudePromptMutation } from '../api/hooks'
 import { ClaudeVendorConfig, TokenKey, ENV_KEY_NAMES } from '../lib/vendorConfig'
+import { getPrompt } from '@shared/prompts'
 
 interface UseVendorTestOptions {
   config: ClaudeVendorConfig
@@ -56,7 +57,7 @@ export function useVendorTest({
           promptMode: 'arg',
           envVars: { ...(config.envVars || {}), [envKey]: tokenValue }
         },
-        prompt: '你是什么大模型'
+        prompt: getPrompt('test.vendor')
       })) as { ok: boolean; error?: string; output?: string; command?: string }
 
       setTestOutput(res.output || '')

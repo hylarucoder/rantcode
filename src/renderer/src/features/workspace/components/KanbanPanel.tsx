@@ -35,6 +35,7 @@ import type { DocsWatcherEvent } from '@shared/types/webui'
 import { useGlobalChatStore } from '@/features/global-chat'
 import { getLogger } from '@/lib/logger'
 import { EMPTY_TASKS, useProjectKanbanStore } from '@/features/workspace/state/kanbanStore'
+import { getTaskCreatePrompt, getTaskCheckStatusPrompt } from '@shared/prompts'
 
 import {
   type Task,
@@ -177,8 +178,8 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
         (child) =>
           child &&
           !child.dir &&
-          child.name?.endsWith('.mdx') &&
-          child.name.toLowerCase() !== 'readme.mdx'
+          child.name?.endsWith('.md') &&
+          child.name.toLowerCase() !== 'readme.md'
       )
       .map((child) => ({
         name: child.name || '',
@@ -206,11 +207,13 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
       const showSpinner = options?.showSpinner ?? false
       const token = showSpinner ? (spinnerTokenRef.current += 1) : spinnerTokenRef.current
 
+      log.debug('loadTasks-start', { showSpinner, token, projectId })
       if (showSpinner && projectId) setKanbanLoading(projectId, true)
 
       try {
         const files = taskFilesRef.current
         if (!projectId || files.length === 0) {
+          log.debug('loadTasks-empty', { projectId, filesLength: files.length })
           if (projectId) {
             applyLoadedTasks(projectId, [], { replaceOrder: true })
             setKanbanLoading(projectId, false)
@@ -270,6 +273,12 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
         lastProjectIdRef.current = projectId
         applyLoadedTasks(projectId, loadedTasks, { replaceOrder: shouldReplace })
       } finally {
+        log.debug('loadTasks-finally', {
+          showSpinner,
+          currentToken: spinnerTokenRef.current,
+          expectedToken: token,
+          projectId
+        })
         if (showSpinner && spinnerTokenRef.current === token) {
           if (projectId) setKanbanLoading(projectId, false)
         }
@@ -283,14 +292,18 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
     if (!projectId) return
     ensureKanban(projectId)
     if (!taskFilesKey) {
+      log.debug('useEffect-noTaskFiles')
       applyLoadedTasks(projectId, [], { replaceOrder: true })
+      setKanbanLoading(projectId, false)
       lastProjectIdRef.current = projectId
       return
     }
-    // 只有“第一次真正有任务时”才展示 spinner；后续文件列表变化/自动刷新走静默
+    // 只有"第一次真正有任务时"才展示 spinner；后续文件列表变化/自动刷新走静默
     const showSpinner = tasksRef.current.length === 0
+    const currentTaskFiles = taskFilesRef.current
+    log.debug('useEffect-loadTasks', { showSpinner, taskFilesLength: currentTaskFiles.length })
     void loadTasks({ showSpinner })
-  }, [projectId, taskFilesKey, loadTasks, ensureKanban, applyLoadedTasks])
+  }, [projectId, taskFilesKey, loadTasks, ensureKanban, applyLoadedTasks, setKanbanLoading, log])
 
   // 监听 task 目录文件变化
   useEffect(() => {
@@ -489,28 +502,12 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
   // 创建新任务
   const handleCreateTask = useCallback(
     (params: { prompt: string; status: TaskStatus; priority: TaskPriority; owner: string }) => {
-      const fullPrompt = `请帮我在 rantflow/task/ 目录下创建一个任务文档。
-
-## 要求
-
-1. **只操作文档**：只在 rantflow/ 目录下创建或修改 Markdown 文件，**禁止修改任何代码文件**
-2. **文件命名**：根据任务内容概括一个简短的英文或中文标题作为文件名（使用连字符连接）
-3. **Frontmatter 格式**：
-   \`\`\`yaml
-   ---
-   title: <根据任务内容概括的标题>
-   status: ${params.status}
-   priority: ${params.priority}${params.owner ? `\n   owner: ${params.owner}` : ''}
-   ---
-   \`\`\`
-4. **文档结构**：包含任务描述、目标、待办事项、验收标准等章节
-
-## 任务描述
-
-${params.prompt}
-
----
-请根据以上任务描述创建任务文档。记住：**只操作 rantflow/ 下的文档，不要修改代码**。`
+      const fullPrompt = getTaskCreatePrompt({
+        status: params.status,
+        priority: params.priority,
+        owner: params.owner,
+        prompt: params.prompt
+      })
 
       setSelectedProjectId(projectId)
       setInitialPrompt(fullPrompt)
@@ -523,19 +520,7 @@ ${params.prompt}
   const handleCheckTaskStatus = useCallback(
     (filePath: string) => {
       setSelectedProjectId(projectId)
-      setInitialPrompt(`@${filePath} 请分析这个任务文档和当前代码库的实现情况，然后更新任务状态。
-
-## 分析步骤
-
-1. 阅读任务文档，理解目标和验收标准
-2. 检查相关代码实现
-3. 判断完成情况并更新 status 字段
-
-## 输出要求
-
-1. **只更新文档**：只修改 rantflow/ 下的任务文档
-2. **更新 frontmatter**：将 status 更新为最准确的值
-3. **添加分析说明**：在文档中添加实现情况分析章节`)
+      setInitialPrompt(getTaskCheckStatusPrompt({ filePath }))
       openGlobalChat()
     },
     [projectId, setSelectedProjectId, setInitialPrompt, openGlobalChat]

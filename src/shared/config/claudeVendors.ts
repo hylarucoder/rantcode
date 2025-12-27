@@ -61,9 +61,9 @@ export const CLAUDE_VENDOR_CONFIGS: Record<ClaudeVendorConfigKey, ClaudeVendorCo
     vendorKey: 'glm',
     baseUrl: 'https://open.bigmodel.cn/api/anthropic',
     models: {
-      primary: 'GLM-4.6',
-      fast: 'GLM-4.6',
-      options: ['GLM-4.6'] as const
+      primary: 'GLM-4.7',
+      fast: 'GLM-4.7',
+      options: ['GLM-4.7', 'GLM-4.6'] as const
     },
     apiKeyEnv: 'ZHIPU_API_KEY',
     tokenEnvKey: 'glm',
