@@ -9,6 +9,7 @@ import {
   CommandList
 } from '@/components/ui/command'
 import { useFsTreeQuery, fetchFile } from '@/features/spec'
+import { FILE_TREE_DEPTH } from '@/features/spec/constants'
 import type { FsTreeNode, SpecDocMeta } from '@/types'
 import { useProject } from '@/app/providers'
 import type { FsBase } from '@shared/constants'
@@ -36,10 +37,10 @@ export default function DocCommandPalette({
 }) {
   const { projectId } = useProject()
   const [open, setOpen] = useState(false)
-  const docsTree = useFsTreeQuery({ base: '.rantnote', depth: 8, projectId, enabled: !!projectId })
+  const docsTree = useFsTreeQuery({ base: '.rantnote', depth: FILE_TREE_DEPTH, projectId, enabled: !!projectId })
   const repoTree = useFsTreeQuery({
     base: 'projectRoot',
-    depth: 8,
+    depth: FILE_TREE_DEPTH,
     projectId,
     enabled: !!projectId && !!docsTree.isError
   })

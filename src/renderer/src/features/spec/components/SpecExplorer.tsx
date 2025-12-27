@@ -25,6 +25,7 @@ import {
   useDocsTreeAutoRefetch
 } from '../state/docsStore'
 import { useProject } from '@/app/providers'
+import { FILE_TREE_DEPTH } from '../constants'
 import type { FsTreeNode, SpecDocMeta } from '@/types'
 import type { FsBase } from '@shared/constants'
 import { FS_BASE_KEYS, DEFAULT_FS_BASE } from '@shared/constants'
@@ -90,9 +91,9 @@ export default function SpecExplorer({
   }, [])
 
   // 仅使用 .rantnote 目录，不再回退到 repo
-  const docsTree = useFsTreeQuery({ base: '.rantnote', depth: 8, projectId, enabled: !!projectId })
+  const docsTree = useFsTreeQuery({ base: '.rantnote', depth: FILE_TREE_DEPTH, projectId, enabled: !!projectId })
   // 基于 docs watcher 自动触发文件树失效/刷新
-  useDocsTreeAutoRefetch(projectId, 8)
+  useDocsTreeAutoRefetch(projectId, FILE_TREE_DEPTH)
 
   const openPath = useCallback(
     async (p: string, base?: FsBase) => {

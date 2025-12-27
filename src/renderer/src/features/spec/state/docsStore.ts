@@ -4,6 +4,7 @@ import { orpc } from '@/lib/orpcQuery'
 import { FS_BASE_KEYS } from '@shared/constants'
 import { create } from 'zustand'
 import type { DocsWatcherEvent } from '@shared/types/webui'
+import { FILE_TREE_DEPTH } from '../constants'
 
 const DEFAULT_PROJECT_KEY = '__default__'
 
@@ -203,8 +204,8 @@ export function useDocContent(projectId: string | undefined, path: string | unde
 }
 
 // 当 rantflow 目录发生变更（新增/修改/删除/ready）时，自动触发 fs.tree 的失效，从而刷新文件列表。
-// 默认与 SpecExplorer 的深度保持一致（8）。
-export function useDocsTreeAutoRefetch(projectId?: string, depth: number = 8): void {
+// 默认与 SpecExplorer 的深度保持一致（FILE_TREE_DEPTH）。
+export function useDocsTreeAutoRefetch(projectId?: string, depth: number = FILE_TREE_DEPTH): void {
   const qc = useQueryClient()
 
   useEffect(() => {

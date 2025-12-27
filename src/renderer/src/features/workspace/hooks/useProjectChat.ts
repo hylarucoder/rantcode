@@ -4,6 +4,18 @@ import type { SessionsNamespace } from '@shared/orpc/client-types'
 import type { RunnerEvent } from '@shared/types/webui'
 import { useProjectChatStore, getSessionsApi, EMPTY_SESSIONS } from '../state/chatStore'
 
+/** Helper to sync session operations to backend with error handling */
+async function syncToBackendWithRetry<T>(
+  apiCall: () => Promise<T>,
+  errorMessage: string
+): Promise<void> {
+  try {
+    await apiCall()
+  } catch (err) {
+    console.error(errorMessage, err)
+  }
+}
+
 export function useProjectChat(projectId: string) {
   // 使用 subscribeWithSelector 的选择性订阅能力
   const sessions = useProjectChatStore((s) => s.projects[projectId]?.sessions ?? EMPTY_SESSIONS)
@@ -37,60 +49,61 @@ export function useProjectChat(projectId: string) {
     }
   }, [projectId, ensure, loadFromBackend])
 
+  // 创建本地 session 对象
+  const createLocalSession = useCallback(
+    (sessionInput: Omit<Session, 'id'> & { id?: string }): Session => ({
+      id: sessionInput.id || crypto.randomUUID(),
+      title: sessionInput.title,
+      messages: sessionInput.messages || []
+    }),
+    []
+  )
+
+  // 同步初始消息到后端
+  const syncInitialMessages = useCallback(
+    async (api: SessionsNamespace, sessionId: string, messages: Message[]): Promise<void> => {
+      if (messages.length === 0) return
+      try {
+        await api.appendMessages.call({ projectId, sessionId, messages })
+      } catch (msgErr) {
+        console.error('[sessions] Failed to append initial messages:', msgErr)
+        // 即使消息同步失败，本地已有消息
+      }
+    },
+    [projectId]
+  )
+
+  // 在后端创建 session
+  const createBackendSession = useCallback(
+    async (api: SessionsNamespace, sessionInput: Omit<Session, 'id'> & { id?: string }): Promise<Session> => {
+      const backendSession = await api.create.call({ projectId, title: sessionInput.title })
+      await syncInitialMessages(api, backendSession.id, sessionInput.messages || [])
+      return { ...backendSession, messages: sessionInput.messages || [] }
+    },
+    [projectId, syncInitialMessages]
+  )
+
   // 创建 session 并同步到后端
-  // 重要：先在后端创建，使用后端返回的 ID，确保前后端 ID 一致
   const addSession = useCallback(
     async (sessionInput: Omit<Session, 'id'> & { id?: string }) => {
       const api = getSessionsApi() as SessionsNamespace | null
       if (api) {
         try {
-          // 先在后端创建 session，获取后端生成的 ID
-          const backendSession = await api.create.call({
-            projectId,
-            title: sessionInput.title
-          })
-          // 如果传入了初始消息，需要同步到后端
-          const initialMessages = sessionInput.messages || []
-          if (initialMessages.length > 0) {
-            try {
-              await api.appendMessages.call({
-                projectId,
-                sessionId: backendSession.id,
-                messages: initialMessages
-              })
-              backendSession.messages = initialMessages
-            } catch (msgErr) {
-              console.error('[sessions] Failed to append initial messages:', msgErr)
-              // 即使消息同步失败，也把消息添加到本地
-              backendSession.messages = initialMessages
-            }
-          }
-          // 使用后端返回的 session（包含后端生成的 ID）
+          const backendSession = await createBackendSession(api, sessionInput)
           addSessionStore(projectId, backendSession)
           return backendSession
         } catch (err) {
           console.error('[sessions] Failed to create session in backend:', err)
-          // 后端失败时，仍然在本地创建（使用传入的 ID 或生成新的）
-          const localSession: Session = {
-            id: sessionInput.id || crypto.randomUUID(),
-            title: sessionInput.title,
-            messages: sessionInput.messages || []
-          }
+          const localSession = createLocalSession(sessionInput)
           addSessionStore(projectId, localSession)
           return localSession
         }
-      } else {
-        // 没有 API 时，在本地创建
-        const localSession: Session = {
-          id: sessionInput.id || crypto.randomUUID(),
-          title: sessionInput.title,
-          messages: sessionInput.messages || []
-        }
-        addSessionStore(projectId, localSession)
-        return localSession
       }
+      const localSession = createLocalSession(sessionInput)
+      addSessionStore(projectId, localSession)
+      return localSession
     },
-    [projectId, addSessionStore]
+    [projectId, addSessionStore, createBackendSession, createLocalSession]
   )
 
   // 删除 session 并同步到后端
@@ -99,11 +112,10 @@ export function useProjectChat(projectId: string) {
       removeSessionStore(projectId, sessionId)
       const api = getSessionsApi() as SessionsNamespace | null
       if (api) {
-        try {
-          await api.delete.call({ projectId, sessionId })
-        } catch (err) {
-          console.error('[sessions] Failed to delete session in backend:', err)
-        }
+        await syncToBackendWithRetry(
+          () => api.delete.call({ projectId, sessionId }),
+          '[sessions] Failed to delete session in backend:'
+        )
       }
     },
     [projectId, removeSessionStore]
@@ -115,11 +127,10 @@ export function useProjectChat(projectId: string) {
       updateSessionTitleStore(projectId, sessionId, title)
       const api = getSessionsApi() as SessionsNamespace | null
       if (api) {
-        try {
-          await api.update.call({ projectId, sessionId, title })
-        } catch (err) {
-          console.error('[sessions] Failed to update session title in backend:', err)
-        }
+        await syncToBackendWithRetry(
+          () => api.update.call({ projectId, sessionId, title }),
+          '[sessions] Failed to update session title in backend:'
+        )
       }
     },
     [projectId, updateSessionTitleStore]
@@ -131,11 +142,10 @@ export function useProjectChat(projectId: string) {
       archiveSessionStore(projectId, sessionId, archived)
       const api = getSessionsApi() as SessionsNamespace | null
       if (api) {
-        try {
-          await api.update.call({ projectId, sessionId, archived })
-        } catch (err) {
-          console.error('[sessions] Failed to archive session in backend:', err)
-        }
+        await syncToBackendWithRetry(
+          () => api.update.call({ projectId, sessionId, archived }),
+          '[sessions] Failed to archive session in backend:'
+        )
       }
     },
     [projectId, archiveSessionStore]

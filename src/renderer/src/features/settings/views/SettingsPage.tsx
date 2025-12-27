@@ -25,9 +25,9 @@ import TTSSettings from '../components/TTSSettings'
 import { AgentInfoCard, GeneralSettingsPanel } from '../components'
 import { CLAUDE_VENDOR_CONFIGS, type ClaudeVendorConfigKey } from '@shared/config/claudeVendors'
 
-type Cat = 'general' | 'agents' | 'sounds'
-type AgentsItem = 'codex' | 'claude' | 'kimi' | 'glm' | 'minimax'
-type SoundsItem = 'sfx' | 'audioFx' | 'tts'
+type PrimaryCategory = 'general' | 'agents' | 'sounds'
+type AgentType = 'codex' | 'claude' | 'kimi' | 'glm' | 'minimax'
+type SoundEffectType = 'sfx' | 'audioFx' | 'tts'
 
 // Helper function to create default config from unified configuration
 function createVendorDefaultConfig(key: ClaudeVendorConfigKey) {
@@ -46,12 +46,37 @@ function createVendorDefaultConfig(key: ClaudeVendorConfigKey) {
   }
 }
 
+const VALID_AGENT_TYPES: AgentType[] = ['codex', 'claude', 'kimi', 'glm', 'minimax']
+
+// Agent info card configuration for codex and claude
+const LEGACY_AGENT_CONFIGS = [
+  {
+    agentType: 'codex' as const,
+    titleKey: 'settings.agents.codex',
+    subtitleKey: 'settings.agents.codexSubtitle',
+    dataKey: 'codex' as const,
+    pathKey: 'codexNotFound',
+    versionKey: 'versionEmpty'
+  },
+  {
+    agentType: 'claude' as const,
+    titleKey: 'settings.agents.claude',
+    subtitleKey: 'settings.agents.claudeSubtitle',
+    dataKey: 'claudeCode' as const,
+    pathKey: 'claudeNotFound',
+    versionKey: 'versionEmpty'
+  }
+] as const
+
+// Claude vendor agent types
+const VENDOR_AGENT_TYPES: readonly ['kimi', 'glm', 'minimax'] = ['kimi', 'glm', 'minimax'] as const
+
 export default function SettingsPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
 
-  const PRIMARY_CATEGORIES: { key: Cat; label: string; icon: React.ReactNode; desc: string }[] = [
+  const PRIMARY_CATEGORIES: { key: PrimaryCategory; label: string; icon: React.ReactNode; desc: string }[] = [
     {
       key: 'general',
       label: t('settings.categories.general'),
@@ -73,7 +98,7 @@ export default function SettingsPage() {
   ]
 
   const AGENTS_ITEMS: {
-    key: AgentsItem
+    key: AgentType
     label: string
     icon: React.ReactNode
     iconColor: string
@@ -110,7 +135,7 @@ export default function SettingsPage() {
     }
   ]
 
-  const SOUNDS_ITEMS: { key: SoundsItem; label: string; icon: React.ReactNode }[] = [
+  const SOUNDS_ITEMS: { key: SoundEffectType; label: string; icon: React.ReactNode }[] = [
     { key: 'sfx', label: t('settings.sounds.uiSfx'), icon: <Music2 className="h-3.5 w-3.5" /> },
     {
       key: 'audioFx',
@@ -121,14 +146,13 @@ export default function SettingsPage() {
   ]
 
   // 从 URL 参数读取初始选中的 agent
-  const agentsParam = searchParams.get('agents') as AgentsItem | null
-  const validAgentsItems: AgentsItem[] = ['codex', 'claude', 'kimi', 'glm', 'minimax']
+  const agentsParam = searchParams.get('agents') as AgentType | null
   const initialAgentsItem =
-    agentsParam && validAgentsItems.includes(agentsParam) ? agentsParam : 'kimi'
+    agentsParam && VALID_AGENT_TYPES.includes(agentsParam) ? agentsParam : 'kimi'
 
-  const [cat, setCat] = useState<Cat>(agentsParam ? 'agents' : 'agents')
-  const [agentsItem, setAgentsItem] = useState<AgentsItem>(initialAgentsItem)
-  const [soundsItem, _setSoundsItem] = useState<SoundsItem>('audioFx')
+  const [cat, setCat] = useState<PrimaryCategory>(agentsParam ? 'agents' : 'agents')
+  const [agentsItem, setAgentsItem] = useState<AgentType>(initialAgentsItem)
+  const [soundsItem, setSoundsItem] = useState<SoundEffectType>('audioFx')
 
   const infoQuery = useAgentsInfoQuery()
   const info = (infoQuery.data || {}) as {
@@ -278,54 +302,34 @@ export default function SettingsPage() {
           </div>
 
           <div className="p-6">
-            {cat === 'agents' && agentsItem === 'codex' && (
-              <AgentInfoCard
-                title={t('settings.agents.codex')}
-                subtitle={t('settings.agents.codexSubtitle')}
-                executablePath={info?.codex?.executablePath}
-                version={info?.codex?.version}
-                pathPlaceholder={t('settings.agents.codexNotFound')}
-                versionPlaceholder={t('settings.agents.versionEmpty')}
-                onRefresh={() => infoQuery.refetch()}
-                isRefetching={infoQuery.isFetching}
-              />
-            )}
-
-            {cat === 'agents' && agentsItem === 'claude' && (
-              <AgentInfoCard
-                title={t('settings.agents.claude')}
-                subtitle={t('settings.agents.claudeSubtitle')}
-                executablePath={info?.claudeCode?.executablePath}
-                version={info?.claudeCode?.version}
-                pathPlaceholder={t('settings.agents.claudeNotFound')}
-                versionPlaceholder={t('settings.agents.versionEmpty')}
-                onRefresh={() => infoQuery.refetch()}
-                isRefetching={infoQuery.isFetching}
-              />
-            )}
-
-            {cat === 'agents' && agentsItem === 'kimi' && (
-              <SingleClaudeVendor
-                id={CLAUDE_VENDOR_CONFIGS.kimi.id}
-                label={CLAUDE_VENDOR_CONFIGS.kimi.displayName}
-                defaultConfig={createVendorDefaultConfig('kimi')}
-              />
-            )}
-
-            {cat === 'agents' && agentsItem === 'glm' && (
-              <SingleClaudeVendor
-                id={CLAUDE_VENDOR_CONFIGS.glm.id}
-                label={CLAUDE_VENDOR_CONFIGS.glm.displayName}
-                defaultConfig={createVendorDefaultConfig('glm')}
-              />
-            )}
-
-            {cat === 'agents' && agentsItem === 'minimax' && (
-              <SingleClaudeVendor
-                id={CLAUDE_VENDOR_CONFIGS.minimax.id}
-                label={CLAUDE_VENDOR_CONFIGS.minimax.displayName}
-                defaultConfig={createVendorDefaultConfig('minimax')}
-              />
+            {cat === 'agents' && (
+              <>
+                {LEGACY_AGENT_CONFIGS.map((config) => (
+                  agentsItem === config.agentType && (
+                    <AgentInfoCard
+                      key={config.agentType}
+                      title={t(config.titleKey)}
+                      subtitle={t(config.subtitleKey)}
+                      executablePath={info?.[config.dataKey]?.executablePath}
+                      version={info?.[config.dataKey]?.version}
+                      pathPlaceholder={t(`settings.agents.${config.pathKey}`)}
+                      versionPlaceholder={t(`settings.agents.${config.versionKey}`)}
+                      onRefresh={() => infoQuery.refetch()}
+                      isRefetching={infoQuery.isFetching}
+                    />
+                  )
+                ))}
+                {VENDOR_AGENT_TYPES.map((vendorKey) => (
+                  agentsItem === vendorKey && (
+                    <SingleClaudeVendor
+                      key={vendorKey}
+                      id={CLAUDE_VENDOR_CONFIGS[vendorKey].id}
+                      label={CLAUDE_VENDOR_CONFIGS[vendorKey].displayName}
+                      defaultConfig={createVendorDefaultConfig(vendorKey)}
+                    />
+                  )
+                ))}
+              </>
             )}
 
             {cat === 'general' && <GeneralSettingsPanel />}
