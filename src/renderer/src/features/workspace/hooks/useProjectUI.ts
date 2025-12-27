@@ -4,6 +4,9 @@ import type { PreviewTocItem } from '@/features/preview/types'
 import { useProjectUIStore } from '../state/uiStore'
 
 export function useProjectUI(projectId: string) {
+  // 检查项目是否已存在，用于初始化判断
+  const projectExists = useProjectUIStore((s) => !!s.projects[projectId])
+
   const selectedDocPath = useProjectUIStore((s) => s.projects[projectId]?.selectedDocPath ?? null)
   const rightTab = useProjectUIStore((s) => s.projects[projectId]?.rightTab ?? 'preview')
   const previewTocOpen = useProjectUIStore((s) => s.projects[projectId]?.previewTocOpen ?? false)
@@ -52,8 +55,11 @@ export function useProjectUI(projectId: string) {
   const ensure = useProjectUIStore((s) => s.ensure)
 
   useEffect(() => {
-    ensure(projectId)
-  }, [projectId, ensure])
+    if (!projectExists) {
+      ensure(projectId)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId, projectExists])
 
   return {
     selectedDocPath,
