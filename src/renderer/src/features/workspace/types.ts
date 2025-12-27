@@ -64,7 +64,50 @@ export interface Session {
 export type RightPanelTab = 'preview' | 'trace'
 
 /** 活动栏视图类型 */
-export type ActivityView = 'dashboard' | 'kanban' | 'docs' | 'prompts' | 'git' | 'settings'
+export type ActivityView = 'dashboard' | 'kanban' | 'docs' | 'prompts' | 'topic-pool' | 'thumbnail-pool' | 'git' | 'settings'
+
+// ============================================================================
+// 创作者工作流相关类型
+// ============================================================================
+
+/** 选题状态 */
+export type TopicStatus = 'idea' | 'validated' | 'scheduled' | 'in-progress' | 'published' | 'archived'
+
+/** 缩略图状态 */
+export type ThumbnailStatus = 'draft' | 'candidate' | 'selected' | 'archived'
+
+/** 选题来源类型 */
+export type TopicSource = 'inbox' | 'transcript' | 'manual' | 'ai-suggested'
+
+/** 选题模型 */
+export interface Topic {
+  id: string
+  title: string
+  status: TopicStatus
+  description?: string
+  sourceType?: TopicSource
+  sourceRef?: string
+  confidence?: number
+  competitorRefs?: string[]
+  projectId?: string
+  thumbnailIds?: string[]
+  tags?: string[]
+  createdAt: string
+  updatedAt: string
+}
+
+/** 缩略图模型 */
+export interface Thumbnail {
+  id: string
+  title?: string
+  status: ThumbnailStatus
+  imagePath: string
+  width?: number
+  height?: number
+  topicId: string
+  createdAt: string
+  updatedAt: string
+}
 
 // Re-export SessionsNamespace from shared layer for convenience
 export type { SessionsNamespace } from '@shared/orpc/client-types'

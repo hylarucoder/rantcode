@@ -8,6 +8,8 @@ import { GitPanel } from '@/features/workspace/components/GitPanel'
 import { KanbanPanel } from '@/features/workspace/components/KanbanPanel'
 import { DashboardPanel } from '@/features/workspace/components/DashboardPanel'
 import { PromptsPanel } from '@/features/workspace/components/PromptsPanel'
+import { TopicPoolPanel } from '@/features/workspace/components/topicPool/TopicPoolPanel'
+import { ThumbnailPoolPanel } from '@/features/workspace/components/thumbnailPool/ThumbnailPoolPanel'
 import { SpecExplorer } from '@/features/spec'
 import DocCommandPalette from '@/features/spec/components/DocCommandPalette'
 import { fetchFile } from '@/features/spec/api/fs'
@@ -162,6 +164,30 @@ export function WorkspaceLayout({
         <ActivityBar activeView={activeView} onViewChange={setActiveView} />
         <div className="flex-1 overflow-hidden">
           <PromptsPanel />
+        </div>
+      </div>
+    )
+  }
+
+  // 选题池视图是全屏的
+  if (activeView === 'topic-pool') {
+    return (
+      <div className="flex h-full min-h-0">
+        <ActivityBar activeView={activeView} onViewChange={setActiveView} />
+        <div className="flex-1 overflow-hidden">
+          <TopicPoolPanel projectId={project.id} />
+        </div>
+      </div>
+    )
+  }
+
+  // 缩略图池视图是全屏的
+  if (activeView === 'thumbnail-pool') {
+    return (
+      <div className="flex h-full min-h-0">
+        <ActivityBar activeView={activeView} onViewChange={setActiveView} />
+        <div className="flex-1 overflow-hidden">
+          <ThumbnailPoolPanel projectId={project.id} />
         </div>
       </div>
     )
