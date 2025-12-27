@@ -43,7 +43,7 @@ import { toast } from 'sonner'
 import type { FsTreeNode } from '@/types'
 import { useGlobalChatStore } from '@/features/global-chat'
 import { getLogger } from '@/lib/logger'
-import { EMPTY_TASKS, useProjectKanbanStore } from '@/features/workspace/state/kanbanStore'
+import { EMPTY_TASKS, useProjectKanbanStore } from '../state/kanbanStore'
 import { getTaskCreatePrompt, getTaskCheckStatusPrompt } from '@shared/prompts'
 import { FS_BASE_KEYS } from '@shared/constants'
 
@@ -56,8 +56,8 @@ import {
   KanbanColumn,
   NewTaskDialog,
   KanbanProvider
-} from './kanban'
-import { parseFrontmatter, updateFrontmatter, titleFromFilename } from '../utils/frontmatterParser'
+} from './index'
+import { parseFrontmatter, updateFrontmatter, titleFromFilename } from '@/features/workspace/utils/frontmatterParser'
 
 interface KanbanPanelProps {
   projectId: string

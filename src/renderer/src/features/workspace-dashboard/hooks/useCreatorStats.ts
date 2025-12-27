@@ -7,9 +7,9 @@ import { useFsTreeQuery } from '@/features/spec/api/hooks'
 import { fetchFile } from '@/features/spec/api/fs'
 import type { FsTreeNode } from '@/types'
 import type { CreatorStats } from '../types/para'
-import { getParaStructure, isThisWeek } from '../utils/paraScanner'
-import { parseFrontmatter } from '../utils/frontmatterParser'
-import { collectMarkdownFiles, findNodeByPath } from '../utils/fileTreeUtils'
+import { getParaStructure, isThisWeek } from '@/features/workspace-dashboard/utils/paraScanner'
+import { parseFrontmatter } from '@/features/workspace/utils/frontmatterParser'
+import { collectMarkdownFiles, findNodeByPath } from '@/features/workspace/utils/fileTreeUtils'
 import { FS_BASE_KEYS } from '@shared/constants'
 
 export function useCreatorStats(projectId: string) {

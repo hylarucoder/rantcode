@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { PanelGroup, Panel, PanelResizeHandle } from 'react-resizable-panels'
 import { Card } from '@/components/ui/card'
+import { DashboardPanel } from '@/features/workspace-dashboard'
+import { GitPanel } from '@/features/workspace-git'
+import { KanbanPanel } from '@/features/workspace-kanban'
+import { PromptsPanel } from '@/features/workspace-prompts'
+import { TopicPoolPanel } from '@/features/workspace-topic-pool'
+import { ThumbnailPoolPanel } from '@/features/workspace-thumbnail-pool'
 import { RightPanel } from '@/features/workspace/components/RightPanel'
 import { ActivityBar } from '@/features/workspace/components/ActivityBar'
 import { ProjectSettingsPanel } from '@/features/workspace/components/ProjectSettingsPanel'
-import { GitPanel } from '@/features/workspace/components/GitPanel'
-import { KanbanPanel } from '@/features/workspace/components/KanbanPanel'
-import { DashboardPanel } from '@/features/workspace/components/DashboardPanel'
-import { PromptsPanel } from '@/features/workspace/components/PromptsPanel'
-import { TopicPoolPanel } from '@/features/workspace/components/topicPool/TopicPoolPanel'
-import { ThumbnailPoolPanel } from '@/features/workspace/components/thumbnailPool/ThumbnailPoolPanel'
 import { SpecExplorer } from '@/features/spec'
 import DocCommandPalette from '@/features/spec/components/DocCommandPalette'
 import { fetchFile } from '@/features/spec/api/fs'
@@ -17,7 +17,6 @@ import type { ProjectInfo, SpecDocMeta } from '@/types'
 import { useGlobalChatStore } from '@/features/global-chat'
 import { FS_BASE_KEYS } from '@shared/constants'
 import { useProjectUI } from '@/features/workspace/hooks/useProjectUI'
-import { usePreviewRefManager } from '@/features/workspace/hooks/usePreviewRefManager'
 
 /**
  * WorkspaceLayout - 项目工作区布局
@@ -38,17 +37,8 @@ export function WorkspaceLayout({
   const {
     activeView,
     setActiveView,
-    setSelectedDocPath,
-    selectedDocPath: previewDocPath,
-    previewHtml,
-    previewRendering,
-    previewToc,
-    previewTocOpen,
-    setPreviewTocOpen
+    setSelectedDocPath
   } = useProjectUI(project.id)
-
-  // 使用 ref 管理器获取预览 ref 和 TOC 点击处理
-  const { previewRef, onTocClick } = usePreviewRefManager(project.id)
 
   // 缓存待打开的文档路径，用于视图切换后打开文档
   const pendingDocPathRef = useRef<string | null>(null)

@@ -24,9 +24,9 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { orpc } from '@/lib/orpcQuery'
 import { useGlobalChatStore } from '@/features/global-chat'
 import { useProjectUI } from '@/features/workspace/hooks/useProjectUI'
-import { useGitAutoRefresh } from '@/features/workspace/hooks/useGitAutoRefresh'
+import { useGitAutoRefresh } from '../hooks/useGitAutoRefresh'
 
-import { GitFileList, DiffView } from './git'
+import { GitFileList, DiffView } from './index'
 
 interface GitPanelProps {
   projectId: string

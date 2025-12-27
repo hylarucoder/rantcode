@@ -9,10 +9,10 @@ import { useState } from 'react'
 import { RefreshCw, Sparkles, Zap } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { CreatorStatsCard } from './dashboard/CreatorStatsCard'
-import { ActiveProjectsCard } from './dashboard/ActiveProjectsCard'
-import { RecentCollectionCard } from './dashboard/RecentCollectionCard'
-import { TopicSuggestCard } from './dashboard/TopicSuggestCard'
+import { CreatorStatsCard } from './CreatorStatsCard'
+import { ActiveProjectsCard } from './ActiveProjectsCard'
+import { RecentCollectionCard } from './RecentCollectionCard'
+import { TopicSuggestCard } from './TopicSuggestCard'
 
 interface DashboardPanelProps {
   projectId: string

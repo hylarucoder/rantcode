@@ -7,9 +7,9 @@ import { useFsTreeQuery } from '@/features/spec/api/hooks'
 import { fetchFile } from '@/features/spec/api/fs'
 import type { FsTreeNode } from '@/types'
 import type { ActiveProject } from '../types/para'
-import { getParaStructure, parseStatus, parsePriority } from '../utils/paraScanner'
-import { parseFrontmatter, titleFromFilename } from '../utils/frontmatterParser'
-import { findNodeByPath } from '../utils/fileTreeUtils'
+import { getParaStructure, parseStatus, parsePriority } from '@/features/workspace-dashboard/utils/paraScanner'
+import { parseFrontmatter, titleFromFilename } from '@/features/workspace/utils/frontmatterParser'
+import { findNodeByPath } from '@/features/workspace/utils/fileTreeUtils'
 import { FS_BASE_KEYS } from '@shared/constants'
 
 export function useActiveProjects(projectId: string) {

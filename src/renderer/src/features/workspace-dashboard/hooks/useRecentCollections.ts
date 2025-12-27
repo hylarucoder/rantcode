@@ -7,9 +7,9 @@ import { useFsTreeQuery } from '@/features/spec/api/hooks'
 import { fetchFile } from '@/features/spec/api/fs'
 import type { FsTreeNode } from '@/types'
 import type { RecentCollection } from '../types/para'
-import { getParaStructure } from '../utils/paraScanner'
-import { parseFrontmatter, titleFromFilename } from '../utils/frontmatterParser'
-import { collectMarkdownFiles, findNodeByPath } from '../utils/fileTreeUtils'
+import { getParaStructure } from '@/features/workspace-dashboard/utils/paraScanner'
+import { parseFrontmatter, titleFromFilename } from '@/features/workspace/utils/frontmatterParser'
+import { collectMarkdownFiles, findNodeByPath } from '@/features/workspace/utils/fileTreeUtils'
 import { FS_BASE_KEYS } from '@shared/constants'
 
 export function useRecentCollections(projectId: string, limit = 5) {

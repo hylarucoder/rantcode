@@ -14,7 +14,7 @@ export { default as PreviewPanel } from './components/PreviewPanel'
 export { AgentMessageBubble } from './components/AgentMessageBubble'
 export { AssistantMessageBubble } from './components/AssistantMessageBubble'
 export { UserMessageBubble } from './components/UserMessageBubble'
-export { GitPanel } from './components/GitPanel'
+export { ProjectSettingsPanel } from './components/ProjectSettingsPanel'
 
 export * from './hooks/useAgentRunner'
 export * from './state/chatStore'

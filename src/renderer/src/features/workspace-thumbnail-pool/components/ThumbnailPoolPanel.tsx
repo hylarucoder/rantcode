@@ -18,14 +18,13 @@ import {
 import { toast } from 'sonner'
 import { orpc } from '@/lib/orpcQuery'
 import { FS_BASE_KEYS } from '@shared/constants'
-import { EMPTY_THUMBNAILS, useThumbnailPoolStore } from '@/features/workspace/state/thumbnailPoolStore'
-import { EMPTY_TOPICS, useTopicPoolStore } from '@/features/workspace/state/topicPoolStore'
+import { EMPTY_THUMBNAILS, useThumbnailPoolStore } from '../state/thumbnailPoolStore'
+import { EMPTY_TOPICS, useTopicPoolStore } from '@/features/workspace-topic-pool'
 import type { Thumbnail, ThumbnailStatus } from '@/features/workspace/types'
 import { ThumbnailGrid } from './ThumbnailGrid'
 import { UploadDialog } from './UploadDialog'
-import { parseThumbnailMDX, generateThumbnailMDX } from '@/features/workspace/utils/topicParser'
-import { useMdxFiles } from '@/features/workspace/hooks/useMdxFiles'
-import { useEntityFileLoader, useEntityAutoLoad } from '@/features/workspace/hooks/useEntityFileLoader'
+import { parseThumbnailMDX, generateThumbnailMDX } from '@/features/workspace-topic-pool/utils/topicParser'
+import { useMdxFiles, useEntityFileLoader, useEntityAutoLoad } from '@/features/shared/entity-file-loader'
 
 export interface ThumbnailPoolPanelProps {
   projectId: string

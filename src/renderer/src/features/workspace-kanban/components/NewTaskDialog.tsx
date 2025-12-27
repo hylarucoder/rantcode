@@ -26,7 +26,7 @@ import {
 } from '@/components/ui/select'
 import { toast } from 'sonner'
 
-import { type TaskStatus, type TaskPriority, columns, priorityConfig } from './types'
+import { type TaskStatus, type TaskPriority, columns, priorityConfig } from '../types'
 
 interface NewTaskDialogProps {
   open?: boolean  // 外部控制的打开状态（可选，用于支持快捷键）

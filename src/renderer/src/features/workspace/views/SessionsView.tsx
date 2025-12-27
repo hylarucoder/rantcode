@@ -24,10 +24,7 @@ export default function SessionsView({ project }: SessionsViewProps) {
 
   const projectId = project.id
   const {
-    selectedDocPath,
     setSelectedDocPath,
-    previewTocOpen,
-    setPreviewTocOpen,
     setPreviewHtml,
     setPreviewRendering,
     setPreviewToc
@@ -37,9 +34,7 @@ export default function SessionsView({ project }: SessionsViewProps) {
     html: previewHtml,
     rendering: previewRendering,
     toc: previewToc,
-    previewRef,
-    onDocChange: handlePreviewDocChange,
-    onTocClick: handlePreviewTocClick
+    onDocChange: handlePreviewDocChange
   } = usePreviewDocument({
     onDocPathChange: (path) => setSelectedDocPath(path)
   })

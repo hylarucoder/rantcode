@@ -13,7 +13,7 @@ import {
   parseHunkLinesWithCache,
   buildSplitLinesWithCache,
   type ParsedLine
-} from '../../utils/diffParser'
+} from '@/features/workspace-dashboard/utils/diffParser'
 
 import type { z } from 'zod'
 import type { gitDiffSchema } from '@shared/orpc/schemas'
