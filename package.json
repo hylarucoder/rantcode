@@ -7,8 +7,8 @@
   "homepage": "https://rantnote.hylarucoder.io",
   "scripts": {
     "format": "prettier --write .",
-    "lint": "oxlint -A unicorn/no-useless-fallback-in-spread -A no-control-regex",
-    "lint:fix": "oxlint --fix -A unicorn/no-useless-fallback-in-spread -A no-control-regex",
+    "lint": "oxlint --react-perf-plugin",
+    "lint:fix": "oxlint --fix --react-perf-plugin",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json --composite false",
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json --composite false",
     "typecheck": "pnpm -s typecheck:node && pnpm -s typecheck:web",

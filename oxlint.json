@@ -20,5 +20,8 @@
     "build",
     ".vscode",
     "coverage"
-  ]
+  ],
+  "rules": {
+    "react/button-has-type": "warn"
+  }
 }
