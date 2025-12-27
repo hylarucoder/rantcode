@@ -128,7 +128,7 @@ const SANITIZE_SCHEMA: SanitizeSchema = {
     'desc'
   ],
   attributes: {
-    ...(ds.attributes ?? {}),
+    ...ds.attributes,
     a: [...((ds.attributes?.a ?? []) as string[]), 'href', 'rel', 'target'],
     img: [...((ds.attributes?.img ?? []) as string[]), 'src', 'alt'],
     code: [...((ds.attributes?.code ?? []) as string[]), 'className'],

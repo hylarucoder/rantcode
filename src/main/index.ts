@@ -35,6 +35,7 @@ function fixPath(): void {
 
     if (pathOutput) {
       // 移除可能的 ANSI 转义序列
+      // eslint-disable-next-line no-control-regex
       const cleanPath = pathOutput.replace(/\x1B\[[0-9;]*[a-zA-Z]/g, '')
       process.env.PATH = cleanPath
     }

@@ -41,7 +41,7 @@ function loadLocal(): TTSConfig {
   if (!raw) return DEFAULT_CFG
   try {
     const parsed = JSON.parse(raw)
-    return { ...DEFAULT_CFG, ...(parsed || {}) } as TTSConfig
+    return { ...DEFAULT_CFG, ...parsed } as TTSConfig
   } catch {
     return DEFAULT_CFG
   }

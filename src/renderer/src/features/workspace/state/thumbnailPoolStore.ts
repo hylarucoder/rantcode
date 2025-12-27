@@ -55,7 +55,7 @@ export const useThumbnailPoolStore = create<ThumbnailPoolStoreState>()(
             Object.assign(current, patch)
             return
           }
-          state.projects[projectId] = { ...defaultThumbnailPoolProjectState(), ...(initializer?.() ?? {}) }
+          state.projects[projectId] = { ...defaultThumbnailPoolProjectState(), ...initializer?.() }
         }),
       setLoading: (projectId, loading) =>
         set((state) => {

@@ -95,7 +95,7 @@ export const useProjectKanbanStore = create<KanbanStoreState>()(
             Object.assign(current, patch)
             return
           }
-          state.projects[projectId] = { ...defaultKanbanProjectState(), ...(initializer?.() ?? {}) }
+          state.projects[projectId] = { ...defaultKanbanProjectState(), ...initializer?.() }
         }),
       setLoading: (projectId, loading) =>
         set((state) => {

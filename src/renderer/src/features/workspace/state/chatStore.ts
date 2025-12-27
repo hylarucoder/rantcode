@@ -145,7 +145,7 @@ export const useProjectChatStore = create<ChatStoreState>()(
               Object.assign(current, patch)
               return
             }
-            const initial = { ...defaultChatProjectState(), ...(initializer?.() ?? {}) }
+            const initial = { ...defaultChatProjectState(), ...initializer?.() }
             state.projects[projectId] = initial
           }),
         loadFromBackend: async (projectId) => {

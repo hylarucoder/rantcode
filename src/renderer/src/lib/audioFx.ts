@@ -27,9 +27,9 @@ export function loadAudioFx(): AudioFxConfig {
     const parsed = JSON.parse(raw)
     return {
       ...DEFAULT_CFG,
-      ...(parsed || {}),
-      start: { ...DEFAULT_CFG.start, ...(parsed?.start || {}) },
-      end: { ...DEFAULT_CFG.end, ...(parsed?.end || {}) }
+      ...parsed,
+      start: { ...DEFAULT_CFG.start, ...parsed?.start },
+      end: { ...DEFAULT_CFG.end, ...parsed?.end }
     } as AudioFxConfig
   } catch {
     return { ...DEFAULT_CFG }

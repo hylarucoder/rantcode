@@ -55,7 +55,7 @@ export function useVendorTest({
           ...config,
           binPath: binForSave,
           promptMode: 'arg',
-          envVars: { ...(config.envVars || {}), [envKey]: tokenValue }
+          envVars: { ...config.envVars, [envKey]: tokenValue }
         },
         prompt: getPrompt('test.vendor')
       })) as { ok: boolean; error?: string; output?: string; command?: string }

@@ -101,7 +101,7 @@ export const useTopicPoolStore = create<TopicPoolStoreState>()(
             Object.assign(current, patch)
             return
           }
-          state.projects[projectId] = { ...defaultTopicPoolProjectState(), ...(initializer?.() ?? {}) }
+          state.projects[projectId] = { ...defaultTopicPoolProjectState(), ...initializer?.() }
         }),
       setLoading: (projectId, loading) =>
         set((state) => {

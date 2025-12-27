@@ -65,7 +65,7 @@ class SoundManager {
   }
 
   setOverride(key: SfxKey, slot: OverrideSlot | null) {
-    const overrides = { ...(this._state.overrides || {}) }
+    const overrides = { ...this._state.overrides }
     if (slot) overrides[key] = slot
     else delete overrides[key]
     this._state.overrides = overrides

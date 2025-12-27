@@ -119,7 +119,7 @@ export function setupOrpcBridge(): void {
       label,
       message: msg,
       stack: errorWithStack?.stack,
-      ...(inputCtx || {})
+      ...inputCtx
     })
     try {
       BrowserWindow.getAllWindows().forEach((w) =>

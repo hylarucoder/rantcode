@@ -4,8 +4,8 @@
     "suspicious": "warn",
     "perf": "warn",
     "restriction": "warn",
-    "style": "off",
-    "pedantic": "off"
+    "style": "warn",
+    "pedantic": "warn"
   },
   "plugins": ["tsgolint"],
   "settings": {
@@ -20,9 +20,5 @@
     "build",
     ".vscode",
     "coverage"
-  ],
-  "rules": {
-    "unicorn/no-useless-fallback-in-spread": "allow",
-    "no-control-regex": "allow"
-  }
+  ]
 }

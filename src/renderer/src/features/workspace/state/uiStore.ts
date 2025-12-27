@@ -65,7 +65,7 @@ export const useProjectUIStore = create<UIStoreState>()(
               Object.assign(current, patch)
               return
             }
-            const initial = { ...defaultUIProjectState(), ...(initializer?.() ?? {}) }
+            const initial = { ...defaultUIProjectState(), ...initializer?.() }
             state.projects[projectId] = initial
           }),
         setSelectedDocPath: (projectId, path) =>
