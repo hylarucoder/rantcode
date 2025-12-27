@@ -4,14 +4,15 @@
  * 用于解析和生成 MDX 格式的选题和缩略图文件。
  */
 
-import type { Topic, Thumbnail } from '@/features/workspace/types'
+import type { Topic, Thumbnail, TopicStatus } from '@/features/workspace/types'
 
 /**
  * 解析选题 MDX 文件
  */
 export function parseTopicMDX(id: string, content: string): Topic | null {
   try {
-    console.log('[parseTopicMDX] Parsing:', id, 'content length:', content.length)
+    console.log('[parseTopicMDX] Parsing:', id)
+    console.log('[parseTopicMDX] Raw content:', content)
 
     const frontmatter = parseAdvancedFrontmatter(content)
     if (!frontmatter) {
@@ -24,11 +25,11 @@ export function parseTopicMDX(id: string, content: string): Topic | null {
     const topic = {
       id,
       title: frontmatter.title || 'Untitled',
-      status: frontmatter.status || 'idea',
+      status: (frontmatter.status || 'idea') as TopicStatus,
       description: frontmatter.description,
       sourceType: frontmatter.sourceType,
       sourceRef: frontmatter.sourceRef,
-      confidence: frontmatter.confidence ? parseInt(frontmatter.confidence, 10) : undefined,
+      confidence: frontmatter.confidence ? parseInt(String(frontmatter.confidence), 10) : undefined,
       competitorRefs: frontmatter.competitorRefs,
       projectId: frontmatter.projectId,
       thumbnailIds: frontmatter.thumbnailIds,
