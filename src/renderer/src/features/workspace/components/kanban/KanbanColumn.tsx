@@ -58,8 +58,6 @@ export const KanbanColumn = memo(function KanbanColumn({
         <span className="text-sm font-medium">{t(column.labelKey)}</span>
         <motion.span
           key={tasks.length}
-          initial={{ scale: 1.2 }}
-          animate={{ scale: 1 }}
           className="ml-auto rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"
         >
           {tasks.length}
@@ -79,12 +77,11 @@ export const KanbanColumn = memo(function KanbanColumn({
               <motion.div
                 key={task.id}
                 layout
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
                 transition={{
                   layout: { type: 'spring', stiffness: 300, damping: 30 },
-                  scale: { duration: 0.15 },
                   opacity: { duration: 0.15 }
                 }}
               >

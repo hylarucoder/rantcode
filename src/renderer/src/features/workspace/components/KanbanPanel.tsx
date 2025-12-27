@@ -6,6 +6,7 @@
  */
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import {
   DndContext,
@@ -28,10 +29,10 @@ import { Button } from '@/components/ui/button'
 import { DocDrawer } from '@/components/DocDrawer'
 import { useFsTreeQuery } from '@/features/spec/api/hooks'
 import { fetchFile } from '@/features/spec/api/fs'
+import { useDocsWatcher, useDocsTreeAutoRefetch } from '@/features/spec/state/docsStore'
 import { orpc } from '@/lib/orpcQuery'
 import { toast } from 'sonner'
 import type { FsTreeNode } from '@/types'
-import type { DocsWatcherEvent } from '@shared/types/webui'
 import { useGlobalChatStore } from '@/features/global-chat'
 import { getLogger } from '@/lib/logger'
 import { EMPTY_TASKS, useProjectKanbanStore } from '@/features/workspace/state/kanbanStore'
@@ -123,6 +124,7 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
   const lastProjectIdRef = useRef<string | null>(null)
   const tasksRef = useRef<Task[]>([])
   const taskFilesRef = useRef<{ name: string; path: string }[]>([])
+  const queryClient = useQueryClient()
 
   // 文档抽屉状态
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -147,6 +149,11 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
 
   // 全局聊天 store
   const { setInitialPrompt, setSelectedProjectId, open: openGlobalChat } = useGlobalChatStore()
+
+  // 监听文档变化（修复文件修改不更新的问题）
+  useDocsWatcher(projectId)
+  // 文件变化时自动刷新文件树（task 目录深度为 2）
+  useDocsTreeAutoRefetch(projectId, 2)
 
   // 点击标题打开文档
   const handleTitleClick = useCallback((task: Task) => {
@@ -305,6 +312,22 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
     [projectId, log, setKanbanLoading, applyLoadedTasks]
   )
 
+  // 刷新看板：先 invalidate 文件树 query，然后重新加载任务
+  const handleRefresh = useCallback(async () => {
+    if (!projectId) return
+
+    // Invalidate 文件树 query，触发重新获取
+    await queryClient.invalidateQueries({
+      queryKey: taskTreeQuery.queryKey
+    })
+
+    // 等待 query 完成（短暂延迟让数据更新）
+    // 然后重新加载任务
+    setTimeout(() => {
+      void loadTasks({ showSpinner: true })
+    }, 100)
+  }, [projectId, queryClient, taskTreeQuery.queryKey, loadTasks])
+
   // 首次/文件列表变化时加载任务列表
   useEffect(() => {
     if (!projectId) return
@@ -322,38 +345,6 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
     log.debug('useEffect-loadTasks', { showSpinner, taskFilesLength: currentTaskFiles.length })
     void loadTasks({ showSpinner })
   }, [projectId, taskFilesKey, loadTasks, ensureKanban, applyLoadedTasks, setKanbanLoading, log])
-
-  // 监听 task 目录文件变化
-  useEffect(() => {
-    if (!projectId) return undefined
-
-    type DocsSubscribe = (
-      opts: { projectId?: string },
-      handler: (event: DocsWatcherEvent) => void
-    ) => () => void
-    const docsApi = (
-      window as unknown as {
-        api?: { docs?: { subscribe?: DocsSubscribe } }
-      }
-    ).api?.docs
-    if (!docsApi?.subscribe) return undefined
-    let timer: ReturnType<typeof setTimeout> | null = null
-
-    const unsubscribe = docsApi.subscribe({ projectId }, (event) => {
-      if (event.kind === 'file' && event.path?.startsWith('task/')) {
-        // 文件变化时静默刷新：debounce 一下，避免 watcher 高频触发导致 UI 看起来“在不停刷新”
-        if (timer) clearTimeout(timer)
-        timer = setTimeout(() => {
-          void loadTasks({ showSpinner: false })
-        }, 200)
-      }
-    })
-
-    return () => {
-      if (timer) clearTimeout(timer)
-      unsubscribe?.()
-    }
-  }, [projectId, loadTasks])
 
   // 按状态分组任务
   const tasksByStatus = useMemo(() => {
@@ -566,7 +557,7 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
             variant="ghost"
             size="sm"
             className="gap-2"
-            onClick={() => void loadTasks({ showSpinner: true })}
+            onClick={() => void handleRefresh()}
             disabled={loading}
           >
             <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />

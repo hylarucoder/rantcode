@@ -15,7 +15,10 @@ interface PromptTypeBadgeProps {
 export function PromptTypeBadge({ type }: PromptTypeBadgeProps) {
   if (type === 'youtube') {
     return (
-      <Badge variant="outline" className="border-red-200 bg-red-50 text-red-700">
+      <Badge
+        variant="outline"
+        className="border-red-500/20 bg-red-500/10 text-red-600 dark:text-red-400"
+      >
         <Youtube className="mr-1 h-3 w-3" />
         YouTube
       </Badge>
@@ -23,7 +26,10 @@ export function PromptTypeBadge({ type }: PromptTypeBadgeProps) {
   }
 
   return (
-    <Badge variant="outline" className="border-blue-200 bg-blue-50 text-blue-700">
+    <Badge
+      variant="outline"
+      className="border-blue-500/20 bg-blue-500/10 text-blue-600 dark:text-blue-400"
+    >
       <User className="mr-1 h-3 w-3" />
       Personal
     </Badge>

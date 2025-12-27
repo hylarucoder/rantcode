@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/table'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Pencil, Copy, Trash2, Plus, Filter } from 'lucide-react'
+import { Pencil, Copy, Trash2, Plus, Filter, Check } from 'lucide-react'
 import { PromptTypeBadge } from './PromptTypeBadge'
 import { PromptEditorDialog } from './PromptEditorDialog'
 import { usePromptsStore } from '@/features/prompts/hooks/usePromptsStore'
@@ -41,6 +41,7 @@ export function PromptTable() {
   const [filters, setFilters] = useState<FilterState>({ search: '' })
   const [editingId, setEditingId] = useState<string | null>(null)
   const [isCreating, setIsCreating] = useState(false)
+  const [copiedId, setCopiedId] = useState<string | null>(null)
 
   // Filter prompts
   const filteredPrompts = Object.values(library.prompts).filter((prompt) => {
@@ -66,10 +67,24 @@ export function PromptTable() {
     toast.success('提示词已删除')
   }
 
-  const handleDuplicate = (id: string) => {
-    const newId = duplicatePrompt(id)
-    toast.success('提示词已复制')
-    setEditingId(newId)
+  const handleCopyToClipboard = async (id: string, e?: React.MouseEvent) => {
+    e?.stopPropagation()
+    const prompt = library.prompts[id]
+    if (!prompt) return
+
+    try {
+      await navigator.clipboard.writeText(prompt.prompt)
+      setCopiedId(id)
+      toast.success('提示词已复制到剪贴板')
+      // 2秒后恢复图标
+      setTimeout(() => setCopiedId(null), 2000)
+    } catch {
+      toast.error('复制失败')
+    }
+  }
+
+  const handleRowClick = (id: string) => {
+    handleEdit(id)
   }
 
   return (
@@ -152,7 +167,11 @@ export function PromptTable() {
               </TableRow>
             ) : (
               filteredPrompts.map((prompt) => (
-                <TableRow key={prompt.id}>
+                <TableRow
+                  key={prompt.id}
+                  className="cursor-pointer hover:bg-muted/50"
+                  onClick={() => handleRowClick(prompt.id)}
+                >
                   <TableCell className="font-medium">
                     {prompt.purpose}
                     {prompt.isSystem && (
@@ -169,13 +188,16 @@ export function PromptTable() {
                   </TableCell>
                   <TableCell className="text-muted-foreground">{prompt.output || '-'}</TableCell>
                   <TableCell className="text-muted-foreground">{prompt.app || '-'}</TableCell>
-                  <TableCell>
+                  <TableCell onClick={(e) => e.stopPropagation()}>
                     <div className="flex items-center gap-1">
                       <Button
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8"
-                        onClick={() => handleEdit(prompt.id)}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          handleEdit(prompt.id)
+                        }}
                         title="编辑"
                       >
                         <Pencil className="h-4 w-4" />
@@ -184,17 +206,24 @@ export function PromptTable() {
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8"
-                        onClick={() => handleDuplicate(prompt.id)}
+                        onClick={(e) => handleCopyToClipboard(prompt.id, e)}
                         title="复制"
                       >
-                        <Copy className="h-4 w-4" />
+                        {copiedId === prompt.id ? (
+                          <Check className="h-4 w-4 text-green-500" />
+                        ) : (
+                          <Copy className="h-4 w-4" />
+                        )}
                       </Button>
                       {!prompt.isSystem && (
                         <Button
                           variant="ghost"
                           size="icon"
                           className="h-8 w-8 text-destructive hover:text-destructive"
-                          onClick={() => handleDelete(prompt.id)}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            handleDelete(prompt.id)
+                          }}
                           title="删除"
                         >
                           <Trash2 className="h-4 w-4" />
