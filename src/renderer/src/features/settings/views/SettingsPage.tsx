@@ -23,10 +23,7 @@ import AudioFxSettings from '../components/AudioFxSettings'
 import SfxSettings from '../components/SfxSettings'
 import TTSSettings from '../components/TTSSettings'
 import { AgentInfoCard, GeneralSettingsPanel } from '../components'
-import {
-  CLAUDE_VENDOR_CONFIGS,
-  type ClaudeVendorConfigKey
-} from '@shared/config/claudeVendors'
+import { CLAUDE_VENDOR_CONFIGS, type ClaudeVendorConfigKey } from '@shared/config/claudeVendors'
 
 type Cat = 'general' | 'agents' | 'sounds'
 type AgentsItem = 'codex' | 'claude' | 'kimi' | 'glm' | 'minimax'
@@ -75,16 +72,36 @@ export default function SettingsPage() {
     }
   ]
 
-  const AGENTS_ITEMS: { key: AgentsItem; label: string; icon: React.ReactNode; iconColor: string }[] = [
-    { key: 'codex', label: t('settings.agents.codex'), icon: <Terminal className="h-3.5 w-3.5" />, iconColor: 'text-blue-500' },
+  const AGENTS_ITEMS: {
+    key: AgentsItem
+    label: string
+    icon: React.ReactNode
+    iconColor: string
+  }[] = [
+    {
+      key: 'codex',
+      label: t('settings.agents.codex'),
+      icon: <Terminal className="h-3.5 w-3.5" />,
+      iconColor: 'text-blue-500'
+    },
     {
       key: 'claude',
       label: t('settings.agents.claude'),
       icon: <Sparkles className="h-3.5 w-3.5" />,
       iconColor: 'text-violet-500'
     },
-    { key: 'kimi', label: t('settings.agents.kimi'), icon: <Flame className="h-3.5 w-3.5" />, iconColor: 'text-orange-500' },
-    { key: 'glm', label: t('settings.agents.glm'), icon: <Brain className="h-3.5 w-3.5" />, iconColor: 'text-cyan-500' },
+    {
+      key: 'kimi',
+      label: t('settings.agents.kimi'),
+      icon: <Flame className="h-3.5 w-3.5" />,
+      iconColor: 'text-orange-500'
+    },
+    {
+      key: 'glm',
+      label: t('settings.agents.glm'),
+      icon: <Brain className="h-3.5 w-3.5" />,
+      iconColor: 'text-cyan-500'
+    },
     {
       key: 'minimax',
       label: t('settings.agents.minimax'),
@@ -238,33 +255,6 @@ export default function SettingsPage() {
                   </li>
                 ))}
               </ul>
-            ) : cat === 'sounds' ? (
-              <ul className="space-y-0.5">
-                {SOUNDS_ITEMS.map((soundItem) => (
-                  <li key={soundItem.key}>
-                    <button
-                      type="button"
-                      onClick={() => setSoundsItem(soundItem.key)}
-                      className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm transition-all duration-150 relative ${
-                        soundsItem === soundItem.key
-                          ? 'bg-accent text-accent-foreground font-medium'
-                          : 'text-muted-foreground hover:bg-accent/40 hover:text-foreground'
-                      }`}
-                    >
-                      {/* 左侧选中指示器 */}
-                      {soundsItem === soundItem.key && (
-                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 bg-primary rounded-r-full" />
-                      )}
-                      <span
-                        className={`transition-colors ${soundsItem === soundItem.key ? 'text-primary' : ''}`}
-                      >
-                        {soundItem.icon}
-                      </span>
-                      <span className="truncate">{soundItem.label}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
             ) : (
               <div className="px-3 py-4 text-xs text-muted-foreground">
                 <div className="flex flex-col gap-2">
@@ -349,4 +339,3 @@ export default function SettingsPage() {
     </div>
   )
 }
-

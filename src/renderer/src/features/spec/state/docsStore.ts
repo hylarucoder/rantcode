@@ -252,4 +252,3 @@ export function useDocsTreeAutoRefetch(projectId?: string, depth: number = 8): v
     }
   }, [projectId, depth, qc])
 }
-

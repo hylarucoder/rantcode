@@ -2,12 +2,12 @@ const fs = require('fs')
 const path = require('path')
 
 const dir = 'rantflow/task'
-const files = fs.readdirSync(dir).filter(f => f.endsWith('.mdx') && f !== 'README.mdx')
+const files = fs.readdirSync(dir).filter((f) => f.endsWith('.mdx') && f !== 'README.mdx')
 
 const priorityOrder = { P0: 0, P1: 1, P2: 2, P3: 3 }
 const statusOrder = { pending: 0, 'in-progress': 1, 'in-review': 2, completed: 3 }
 
-const tasks = files.map(f => {
+const tasks = files.map((f) => {
   const content = fs.readFileSync(path.join(dir, f), 'utf8')
   const status = content.match(/^status:\s*(\S+)/m)?.[1] || 'pending'
   const priority = content.match(/^priority:\s*(\S+)/m)?.[1] || 'P3'

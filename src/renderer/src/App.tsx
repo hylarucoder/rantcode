@@ -7,6 +7,7 @@ import { useLanguageSync } from '@/shared/hooks/useLanguageSync'
 import { SettingsPage } from '@/features/settings'
 import { ProjectsPage } from '@/features/projects'
 import { ProjectPage } from '@/features/workspace'
+import { PromptsPage } from '@/features/prompts'
 import NotFound from '@/components/NotFound'
 
 export default function App() {
@@ -21,6 +22,8 @@ export default function App() {
       <Routes>
         {/* 全局设置 */}
         <Route path="/settings/*" element={<SettingsPage />} />
+        {/* 提示词管理 */}
+        <Route path="/prompts" element={<PromptsPage />} />
 
         {/* 主应用 */}
         <Route element={<AppShell />}>

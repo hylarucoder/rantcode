@@ -36,4 +36,3 @@ export type CreateProjectInput = z.infer<typeof createProjectInputSchema>
 
 /** 更新项目输入 */
 export type UpdateProjectInput = z.infer<typeof updateProjectInputSchema>
-

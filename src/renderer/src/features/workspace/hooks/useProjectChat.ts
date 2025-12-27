@@ -186,4 +186,3 @@ export function useProjectChat(projectId: string) {
       syncMessageToBackendStore(projectId, sessionId, messageId, immediate)
   }
 }
-

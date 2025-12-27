@@ -61,4 +61,3 @@ export type GitDiffFile = z.infer<typeof gitDiffFileSchema>
 
 /** Git Diff */
 export type GitDiff = z.infer<typeof gitDiffSchema>
-

@@ -23,10 +23,7 @@ const log = getLogger('workspace.sessions')
  * @param event 要处理的事件
  * @returns 是否更新了消息（用于决定是否递增 version）
  */
-function processRunnerEvent(
-  ws: ChatProjectState,
-  event: RunnerEvent
-): boolean {
+function processRunnerEvent(ws: ChatProjectState, event: RunnerEvent): boolean {
   const traceRef = ws.traceIndex[event.traceId]
   if (!traceRef) {
     // 如果没有找到索引，回退到全量扫描（适用于旧数据或特殊情况）

@@ -28,4 +28,3 @@ export const generalSettingsSchema = z.object({
 
 /** 通用设置 */
 export type GeneralSettings = z.infer<typeof generalSettingsSchema>
-

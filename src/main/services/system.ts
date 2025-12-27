@@ -10,4 +10,3 @@ export class SystemService {
     return { version: app.getVersion() }
   }
 }
-

@@ -4,7 +4,15 @@ import { z } from 'zod'
  * 更新状态 schema
  */
 export const updateStateSchema = z.object({
-  status: z.enum(['idle', 'checking', 'available', 'not-available', 'downloading', 'downloaded', 'error']),
+  status: z.enum([
+    'idle',
+    'checking',
+    'available',
+    'not-available',
+    'downloading',
+    'downloaded',
+    'error'
+  ]),
   progress: z.number().optional(),
   info: z
     .object({
@@ -28,4 +36,3 @@ export const updateInfoSchema = z.object({
 })
 
 export type UpdateInfo = z.infer<typeof updateInfoSchema>
-

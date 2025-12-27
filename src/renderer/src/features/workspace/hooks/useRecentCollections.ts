@@ -1,0 +1,91 @@
+/**
+ * Hook for fetching recent collections from PARA Resource directory
+ */
+
+import { useEffect, useState, useCallback } from 'react'
+import { useFsTreeQuery } from '@/features/spec/api/hooks'
+import { fetchFile } from '@/features/spec/api/fs'
+import type { FsTreeNode } from '@/types'
+import type { RecentCollection } from '../types/para'
+import { getParaStructure } from '../utils/paraScanner'
+import { parseFrontmatter, titleFromFilename } from '../utils/frontmatterParser'
+import { collectMarkdownFiles, findNodeByPath } from '../utils/fileTreeUtils'
+
+export function useRecentCollections(projectId: string, limit = 5) {
+  const [collections, setCollections] = useState<RecentCollection[]>([])
+  const [loading, setLoading] = useState(true)
+
+  // Get the file tree from project root
+  const treeQuery = useFsTreeQuery({
+    base: 'projectRoot',
+    depth: 3,
+    projectId,
+    enabled: !!projectId
+  })
+
+  const loadCollections = useCallback(async () => {
+    if (!projectId || !treeQuery.data) {
+      setCollections([])
+      setLoading(false)
+      return
+    }
+
+    setLoading(true)
+    const tree = treeQuery.data as FsTreeNode
+    const paraStructure = getParaStructure(tree)
+    const recentCollections: RecentCollection[] = []
+
+    if (!paraStructure.resource) {
+      setCollections([])
+      setLoading(false)
+      return
+    }
+
+    const resourceNode = findNodeByPath(tree, paraStructure.resource.path)
+    if (!resourceNode) {
+      setCollections([])
+      setLoading(false)
+      return
+    }
+
+    const files = collectMarkdownFiles(resourceNode)
+
+    for (const file of files) {
+      try {
+        const { content } = await fetchFile({
+          base: 'projectRoot',
+          path: file.path,
+          projectId
+        })
+
+        const fm = parseFrontmatter(content)
+
+        recentCollections.push({
+          path: file.path,
+          title: fm.title || titleFromFilename(file.name),
+          source: (fm.source as RecentCollection['source']) || 'other',
+          capturedAt: (fm.captured_at as string) || new Date().toISOString(),
+          type: (fm.type as RecentCollection['type']) || 'note'
+        })
+      } catch {
+        // Skip files that can't be read
+      }
+    }
+
+    // Sort by captured_at descending (most recent first)
+    recentCollections.sort((a, b) => {
+      const dateA = new Date(a.capturedAt).getTime()
+      const dateB = new Date(b.capturedAt).getTime()
+      return dateB - dateA
+    })
+
+    setCollections(recentCollections.slice(0, limit))
+    setLoading(false)
+  }, [projectId, treeQuery.data, limit])
+
+  useEffect(() => {
+    loadCollections()
+  }, [loadCollections])
+
+  return { data: collections, loading, refresh: loadCollections }
+}

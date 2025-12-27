@@ -143,18 +143,8 @@ const SANITIZE_SCHEMA: SanitizeSchema = {
     tbody: [...(((ds.attributes as AttrMap)?.tbody ?? []) as string[])],
     tfoot: [...(((ds.attributes as AttrMap)?.tfoot ?? []) as string[])],
     tr: [...(((ds.attributes as AttrMap)?.tr ?? []) as string[])],
-    th: [
-      ...(((ds.attributes as AttrMap)?.th ?? []) as string[]),
-      'colspan',
-      'rowspan',
-      'align'
-    ],
-    td: [
-      ...(((ds.attributes as AttrMap)?.td ?? []) as string[]),
-      'colspan',
-      'rowspan',
-      'align'
-    ],
+    th: [...(((ds.attributes as AttrMap)?.th ?? []) as string[]), 'colspan', 'rowspan', 'align'],
+    td: [...(((ds.attributes as AttrMap)?.td ?? []) as string[]), 'colspan', 'rowspan', 'align'],
     col: [...(((ds.attributes as AttrMap)?.col ?? []) as string[]), 'span'],
     colgroup: [...(((ds.attributes as AttrMap)?.colgroup ?? []) as string[])],
     // SVG tag attributes for Mermaid output

@@ -54,4 +54,3 @@ export function useRunnerLogSubscription(): void {
     }
   }, [appendFromEvent])
 }
-

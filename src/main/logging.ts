@@ -2,7 +2,7 @@ import { app, crashReporter, ipcMain } from 'electron'
 import { join } from 'path'
 import { promises as fs } from 'fs'
 import winston from 'winston'
-import 'winston-daily-rotate-file'
+import DailyRotateFile from 'winston-daily-rotate-file'
 import { getLogsPath } from './paths'
 
 type LogLevel = 'error' | 'warn' | 'info' | 'http' | 'verbose' | 'debug' | 'silly'
@@ -55,14 +55,8 @@ function buildLogger(): winston.Logger {
 
   const fileFormat = combine(timestamp(), errors({ stack: true }), splat(), json())
 
-  const DailyRotate = (
-    winston.transports as unknown as {
-      DailyRotateFile: new (...args: unknown[]) => winston.transport
-    }
-  ).DailyRotateFile
-
   const transports: winston.transport[] = [
-    new DailyRotate({
+    new DailyRotateFile({
       filename: join(userLogs, 'app-%DATE%.log'),
       datePattern: 'YYYY-MM-DD',
       maxFiles: '14d',

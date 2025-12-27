@@ -170,4 +170,3 @@ function sfxSetOverride(key: SfxKey, slot: { src: string; name?: string } | null
     localStorage.setItem('rantnote.sfx.v1', JSON.stringify(parsed))
   } catch {}
 }
-

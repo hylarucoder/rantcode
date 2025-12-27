@@ -177,10 +177,20 @@ function handleProcessClose(
   // 刷新剩余的日志行
   if (state) {
     if (state.stdoutLineBuffer) {
-      dispatchEvent(targetId, { type: 'log', traceId, stream: 'stdout', data: state.stdoutLineBuffer })
+      dispatchEvent(targetId, {
+        type: 'log',
+        traceId,
+        stream: 'stdout',
+        data: state.stdoutLineBuffer
+      })
     }
     if (state.stderrLineBuffer) {
-      dispatchEvent(targetId, { type: 'log', traceId, stream: 'stderr', data: state.stderrLineBuffer })
+      dispatchEvent(targetId, {
+        type: 'log',
+        traceId,
+        stream: 'stderr',
+        data: state.stderrLineBuffer
+      })
     }
   }
 

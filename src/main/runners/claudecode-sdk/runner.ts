@@ -225,13 +225,7 @@ function processSDKMessage(
   }
 
   // 发送原始消息用于调试
-  const messageType = message.type as
-    | 'init'
-    | 'assistant'
-    | 'result'
-    | 'user'
-    | 'system'
-    | string
+  const messageType = message.type as 'init' | 'assistant' | 'result' | 'user' | 'system' | string
   if (['init', 'assistant', 'result', 'user', 'system'].includes(messageType)) {
     dispatchEvent(targetId, {
       type: 'claude_message',
@@ -258,8 +252,8 @@ function handleSDKComplete(
   startedAt: number,
   error?: Error
 ): void {
-  const isAborted = error instanceof Error &&
-    (error.name === 'AbortError' || error.message.includes('aborted'))
+  const isAborted =
+    error instanceof Error && (error.name === 'AbortError' || error.message.includes('aborted'))
 
   if (isAborted) {
     dispatchEvent(targetId, {

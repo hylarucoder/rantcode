@@ -55,13 +55,7 @@ export const MarkdownContent = memo(function MarkdownContent({
     return () => cancelAnimationFrame(frameId)
   }, [html, themeMode])
 
-  return (
-    <div
-      ref={containerRef}
-      className={cn('markdown-body', className)}
-      onClick={onLinkClick}
-    />
-  )
+  return <div ref={containerRef} className={cn('markdown-body', className)} onClick={onLinkClick} />
 })
 
 export interface MarkdownContentWithRefProps extends Omit<MarkdownContentProps, 'html'> {
@@ -105,11 +99,5 @@ export const MarkdownContentWithRef = memo(function MarkdownContentWithRef({
     return () => cancelAnimationFrame(frameId)
   }, [html, themeMode, containerRef])
 
-  return (
-    <div
-      ref={containerRef}
-      className={cn('markdown-body', className)}
-      onClick={onLinkClick}
-    />
-  )
+  return <div ref={containerRef} className={cn('markdown-body', className)} onClick={onLinkClick} />
 })

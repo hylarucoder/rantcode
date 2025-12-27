@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { PanelGroup, Panel, PanelResizeHandle } from 'react-resizable-panels'
 import { Card } from '@/components/ui/card'
 import { RightPanel } from '@/features/workspace/components/RightPanel'
@@ -6,6 +6,7 @@ import { ActivityBar } from '@/features/workspace/components/ActivityBar'
 import { ProjectSettingsPanel } from '@/features/workspace/components/ProjectSettingsPanel'
 import { GitPanel } from '@/features/workspace/components/GitPanel'
 import { KanbanPanel } from '@/features/workspace/components/KanbanPanel'
+import { DashboardPanel } from '@/features/workspace/components/DashboardPanel'
 import { SpecExplorer } from '@/features/spec'
 import DocCommandPalette from '@/features/spec/components/DocCommandPalette'
 import { fetchFile } from '@/features/spec/api/fs'
@@ -18,7 +19,7 @@ import { useProjectUI } from '@/features/workspace/hooks/useProjectUI'
  * WorkspaceLayout - 项目工作区布局
  *
  * 简化后的布局，聊天功能已移至全局对话面板。
- * 主要提供：文档浏览、看板、Git、项目设置视图。
+ * 主要提供：工作台、文档浏览、看板、Git、项目设置视图。
  */
 export function WorkspaceLayout({
   project,
@@ -46,7 +47,41 @@ export function WorkspaceLayout({
   onRemoveProject?: () => void
 }) {
   // 使用持久化的活动视图状态，而不是本地 useState
-  const { activeView, setActiveView } = useProjectUI(project.id)
+  const { activeView, setActiveView, setSelectedDocPath } = useProjectUI(project.id)
+
+  // 缓存待打开的文档路径，用于视图切换后打开文档
+  const pendingDocPathRef = useRef<string | null>(null)
+
+  // 当视图切换到 docs 且有待打开的文档时，打开文档
+  useEffect(() => {
+    if (activeView === 'docs' && pendingDocPathRef.current) {
+      const path = pendingDocPathRef.current
+      pendingDocPathRef.current = null
+      // 调用 fetchFile 打开文档
+      fetchFile({ base: 'projectRoot', path, projectId: project.id })
+        .then((file) => {
+          const doc: SpecDocMeta = {
+            path: file.path,
+            content: file.content,
+            title: file.path.split('/').pop()
+          }
+          onDocChange(doc)
+          setSelectedDocPath(path)
+        })
+        .catch((err) => {
+          console.error('Failed to open document:', err)
+        })
+    }
+  }, [activeView, onDocChange, project.id, setSelectedDocPath])
+
+  // 处理从 Dashboard 点击采集条目，切换到 Docs 视图并打开文档
+  const handleOpenInDocs = useCallback(
+    (path: string) => {
+      pendingDocPathRef.current = path
+      setActiveView('docs')
+    },
+    [setActiveView]
+  )
 
   // 全局对话面板
   const openGlobalChat = useGlobalChatStore((s) => s.open)
@@ -81,6 +116,18 @@ export function WorkspaceLayout({
     },
     [project.id, onDocChange]
   )
+
+  // Dashboard 视图是全屏的
+  if (activeView === 'dashboard') {
+    return (
+      <div className="flex h-full min-h-0">
+        <ActivityBar activeView={activeView} onViewChange={setActiveView} />
+        <div className="flex-1 overflow-hidden">
+          <DashboardPanel projectId={project.id} onOpenInDocs={handleOpenInDocs} />
+        </div>
+      </div>
+    )
+  }
 
   // Git 视图是全屏的
   if (activeView === 'git') {

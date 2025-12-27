@@ -64,4 +64,3 @@ export const ENV_KEY_NAMES: Record<TokenKey, string> = {
   minimax: CLAUDE_VENDOR_CONFIGS.minimax.apiKeyEnv,
   official: 'ANTHROPIC_API_KEY'
 }
-

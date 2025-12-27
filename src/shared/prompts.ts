@@ -16,6 +16,47 @@ export type PromptKey =
   | 'task.checkStatus' // 检查任务状态
   | 'test.vendor' // 测试连接
 
+/** 提示词类型枚举 */
+export type PromptType = 'youtube' | 'personal'
+
+/** 应用场景枚举 */
+export type PromptUseCase = 'copywriting' | 'video-making' | 'generate-idea' | 'general'
+
+/** 提示词配置 */
+export interface PromptConfig {
+  /** 唯一标识 */
+  id: string
+  /** 提示词目的/标题 */
+  purpose: string
+  /** 类型/平台 */
+  type: PromptType
+  /** 应用场景 */
+  useCase: PromptUseCase
+  /** 提示词内容 */
+  content: string
+  /** 期望输出格式 */
+  output?: string
+  /** 关联的应用/项目 */
+  app?: string
+  /** 是否为系统预设 */
+  isSystem?: boolean
+  /** 创建时间 */
+  createdAt: number
+  /** 更新时间 */
+  updatedAt: number
+}
+
+/** 提示词库配置 */
+export interface PromptsLibrary {
+  /** 提示词列表 */
+  prompts: Record<string, PromptConfig>
+  /** 当前激活的提示词 ID */
+  activePromptIds: {
+    youtube?: string
+    personal?: string
+  }
+}
+
 // ============== 提示词模板 ==============
 
 /**
@@ -239,7 +280,7 @@ export const PROMPTS: Record<PromptKey, string> = {
 
   // 参数化提示词（不直接存储，通过函数获取）
   'task.create': '', // 占位，实际使用 getTaskCreatePrompt()
-  'task.checkStatus': '', // 占位，实际使用 getTaskCheckStatusPrompt()
+  'task.checkStatus': '' // 占位，实际使用 getTaskCheckStatusPrompt()
 } as const
 
 // ============== 工具函数 ==============
@@ -271,3 +312,49 @@ export function getTaskCreatePrompt(params: {
 export function getTaskCheckStatusPrompt(params: { filePath: string }): string {
   return checkTaskStatusPrompt(params)
 }
+
+// ============== 提示词库初始化 ==============
+
+/** 初始系统提示词（用于迁移到新的可配置系统） */
+export const INITIAL_SYSTEM_PROMPTS: PromptConfig[] = [
+  {
+    id: 'agent.analyst',
+    purpose: '需求分析师 - 理解用户意图并转化为结构化需求',
+    type: 'personal',
+    useCase: 'general',
+    content: AGENT_ANALYST_PROMPT,
+    isSystem: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now()
+  },
+  {
+    id: 'agent.architect',
+    purpose: '架构师 - 将需求转化为可执行的技术任务',
+    type: 'personal',
+    useCase: 'general',
+    content: AGENT_ARCHITECT_PROMPT,
+    isSystem: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now()
+  },
+  {
+    id: 'agent.developer',
+    purpose: '开发者 - 按照任务清单实现代码',
+    type: 'personal',
+    useCase: 'general',
+    content: AGENT_DEVELOPER_PROMPT,
+    isSystem: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now()
+  },
+  {
+    id: 'agent.tester',
+    purpose: '测试工程师 - 验证代码实现是否满足需求',
+    type: 'personal',
+    useCase: 'general',
+    content: AGENT_TESTER_PROMPT,
+    isSystem: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now()
+  }
+]

@@ -161,6 +161,17 @@ async function ensureDirectoryExists(dirPath: string): Promise<void> {
   }
 }
 
+async function ensureOrCreateDirectory(dirPath: string): Promise<void> {
+  const stat = await fs.stat(dirPath).catch(() => null)
+  if (!stat) {
+    await fs.mkdir(dirPath, { recursive: true })
+    return
+  }
+  if (!stat.isDirectory()) {
+    throw new Error(`Path is not a directory: ${dirPath}`)
+  }
+}
+
 export async function resolveProjectRoot(projectId?: string): Promise<string> {
   if (projectId) {
     const existing = await resolveProjectById(projectId)
@@ -192,8 +203,11 @@ export async function resolveBaseDir(
     case 'projectRoot':
     case '':
       return root
-    case 'rantflow':
-      return path.join(root, 'rantflow')
+    case 'rantflow': {
+      const dir = path.join(root, 'rantflow')
+      await ensureOrCreateDirectory(dir)
+      return dir
+    }
     default:
       throw new Error('invalid base')
   }
@@ -289,4 +303,3 @@ export class ProjectService {
     return { path: normalizeRepoPath(dialogResult.filePaths[0]) }
   }
 }
-

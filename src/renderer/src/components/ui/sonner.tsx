@@ -8,11 +8,5 @@ export function Toaster(props: ToasterProps): React.JSX.Element {
   const mode = useThemeMode()
   const { position, ...rest } = props
 
-  return (
-    <SonnerToaster
-      theme={mode}
-      position={position ?? 'bottom-left'}
-      {...rest}
-    />
-  )
+  return <SonnerToaster theme={mode} position={position ?? 'bottom-left'} {...rest} />
 }

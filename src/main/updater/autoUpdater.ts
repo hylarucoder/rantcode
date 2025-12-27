@@ -7,7 +7,14 @@ import { detectChannel, getUpdateConfig, type UpdateChannel } from './channel'
 const log = loggerService.child('updater')
 
 export interface UpdateState {
-  status: 'idle' | 'checking' | 'available' | 'not-available' | 'downloading' | 'downloaded' | 'error'
+  status:
+    | 'idle'
+    | 'checking'
+    | 'available'
+    | 'not-available'
+    | 'downloading'
+    | 'downloaded'
+    | 'error'
   progress?: number
   info?: {
     version: string
@@ -152,4 +159,3 @@ class UpdateService {
 }
 
 export const updateService = new UpdateService()
-

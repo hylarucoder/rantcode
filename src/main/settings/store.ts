@@ -55,10 +55,13 @@ export function onGeneralChange(
 }
 
 // 初始化时加载设置
-settingsStore.read().then((data) => {
-  if (data.general) {
-    currentGeneral = data.general
-  }
-}).catch((err) => {
-  console.warn('Failed to load settings at startup:', err)
-})
+settingsStore
+  .read()
+  .then((data) => {
+    if (data.general) {
+      currentGeneral = data.general
+    }
+  })
+  .catch((err) => {
+    console.warn('Failed to load settings at startup:', err)
+  })

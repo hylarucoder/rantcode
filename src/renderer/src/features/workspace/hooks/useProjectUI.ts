@@ -61,4 +61,3 @@ export function useProjectUI(projectId: string) {
     setGitUnstagedExpanded: (expanded: boolean) => setGitUnstagedExpanded(projectId, expanded)
   }
 }
-

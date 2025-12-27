@@ -12,4 +12,3 @@ export function SettingsHint({ children }: SettingsHintProps) {
     </div>
   )
 }
-

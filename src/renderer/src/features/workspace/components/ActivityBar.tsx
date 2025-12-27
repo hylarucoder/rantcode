@@ -1,4 +1,4 @@
-import { FileText, Settings, GitBranch, KanbanSquare } from 'lucide-react'
+import { FileText, Settings, GitBranch, KanbanSquare, LayoutDashboard } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { ActivityView } from '@/features/workspace/types'
 
@@ -11,6 +11,7 @@ interface ActivityBarProps {
 }
 
 const activities: { id: ActivityView; icon: typeof FileText; label: string }[] = [
+  { id: 'dashboard', icon: LayoutDashboard, label: '工作台' },
   { id: 'docs', icon: FileText, label: '文档' },
   { id: 'kanban', icon: KanbanSquare, label: '看板' },
   { id: 'git', icon: GitBranch, label: 'Git' },

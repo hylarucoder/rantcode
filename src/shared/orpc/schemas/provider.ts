@@ -69,4 +69,3 @@ export type ClaudeVendorConfig = z.infer<typeof claudeVendorConfigSchema>
 
 /** Claude Code Vendors 目录 */
 export type ClaudeVendorsCatalog = z.infer<typeof claudeVendorsCatalogSchema>
-

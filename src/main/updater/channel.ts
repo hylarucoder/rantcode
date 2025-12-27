@@ -26,4 +26,3 @@ export function getUpdateConfig(channel: UpdateChannel) {
     releaseType: channel === 'nightly' ? ('prerelease' as const) : ('release' as const)
   }
 }
-

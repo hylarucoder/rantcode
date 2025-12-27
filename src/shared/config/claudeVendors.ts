@@ -47,7 +47,12 @@ export const CLAUDE_VENDOR_CONFIGS: Record<ClaudeVendorConfigKey, ClaudeVendorCo
     models: {
       primary: 'kimi-k2-preview',
       fast: 'kimi-k2-turbo-preview',
-      options: ['kimi-k2-preview', 'kimi-k2-turbo-preview', 'kimi-k2-thinking', 'kimi-k2-thinking-turbo'] as const
+      options: [
+        'kimi-k2-preview',
+        'kimi-k2-turbo-preview',
+        'kimi-k2-thinking',
+        'kimi-k2-thinking-turbo'
+      ] as const
     },
     apiKeyEnv: 'KIMI_API_KEY',
     tokenEnvKey: 'kimi',
@@ -89,4 +94,4 @@ export const CLAUDE_VENDOR_CONFIGS: Record<ClaudeVendorConfigKey, ClaudeVendorCo
   }
 } as const
 
-export type ClaudeVendorConfigValue = typeof CLAUDE_VENDOR_CONFIGS[ClaudeVendorConfigKey]
+export type ClaudeVendorConfigValue = (typeof CLAUDE_VENDOR_CONFIGS)[ClaudeVendorConfigKey]

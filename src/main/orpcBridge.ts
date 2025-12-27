@@ -125,7 +125,11 @@ export function setupOrpcBridge(): void {
     })
     try {
       BrowserWindow.getAllWindows().forEach((w) =>
-        w.webContents.send('orpc:error', { label, stack: errorWithStack?.stack, message: errorWithStack?.message })
+        w.webContents.send('orpc:error', {
+          label,
+          stack: errorWithStack?.stack,
+          message: errorWithStack?.message
+        })
       )
     } catch {
       // ignored - notification is best-effort

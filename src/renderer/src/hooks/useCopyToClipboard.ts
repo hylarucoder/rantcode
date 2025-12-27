@@ -7,10 +7,7 @@ const COPY_SUCCESS_DURATION_MS = 2000
  * Hook for handling copy to clipboard with toast feedback.
  * Automatically shows success/error toasts and resets the copied state.
  */
-export function useCopyToClipboard(options?: {
-  onSuccess?: () => void
-  onError?: () => void
-}) {
+export function useCopyToClipboard(options?: { onSuccess?: () => void; onError?: () => void }) {
   const [copied, setCopied] = useState(false)
 
   const copy = useCallback(

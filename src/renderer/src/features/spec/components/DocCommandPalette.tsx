@@ -62,7 +62,8 @@ export default function DocCommandPalette({
   const groups = useMemo(() => {
     if (docsFiles.length > 0)
       return [{ label: 'rantflow', files: docsFiles, base: 'rantflow' as const }]
-    if (repoFiles.length > 0) return [{ label: 'projectRoot', files: repoFiles, base: 'projectRoot' as const }]
+    if (repoFiles.length > 0)
+      return [{ label: 'projectRoot', files: repoFiles, base: 'projectRoot' as const }]
     return []
   }, [docsFiles, repoFiles])
 

@@ -9,4 +9,3 @@ export { FsService } from './fs'
 export { ProjectService, resolveProjectRoot, resolveBaseDir } from './projects'
 export { GitService } from './git'
 export { loggerService } from './loggerService'
-

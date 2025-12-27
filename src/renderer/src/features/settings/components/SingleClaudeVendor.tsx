@@ -27,7 +27,12 @@ import { SettingsCardHeader } from './SettingsCardHeader'
 import { SecretInput } from './SecretInput'
 import { TestOutputPanel } from './TestOutputPanel'
 import { useVendorConfig, useVendorTest } from '../hooks'
-import { ClaudeVendorConfig, VENDOR_COLORS, VENDOR_LABELS, ENV_KEY_NAMES } from '../lib/vendorConfig'
+import {
+  ClaudeVendorConfig,
+  VENDOR_COLORS,
+  VENDOR_LABELS,
+  ENV_KEY_NAMES
+} from '../lib/vendorConfig'
 
 const formSchema = z.object({
   token: z.string().min(1, 'Token is required'),
@@ -325,4 +330,3 @@ export default function SingleClaudeVendor({
     </Card>
   )
 }
-

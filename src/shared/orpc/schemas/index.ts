@@ -106,10 +106,4 @@ export {
 } from './runner'
 
 // Updater
-export {
-  updateStateSchema,
-  updateInfoSchema,
-  type UpdateState,
-  type UpdateInfo
-} from './updater'
-
+export { updateStateSchema, updateInfoSchema, type UpdateState, type UpdateInfo } from './updater'

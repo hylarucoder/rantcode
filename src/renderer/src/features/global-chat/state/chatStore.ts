@@ -83,4 +83,3 @@ export function useGlobalChatKeyboard() {
   // 这个 hook 在 AppShell 中使用，注册全局快捷键
   return { toggle }
 }
-
