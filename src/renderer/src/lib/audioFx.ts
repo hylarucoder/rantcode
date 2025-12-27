@@ -18,7 +18,7 @@ const DEFAULT_CFG: AudioFxConfig = {
   end: { enabled: false }
 }
 
-const LS_KEY = 'rantcode.audioFx'
+const LS_KEY = 'rantnote.audioFx'
 
 export function loadAudioFx(): AudioFxConfig {
   try {

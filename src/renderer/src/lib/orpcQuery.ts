@@ -1,7 +1,7 @@
 import { createORPCClient } from '@orpc/client'
 import { createRouterUtils } from '@orpc/tanstack-query'
 import type { ContractRouterClient } from '@orpc/contract'
-import type { RantcodeContract } from '@shared/orpc/contract'
+import type { RantnoteContract } from '@shared/orpc/contract'
 
 const link = {
   call(path: readonly string[], input: unknown): Promise<unknown> {
@@ -18,6 +18,6 @@ const link = {
   }
 }
 
-type ClientType = ContractRouterClient<RantcodeContract>
+type ClientType = ContractRouterClient<RantnoteContract>
 const client = createORPCClient(link) as ClientType
 export const orpc = createRouterUtils<ClientType>(client)

@@ -13,7 +13,7 @@ export async function applyAutoLaunch(enabled: boolean): Promise<void> {
     const home = process.env.HOME || process.env.USERPROFILE || ''
     if (!home) return
     const dir = path.join(home, '.config', 'autostart')
-    const file = path.join(dir, 'rantcode.desktop')
+    const file = path.join(dir, 'rantnote.desktop')
     await fs.mkdir(dir, { recursive: true })
     if (!enabled) {
       try {
@@ -26,8 +26,8 @@ export async function applyAutoLaunch(enabled: boolean): Promise<void> {
       `
 [Desktop Entry]
 Type=Application
-Name=Rantcode
-Comment=Rantcode
+Name=Rantnote
+Comment=Rantnote
 Exec=${exec}
 X-GNOME-Autostart-enabled=true
 `.trim() + '\n'

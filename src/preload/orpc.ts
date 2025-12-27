@@ -2,7 +2,7 @@ import { ipcRenderer } from 'electron'
 import { createORPCClient } from '@orpc/client'
 import { RPCLink } from '@orpc/client/message-port'
 import type { ContractRouterClient } from '@orpc/contract'
-import type { RantcodeContract } from '../shared/orpc/contract'
+import type { RantnoteContract } from '../shared/orpc/contract'
 import type {
   NotifyTopic,
   NotifyPayloadMap,
@@ -16,7 +16,7 @@ type MessagePortWithStart = MessagePort & {
 }
 
 export type OrpcEnv = {
-  client: ContractRouterClient<RantcodeContract>
+  client: ContractRouterClient<RantnoteContract>
   notifyPort: MessagePort
   subscribeNotify: SubscribeNotifyFn
 }
@@ -27,7 +27,7 @@ export function setupOrpc(): OrpcEnv {
   ipcRenderer.postMessage('orpc:connect', null, [orpcChannel.port2])
   ;(orpcChannel.port1 as MessagePortWithStart).start?.()
 
-  const client: ContractRouterClient<RantcodeContract> = createORPCClient(
+  const client: ContractRouterClient<RantnoteContract> = createORPCClient(
     new RPCLink({ port: orpcChannel.port1 })
   )
 

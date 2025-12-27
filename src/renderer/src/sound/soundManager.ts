@@ -10,7 +10,7 @@ type SfxState = {
   overrides?: Partial<Record<SfxKey, OverrideSlot>>
 }
 
-const LS_KEY = 'rantcode.sfx.v1'
+const LS_KEY = 'rantnote.sfx.v1'
 
 function loadState(): SfxState {
   try {

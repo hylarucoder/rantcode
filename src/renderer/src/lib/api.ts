@@ -3,7 +3,7 @@ import { orpc } from '@/lib/orpcQuery'
 
 type FsBase = 'projectRoot' | 'rantflow' | ''
 
-const DUMMY_API_BASE = 'https://rantcode.local'
+const DUMMY_API_BASE = 'https://rantnote.local'
 
 type RendererFsApi = {
   tree(opts: { base?: FsBase; depth?: number; projectId?: string }): Promise<unknown>

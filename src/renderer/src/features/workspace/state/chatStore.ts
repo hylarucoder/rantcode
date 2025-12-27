@@ -429,7 +429,7 @@ export const useProjectChatStore = create<ChatStoreState>()(
       }))
     ),
     {
-      name: 'rantcode.workspace.chat',
+      name: 'rantnote.workspace.chat',
       version: 2, // 升级版本号，因为添加了新功能
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({ projects: state.projects }),

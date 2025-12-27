@@ -7,7 +7,7 @@ owner: human
 
 # 支持 Windows 平台构建
 
-> 为 RantCode 添加 Windows 平台构建支持，生成 NSIS 安装包和 Portable 便携版。
+> 为 RantNote 添加 Windows 平台构建支持，生成 NSIS 安装包和 Portable 便携版。
 
 ## 概览
 
@@ -44,7 +44,7 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: RantCode
+  shortcutName: RantNote
   artifactName: ${name}-${version}-setup.${ext}
 
 portable:
@@ -70,7 +70,7 @@ nsis:
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
-  shortcutName: RantCode Nightly
+  shortcutName: RantNote Nightly
 
 portable:
   artifactName: ${name}-${version}-portable.${ext}
@@ -181,8 +181,8 @@ electron-updater 默认支持 Windows，无需额外配置。
 ### 5.2 GitHub Releases
 
 发布时需要上传以下文件：
-- `RantCode-x.x.x-setup.exe` - NSIS 安装包
-- `RantCode-x.x.x-setup.exe.blockmap` - 增量更新映射
+- `RantNote-x.x.x-setup.exe` - NSIS 安装包
+- `RantNote-x.x.x-setup.exe.blockmap` - 增量更新映射
 - `latest.yml` - 版本信息文件
 
 ---

@@ -150,7 +150,7 @@ export default function SfxSettings() {
 
 function sfxOverrides(): Partial<Record<SfxKey, { src: string; name?: string }>> {
   try {
-    const raw = localStorage.getItem('rantcode.sfx.v1')
+    const raw = localStorage.getItem('rantnote.sfx.v1')
     if (!raw) return {}
     const parsed = JSON.parse(raw)
     return parsed?.overrides || {}
@@ -161,13 +161,13 @@ function sfxOverrides(): Partial<Record<SfxKey, { src: string; name?: string }>>
 
 function sfxSetOverride(key: SfxKey, slot: { src: string; name?: string } | null): void {
   try {
-    const raw = localStorage.getItem('rantcode.sfx.v1')
+    const raw = localStorage.getItem('rantnote.sfx.v1')
     const parsed = raw ? JSON.parse(raw) : { enabled: true, masterVolume: 0.8, overrides: {} }
     const o = parsed.overrides || {}
     if (slot) o[key] = slot
     else delete o[key]
     parsed.overrides = o
-    localStorage.setItem('rantcode.sfx.v1', JSON.stringify(parsed))
+    localStorage.setItem('rantnote.sfx.v1', JSON.stringify(parsed))
   } catch {}
 }
 

@@ -84,7 +84,7 @@ function buildRunnerEnv(runner: ExecRunner, payload: RunnerRunOptions): NodeJS.P
 function logSpawnCommand(runner: ExecRunner, bin: string, args: string[], repoRoot: string): void {
   try {
     const cmdStr = [bin, ...args].join(' ')
-    console.log(`[rantcode][${runner}] spawn:`, cmdStr, '\n cwd:', repoRoot)
+    console.log(`[rantnote][${runner}] spawn:`, cmdStr, '\n cwd:', repoRoot)
   } catch {
     // ignored - debug logging is non-critical
   }

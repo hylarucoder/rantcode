@@ -82,7 +82,7 @@
       "pathError": "Enter an absolute path to your repository"
     },
     "remove": {
-      "confirm": "Remove {{name}} from rantcode? Files stay on disk.",
+      "confirm": "Remove {{name}} from rantnote? Files stay on disk.",
       "success": "Project removed"
     },
     "errors": {

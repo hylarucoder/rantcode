@@ -10,7 +10,7 @@ export interface JsonStore<T> {
 
 /**
  * 创建一个基于 JSON 文件的持久化 store
- * @param filename - 文件名（存储在 ~/.rantcode/ 目录下）
+ * @param filename - 文件名（存储在 ~/.rantnote/ 目录下）
  * @param options - 可选配置
  * @param options.defaultValue - 读取失败时的默认值
  * @param options.schema - 可选的 zod schema 用于验证

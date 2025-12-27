@@ -174,7 +174,7 @@ export async function resolveProjectRoot(projectId?: string): Promise<string> {
 }
 
 async function resolveDefaultRepoRoot(): Promise<string> {
-  const envRoot = process.env.RANTCODE_REPO_ROOT?.trim()
+  const envRoot = process.env.RANTNOTE_REPO_ROOT?.trim()
   if (envRoot) return envRoot
   const cwd = process.cwd()
   const root = await gitRoot(cwd)

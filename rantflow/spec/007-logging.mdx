@@ -6,7 +6,7 @@ owner: human
 
 # 日志规范（Logging）
 
-本规范用于统一 Rantcode 在 **main / preload / renderer** 三层的日志行为，方便排查问题、分析用户反馈，并为后续遥测/聚合做准备。
+本规范用于统一 Rantnote 在 **main / preload / renderer** 三层的日志行为，方便排查问题、分析用户反馈，并为后续遥测/聚合做准备。
 
 ## 目标与原则
 
@@ -50,18 +50,18 @@ main 侧通过 `loggerService.child(moduleName)` 获取，renderer 侧通过 `ge
 
 > 现有环境变量较多，后续可以逐步收敛为以下几类（兼容旧变量，但优先使用这些）。
 
-- `RANTCODE_LOG_LEVEL`
+- `RANTNOTE_LOG_LEVEL`
   - 作用：主进程 logger 的全局级别（winston level）
   - 建议：`error | warn | info | debug`，默认 `info`
-- `RANTCODE_LOG_MODULES`
+- `RANTNOTE_LOG_MODULES`
   - 作用：renderer 端模块过滤，glob 支持（逗号分隔），复用 `DEBUG` 风格
   - 例：`workspace.*`, `db.*`, `runner.*`
   - 默认：`*`
-- `RANTCODE_LOG_TO_MAIN_LEVEL`
+- `RANTNOTE_LOG_TO_MAIN_LEVEL`
   - 作用：renderer → main 转发的最低级别
   - 建议：默认 `error`，开发排查时可调到 `info` 或 `debug`
 
-现有变量（如 `RANTCODE_FILE_LOG_LEVEL` / `RANTCODE_CONSOLE_LOG_LEVEL`）可以视作细粒度 override，原则上不再新增同类型变量。
+现有变量（如 `RANTNOTE_FILE_LOG_LEVEL` / `RANTNOTE_CONSOLE_LOG_LEVEL`）可以视作细粒度 override，原则上不再新增同类型变量。
 
 ## 各层使用方式
 
@@ -113,7 +113,7 @@ log.error('sessions-sync-failed', err, { projectId, sessionId })
 规范：
 
 - 尽量避免直接使用 `console.log` / `console.error`，改用模块 logger。
-- 开发时的「一次性调试输出」可以用 `debug`，并通过 `RANTCODE_LOG_MODULES` 控制是否启用。
+- 开发时的「一次性调试输出」可以用 `debug`，并通过 `RANTNOTE_LOG_MODULES` 控制是否启用。
 
 ## Level 使用约定
 

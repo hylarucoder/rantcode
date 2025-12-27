@@ -157,4 +157,4 @@ export const contract = oc.router({
   }
 }) satisfies AnyContractRouter
 
-export type RantcodeContract = typeof contract
+export type RantnoteContract = typeof contract

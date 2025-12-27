@@ -61,7 +61,7 @@ export const useGlobalChatStore = create<GlobalChatState>()(
       clearInitialPrompt: () => set({ initialPrompt: null })
     }),
     {
-      name: 'rantcode.global-chat',
+      name: 'rantnote.global-chat',
       version: 1,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({

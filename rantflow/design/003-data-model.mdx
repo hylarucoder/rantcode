@@ -4,9 +4,9 @@ status: draft
 owner: human
 ---
 
-# rantcode 数据模型设计（草稿）
+# rantnote 数据模型设计（草稿）
 
-> 本文描述 rantcode 在"文档驱动开发 + 无状态回合"的前提下，推荐的数据结构与关系。以概念为主，不绑定具体数据库或持久化实现。
+> 本文描述 rantnote 在"文档驱动开发 + 无状态回合"的前提下，推荐的数据结构与关系。以概念为主，不绑定具体数据库或持久化实现。
 
 ## 1. 概览：核心实体与关系
 
@@ -48,7 +48,7 @@ interface Project {
 
 说明：
 
-- Project 是 rantcode 的入口实体，对应首页列表里的项目卡片。
+- Project 是 rantnote 的入口实体，对应首页列表里的项目卡片。
 - **前端实现**：`features/projects/` 完整的项目管理功能
 - **状态管理**：`state/projects.ts` 提供项目状态管理
 - **API 集成**：`projects/api/hooks.ts` 提供完整的 CRUD 操作
@@ -114,7 +114,7 @@ interface DocRef {
 
 说明：
 
-- DocRef 是"rantcode 眼中的文档/文件"抽象：
+- DocRef 是"rantnote 眼中的文档/文件"抽象：
   - 方便在 Task、Session 中引用而不用重复存路径字符串。
   - 未来可以用来做"某一节 Spec / Task 的精确引用"。
 - **当前状态**：概念设计阶段，部分文件路径功能通过现有的文件系统 API 实现。

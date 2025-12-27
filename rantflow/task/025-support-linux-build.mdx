@@ -7,7 +7,7 @@ owner: human
 
 # 支持 Linux 平台构建
 
-> 为 RantCode 添加 Linux 平台构建支持，生成 AppImage 和 deb 安装包。
+> 为 RantNote 添加 Linux 平台构建支持，生成 AppImage 和 deb 安装包。
 
 ## 概览
 
@@ -40,7 +40,7 @@ linux:
   synopsis: Desktop app for managing AI coding agents
   description: Desktop app for managing AI coding agents like Claude Code and Codex
   desktop:
-    StartupWMClass: rantcode
+    StartupWMClass: rantnote
 
 appImage:
   artifactName: ${name}-${version}-${arch}.${ext}
@@ -73,10 +73,10 @@ linux:
         - x64
   icon: build/icon.png
   category: Development
-  synopsis: Nightly build for RantCode
+  synopsis: Nightly build for RantNote
   description: Desktop app for managing AI coding agents (Nightly)
   desktop:
-    StartupWMClass: rantcode-nightly
+    StartupWMClass: rantnote-nightly
 
 appImage:
   artifactName: ${name}-${version}-${arch}.${ext}
@@ -166,11 +166,11 @@ electron-builder 会自动生成 `.desktop` 文件，可自定义：
 ```yaml
 linux:
   desktop:
-    Name: RantCode
+    Name: RantNote
     Comment: AI Coding Agent Manager
     Categories: Development;IDE;
-    StartupWMClass: rantcode
-    MimeType: x-scheme-handler/rantcode
+    StartupWMClass: rantnote
+    MimeType: x-scheme-handler/rantnote
 ```
 
 ### 4.2 文件关联（可选）
@@ -178,7 +178,7 @@ linux:
 ```yaml
 linux:
   mimeTypes:
-    - x-scheme-handler/rantcode
+    - x-scheme-handler/rantnote
 ```
 
 ---
@@ -194,7 +194,7 @@ appImage:
   publish:
     provider: github
     owner: hylarucoder
-    repo: rantcode
+    repo: rantnote
 ```
 
 ### 5.2 deb 包更新

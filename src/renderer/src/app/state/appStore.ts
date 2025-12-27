@@ -13,7 +13,7 @@ export const useAppStore = create<AppState>()(
       setActiveProjectId: (id) => set({ activeProjectId: id })
     }),
     {
-      name: 'rantcode.app',
+      name: 'rantnote.app',
       version: 1,
       storage: createJSONStorage(() => localStorage)
     }

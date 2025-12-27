@@ -74,7 +74,7 @@ try {
 function getEarlyConfigRoot(): string {
   const home = os.homedir()
   const isDev = !app.isPackaged || process.env.NODE_ENV !== 'production'
-  return path.join(home, isDev ? '.rantcode-dev' : '.rantcode')
+  return path.join(home, isDev ? '.rantnote-dev' : '.rantnote')
 }
 
 function readEarlySettings(): GeneralSettings {

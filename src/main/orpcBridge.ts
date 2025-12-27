@@ -2,7 +2,7 @@ import { ipcMain, BrowserWindow } from 'electron'
 import type { MessagePortMain, WebContents } from 'electron'
 import { os } from '@orpc/server'
 // Optionally import the shared contract for alignment (types only)
-import { contract as rantcodeContract } from '../shared/orpc/contract'
+import { contract as rantnoteContract } from '../shared/orpc/contract'
 import { setHiddenRouterContract } from '@orpc/server'
 import { StandardRPCHandler } from '@orpc/server/standard'
 import { ServerPeer } from '@orpc/standard-server-peer'
@@ -554,7 +554,7 @@ export function setupOrpcBridge(): void {
 
   // Attach shared contract to the router for introspection/tools
   try {
-    setHiddenRouterContract(router, rantcodeContract)
+    setHiddenRouterContract(router, rantnoteContract)
   } catch {
     // ignored - tooling contract linking may be unavailable in prod
   }

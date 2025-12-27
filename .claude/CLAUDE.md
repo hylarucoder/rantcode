@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Rantcode is an Electron desktop application for managing AI coding agents (Claude Code, Codex). It enables document-driven development with a workflow centered around the `rantflow/` directory.
+Rantnote is an Electron desktop application for managing AI coding agents (Claude Code, Codex). It enables document-driven development with a workflow centered around the `rantflow/` directory.
 
 ## Quick Links
 

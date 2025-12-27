@@ -68,22 +68,22 @@ function buildLogger(): winston.Logger {
       maxFiles: '14d',
       maxSize: '10m',
       zippedArchive: true,
-      level: process.env.RANTCODE_FILE_LOG_LEVEL || 'info',
+      level: process.env.RANTNOTE_FILE_LOG_LEVEL || 'info',
       format: fileFormat
     })
   ]
 
-  if (process.env.NODE_ENV !== 'production' || process.env.RANTCODE_CONSOLE_LOG === '1') {
+  if (process.env.NODE_ENV !== 'production' || process.env.RANTNOTE_CONSOLE_LOG === '1') {
     transports.push(
       new winston.transports.Console({
-        level: process.env.RANTCODE_CONSOLE_LOG_LEVEL || 'debug',
+        level: process.env.RANTNOTE_CONSOLE_LOG_LEVEL || 'debug',
         format: consoleFormat
       })
     )
   }
 
   return winston.createLogger({
-    level: (process.env.RANTCODE_LOG_LEVEL as LogLevel) || 'info',
+    level: (process.env.RANTNOTE_LOG_LEVEL as LogLevel) || 'info',
     defaultMeta: {
       pid: process.pid,
       process: 'main',

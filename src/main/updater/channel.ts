@@ -21,7 +21,7 @@ export function getUpdateConfig(channel: UpdateChannel) {
   return {
     provider: 'github' as const,
     owner: 'hylarucoder',
-    repo: 'rantcode',
+    repo: 'rantnote',
     // nightly 使用 prerelease，stable 使用 release
     releaseType: channel === 'nightly' ? ('prerelease' as const) : ('release' as const)
   }

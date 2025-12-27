@@ -34,7 +34,7 @@ priority: P2
 - 设计一个 `createRouterFromContract(contract, handlers)` 风格的 helper：
   - contract 仍然在 `src/shared/orpc/contract.ts` 中定义。
   - `src/main/orpcBridge.ts` 只提供 handler 映射（如 `system.health`, `fs.read`, `sessions.appendMessages` 等），不再重复声明 input/output。
-- 确保 `setHiddenRouterContract(router, rantcodeContract)` 仍然可用，并验证 devtools / tooling 能正常工作。
+- 确保 `setHiddenRouterContract(router, rantnoteContract)` 仍然可用，并验证 devtools / tooling 能正常工作。
 
 ### 2. 统一错误处理与 label（中优先级）
 

@@ -1,5 +1,5 @@
 import type { ContractRouterClient } from '@orpc/contract'
-import type { RantcodeContract } from '../../shared/orpc/contract'
+import type { RantnoteContract } from '../../shared/orpc/contract'
 import type { SubscribeNotifyFn, NotifyPayloadMap } from '../../shared/notify'
 
 export type DocsBridge = {
@@ -10,7 +10,7 @@ export type DocsBridge = {
 }
 
 export function createDocsBridge(
-  client: ContractRouterClient<RantcodeContract>,
+  client: ContractRouterClient<RantnoteContract>,
   subscribeNotify: SubscribeNotifyFn
 ): DocsBridge {
   return {

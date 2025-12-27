@@ -1,4 +1,4 @@
 provider: github
 owner: hylarucoder
-repo: rantcode
-updaterCacheDirName: rantcode-updater
+repo: rantnote
+updaterCacheDirName: rantnote-updater

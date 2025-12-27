@@ -174,9 +174,9 @@ async function buildSDKOptions(
   let pathToClaudeCodeExecutable: string | undefined
   try {
     pathToClaudeCodeExecutable = await findExecutable(runner)
-    console.log(`[rantcode][${runner}] Found executable: ${pathToClaudeCodeExecutable}`)
+    console.log(`[rantnote][${runner}] Found executable: ${pathToClaudeCodeExecutable}`)
   } catch (err) {
-    console.error(`[rantcode][${runner}] Failed to find executable:`, err)
+    console.error(`[rantnote][${runner}] Failed to find executable:`, err)
     // 如果找不到，让 SDK 使用默认路径
   }
 
@@ -321,7 +321,7 @@ export async function runClaudeCodeSDKStreaming(
     cwd: repoRoot
   })
 
-  console.log(`[rantcode][${runner}] SDK query started, cwd: ${repoRoot}`)
+  console.log(`[rantnote][${runner}] SDK query started, cwd: ${repoRoot}`)
 
   try {
     const q = query({

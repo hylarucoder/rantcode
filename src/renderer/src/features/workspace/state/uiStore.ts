@@ -137,7 +137,7 @@ export const useProjectUIStore = create<UIStoreState>()(
       }))
     ),
     {
-      name: 'rantcode.workspace.ui',
+      name: 'rantnote.workspace.ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({ projects: state.projects })

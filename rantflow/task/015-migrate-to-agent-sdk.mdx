@@ -190,7 +190,7 @@ options: {
 import { tool, createSdkMcpServer } from "@anthropic-ai/claude-agent-sdk"
 
 const projectServer = createSdkMcpServer({
-  name: 'rantcode-project',
+  name: 'rantnote-project',
   tools: [
     tool('listProjects', '列出所有项目', z.object({}), async () => {
       const projects = await db.projects.findAll()

@@ -82,7 +82,7 @@
       "pathError": "请输入仓库的绝对路径"
     },
     "remove": {
-      "confirm": "确定从 rantcode 移除 {{name}} 吗？文件将保留在磁盘上。",
+      "confirm": "确定从 rantnote 移除 {{name}} 吗？文件将保留在磁盘上。",
       "success": "项目已移除"
     },
     "errors": {
