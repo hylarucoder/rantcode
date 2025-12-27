@@ -1,0 +1,362 @@
+# 创作者工作流设计
+
+> 本文档定义 Rantnote 支持的创作者工作流，基于视频创作者的实际流程设计。
+
+## 概述
+
+视频创作是一个**多阶段**、**多资产**的流程。Rantnote 通过三个核心池子来管理这个流程：
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                           创作者工作流                                       │
+├─────────────────┬─────────────────────────────────────┬─────────────────────┤
+│   选题池         │           任务池                    │     缩略图画廊       │
+│   (Topic Pool)  │        (Task Pool)                  │  (Thumbnail Gallery)│
+│                 │                                     │                     │
+│   "做什么？"     │          "怎么做？"                  │     "封面选哪个？"   │
+│                 │                                     │                     │
+│   💡 想法       │          📋 待办                    │     🖼 草稿         │
+│   ✓ 已验证      │          ✍️ 进行中                  │     👀 待选         │
+│   📅 已排期     │          🔍 审核中                  │     ✅ 已选用       │
+│   🎬 制作中     │          ✅ 完成                    │                     │
+│   ✅ 已发布     │                                     │                     │
+└─────────────────┴─────────────────────────────────────┴─────────────────────┘
+```
+
+---
+
+## 创作流程阶段
+
+### 完整流程图
+
+```mermaid
+flowchart LR
+    subgraph 选题阶段
+        A[💡 灵感捕捉] --> B[📊 选题验证]
+        B --> C[📅 排期规划]
+    end
+
+    subgraph 制作阶段
+        C --> D[📝 脚本撰写]
+        D --> E[🎬 拍摄/录制]
+        E --> F[✂️ 剪辑]
+        F --> G[🖼 封面设计]
+    end
+
+    subgraph 发布阶段
+        G --> H[👀 审核]
+        H --> I[🚀 发布]
+        I --> J[📈 复盘]
+    end
+```
+
+### 阶段详解
+
+| 阶段          | 输入               | 产出                 | 工具支持          |
+| ------------- | ------------------ | -------------------- | ----------------- |
+| **灵感捕捉**  | 日常观察、素材采集 | Inbox 笔记、选题条目 | 选题池            |
+| **选题验证**  | 选题条目           | 验证后的选题         | AI 分析、竞品调研 |
+| **排期规划**  | 已验证选题         | 排期计划             | 选题看板          |
+| **脚本撰写**  | 选题 + 素材        | 完整脚本             | AI 辅助写作       |
+| **拍摄/录制** | 脚本               | 原始素材             | 任务追踪          |
+| **剪辑**      | 原始素材           | 成片                 | 任务追踪          |
+| **封面设计**  | 成片截图、设计稿   | 缩略图候选           | 缩略图画廊        |
+| **审核**      | 成片 + 封面        | 审核意见             | 任务看板          |
+| **发布**      | 终版内容           | 已发布作品           | 状态更新          |
+| **复盘**      | 发布数据           | 复盘笔记             | 归档              |
+
+---
+
+## 三个核心池子
+
+### 1. 选题池（Topic Pool）
+
+**职责**：管理"做什么视频"的决策过程
+
+```
+选题生命周期
+────────────────────────────────────────────────────────────────
+  💡 想法      ✓ 已验证      📅 已排期      🎬 制作中      ✅ 已发布
+  (idea)     (validated)   (scheduled)  (in-progress)  (published)
+────────────────────────────────────────────────────────────────
+     │            │              │              │              │
+     └─ 来源：    └─ AI 分析     └─ 排入日程    └─ 开始制作    └─ 视频上线
+        灵感捕捉     竞品验证        创建任务
+```
+
+**数据模型**：
+
+```typescript
+interface Topic {
+  id: string
+  title: string
+  status: TopicStatus
+  description?: string
+
+  // 来源追溯
+  sourceType?: 'inbox' | 'transcript' | 'manual' | 'ai-suggested'
+  sourceRef?: string // 关联的素材 ID
+
+  // 验证信息
+  confidence?: number // 0-100，AI 评估的可行性
+  competitorRefs?: string[] // 竞品视频参考
+
+  // 关联
+  projectId?: string // 转化为 Project 后的 ID
+  thumbnailIds?: string[] // 关联的缩略图
+
+  // 元数据
+  tags?: string[]
+  createdAt: string
+  updatedAt: string
+}
+
+type TopicStatus = 'idea' | 'validated' | 'scheduled' | 'in-progress' | 'published' | 'archived'
+```
+
+---
+
+### 2. 任务池（Task Pool）
+
+**职责**：管理"怎么执行"的工作追踪
+
+```
+任务 vs 选题
+────────────────────────────────────────────────────────────────
+选题："如何用 AI 写脚本"（做什么）
+  └── 任务 1：写大纲 ✅
+  └── 任务 2：写脚本 ✍️
+  └── 任务 3：录音
+  └── 任务 4：剪辑
+  └── 任务 5：做封面
+  └── 任务 6：发布
+```
+
+**数据模型**：
+
+```typescript
+interface Task {
+  id: string
+  title: string
+  status: TaskStatus
+  priority?: TaskPriority
+  owner?: string
+
+  // 关联
+  topicId?: string // 关联的选题
+  projectId?: string // 关联的项目
+
+  // 任务详情
+  description?: string
+  dueDate?: string
+
+  // 排序
+  order?: number
+
+  // 元数据
+  filePath: string
+  createdAt: string
+  updatedAt: string
+}
+
+type TaskStatus = 'backlog' | 'todo' | 'doing' | 'in-review' | 'done' | 'canceled'
+type TaskPriority = 'P0' | 'P1' | 'P2'
+```
+
+---
+
+### 3. 缩略图画廊（Thumbnail Gallery）
+
+**职责**：管理视频封面的设计和选择
+
+> **设计决策**：缩略图使用**画廊视图**而非看板，因为：
+>
+> - 状态简单（草稿/待选/已选）
+> - 图片预览是核心需求
+> - 需要并排对比选择
+
+```
+缩略图画廊 UI
+┌─────────────────────────────────────────────────────────────┐
+│  选题：如何用 AI 写脚本                     [+ 上传] [AI生成] │
+├─────────────────────────────────────────────────────────────┤
+│  ┌─────────┐  ┌─────────┐  ┌─────────┐  ┌─────────┐        │
+│  │         │  │         │  │    ★    │  │         │        │
+│  │   v1    │  │   v2    │  │   v3    │  │   v4    │        │
+│  │         │  │         │  │ (已选用) │  │         │        │
+│  └─────────┘  └─────────┘  └─────────┘  └─────────┘        │
+│   草稿        草稿         ✅ 已选用     待选               │
+└─────────────────────────────────────────────────────────────┘
+```
+
+**数据模型**：
+
+```typescript
+interface Thumbnail {
+  id: string
+  title?: string
+  status: ThumbnailStatus
+
+  // 图片信息
+  imagePath: string // 相对路径
+  width?: number
+  height?: number
+
+  // 关联
+  topicId: string // 必须关联选题
+
+  // 元数据
+  createdAt: string
+  updatedAt: string
+}
+
+type ThumbnailStatus = 'draft' | 'candidate' | 'selected' | 'archived'
+```
+
+---
+
+## 实体关系
+
+```mermaid
+erDiagram
+    Topic ||--o{ Task : "拆解为"
+    Topic ||--o{ Thumbnail : "有多个"
+    Topic }o--|| Project : "转化为"
+    Task }o--o| Project : "属于"
+
+    Topic {
+        string id PK
+        string title
+        string status
+        string projectId FK
+    }
+
+    Task {
+        string id PK
+        string title
+        string status
+        string topicId FK
+        string projectId FK
+    }
+
+    Thumbnail {
+        string id PK
+        string imagePath
+        string status
+        string topicId FK
+    }
+
+    Project {
+        string id PK
+        string name
+        string path
+    }
+```
+
+### 关系说明
+
+| 关系              | 说明                                 |
+| ----------------- | ------------------------------------ |
+| Topic → Task      | 一个选题可拆解为多个任务             |
+| Topic → Thumbnail | 一个选题可有多个备选缩略图           |
+| Topic → Project   | 选题排期后可转化为 Project 文件夹    |
+| Task → Project    | 任务可直接关联到 Project（绕过选题） |
+
+---
+
+## 典型工作流示例
+
+### 场景：制作一个教程视频
+
+```
+1. 灵感捕捉
+   └─ 在 Inbox 记录："可以做个 AI 编程入门教程"
+   └─ 自动/手动添加到【选题池】状态: idea
+
+2. 选题验证
+   └─ AI 分析竞品、预估可行性
+   └─ 状态更新: idea → validated
+   └─ confidence: 85
+
+3. 排期规划
+   └─ 决定本周做这个选题
+   └─ 状态更新: validated → scheduled
+   └─ 创建 Project 文件夹: P001-AI编程入门/
+   └─ 自动创建关联任务:
+      ├─ 写大纲 (todo)
+      ├─ 写脚本 (todo)
+      ├─ 录制 (todo)
+      ├─ 剪辑 (todo)
+      └─ 做封面 (todo)
+
+4. 制作执行
+   └─ 在【任务池】看板中推进任务状态
+   └─ 选题状态: scheduled → in-progress
+
+5. 封面设计
+   └─ 上传多个设计稿到【缩略图画廊】
+   └─ 对比选择，标记一个为 selected
+
+6. 发布
+   └─ 所有任务完成
+   └─ 选题状态: in-progress → published
+   └─ Project 移动到 Archives
+```
+
+---
+
+## 存储结构
+
+```
+workspace/
+├── 000-Inbox/
+│   └── 灵感笔记.md        # 灵感来源
+│
+├── 001-Project/
+│   └── P001-AI编程入门/   # 选题转化的项目
+│       ├── script.md      # 脚本
+│       └── _thumbnails/   # 缩略图目录
+│           ├── v1.png
+│           ├── v2.png
+│           └── v3-final.png  # 已选用
+│
+├── .rantnote/
+│   ├── topic/             # 选题池数据
+│   │   └── topic-001.mdx
+│   ├── task/              # 任务池数据
+│   │   ├── task-001.mdx
+│   │   └── task-002.mdx
+│   └── thumbnail/         # 缩略图元数据
+│       └── thumb-001.mdx
+```
+
+---
+
+## 待讨论问题
+
+> [!IMPORTANT]
+> 以下问题需要进一步确认
+
+1. **选题转项目的触发时机**
+   - 方案 A：状态改为 `scheduled` 时自动创建 Project
+   - 方案 B：手动触发「创建项目」操作
+
+2. **任务自动生成模板**
+   - 是否根据选题类型自动生成不同的任务模板？
+   - 例如：教程类 vs 评测类 vs vlog 类
+
+3. **缩略图存储位置**
+   - 方案 A：存在 Project 目录下 `_thumbnails/`
+   - 方案 B：统一存在 `.rantnote/thumbnails/`
+
+4. **选题与 Inbox 的关系**
+   - 从 Inbox 笔记自动提取选题？
+   - 还是手动标记？
+
+---
+
+## 相关文档
+
+- [Workspace 结构规范](file:///rantflow/design/012-workspace-structure.mdx)
+- [看板视图规范](file:///rantflow/spec/013-kanban-view.mdx)
+- [创作者痛点分析](file:///rantflow/overview/003-creator-painpoints.mdx)

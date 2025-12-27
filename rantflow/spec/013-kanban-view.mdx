@@ -1,0 +1,727 @@
+---
+title: 看板视图规范
+status: draft
+owner: human
+priority: P1
+---
+
+# 看板视图（Kanban View）规范
+
+本文档定义 rantnote 中看板视图的功能规范，包括数据模型、交互行为、拖拽逻辑和可复用架构。
+
+## 概览
+
+看板视图是一个通用的**列式拖拽视图**，当前用于任务管理，设计上支持扩展到选题池、缩略图池等场景。
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│  任务看板                                    [+] 新建  [↻] 刷新      │
+├──────────┬──────────┬──────────┬──────────┬──────────┬────────────┤
+│ ○ Backlog│ ● Todo   │ ◍ Doing │ ◔ Review│ ✓ Done   │ ◌ Cancel   │
+│          │          │          │          │          │            │
+│ ┌────────┤ ┌────────┤ ┌────────┤ ┌────────┤ ┌────────┤ ┌────────┤
+│ │任务1   │ │任务2   │ │任务3   │ │任务4   │ │任务5   │ │任务6   │
+│ │P0 张三 │ │P1      │ │        │ │        │ │        │ │        │
+│ └────────┘ └────────┘ └────────┘ └────────┘ └────────┘ └────────┘
+│ │任务7   │ │任务8   │ │        │ │        │ │        │ │        │
+│ └────────┘ └────────┘          │          │          │          │
+└──────────┴──────────┴──────────┴──────────┴──────────┴────────────┘
+```
+
+## 当前实现分析
+
+### 架构分层
+
+```
+KanbanPanel (450+ 行)
+├── 数据层
+│   ├── useFsTreeQuery          # 从 .rantnote/task 读取文件
+│   ├── useDocsWatcher          # 监听文件变化
+│   ├── useDocsTreeAutoRefetch  # 自动刷新
+│   ├── useProjectKanbanStore   # Zustand 状态管理
+│   └── loadTasks()             # 加载并解析文件内容
+├── 拖拽层 (@dnd-kit/core)
+│   ├── DndContext              # 拖拽上下文
+│   ├── DragOverlay             # 拖拽预览
+│   └── 拖拽事件处理            # start/over/end
+├── UI 层
+│   ├── KanbanColumn            # 列组件
+│   ├── TaskCard                # 卡片组件
+│   ├── NewTaskDialog           # 新建对话框
+│   └── DocDrawer               # 文档抽屉
+└── 业务逻辑
+    ├── handleRefresh           # 刷新
+    ├── handleCreateTask        # 新建任务
+    ├── updateTaskStatus        # 更新状态
+    └── handleCheckTaskStatus   # 检查状态
+```
+
+### 文件结构
+
+```
+src/renderer/src/features/workspace/components/
+├── KanbanPanel.tsx              # 主面板组件
+├── kanban/
+│   ├── index.ts                 # 导出入口
+│   ├── types.ts                 # 类型定义
+│   ├── KanbanColumn.tsx         # 列组件
+│   ├── TaskCard.tsx             # 卡片组件
+│   └── NewTaskDialog.tsx        # 新建对话框
+└── ../state/
+    └── kanbanStore.ts           # Zustand 状态管理
+```
+
+## 数据模型
+
+### Task 实体（当前实现）
+
+```typescript
+interface Task {
+  id: string // 唯一标识（= filePath）
+  title: string // 显示标题
+  status: TaskStatus // 分组状态
+  priority?: TaskPriority // P0 | P1 | P2
+  owner?: string // 负责人
+  projectId?: string // 关联的 Project（如 "P001"）
+  filePath: string // 文件路径
+  order?: number // 列内排序权重
+  createdAt?: string
+  updatedAt?: string
+}
+
+type TaskStatus = 'backlog' | 'todo' | 'doing' | 'in-review' | 'done' | 'canceled'
+type TaskPriority = 'P0' | 'P1' | 'P2'
+```
+
+> **Task 与 Project 的关系**：
+>
+> - Task 存储在 `.rantnote/task/` 目录，是**全局**的工作项
+> - Task 通过 `projectId` 字段**可选关联**到 `001-Project/` 下的项目
+> - 一个 Project 可以有多个 Task，一个 Task 只能属于一个 Project（或不属于任何 Project）
+
+### 泛型 KanbanItem（抽象目标）
+
+```typescript
+interface KanbanItem<TStatus = string, TMeta = Record<string, unknown>> {
+  id: string // 唯一标识
+  title: string // 显示标题
+  status: TStatus // 分组状态（泛型）
+  filePath: string // 文件路径
+  order?: number // 列内排序权重
+  metadata: TMeta // 扩展元数据（精确类型）
+}
+```
+
+### 列配置
+
+```typescript
+interface ColumnConfig<TStatus> {
+  id: TStatus
+  labelKey: string // i18n key
+  color: string // Tailwind 类名
+  icon: ComponentType // lucide-react icon
+  wipLimit?: number // WIP 限制：列最大卡片数
+  emptyStateText?: string // 空列提示文案
+}
+
+// 当前任务列配置
+const taskColumns: ColumnConfig<TaskStatus>[] = [
+  {
+    id: 'backlog',
+    labelKey: 'workspace.kanban.columns.backlog',
+    color: 'bg-slate-500',
+    icon: Circle
+  },
+  {
+    id: 'todo',
+    labelKey: 'workspace.kanban.columns.todo',
+    color: 'bg-violet-500',
+    icon: Circle,
+    wipLimit: 10
+  },
+  {
+    id: 'doing',
+    labelKey: 'workspace.kanban.columns.doing',
+    color: 'bg-amber-500',
+    icon: CircleDot,
+    wipLimit: 3
+  },
+  {
+    id: 'in-review',
+    labelKey: 'workspace.kanban.columns.review',
+    color: 'bg-blue-500',
+    icon: CircleEllipsis,
+    wipLimit: 5
+  }
+  // ...
+]
+```
+
+## 核心功能规范
+
+### 1. 数据加载
+
+| 功能     | 实现方式                                              | 可复用性    |
+| -------- | ----------------------------------------------------- | ----------- |
+| 文件扫描 | `useFsTreeQuery({ base: '.rantnote', path: 'task' })` | ✅ 核心逻辑 |
+| 文件监听 | `useDocsWatcher(projectId)`                           | ✅ 核心逻辑 |
+| 自动刷新 | `useDocsTreeAutoRefetch(projectId, depth)`            | ✅ 核心逻辑 |
+| 文件解析 | `parseFrontmatter(content)` → `Task`                  | ⚠️ 需要抽象 |
+| 状态存储 | `useProjectKanbanStore` (Zustand)                     | ✅ 核心逻辑 |
+
+**配置化参数**：
+
+```typescript
+interface DataSourceConfig {
+  basePath: FS_BASE_KEY // 'projectRoot' | '.rantnote'
+  subPath: string // 'task' | 'topics' | 'thumbnails'
+  filePattern: RegExp // /\.mdx$/
+  queryDepth: number // 扫描深度
+  parser: (content: string, filePath: string) => KanbanItem | null
+}
+```
+
+### 2. 拖拽逻辑
+
+#### 拖拽状态机
+
+```
+       ┌─────────┐
+       │  Idle   │
+       └────┬────┘
+            │ DragStart
+            ▼
+       ┌─────────┐
+       │Dragging │◄────┐
+       └────┬────┘     │
+            │          │ DragOver
+            │ DragEnd  │
+            ▼          │
+       ┌─────────┐     │
+       │  Drop   │─────┘
+       └────┬────┘
+            │
+            ▼
+       ┌─────────┐
+       │ Update  │  ───► 1. 乐观更新 UI
+       └────┬────┘         2. 持久化到文件
+            │
+            ▼
+       ┌─────────┐
+       │  Idle   │
+       └─────────┘
+```
+
+#### 拖拽事件处理
+
+| 事件          | 职责                            | 可复用性      |
+| ------------- | ------------------------------- | ------------- |
+| `onDragStart` | 记录 `activeId`，设置拖拽样式   | ✅ 完全可复用 |
+| `onDragOver`  | 记录 `lastOverId`，避免频繁更新 | ✅ 完全可复用 |
+| `onDragEnd`   | 计算目标状态，更新 UI，持久化   | ✅ 核心可复用 |
+
+**状态更新逻辑**：
+
+```typescript
+// 1. 判断拖拽目标类型
+const isOverColumn = overId.startsWith('column-')
+const overTask = tasks.find((t) => t.id === overId)
+
+// 2. 确定目标状态
+let targetStatus: TStatus
+if (isOverColumn) {
+  targetStatus = overId.replace('column-', '') as TStatus
+} else if (overTask) {
+  targetStatus = overTask.status
+}
+
+// 3. 检查 WIP 限制
+const targetColumn = columns.find((c) => c.id === targetStatus)
+const targetItems = itemsByStatus[targetStatus]
+if (targetColumn?.wipLimit && targetItems.length >= targetColumn.wipLimit) {
+  toast.warning(`${targetColumn.labelKey} 列已达上限 (${targetColumn.wipLimit})`)
+  return // 阻止拖放
+}
+
+// 4. 保存之前的状态（用于回滚）
+const previousStatus = activeTask.status
+const previousOrder = activeTask.order
+
+// 5. 更新 Zustand store（乐观更新）
+if (activeTask.status === targetStatus) {
+  moveWithinStatus(projectId, targetStatus, activeId, overId) // 同列排序
+} else {
+  moveToStatus(projectId, activeId, targetStatus, overId) // 跨列移动
+}
+
+// 6. 持久化到文件
+try {
+  if (activeTask.status !== targetStatus) {
+    await updateItemStatus(activeTask, targetStatus)
+  }
+  // 同列排序也需要持久化 order
+  await updateItemOrder(activeTask, calculateNewOrder(targetStatus, overId))
+} catch (error) {
+  // 回滚到之前的状态
+  rollbackItem(projectId, activeId, previousStatus, previousOrder)
+  toast.error('更新失败，已恢复原状态')
+  console.error('Kanban persistence error:', error)
+}
+```
+
+### 3. 卡片渲染
+
+#### 当前 TaskCard 结构
+
+```
+┌─────────────────────────────┐
+│ ⋮  任务标题                  │  ← 拖拽手柄 + 标题（可点击）
+│    [P0] [张三]               │  ← 优先级 badge + 负责人
+│                      ⋯      │  ← 更多操作菜单
+└─────────────────────────────┘
+```
+
+#### 抽象方案
+
+```typescript
+interface CardProps<TItem> {
+  item: TItem
+  isDragging: boolean
+  columns: ColumnConfig<TStatus>[]
+  onEdit?: (item: TItem) => void
+  onDelete?: (item: TItem) => void
+  onMove?: (item: TItem, newStatus: TStatus) => void
+  renderContent: (item: TItem) => ReactNode // 内容渲染
+  renderActions?: (item: TItem) => ReactNode // 操作按钮
+}
+```
+
+### 4. 新建对话框
+
+| 功能     | 当前实现                        | 配置化方案                          |
+| -------- | ------------------------------- | ----------------------------------- | ---------- | ------- |
+| 触发方式 | 按钮 + Cmd+N                    | `trigger: 'button'                  | 'shortcut' | 'both'` |
+| 表单字段 | prompt, status, priority, owner | **Schema 参数化**                   |
+| 提交逻辑 | AI 对话生成任务                 | `onSubmit: (data) => Promise<void>` |
+
+```typescript
+interface CreateDialogConfig<TStatus> {
+  trigger: 'button' | 'shortcut' | 'both'
+  shortcut?: string
+  initialValues?: Partial<Record<string, unknown>>
+  render: (props: CreateDialogProps<TStatus>) => ReactElement
+  onSubmit: (data: unknown) => Promise<void>
+}
+```
+
+### 5. 文件操作
+
+| 操作     | 当前实现                                      | 抽象接口                                      |
+| -------- | --------------------------------------------- | --------------------------------------------- |
+| 读取     | `fetchFile({ base, path, projectId })`        | ✅ 可复用                                     |
+| 解析     | `parseFrontmatter(content)`                   | `Parser: (content) => TItem`                  |
+| 写入     | `orpc.fs.write` + `updateFrontmatter`         | `Writer: (item, field, value) => Promise`     |
+| 状态更新 | `updateFrontmatter(content, 'status', value)` | `StatusUpdater: (item, newStatus) => Promise` |
+| 排序更新 | `updateFrontmatter(content, 'order', value)`  | `OrderUpdater: (item, newOrder) => Promise`   |
+
+### 6. 排序持久化策略
+
+**推荐方案**：frontmatter 存储 `order` 字段
+
+```yaml
+---
+title: 任务标题
+status: doing
+order: 1500 # 排序权重，越小越靠前
+---
+```
+
+**排序算法**：采用分数排序避免频繁重排
+
+```typescript
+function calculateNewOrder(items: KanbanItem[], insertIndex: number): number {
+  if (items.length === 0) return 1000
+  if (insertIndex === 0) return items[0].order! - 1000
+  if (insertIndex >= items.length) return items[items.length - 1].order! + 1000
+
+  const prev = items[insertIndex - 1].order!
+  const next = items[insertIndex].order!
+  return Math.floor((prev + next) / 2)
+}
+
+// 当间隔过小时（< 1）触发重新编号
+function shouldRebalance(items: KanbanItem[]): boolean {
+  for (let i = 1; i < items.length; i++) {
+    if (items[i].order! - items[i - 1].order! < 1) return true
+  }
+  return false
+}
+```
+
+### 7. 过滤与搜索
+
+```typescript
+interface FilterConfig<TItem> {
+  // 可过滤字段
+  filterableFields: {
+    field: keyof TItem
+    type: 'select' | 'multi-select' | 'date-range'
+    options?: string[] // select 类型的选项
+  }[]
+
+  // 可搜索字段
+  searchableFields: (keyof TItem)[]
+
+  // 排序选项
+  sortOptions: {
+    field: keyof TItem
+    direction: 'asc' | 'desc'
+    label: string
+  }[]
+}
+
+// 示例：任务看板过滤配置
+const taskFilterConfig: FilterConfig<Task> = {
+  filterableFields: [
+    { field: 'priority', type: 'multi-select', options: ['P0', 'P1', 'P2'] },
+    { field: 'owner', type: 'select' },
+    { field: 'projectId', type: 'select' }, // 按关联 Project 过滤
+    { field: 'createdAt', type: 'date-range' }
+  ],
+  searchableFields: ['title'],
+  sortOptions: [
+    { field: 'createdAt', direction: 'desc', label: '最新创建' },
+    { field: 'priority', direction: 'asc', label: '优先级' },
+    { field: 'projectId', direction: 'asc', label: '按项目' }
+  ]
+}
+```
+
+**UI 布局**：
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│  任务看板          🔍 搜索...   [优先级 ▾] [负责人 ▾]   [+] [↻]    │
+├──────────┬──────────┬──────────┬──────────┬──────────┬────────────┤
+```
+
+### 8. 空列状态
+
+```
+┌──────────────┐
+│  ○ Backlog   │
+│              │
+│   ┌──────┐   │
+│   │  📋  │   │
+│   └──────┘   │
+│   暂无任务    │  ← emptyStateText
+│              │
+│  拖放到此处   │  ← 拖拽时显示
+│  或点击新建   │
+└──────────────┘
+```
+
+```typescript
+interface EmptyStateConfig {
+  icon: ComponentType
+  text: string
+  dropHintText?: string // 拖拽时显示
+  actionText?: string // 可选的操作按钮
+  onAction?: () => void
+}
+
+const defaultEmptyState: EmptyStateConfig = {
+  icon: Inbox,
+  text: '暂无项目',
+  dropHintText: '拖放到此处',
+  actionText: '新建',
+  onAction: () => openCreateDialog()
+}
+```
+
+### 9. WIP 限制与视觉反馈
+
+```
+列标题显示格式：
+┌─────────────────┐
+│ ◍ Doing (3/5)   │  ← 正常：显示 当前/限制
+│ ◍ Doing (5/5)   │  ← 已满：橙色警告
+│ ◍ Doing (6/5) ⚠ │  ← 超限：红色警告 + 图标
+└─────────────────┘
+```
+
+```typescript
+function getWipStatus(count: number, limit?: number): WipStatus {
+  if (!limit) return 'normal'
+  if (count < limit) return 'normal'
+  if (count === limit) return 'at-limit'
+  return 'over-limit'
+}
+
+const wipStatusStyles: Record<WipStatus, string> = {
+  normal: 'text-muted-foreground',
+  'at-limit': 'text-amber-500 font-medium',
+  'over-limit': 'text-red-500 font-bold'
+}
+```
+
+## 可复用架构设计
+
+### 方案 A：渐进式抽象（推荐）
+
+#### 阶段 1：抽取核心 Hooks
+
+```typescript
+// useKanbanItems.ts
+export function useKanbanItems<TItem>(config: DataSourceConfig): {
+  items: TItem[]
+  loading: boolean
+  refresh: () => Promise<void>
+}
+
+// useKanbanDragDrop.ts
+export function useKanbanDragDrop<TItem, TStatus>(
+  items: TItem[],
+  columns: ColumnConfig<TStatus>[],
+  statusExtractor: (item: TItem) => TStatus,
+  onStatusChange: (item: TItem, newStatus: TStatus, targetId?: string) => Promise<void>
+): {
+  activeId: string | null
+  itemsByStatus: Record<TStatus, TItem[]>
+  sensors: SensorDescription[]
+  handleDragStart: (event: DragStartEvent) => void
+  handleDragOver: (event: DragOverEvent) => void
+  handleDragEnd: (event: DragEndEvent) => void
+}
+```
+
+#### 阶段 2：重构 KanbanPanel 使用 Hooks
+
+```typescript
+// KanbanPanel.tsx（重构后）
+export function KanbanPanel({ projectId }: KanbanPanelProps) {
+  // 使用抽象的 hooks
+  const { items, loading, refresh } = useKanbanItems<Task>({
+    basePath: FS_BASE_KEYS.RANTNOTE,
+    subPath: 'task',
+    filePattern: /\.mdx$/,
+    queryDepth: 2,
+    parser: parseTaskFromContent
+  })
+
+  const { itemsByStatus, activeId, sensors, handleDragStart, handleDragOver, handleDragEnd } =
+    useKanbanDragDrop<Task, TaskStatus>(
+      items,
+      taskColumns,
+      (task) => task.status,
+      updateTaskStatus
+    )
+
+  // 渲染逻辑保持不变
+  return (/* JSX */)
+}
+```
+
+#### 阶段 3：创建 TopicKanbanPanel
+
+```typescript
+// TopicKanbanPanel.tsx
+export function TopicKanbanPanel({ projectId }: Props) {
+  const { items, loading, refresh } = useKanbanItems<Topic>({
+    basePath: FS_BASE_KEYS.RANTNOTE,
+    subPath: 'topics',
+    filePattern: /\.mdx$/,
+    queryDepth: 2,
+    parser: parseTopicFromContent
+  })
+
+  const { itemsByStatus, /* ... */ } = useKanbanDragDrop<Topic, TopicStatus>(
+    items,
+    topicColumns,
+    (topic) => topic.status,
+    updateTopicStatus
+  )
+
+  return (
+    <KanbanBoard
+      columns={topicColumns}
+      itemsByStatus={itemsByStatus}
+      renderCard={(topic) => <TopicCard topic={topic} />}
+      createDialog={topicCreateConfig}
+      /* ... */
+    />
+  )
+}
+```
+
+### 方案 B：完全泛型化
+
+```typescript
+// GenericKanbanPanel.tsx
+export function GenericKanbanPanel<TItem, TStatus>(
+  props: KanbanConfig<TItem, TStatus>
+): ReactElement {
+  // 完全配置驱动
+}
+
+// 使用别名
+export const KanbanPanel = (props: Props) =>
+  GenericKanbanPanel<Task, TaskStatus>({ ...props, ...taskConfig })
+```
+
+## 配置接口设计
+
+```typescript
+interface KanbanConfig<TItem, TStatus> {
+  // === 基本信息 ===
+  title: string
+  projectId: string
+
+  // === 文件系统 ===
+  basePath: FS_BASE_KEY
+  subPath: string
+  filePattern: RegExp
+  queryDepth: number
+
+  // === 列配置 ===
+  columns: ColumnConfig<TStatus>[]
+
+  // === 数据转换 ===
+  parser: (content: string, filePath: string) => TItem | null
+  statusExtractor: (item: TItem) => TStatus
+  statusUpdater: (item: TItem, newStatus: TStatus) => Promise<void>
+
+  // === 卡片渲染 ===
+  renderCard: (props: CardProps<TItem, TStatus>) => ReactElement
+  renderCardOverlay?: (props: CardProps<TItem, TStatus>) => ReactElement
+
+  // === 新建对话框（可选） ===
+  createDialog?: CreateDialogConfig<TStatus>
+
+  // === 工具栏操作 ===
+  actions?: {
+    onRefresh?: () => Promise<void>
+    onOpenFile?: (item: TItem) => void
+    onChat?: (item: TItem) => void
+    onCheckStatus?: (item: TItem) => void
+  }
+
+  // === 快捷键 ===
+  shortcuts?: {
+    createItem?: string // 'Cmd+N'
+  }
+}
+```
+
+## 扩展能力
+
+### Task 与 Project 的交互
+
+当 Task 关联到 Project 时，提供以下能力：
+
+1. **快速筛选**：在看板工具栏选择 Project 过滤
+2. **项目上下文**：打开 Task 时显示关联 Project 信息
+3. **批量操作**：为某个 Project 批量创建任务
+
+```typescript
+// 示例：按 Project 分组显示
+const groupByProject = (tasks: Task[]): Record<string, Task[]> => {
+  return tasks.reduce(
+    (acc, task) => {
+      const key = task.projectId || '__no_project__'
+      acc[key] = [...(acc[key] || []), task]
+      return acc
+    },
+    {} as Record<string, Task[]>
+  )
+}
+```
+
+### 可复用的泛型设计（保留）
+
+虽然当前只有 Task 看板，但核心 Hooks 仍采用泛型设计，便于未来扩展：
+
+```typescript
+// 核心 Hooks 保持泛型
+useKanbanItems<TItem>(config: DataSourceConfig)
+useKanbanDragDrop<TItem, TStatus>(items, columns, ...)
+useKanbanStore<TItem, TStatus>()
+```
+
+## 实现计划
+
+```mermaid
+gantt
+    title 看板视图重构计划
+    dateFormat  YYYY-MM-DD
+    section Phase 1
+    useKanbanItems hook      :p1a, 2024-01-15, 1d
+    useKanbanDragDrop hook   :p1b, after p1a, 1d
+    useKanbanStore 泛型      :p1c, after p1b, 0.5d
+    单元测试                  :p1d, after p1c, 0.5d
+    section Phase 2
+    重构 KanbanPanel         :p2a, after p1d, 1d
+    WIP 限制 + 排序持久化    :p2b, after p2a, 1d
+    过滤搜索功能             :p2c, after p2b, 0.5d
+    集成测试                  :p2d, after p2c, 0.5d
+    section Phase 3
+    TopicKanbanPanel         :p3a, after p2d, 1d
+    验证可复用性              :p3b, after p3a, 0.5d
+```
+
+### Phase 1：核心 Hooks 抽取 (P0, ~2 days)
+
+**依赖**：无
+
+- [ ] 创建 `useKanbanItems` hook (0.5d)
+- [ ] 创建 `useKanbanDragDrop` hook (0.5d)
+- [ ] 创建 `useKanbanStore` 泛型版本 (0.5d)
+- [ ] 单元测试 hooks (0.5d)
+
+### Phase 2：重构 KanbanPanel (P0, ~3 days)
+
+**依赖**：Phase 1 完成
+
+- [ ] 重构 `KanbanPanel` 使用新 hooks (1d)
+- [ ] 实现 WIP 限制功能 (0.5d)
+- [ ] 实现排序持久化 (0.5d)
+- [ ] 实现过滤搜索功能 (0.5d)
+- [ ] 集成测试 (0.5d)
+
+### Phase 3：扩展验证 (P1, ~1.5 days)
+
+**依赖**：Phase 2 完成
+
+- [ ] 创建 `TopicKanbanPanel` (1d)
+- [ ] 验证可复用性 (0.5d)
+- [ ] 文档完善
+
+## 待确认问题
+
+> [!NOTE]
+> 以下问题已在设计讨论中确认
+
+### 已确认的设计决策
+
+| 问题                   | 决策                                               |
+| ---------------------- | -------------------------------------------------- |
+| Task 与 Project 的关系 | Task 是全局的，通过 `projectId` 可选关联到 Project |
+| 是否需要多个看板       | 只需要一个 Task 看板，通过过滤器按 Project 筛选    |
+| 缩略图如何管理         | 作为 Project 的子资源，不需要独立看板              |
+
+### 待确认的细节
+
+1. **Task 创建时是否必须关联 Project？**
+   - 方案 A：必须关联（每个任务都属于某个项目）
+   - 方案 B：可选关联（支持独立的「杂事」类任务）
+
+2. **Project 详情页是否显示关联的 Task？**
+   - 如果是，需要提供 `getTasksByProjectId()` 查询
+
+---
+
+**相关文档**：
+
+- [核心实体规范](/rantflow/spec/003-core-entities.mdx)
+- [创作者 UI 规范](/rantflow/spec/012-creator-ui.mdx)
+- [PARA 结构](/rantflow/design/008-workspace-structure.mdx)
