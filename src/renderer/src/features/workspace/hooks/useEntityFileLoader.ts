@@ -62,7 +62,7 @@ export function useEntityFileLoader<T>({
   projectId,
   filesRef,
   parseFile,
-  ensure,
+  ensure: _ensure,
   setLoading,
   applyLoaded,
   errorMessage = '加载数据失败',

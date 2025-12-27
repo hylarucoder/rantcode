@@ -17,7 +17,7 @@ import { loggerService } from './services/loggerService'
 import { z } from 'zod'
 import * as fs from 'node:fs/promises'
 import { SLOW_ORPC_THRESHOLD_MS } from '../shared/config/constants'
-import type { generalSettingsSchema, GeneralSettings } from '../shared/orpc/schemas'
+import type { GeneralSettings } from '../shared/orpc/schemas'
 import type { MessagePortMainWithStart } from '../shared/types/electron'
 import {
   createProjectInputSchema,

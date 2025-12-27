@@ -36,7 +36,7 @@ const USE_CASE_LABELS: Record<PromptUseCase, string> = {
 }
 
 export function PromptTable() {
-  const { library, deletePrompt, duplicatePrompt } = usePromptsStore()
+  const { library, deletePrompt, duplicatePrompt: _duplicatePrompt } = usePromptsStore()
 
   const [filters, setFilters] = useState<FilterState>({ search: '' })
   const [editingId, setEditingId] = useState<string | null>(null)

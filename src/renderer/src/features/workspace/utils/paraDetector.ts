@@ -20,11 +20,11 @@ export function detectParaType(dirName: string): ParaType | null {
   if (/^0*9-?daily/.test(normalized)) return 'daily'
 
   // Secondary: Match keywords (with optional hyphens/spaces)
-  if (/^inbox/.test(normalized)) return 'inbox'
-  if (/^projects?/.test(normalized)) return 'project'
-  if (/^areas?/.test(normalized)) return 'area'
-  if (/^resources?/.test(normalized)) return 'resource'
-  if (/^archives?/.test(normalized)) return 'archive'
+  if (normalized.startsWith('inbox')) return 'inbox'
+  if (normalized.startsWith('project') || normalized.startsWith('projects')) return 'project'
+  if (normalized.startsWith('area') || normalized.startsWith('areas')) return 'area'
+  if (normalized.startsWith('resource') || normalized.startsWith('resources')) return 'resource'
+  if (normalized.startsWith('archive') || normalized.startsWith('archives')) return 'archive'
   if (/^dail(y|ies)/.test(normalized)) return 'daily'
 
   return null

@@ -1,4 +1,3 @@
-import { generalSettingsSchema } from '../../shared/orpc/schemas'
 import type { GeneralSettings } from '../../shared/orpc/schemas'
 import { readGeneral, writeGeneral } from './store'
 

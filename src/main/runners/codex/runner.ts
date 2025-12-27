@@ -68,7 +68,7 @@ function notifyRunResult(
 }
 
 // ============ 辅助函数：构建环境变量 ============
-function buildRunnerEnv(runner: ExecRunner, payload: RunnerRunOptions): NodeJS.ProcessEnv {
+function buildRunnerEnv(runner: ExecRunner, _payload: RunnerRunOptions): NodeJS.ProcessEnv {
   const runnerConfig = RUNNER_CONFIGS[runner]
   const customEnv: Record<string, string> = {}
   if (runnerConfig.baseUrl) {

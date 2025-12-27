@@ -69,7 +69,7 @@ export const SortableTopicCard = memo(function SortableTopicCard({
   }
 
   // 获取状态配置
-  const statusConfig = TOPIC_COLUMNS.find((c) => c.id === topic.status)
+  const _statusConfig = TOPIC_COLUMNS.find((c) => c.id === topic.status)
 
   return (
     <Card

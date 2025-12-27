@@ -3,7 +3,7 @@
  */
 
 import { memo } from 'react'
-import type { Thumbnail, ThumbnailStatus } from '@/features/workspace/types'
+import type { Thumbnail } from '@/features/workspace/types'
 import { ThumbnailCard } from './ThumbnailCard'
 
 export interface ThumbnailGridProps {

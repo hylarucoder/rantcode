@@ -1,4 +1,3 @@
-import type { z } from 'zod'
 import { generalSettingsSchema } from '../../shared/orpc/schemas'
 import type { GeneralSettings } from '../../shared/orpc/schemas'
 import { createJsonStore } from './jsonStore'

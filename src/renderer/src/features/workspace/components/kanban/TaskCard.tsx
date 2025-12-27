@@ -40,7 +40,7 @@ export const SortableTaskCard = memo(function SortableTaskCard({
   onChatWithFile,
   onStatusChange,
   onDelete,
-  t
+  t: _t
 }: TaskCardProps) {
   const {
     attributes,
@@ -72,7 +72,7 @@ export const SortableTaskCard = memo(function SortableTaskCard({
   }
 
   // 获取状态配置
-  const statusConfig = TASK_COLUMNS.find((c) => c.id === task.status)
+  const _statusConfig = TASK_COLUMNS.find((c) => c.id === task.status)
 
   return (
     <Card

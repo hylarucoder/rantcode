@@ -52,8 +52,6 @@ import {
   type TaskStatus,
   type TaskPriority,
   TASK_COLUMNS,
-  PRIORITY_CONFIG,
-  canTransitionTaskStatus,
   TaskCardOverlay,
   KanbanColumn,
   NewTaskDialog
@@ -171,7 +169,7 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
   useDocsTreeAutoRefetch(projectId, 2)
 
   // 点击标题打开文档
-  const handleTitleClick = useCallback((task: Task) => {
+  const _handleTitleClick = useCallback((task: Task) => {
     setSelectedTask(task)
     setDrawerOpen(true)
   }, [])
@@ -362,7 +360,7 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
   }, [projectId, taskFilesKey, loadTasks, ensureKanban, applyLoadedTasks, setKanbanLoading, log])
 
   // 按状态分组任务
-  const tasksByStatus = useMemo(() => {
+  const _tasksByStatus = useMemo(() => {
     const acc = createEmptyTasksByStatus()
     for (const t of tasks) {
       if (isTaskStatus(t.status)) {
@@ -571,7 +569,7 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
   )
 
   // 检查任务完成状态
-  const handleCheckTaskStatus = useCallback(
+  const _handleCheckTaskStatus = useCallback(
     (filePath: string) => {
       setSelectedProjectId(projectId)
       setInitialPrompt(getTaskCheckStatusPrompt({ filePath }))

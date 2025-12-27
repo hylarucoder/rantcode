@@ -17,7 +17,7 @@ const tasks = files.map((f) => {
 
 // 按 priority -> status 排序
 tasks.sort((a, b) => {
-  const p = priorityOrder[a.priority] ?? 99 - priorityOrder[b.priority] ?? 99
+  const p = (priorityOrder[a.priority] ?? 99) - (priorityOrder[b.priority] ?? 99)
   if (p !== 0) return p
   return (statusOrder[a.status] ?? 99) - (statusOrder[b.status] ?? 99)
 })

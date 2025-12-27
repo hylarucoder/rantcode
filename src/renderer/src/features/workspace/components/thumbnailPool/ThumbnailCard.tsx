@@ -36,15 +36,13 @@ export const ThumbnailCard = memo(function ThumbnailCard({
   isSelected,
   onClick,
   onToggleSelect,
-  onStatusChange,
+  onStatusChange: _onStatusChange,
   topicTitle
 }: ThumbnailCardProps) {
   const [imageSrc, setImageSrc] = useState<string | null>(null)
-  const [imageError, setImageError] = useState(false)
 
   // 加载图片
   useEffect(() => {
-    setImageError(false)
     // TODO: 使用 Electron API 加载本地图片
     // 目前使用占位符
     setImageSrc(null)

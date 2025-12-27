@@ -24,8 +24,7 @@ import {
   DOCS_FILE_STABILITY_THRESHOLD_MS,
   DOCS_FILE_POLL_INTERVAL_MS,
   DOCS_DEBOUNCE_MS,
-  DOCS_WATCHER_TTL_MS,
-  LOG_MODULE_DETECT
+  DOCS_WATCHER_TTL_MS
 } from '../../shared/config/constants'
 
 const log = loggerService.child('docs-watcher')

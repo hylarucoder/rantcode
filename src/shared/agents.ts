@@ -16,7 +16,6 @@
 
 import type { Runner } from './runners'
 import { getPrompt } from './prompts'
-import type { PromptKey } from './prompts'
 
 /** Agent 能力枚举 */
 export type AgentCapability =

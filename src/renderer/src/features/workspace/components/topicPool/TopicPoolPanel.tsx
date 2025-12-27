@@ -4,7 +4,7 @@
  * 显示选题看板，支持拖拽排序和状态更新。
  */
 
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import { useState, useMemo, useCallback, useRef } from 'react'
 import {
   DndContext,
   DragOverlay,
@@ -87,10 +87,10 @@ export function TopicPoolPanel({ projectId, onManageThumbnails }: TopicPoolPanel
     projectId ? (s.projects[projectId]?.activeId ?? null) : null
   )
 
-  const lastProjectIdRef = useRef<string | null>(null)
+  const _lastProjectIdRef = useRef<string | null>(null)
 
   // 使用共享 hook 获取 topic 文件
-  const { files: topicFiles, filesKey: topicFilesKey, filesRef: topicFilesRef } = useMdxFiles({
+  const { filesKey: topicFilesKey, filesRef: topicFilesRef } = useMdxFiles({
     dirName: 'topic',
     projectId
   })

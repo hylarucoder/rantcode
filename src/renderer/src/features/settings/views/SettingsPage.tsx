@@ -128,7 +128,7 @@ export default function SettingsPage() {
 
   const [cat, setCat] = useState<Cat>(agentsParam ? 'agents' : 'agents')
   const [agentsItem, setAgentsItem] = useState<AgentsItem>(initialAgentsItem)
-  const [soundsItem, setSoundsItem] = useState<SoundsItem>('audioFx')
+  const [soundsItem, _setSoundsItem] = useState<SoundsItem>('audioFx')
 
   const infoQuery = useAgentsInfoQuery()
   const info = (infoQuery.data || {}) as {

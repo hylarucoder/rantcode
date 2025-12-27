@@ -16,12 +16,11 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { toast } from 'sonner'
-import { fetchFile } from '@/features/spec/api/fs'
 import { orpc } from '@/lib/orpcQuery'
 import { FS_BASE_KEYS } from '@shared/constants'
 import { EMPTY_THUMBNAILS, useThumbnailPoolStore } from '@/features/workspace/state/thumbnailPoolStore'
 import { EMPTY_TOPICS, useTopicPoolStore } from '@/features/workspace/state/topicPoolStore'
-import type { Thumbnail, ThumbnailStatus, Topic } from '@/features/workspace/types'
+import type { Thumbnail, ThumbnailStatus } from '@/features/workspace/types'
 import { ThumbnailGrid } from './ThumbnailGrid'
 import { UploadDialog } from './UploadDialog'
 import { parseThumbnailMDX, generateThumbnailMDX } from '@/features/workspace/utils/topicParser'
@@ -59,10 +58,10 @@ export function ThumbnailPoolPanel({ projectId }: ThumbnailPoolPanelProps) {
     projectId ? (s.projects[projectId]?.topics ?? EMPTY_TOPICS) : EMPTY_TOPICS
   )
 
-  const lastProjectIdRef = useRef<string | null>(null)
+  const _lastProjectIdRef = useRef<string | null>(null)
 
   // 使用共享 hook 获取 thumbnail 文件
-  const { files: thumbnailFilesList, filesKey: thumbnailFilesKey, filesRef: thumbnailFilesRef } = useMdxFiles({
+  const { filesKey: thumbnailFilesKey, filesRef: thumbnailFilesRef } = useMdxFiles({
     dirName: 'thumbnail',
     projectId
   })
