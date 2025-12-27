@@ -8,6 +8,8 @@
   "[json]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
+  "eslint.enable": false,
+  "eslint.validate": [],
   "i18n-ally.localesPaths": [
     "src/renderer/src/locales"
   ]
