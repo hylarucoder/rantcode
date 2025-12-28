@@ -3,7 +3,7 @@ import type { Message, Session } from '@/features/workspace/types'
 import type { SessionsNamespace } from '@shared/orpc/client-types'
 import type { RunnerEvent } from '@shared/types/webui'
 import { useVaultChatStore, getSessionsApi, EMPTY_SESSIONS } from '../state/chatStore'
-import { useVaultOptional } from '@/app/providers'
+import { useActiveVaultIdOptional } from '@/app/hooks/useActiveVault'
 
 /** Helper to sync session operations to backend with error handling */
 async function syncToBackendWithRetry<T>(
@@ -22,8 +22,8 @@ async function syncToBackendWithRetry<T>(
  * Supports vaultIdOverride for special cases like Quick Assistant
  */
 export function useVaultChat(vaultIdOverride?: string) {
-  const ctx = useVaultOptional()
-  const vaultId = vaultIdOverride ?? ctx?.vaultId
+  const activeVaultId = useActiveVaultIdOptional()
+  const vaultId = vaultIdOverride ?? activeVaultId
   if (!vaultId) {
     throw new Error('useVaultChat requires vaultId via parameter or VaultProvider')
   }

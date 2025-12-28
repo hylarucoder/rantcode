@@ -2,14 +2,13 @@ import { Settings, FolderOpen, GitBranch, Clock, Trash2, ExternalLink, Copy } fr
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
-import type { VaultInfo } from '@/types'
+import { useActiveVault } from '@/app/hooks'
+import { useVaults } from '@/app/providers'
 
-interface ProjectSettingsPanelProps {
-  vault: VaultInfo
-  onRemoveProject?: () => void
-}
+export function ProjectSettingsPanel() {
+  const vault = useActiveVault()
+  const { removeVault } = useVaults()
 
-export function ProjectSettingsPanel({ vault, onRemoveProject }: ProjectSettingsPanelProps) {
   const handleCopyPath = () => {
     void navigator.clipboard.writeText(vault.repoPath)
     toast.success('路径已复制到剪贴板')
@@ -22,6 +21,14 @@ export function ProjectSettingsPanel({ vault, onRemoveProject }: ProjectSettings
       }
     ).orpc
     void bridge?.(['app', 'openPath'], vault.repoPath)
+  }
+
+  const handleRemoveVault = async () => {
+    const ok = window.confirm(
+      `确定要从列表中移除 ${vault.name || vault.repoPath} 吗？文件仍保留在磁盘上。`
+    )
+    if (!ok) return
+    await removeVault(vault.id)
   }
 
   return (
@@ -143,7 +150,7 @@ export function ProjectSettingsPanel({ vault, onRemoveProject }: ProjectSettings
             variant="destructive"
             size="sm"
             className="shrink-0 gap-2 shadow-sm"
-            onClick={onRemoveProject}
+            onClick={handleRemoveVault}
           >
             <Trash2 className="h-4 w-4" />
             移除项目

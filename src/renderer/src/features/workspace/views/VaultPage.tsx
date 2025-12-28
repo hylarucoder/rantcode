@@ -43,7 +43,7 @@ export default function VaultPage() {
 
   return (
     <VaultProvider vaultId={vault.id}>
-      <SessionsView vault={vault} />
+      <SessionsView />
     </VaultProvider>
   )
 }

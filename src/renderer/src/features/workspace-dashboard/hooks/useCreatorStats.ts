@@ -11,11 +11,11 @@ import { getParaStructure, isThisWeek } from '@/features/workspace-dashboard/uti
 import { parseFrontmatter } from '@/features/workspace/utils/frontmatterParser'
 import { collectMarkdownFiles, findNodeByPath } from '@/features/workspace/utils/fileTreeUtils'
 import { FS_BASE_KEYS } from '@shared/constants'
-import { useVault } from '@/app/providers'
+import { useActiveVaultIdOptional } from '@/app/hooks/useActiveVault'
 
 export function useCreatorStats(vaultIdOverride?: string) {
-  const ctx = useVault()
-  const vaultId = vaultIdOverride ?? ctx.vaultId
+  const activeVaultId = useActiveVaultIdOptional()
+  const vaultId = vaultIdOverride ?? activeVaultId
 
   const [stats, setStats] = useState<CreatorStats | null>(null)
   const [loading, setLoading] = useState(true)

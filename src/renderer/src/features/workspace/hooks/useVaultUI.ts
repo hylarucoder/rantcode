@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import type { RightPanelTab, ActivityView } from '@/features/workspace/types'
 import type { PreviewTocItem } from '@/features/preview/types'
 import { useVaultUIStore } from '../state/uiStore'
-import { useVaultOptional } from '@/app/providers'
+import { useActiveVaultIdOptional } from '@/app/hooks/useActiveVault'
 
 /**
  * 完整的项目 UI hook，包含自动初始化
@@ -10,10 +10,10 @@ import { useVaultOptional } from '@/app/providers'
  * 自动从 VaultProvider 获取 vaultId，支持 override 用于特殊场景
  */
 export function useVaultUI(vaultIdOverride?: string) {
-  const ctx = useVaultOptional()
-  const vaultId = vaultIdOverride ?? ctx?.vaultId
+  const activeVaultId = useActiveVaultIdOptional()
+  const vaultId = vaultIdOverride ?? activeVaultId
   if (!vaultId) {
-    throw new Error('useVaultUI requires vaultId via parameter or VaultProvider')
+    throw new Error('useVaultUI requires vaultId via parameter or active vault from store')
   }
   // 检查项目是否已存在，用于初始化判断
   const projectExists = useVaultUIStore((s) => !!s.projects[vaultId])

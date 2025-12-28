@@ -4,7 +4,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useFsTreeQuery } from '@/features/spec/api/hooks'
-import { useVault } from '@/app/providers'
+import { useActiveVaultId } from '@/app/hooks/useActiveVault'
 import {
   Select,
   SelectContent,
@@ -43,7 +43,7 @@ export function Composer({
 }) {
   const { t } = useTranslation()
   // 工作区与 .rantnote 列表
-  const { vaultId } = useVault()
+  const vaultId = useActiveVaultId()
   const docsTree = useFsTreeQuery({ base: FS_BASE_KEYS.RANTNOTE, depth: 8, vaultId, enabled: !!vaultId })
   const filePaths = useMemo(() => {
     type TreeNode = { dir: boolean; path: string; children?: TreeNode[] }
@@ -52,7 +52,7 @@ export function Composer({
     const walk = (n: TreeNode | undefined): void => {
       if (!n) return
       if (n.dir) {
-        ;(n.children || []).forEach(walk)
+        ; (n.children || []).forEach(walk)
       } else if (n.path) {
         // 规范化成 .rantnote 相对路径（fs.tree 已返回相对仓库根的路径）
         // 这里直接使用 path 即可，它已是相对路径，且我们只查询 base='.rantnote'

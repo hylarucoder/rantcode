@@ -1,4 +1,5 @@
-import { createContext, useContext } from 'react'
+import { createContext, useContext, useEffect } from 'react'
+import { useVaultStore } from '@/app/state/vaultStore'
 
 export const VaultContext = createContext<{ vaultId: string } | undefined>(undefined)
 
@@ -9,6 +10,17 @@ export function VaultProvider({
   vaultId: string
   children: React.ReactNode
 }) {
+  const setActiveVaultId = useVaultStore((s) => s.setActiveVaultId)
+
+  // Sync activeVaultId to store when provider mounts/unmounts
+  useEffect(() => {
+    setActiveVaultId(vaultId)
+    return () => {
+      // Clear activeVaultId on unmount (optional, depends on desired behavior)
+      // For now we don't clear it to support Quick Assistant remembering last vault
+    }
+  }, [vaultId, setActiveVaultId])
+
   return <VaultContext.Provider value={{ vaultId }}>{children}</VaultContext.Provider>
 }
 

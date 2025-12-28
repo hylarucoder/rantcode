@@ -13,7 +13,7 @@ import { parseFrontmatter } from '@/features/workspace/utils/frontmatterParser'
 import { collectMarkdownFiles, findNodeByPath } from '@/features/workspace/utils/fileTreeUtils'
 import { useQuickAssistantStore } from '@/features/quick-assistant'
 import { FS_BASE_KEYS } from '@shared/constants'
-import { useVault } from '@/app/providers'
+import { useActiveVaultIdOptional } from '@/app/hooks/useActiveVault'
 
 /**
  * Collect recent content from PARA directories for AI analysis
@@ -66,8 +66,8 @@ async function collectContentForAnalysis(
 }
 
 export function useTopicSuggestions(vaultIdOverride?: string) {
-  const ctx = useVault()
-  const vaultId = vaultIdOverride ?? ctx.vaultId
+  const activeVaultId = useActiveVaultIdOptional()
+  const vaultId = vaultIdOverride ?? activeVaultId
 
   const [suggestions, setSuggestions] = useState<TopicSuggestion[]>([])
   const [loading, setLoading] = useState(false)

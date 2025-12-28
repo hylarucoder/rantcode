@@ -57,7 +57,7 @@ import {
 import type { Task, TaskStatus, TaskPriority } from '@shared/schemas/task'
 import { parseFrontmatter, updateFrontmatter, titleFromFilename } from '@/features/workspace/utils/frontmatterParser'
 import { safeParseTaskFrontmatter } from '@shared/schemas/task'
-import { useVault } from '@/app/providers'
+import { useActiveVaultId } from '@/app/hooks/useActiveVault'
 
 /**
  * 类型守卫：检查是否为有效的 TaskPriority
@@ -125,7 +125,7 @@ function isTaskStatus(v: unknown): v is TaskStatus {
 }
 
 export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
-  const { vaultId } = useVault()
+  const vaultId = useActiveVaultId()
   // Alias for compatibility with existing internal code
   const projectId = vaultId
   const { t } = useTranslation()

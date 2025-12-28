@@ -34,7 +34,7 @@ import { NewTopicDialog } from './NewTopicDialog'
 import { EditTopicDialog } from './EditTopicDialog'
 import { parseTopicMDX, generateTopicMDX } from '../utils/topicParser'
 import { useMdxFiles, useEntityFileLoader, useEntityAutoLoad } from '@/features/shared/entity-file-loader'
-import { useVault } from '@/app/providers'
+import { useActiveVaultId } from '@/app/hooks/useActiveVault'
 
 export interface TopicPoolPanelProps {
   onManageThumbnails?: (topic: Topic) => void
@@ -63,7 +63,7 @@ function isTopicStatus(v: unknown): v is TopicStatus {
 }
 
 export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
-  const { vaultId } = useVault()
+  const vaultId = useActiveVaultId()
   // Alias for compatibility with existing internal code
   const projectId = vaultId
   // Store 状态

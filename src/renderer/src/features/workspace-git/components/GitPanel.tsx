@@ -25,7 +25,7 @@ import { orpc } from '@/lib/orpcQuery'
 import { useQuickAssistantStore } from '@/features/quick-assistant'
 import { useVaultUI } from '@/features/workspace/hooks/useVaultUI'
 import { useGitAutoRefresh } from '../hooks/useGitAutoRefresh'
-import { useVault } from '@/app/providers'
+import { useActiveVaultId } from '@/app/hooks/useActiveVault'
 
 import { GitFileList, DiffView } from './index'
 
@@ -34,7 +34,7 @@ interface GitPanelProps {
 }
 
 export function GitPanel(_props: GitPanelProps) {
-  const { vaultId } = useVault()
+  const vaultId = useActiveVaultId()
   // Alias for compatibility with existing internal code
   const projectId = vaultId
   const { t } = useTranslation()

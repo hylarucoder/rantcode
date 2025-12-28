@@ -1,14 +1,10 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
-import type { VaultInfo } from '@/types'
 import { WorkspaceLayout } from '@/features/workspace/views/WorkspaceLayout'
 import { usePreviewDocument } from '@/features/preview'
 import { useVaultUI } from '@/features/workspace/hooks/useVaultUI'
+import { useActiveVault } from '@/app/hooks'
 import { useVaults } from '@/app/providers'
-
-interface SessionsViewProps {
-  vault: VaultInfo
-}
 
 /**
  * SessionsView - 项目工作区视图
@@ -18,8 +14,9 @@ interface SessionsViewProps {
  *
  * TODO: 考虑重命名为 BrowseView 或 WorkspaceView
  */
-export default function SessionsView({ vault }: SessionsViewProps) {
+export default function SessionsView() {
   const navigate = useNavigate()
+  const vault = useActiveVault()
   const { removeVault } = useVaults()
 
   const vaultId = vault.id
@@ -47,7 +44,6 @@ export default function SessionsView({ vault }: SessionsViewProps) {
   }, [previewHtml, previewRendering, previewToc, setPreviewHtml, setPreviewRendering, setPreviewToc])
 
   const handleRemoveVault = async () => {
-    if (!vault) return
     const ok = window.confirm(
       `确定要从列表中移除 ${vault.name || vault.repoPath} 吗？文件仍保留在磁盘上。`
     )
@@ -57,10 +53,6 @@ export default function SessionsView({ vault }: SessionsViewProps) {
   }
 
   return (
-    <WorkspaceLayout
-      vault={vault}
-      onDocChange={handlePreviewDocChange}
-      onRemoveProject={() => void handleRemoveVault()}
-    />
+    <WorkspaceLayout onDocChange={handlePreviewDocChange} />
   )
 }

@@ -15,11 +15,11 @@ import {
 import { parseFrontmatter, titleFromFilename } from '@/features/workspace/utils/frontmatterParser'
 import { findNodeByPath } from '@/features/workspace/utils/fileTreeUtils'
 import { FS_BASE_KEYS } from '@shared/constants'
-import { useVault } from '@/app/providers'
+import { useActiveVaultIdOptional } from '@/app/hooks/useActiveVault'
 
 export function useActiveProjects(vaultIdOverride?: string) {
-  const ctx = useVault()
-  const vaultId = vaultIdOverride ?? ctx.vaultId
+  const activeVaultId = useActiveVaultIdOptional()
+  const vaultId = vaultIdOverride ?? activeVaultId
 
   const [projects, setProjects] = useState<ActiveProject[]>([])
   const [loading, setLoading] = useState(true)
