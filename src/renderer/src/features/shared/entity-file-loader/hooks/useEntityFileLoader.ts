@@ -151,7 +151,7 @@ export function useEntityFileLoader<T>({
  * })
  * ```
  */
-export interface UseEntityAutoLoadOptions {
+export interface UseEntityAutoLoadOptions<T = unknown> {
   /** 项目 ID */
   projectId: string | undefined
   /** 文件列表的稳定 key */
@@ -165,7 +165,7 @@ export interface UseEntityAutoLoadOptions {
   /** Store 操作：applyLoaded (用于清空) */
   applyLoaded: (
     projectId: string,
-    items: any[],
+    items: T[],
     options?: { replaceOrder?: boolean }
   ) => void
   /** 是否显示调试日志 */

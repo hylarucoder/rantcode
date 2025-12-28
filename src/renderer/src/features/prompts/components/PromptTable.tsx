@@ -206,7 +206,7 @@ export function PromptTable() {
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8"
-                        onClick={(e) => handleCopyToClipboard(prompt.id, e)}
+                        onClick={(e) => void handleCopyToClipboard(prompt.id, e)}
                         title="复制"
                       >
                         {copiedId === prompt.id ? (

@@ -201,7 +201,7 @@ export default function SettingsPage() {
               size="icon"
               variant="ghost"
               className="h-7 w-7 rounded-full hover:bg-destructive/10 hover:text-destructive"
-              onClick={() => navigate('/')}
+              onClick={() => void navigate('/')}
               aria-label={t('settings.closeSettings')}
             >
               <X className="h-4 w-4" />
@@ -314,7 +314,7 @@ export default function SettingsPage() {
                       version={info?.[config.dataKey]?.version}
                       pathPlaceholder={t(`settings.agents.${config.pathKey}`)}
                       versionPlaceholder={t(`settings.agents.${config.versionKey}`)}
-                      onRefresh={() => infoQuery.refetch()}
+                      onRefresh={() => void infoQuery.refetch()}
                       isRefetching={infoQuery.isFetching}
                     />
                   )

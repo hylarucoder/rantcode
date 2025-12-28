@@ -77,7 +77,7 @@ export function createProjectStore<T extends object>(
     projects: {},
 
     ensure: (projectId, initializer) =>
-      set((state) => {
+      set((state: ProjectStoreState<T>) => {
         const current = state.projects[projectId]
         if (current) {
           if (!initializer) return
@@ -89,7 +89,7 @@ export function createProjectStore<T extends object>(
       }),
 
     reset: (projectId) =>
-      set((state) => {
+      set((state: ProjectStoreState<T>) => {
         delete state.projects[projectId]
       })
   }
@@ -107,7 +107,7 @@ export function createProjectStore<T extends object>(
 
   // Set store name for debugging
   if (typeof window !== 'undefined') {
-    ;(store as any).name = name
+    ;(store as { name: string }).name = name
   }
 
   return store

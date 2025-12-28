@@ -7,6 +7,25 @@
 import type { Topic, Thumbnail, TopicStatus } from '@/features/workspace/types'
 
 /**
+ * Topic frontmatter 类型定义
+ */
+interface TopicFrontmatter {
+  title?: string
+  status?: string
+  description?: string
+  sourceType?: string
+  sourceRef?: string
+  confidence?: number | string
+  competitorRefs?: string[]
+  projectId?: string
+  thumbnailIds?: string[]
+  tags?: string[]
+  createdAt?: string
+  updatedAt?: string
+  [key: string]: unknown
+}
+
+/**
  * 解析选题 MDX 文件
  */
 export function parseTopicMDX(id: string, content: string): Topic | null {
@@ -158,11 +177,11 @@ export function generateThumbnailMDX(thumbnail: Partial<Thumbnail> & { imagePath
 /**
  * 高级 frontmatter 解析器，支持数组和嵌套对象
  */
-function parseAdvancedFrontmatter(content: string): Record<string, any> | null {
+function parseAdvancedFrontmatter(content: string): TopicFrontmatter | null {
   const match = content.match(/^---\s*\n([\s\S]*?)\n---/)
   if (!match) return null
 
-  const result: Record<string, any> = {}
+  const result: TopicFrontmatter = {}
   const lines = match[1].split('\n')
 
   for (const line of lines) {
@@ -174,51 +193,51 @@ function parseAdvancedFrontmatter(content: string): Record<string, any> | null {
 
     // 空值处理
     if (!value) {
-      result[key] = ''
+      ;(result as Record<string, unknown>)[key] = ''
       continue
     }
 
     // 处理带引号的字符串（包括转义字符）
     if (value.startsWith('"') && value.endsWith('"')) {
-      result[key] = parseQuotedString(value.slice(1, -1))
+      ;(result as Record<string, unknown>)[key] = parseQuotedString(value.slice(1, -1))
       continue
     }
     if (value.startsWith("'") && value.endsWith("'")) {
-      result[key] = value.slice(1, -1)
+      ;(result as Record<string, unknown>)[key] = value.slice(1, -1)
       continue
     }
 
     // 处理数组
     if (value.startsWith('[') && value.endsWith(']')) {
       try {
-        result[key] = JSON.parse(value)
+        ;(result as Record<string, unknown>)[key] = JSON.parse(value)
         continue
       } catch {
         // 如果解析失败，按简单数组处理
         const items = value.slice(1, -1).split(',').map((item) => item.trim().replace(/^['"]|['"]$/g, ''))
-        result[key] = items
+        ;(result as Record<string, unknown>)[key] = items
         continue
       }
     }
 
     // 处理数字
     if (/^\d+$/.test(value)) {
-      result[key] = parseInt(value, 10)
+      ;(result as Record<string, unknown>)[key] = parseInt(value, 10)
       continue
     }
 
     // 处理布尔值
     if (value === 'true') {
-      result[key] = true
+      ;(result as Record<string, unknown>)[key] = true
       continue
     }
     if (value === 'false') {
-      result[key] = false
+      ;(result as Record<string, unknown>)[key] = false
       continue
     }
 
     // 默认作为字符串
-    result[key] = value
+    ;(result as Record<string, unknown>)[key] = value
   }
 
   return result

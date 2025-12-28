@@ -34,16 +34,31 @@ export interface UseMdxFilesResult {
 }
 
 /**
+ * 类型守卫：检查是否为 FsTreeNode
+ */
+function isFsTreeNode(node: unknown): node is FsTreeNode {
+  return (
+    typeof node === 'object' &&
+    node !== null &&
+    'path' in node &&
+    'name' in node &&
+    'dir' in node
+  )
+}
+
+/**
  * 递归收集指定扩展名的文件
  */
 function collectFiles(node: FsTreeNode, extension: string): string[] {
   const files: string[] = []
 
-  if (!node.dir && node.name?.endsWith(extension)) {
-    files.push(node.path || node.name)
+  if (!node.dir && node.name.endsWith(extension)) {
+    files.push(node.path)
   } else if (node.dir && node.children) {
     for (const child of node.children) {
-      files.push(...collectFiles(child, extension))
+      if (isFsTreeNode(child)) {
+        files.push(...collectFiles(child, extension))
+      }
     }
   }
 
@@ -83,9 +98,9 @@ export function useMdxFiles(options: UseMdxFilesOptions): UseMdxFilesResult {
     const root = treeQuery.data as FsTreeNode | null
     if (!root?.children) return []
 
-    const targetDir = root.children.find(
-      (child) => child?.dir && (child.name === dirName || child.path?.endsWith(`/${dirName}`))
-    )
+    const targetDir = root.children.find((child): child is FsTreeNode => {
+      return child.dir === true && (child.name === dirName || child.path?.endsWith(`/${dirName}`))
+    })
     if (!targetDir?.children) return []
 
     return collectFiles(targetDir, fileExtension)

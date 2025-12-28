@@ -122,7 +122,7 @@ export function useActiveProjects(projectId: string) {
   }, [projectId, treeQuery.data, treeQuery.error])
 
   useEffect(() => {
-    loadProjects()
+    void loadProjects()
   }, [loadProjects])
 
   return { data: projects, loading, refresh: loadProjects }

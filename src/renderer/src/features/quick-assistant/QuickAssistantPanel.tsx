@@ -15,7 +15,7 @@ import { Composer } from '@/features/workspace/components/Composer'
 import { AgentMessageBubble } from '@/features/workspace/components/AgentMessageBubble'
 import { UserMessageBubble } from '@/features/workspace/components/UserMessageBubble'
 import { AssistantMessageBubble } from '@/features/workspace/components/AssistantMessageBubble'
-import { useQuickAssistantStore } from './state/chatStore'
+import { useQuickAssistantStore } from './state/assistantStore'
 import { useProjects, ProjectProvider } from '@/app/providers'
 import { humanizeDuration } from '@shared/utils/humanize'
 import { useProjectChat } from '@/features/workspace/hooks/useProjectChat'
@@ -212,7 +212,7 @@ export function QuickAssistantPanel() {
               {t('globalChat.addProjectHint', '请先添加一个项目')}
             </p>
           </div>
-          <Button variant="outline" size="sm" onClick={() => navigate('/')}>
+          <Button variant="outline" size="sm" onClick={() => void navigate('/')}>
             {t('globalChat.goToProjects', '前往项目列表')}
           </Button>
         </div>
@@ -359,7 +359,7 @@ function QuickAssistantContent({
         description: t('globalChat.noApiKeyDesc', '当前选择的 Runner 需要配置 API Key'),
         action: {
           label: t('globalChat.goToSettings', '去设置'),
-          onClick: () => navigate(settingsRoute)
+          onClick: () => void navigate(settingsRoute)
         }
       })
       return
@@ -560,7 +560,7 @@ function QuickAssistantContent({
           variant="outline"
           size="icon"
           className="h-7 w-7 shrink-0"
-          onClick={handleNewSession}
+          onClick={() => void handleNewSession()}
           title={t('globalChat.newSession', '新建会话')}
         >
           <Plus className="h-3.5 w-3.5" />
@@ -577,7 +577,7 @@ function QuickAssistantContent({
         <Composer
           value={input}
           onChange={setInput}
-          onSend={handleSend}
+          onSend={() => void handleSend()}
           isRunning={!!runningTraceId}
           onInterrupt={handleInterrupt}
           runner={runner}

@@ -11,7 +11,7 @@ export function useLanguageSync() {
 
   useEffect(() => {
     if (settings?.language && settings.language !== i18n.language) {
-      i18n.changeLanguage(settings.language)
+      void i18n.changeLanguage(settings.language)
       localStorage.setItem('language', settings.language)
     }
   }, [settings?.language, i18n])

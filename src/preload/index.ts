@@ -24,7 +24,7 @@ type WindowWithApi = Window & {
 }
 
 const initialGeneral: { language?: string; theme?: 'light' | 'dark' } = {}
-;(async () => {
+void (async () => {
   try {
     const general = await orpcClient.app.getGeneral()
     const theme = general.theme

@@ -16,14 +16,14 @@ function loadState(): SfxState {
   try {
     const raw = localStorage.getItem(LS_KEY)
     if (!raw) return { enabled: true, masterVolume: 0.8 }
-    const parsed = JSON.parse(raw)
+    const parsed = JSON.parse(raw) as Partial<SfxState>
     return {
       enabled: typeof parsed?.enabled === 'boolean' ? parsed.enabled : true,
       masterVolume:
         typeof parsed?.masterVolume === 'number' && !Number.isNaN(parsed.masterVolume)
           ? Math.min(1, Math.max(0, parsed.masterVolume))
           : 0.8,
-      overrides: parsed?.overrides || {}
+      overrides: parsed?.overrides ?? {}
     }
   } catch {
     return { enabled: true, masterVolume: 0.8 }

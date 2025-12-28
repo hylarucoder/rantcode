@@ -5,10 +5,12 @@ export function useSfx() {
   const resumedRef = useRef(false)
 
   useEffect(() => {
-    const onFirstUserGesture = async () => {
-      if (resumedRef.current) return
-      resumedRef.current = true
-      await soundManager.resume()
+    const onFirstUserGesture = () => {
+      void (async () => {
+        if (resumedRef.current) return
+        resumedRef.current = true
+        await soundManager.resume()
+      })()
     }
     // Best-effort unlock on several common events
     document.addEventListener('pointerdown', onFirstUserGesture, { once: true })

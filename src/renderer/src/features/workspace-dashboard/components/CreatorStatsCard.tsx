@@ -21,7 +21,7 @@ export function CreatorStatsCard({ projectId, refreshKey }: CreatorStatsCardProp
 
   useEffect(() => {
     if (refreshKey !== undefined && refreshKey > 0) {
-      refresh()
+      void refresh()
     }
   }, [refreshKey, refresh])
 

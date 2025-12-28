@@ -40,10 +40,10 @@ import { fetchFile } from '@/features/spec/api/fs'
 import { useDocsWatcher, useDocsTreeAutoRefetch } from '@/features/spec/state/docsStore'
 import { orpc } from '@/lib/orpcQuery'
 import { toast } from 'sonner'
-import type { FsTreeNode } from '@/types'
+import type { FsTreeNode } from '@/shared/orpc/schemas'
 import { useQuickAssistantStore } from '@/features/quick-assistant'
 import { getLogger } from '@/lib/logger'
-import { EMPTY_TASKS, useProjectKanbanStore } from '../state/kanbanStore'
+import { EMPTY_TASKS, useProjectKanbanStore, selectProjectTasks, selectProjectLoading, selectProjectActiveId } from '../state/kanbanStore'
 import { getTaskCreatePrompt, getTaskCheckStatusPrompt } from '@shared/prompts'
 import { FS_BASE_KEYS } from '@shared/constants'
 
@@ -58,6 +58,37 @@ import {
   KanbanProvider
 } from './index'
 import { parseFrontmatter, updateFrontmatter, titleFromFilename } from '@/features/workspace/utils/frontmatterParser'
+
+/**
+ * Task frontmatter 类型定义
+ */
+interface TaskFrontmatter {
+  title?: string
+  status?: string
+  priority?: string
+  owner?: string
+  [key: string]: unknown
+}
+
+/**
+ * 类型守卫：检查是否为有效的 TaskPriority
+ */
+function isTaskPriority(value: unknown): value is TaskPriority {
+  return value === 'P0' || value === 'P1' || value === 'P2'
+}
+
+/**
+ * 类型守卫：检查是否为 FsTreeNode
+ */
+function isFsTreeNode(node: unknown): node is FsTreeNode {
+  return (
+    typeof node === 'object' &&
+    node !== null &&
+    'path' in node &&
+    'name' in node &&
+    'dir' in node
+  )
+}
 
 interface KanbanPanelProps {
   projectId: string
@@ -118,16 +149,10 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
   const setKanbanActiveId = useProjectKanbanStore((s) => s.setActiveId)
   const setKanbanLastOverId = useProjectKanbanStore((s) => s.setLastOverId)
 
-  const tasks = useProjectKanbanStore((s) =>
-    projectId ? (s.projects[projectId]?.tasks ?? EMPTY_TASKS) : EMPTY_TASKS
-  )
+  const tasks = useProjectKanbanStore(selectProjectTasks(projectId))
   // 控制任务加载状态（用于整体 loading 展示 & 刷新按钮动画）
-  const loading = useProjectKanbanStore((s) =>
-    projectId ? (s.projects[projectId]?.loading ?? true) : true
-  )
-  const activeId = useProjectKanbanStore((s) =>
-    projectId ? (s.projects[projectId]?.activeId ?? null) : null
-  )
+  const loading = useProjectKanbanStore(selectProjectLoading(projectId))
+  const activeId = useProjectKanbanStore(selectProjectActiveId(projectId))
 
   const spinnerTokenRef = useRef(0)
   const lastProjectIdRef = useRef<string | null>(null)
@@ -208,21 +233,24 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
     if (!root?.children) return []
 
     const taskDir = root.children.find(
-      (child) => child?.dir && (child.name === 'task' || child.path?.endsWith('/task'))
+      (child): child is FsTreeNode => {
+        return isFsTreeNode(child) && child.dir && (child.name === 'task' || child.path.endsWith('/task'))
+      }
     )
     if (!taskDir?.children) return []
 
     return taskDir.children
-      .filter(
-        (child) =>
-          child &&
+      .filter((child): child is FsTreeNode => {
+        return (
+          isFsTreeNode(child) &&
           !child.dir &&
-          child.name?.endsWith('.md') &&
+          child.name.endsWith('.md') &&
           child.name.toLowerCase() !== 'readme.md'
-      )
+        )
+      })
       .map((child) => ({
-        name: child.name || '',
-        path: child.path || `task/${child.name}`
+        name: child.name,
+        path: child.path
       }))
   }, [taskTreeQuery.data])
 
@@ -275,13 +303,13 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
               file.path
             )
 
-            const fm = parseFrontmatter(content)
+            const fm = parseFrontmatter(content) as TaskFrontmatter
             const task: Task = {
               id: file.path,
               title: fm.title || titleFromFilename(file.name),
               status: isTaskStatus(fm.status) ? fm.status : 'backlog',
-              priority: fm.priority as TaskPriority | undefined,
-              owner: fm.owner,
+              priority: isTaskPriority(fm.priority) ? fm.priority : undefined,
+              owner: typeof fm.owner === 'string' ? fm.owner : undefined,
               filePath: file.path
             }
             return task
@@ -294,7 +322,7 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
           const r = results[i]
           const file = files[i]
           if (r.status === 'fulfilled') {
-            loadedTasks.push(r.value)
+            loadedTasks.push(r.value as Task)
           } else {
             failedCount += 1
             log.error('task-file-load-failed', r.reason instanceof Error ? r.reason : undefined, {
@@ -419,7 +447,7 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
 
   // 获取当前拖拽的任务
   const activeTask = useMemo(() => {
-    return activeId ? tasks.find((t) => t.id === activeId) : null
+    return activeId ? (tasks.find((t) => t.id === activeId) ?? null) : null
   }, [activeId, tasks])
 
   // 更新任务状态
@@ -709,7 +737,7 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
             onOpenFile: openInEditor,
             onChatWithFile,
             onStatusChange: (task, newStatus) => void updateTaskStatus(task, newStatus),
-            onDelete: handleDeleteTask
+            onDelete: (task) => void handleDeleteTask(task)
           }}
         >
           <DndContext

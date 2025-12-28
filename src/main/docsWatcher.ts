@@ -200,7 +200,7 @@ async function createWatcher(key: ProjectKey, projectId?: string): Promise<Watch
     // 设置新的 debounce 定时器
     const timer = setTimeout(() => {
       entry.debounceTimers.delete(filePath)
-      emitFileEventWithErrorHandling(key, projectId, baseDir, changeType, filePath)
+      void emitFileEventWithErrorHandling(key, projectId, baseDir, changeType, filePath)
     }, DOCS_DEBOUNCE_MS)
 
     entry.debounceTimers.set(filePath, timer)

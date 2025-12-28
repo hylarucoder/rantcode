@@ -63,7 +63,7 @@ export default function ProjectsPage() {
       setModalOpen(false)
       setName('')
       setRepoPath('')
-      navigate(`/project/${project.id}`)
+      void navigate(`/project/${project.id}`)
     } catch (err) {
       const msg =
         err instanceof Error
@@ -94,7 +94,7 @@ export default function ProjectsPage() {
   }
 
   const openProject = (project: ProjectInfo) => {
-    navigate(`/project/${project.id}`)
+    void navigate(`/project/${project.id}`)
   }
 
   return (
@@ -146,7 +146,7 @@ export default function ProjectsPage() {
                       type="button"
                       disabled={picking}
                       onMouseDown={(e) => e.preventDefault()}
-                      onClick={handlePick}
+                      onClick={() => void handlePick()}
                     >
                       {picking ? t('common.button.browsing') : t('common.button.browse')}
                     </Button>
@@ -163,7 +163,7 @@ export default function ProjectsPage() {
                 >
                   {t('common.button.cancel')}
                 </Button>
-                <Button type="button" onClick={handleAdd} disabled={submitting}>
+                <Button type="button" onClick={() => void handleAdd()} disabled={submitting}>
                   {submitting ? t('common.status.adding') : t('common.button.add')}
                 </Button>
               </DialogFooter>
@@ -223,20 +223,22 @@ export default function ProjectsPage() {
                     type="button"
                     variant="destructive"
                     size="sm"
-                    onClick={async (e) => {
-                      e.stopPropagation()
-                      const ok = window.confirm(
-                        t('projects.remove.confirm', { name: project.name || project.repoPath })
-                      )
-                      if (!ok) return
-                      try {
-                        await removeProject(project.id)
-                        toast.success(t('projects.remove.success'))
-                      } catch (error) {
-                        const msg =
-                          error instanceof Error ? error.message : t('projects.errors.removeFailed')
-                        toast.error(msg)
-                      }
+                    onClick={() => {
+                      void (async (e) => {
+                        e.stopPropagation()
+                        const ok = window.confirm(
+                          t('projects.remove.confirm', { name: project.name || project.repoPath })
+                        )
+                        if (!ok) return
+                        try {
+                          await removeProject(project.id)
+                          toast.success(t('projects.remove.success'))
+                        } catch (error) {
+                          const msg =
+                            error instanceof Error ? error.message : t('projects.errors.removeFailed')
+                          toast.error(msg)
+                        }
+                      })()
                     }}
                   >
                     {t('common.button.remove')}

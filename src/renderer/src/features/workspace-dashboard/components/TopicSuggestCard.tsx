@@ -62,7 +62,7 @@ export function TopicSuggestCard({ projectId }: TopicSuggestCardProps) {
           variant="outline"
           size="sm"
           className="h-8 gap-1.5 border-violet-500/20 bg-violet-500/5 text-xs text-violet-600 hover:bg-violet-500/10 hover:text-violet-700"
-          onClick={generateSuggestions}
+          onClick={() => void generateSuggestions()}
           disabled={loading}
         >
           {loading ? (
@@ -99,7 +99,7 @@ export function TopicSuggestCard({ projectId }: TopicSuggestCardProps) {
             ))}
           </div>
         ) : (
-          <EmptyState onGenerate={generateSuggestions} />
+          <EmptyState onGenerate={() => void generateSuggestions()} />
         )}
       </CardContent>
     </Card>

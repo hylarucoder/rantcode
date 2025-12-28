@@ -153,7 +153,7 @@ if (!gotTheLock) {
     }
   })
 
-  app.whenReady().then(async () => {
+  void app.whenReady().then(async () => {
     const t0 = Date.now()
     lifeLog.info('app-ready')
     // Set app user model id for Windows to match electron-builder appId
@@ -179,7 +179,7 @@ if (!gotTheLock) {
     lifeLog.info(`initial window ready in ${humanizeDuration(dt)}`)
 
     // Background initialization (after window is visible)
-    ;(async () => {
+    void (async () => {
       const t1 = Date.now()
       try {
         // Warm up GPU process (background)

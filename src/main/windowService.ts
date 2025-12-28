@@ -171,14 +171,14 @@ export class WindowService {
     })
 
     win.webContents.setWindowOpenHandler((details) => {
-      shell.openExternal(details.url)
+      void shell.openExternal(details.url)
       return { action: 'deny' }
     })
 
     if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-      win.loadURL(process.env['ELECTRON_RENDERER_URL'])
+      void win.loadURL(process.env['ELECTRON_RENDERER_URL'])
     } else {
-      win.loadFile(join(__dirname, '../renderer/index.html'))
+      void win.loadFile(join(__dirname, '../renderer/index.html'))
     }
 
     win.on('closed', () => {
@@ -326,9 +326,9 @@ export class WindowService {
     const baseUrl = process.env['ELECTRON_RENDERER_URL']
     if (is.dev && baseUrl) {
       const url = options?.route ? `${baseUrl}#${options.route}` : baseUrl
-      win.loadURL(url)
+      void win.loadURL(url)
     } else {
-      win.loadFile(join(__dirname, '../renderer/index.html'))
+      void win.loadFile(join(__dirname, '../renderer/index.html'))
     }
 
     win.on('closed', () => {

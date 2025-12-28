@@ -259,7 +259,7 @@ export default function SpecExplorer({
   const renderFileContextMenu = useCallback(
     (filePath: string): React.ReactNode => (
       <ContextMenuContent className="w-48">
-        <ContextMenuItem onClick={() => openPath(filePath)}>
+        <ContextMenuItem onClick={() => void openPath(filePath)}>
           <FileText className="h-4 w-4" />
           打开预览
         </ContextMenuItem>
@@ -268,11 +268,11 @@ export default function SpecExplorer({
           聊聊这个文件
         </ContextMenuItem>
         <ContextMenuSeparator />
-        <ContextMenuItem onClick={() => handleCopyPath(filePath)}>
+        <ContextMenuItem onClick={() => void handleCopyPath(filePath)}>
           <Copy className="h-4 w-4" />
           复制路径
         </ContextMenuItem>
-        <ContextMenuItem onClick={() => handleCopyPath(`@${FS_BASE_KEYS.RANTNOTE}/${filePath}`)}>
+        <ContextMenuItem onClick={() => void handleCopyPath(`@${FS_BASE_KEYS.RANTNOTE}/${filePath}`)}>
           <ExternalLink className="h-4 w-4" />
           复制引用
         </ContextMenuItem>
@@ -324,7 +324,7 @@ export default function SpecExplorer({
                           <TreeFile
                             key={grand.id}
                             value={grand.id}
-                            onClick={() => openPath(grand.id)}
+                            onClick={() => void openPath(grand.id)}
                             fileContextMenu={renderFileContextMenu(grand.id)}
                           >
                             {grand.name}
@@ -336,7 +336,7 @@ export default function SpecExplorer({
                     <TreeFile
                       key={child.id}
                       value={child.id}
-                      onClick={() => openPath(child.id)}
+                      onClick={() => void openPath(child.id)}
                       fileContextMenu={renderFileContextMenu(child.id)}
                     >
                       {child.name}

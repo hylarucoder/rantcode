@@ -5,7 +5,7 @@ import { Switch } from '@/components/ui/switch'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSfx } from '@/shared/hooks/useSfx'
-import type { SfxKey } from '@/sound/soundManager'
+import type { SfxKey, SfxState } from '@/sound/soundManager'
 import { Music2, Play, RotateCcw, Upload, Volume2 } from 'lucide-react'
 import { SettingsCardHeader } from './SettingsCardHeader'
 import { SettingsHint } from './SettingsHint'
@@ -100,14 +100,16 @@ export default function SfxSettings() {
                   type="file"
                   accept="audio/mpeg,audio/wav,audio/x-wav,audio/*"
                   className="hidden"
-                  onChange={async (e) => {
-                    const f = e.currentTarget.files?.[0]
-                    if (!f) return
-                    const dataUrl = await readAsDataURL(f)
-                    sfx.setOverride(it.key, { src: dataUrl, name: f.name })
-                    sfxSetOverride(it.key, { src: dataUrl, name: f.name })
-                    setOverrides((o) => ({ ...o, [it.key]: { name: f.name } }))
-                    sfx.play(it.key)
+                  onChange={(e) => {
+                    void (async () => {
+                      const f = e.currentTarget.files?.[0]
+                      if (!f) return
+                      const dataUrl = await readAsDataURL(f)
+                      sfx.setOverride(it.key, { src: dataUrl, name: f.name })
+                      sfxSetOverride(it.key, { src: dataUrl, name: f.name })
+                      setOverrides((o) => ({ ...o, [it.key]: { name: f.name } }))
+                      sfx.play(it.key)
+                    })()
                   }}
                 />
               </label>
@@ -152,8 +154,9 @@ function sfxOverrides(): Partial<Record<SfxKey, { src: string; name?: string }>>
   try {
     const raw = localStorage.getItem('rantnote.sfx.v1')
     if (!raw) return {}
-    const parsed = JSON.parse(raw)
-    return parsed?.overrides || {}
+    const parsed = JSON.parse(raw) as Partial<SfxState>
+    const overrides = parsed?.overrides
+    return (overrides ?? {}) as Partial<Record<SfxKey, { src: string; name?: string }>>
   } catch {
     return {}
   }
@@ -162,11 +165,18 @@ function sfxOverrides(): Partial<Record<SfxKey, { src: string; name?: string }>>
 function sfxSetOverride(key: SfxKey, slot: { src: string; name?: string } | null): void {
   try {
     const raw = localStorage.getItem('rantnote.sfx.v1')
-    const parsed = raw ? JSON.parse(raw) : { enabled: true, masterVolume: 0.8, overrides: {} }
-    const o = parsed.overrides || {}
-    if (slot) o[key] = slot
-    else delete o[key]
-    parsed.overrides = o
+    const parsed: SfxState = raw
+      ? (JSON.parse(raw) as SfxState)
+      : { enabled: true, masterVolume: 0.8, overrides: {} }
+    const o = (parsed.overrides ?? {}) as Record<SfxKey, { src: string; name?: string } | undefined>
+    if (slot) {
+      o[key] = slot
+    } else {
+      delete o[key]
+    }
+    parsed.overrides = o as Partial<Record<SfxKey, { src: string; name?: string }>>
     localStorage.setItem('rantnote.sfx.v1', JSON.stringify(parsed))
-  } catch {}
+  } catch {
+    // Ignore errors
+  }
 }

@@ -24,13 +24,13 @@ export function loadAudioFx(): AudioFxConfig {
   try {
     const raw = localStorage.getItem(LS_KEY)
     if (!raw) return { ...DEFAULT_CFG }
-    const parsed = JSON.parse(raw)
+    const parsed = JSON.parse(raw) as Partial<AudioFxConfig>
     return {
       ...DEFAULT_CFG,
       ...parsed,
-      start: { ...DEFAULT_CFG.start, ...parsed?.start },
-      end: { ...DEFAULT_CFG.end, ...parsed?.end }
-    } as AudioFxConfig
+      start: { ...DEFAULT_CFG.start, ...(parsed?.start ?? {}) },
+      end: { ...DEFAULT_CFG.end, ...(parsed?.end ?? {}) }
+    }
   } catch {
     return { ...DEFAULT_CFG }
   }

@@ -92,7 +92,7 @@ export default function AppShell() {
   useEffect(() => {
     if (loading) return
     if (projectId && !projects.find((p) => p.id === projectId)) {
-      navigate('/', { replace: true })
+      void navigate('/', { replace: true })
       setActiveProjectId(null)
     }
   }, [loading, projectId, projects, navigate, setActiveProjectId])
@@ -114,12 +114,12 @@ export default function AppShell() {
 
   const handleSelectProject = (id: string) => {
     setActiveProjectId(id)
-    navigate(`/project/${id}`)
+    void navigate(`/project/${id}`)
   }
 
   const handleManageProjects = () => {
     setActiveProjectId(null)
-    navigate('/')
+    void navigate('/')
   }
 
   const handleRemoveCurrentProject = async () => {
@@ -130,7 +130,7 @@ export default function AppShell() {
     if (!ok) return
     await removeProject(activeProject.id)
     setActiveProjectId(null)
-    navigate('/')
+    void navigate('/')
   }
 
   return (
@@ -241,7 +241,7 @@ export default function AppShell() {
               size="icon"
               className="h-7 w-7 rounded-full text-muted-foreground hover:bg-accent/40"
               onPointerDown={() => playSfx('click')}
-              onClick={() => navigate('/prompts')}
+              onClick={() => void navigate('/prompts')}
               title={t('layout.openPrompts', '提示词')}
             >
               <Sparkles className="h-4 w-4" />
@@ -253,7 +253,7 @@ export default function AppShell() {
               size="icon"
               className="h-7 w-7 rounded-full text-muted-foreground hover:bg-accent/40"
               onPointerDown={() => playSfx('click')}
-              onClick={() => navigate('/settings/general')}
+              onClick={() => void navigate('/settings/general')}
             >
               <SettingsIcon className="h-4 w-4" />
               <span className="sr-only">{t('layout.openSettings')}</span>

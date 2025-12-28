@@ -164,7 +164,7 @@ export function ThumbnailPoolPanel({ projectId }: ThumbnailPoolPanelProps) {
         }
 
         toast.success(`已上传 ${files.length} 个缩略图`)
-        loadThumbnails()
+        void loadThumbnails()
       } catch (error) {
         console.error('Failed to upload thumbnails:', error)
         toast.error('上传缩略图失败')
@@ -202,11 +202,11 @@ export function ThumbnailPoolPanel({ projectId }: ThumbnailPoolPanelProps) {
       <div className="flex items-center justify-between border-b px-4 py-3">
         <h2 className="text-sm font-semibold">缩略图池</h2>
         <div className="flex items-center gap-2">
-          <UploadDialog topics={topics} onUpload={handleUpload} />
+          <UploadDialog topics={topics} onUpload={(files, topicId) => void handleUpload(files, topicId)} />
           <Button
             variant="ghost"
             size="sm"
-            onClick={loadThumbnails}
+            onClick={() => void loadThumbnails()}
             disabled={loading}
             className="gap-2"
           >

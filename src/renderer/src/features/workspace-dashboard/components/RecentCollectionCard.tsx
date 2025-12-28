@@ -28,7 +28,7 @@ export function RecentCollectionCard({
 
   useEffect(() => {
     if (refreshKey !== undefined && refreshKey > 0) {
-      refresh()
+      void refresh()
     }
   }, [refreshKey, refresh])
 

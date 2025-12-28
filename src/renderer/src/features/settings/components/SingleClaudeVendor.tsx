@@ -142,7 +142,7 @@ export default function SingleClaudeVendor({
               type="submit"
               size="sm"
               className="gap-1.5"
-              onClick={form.handleSubmit(handleSave)}
+              onClick={() => void form.handleSubmit(handleSave)()}
               disabled={saving || !form.formState.isValid}
             >
               {saving ? (
@@ -162,7 +162,7 @@ export default function SingleClaudeVendor({
               size="sm"
               variant="outline"
               className="gap-1.5"
-              onClick={askWhatModel}
+              onClick={() => void askWhatModel()}
               disabled={testing || !canTest}
             >
               {testing ? (

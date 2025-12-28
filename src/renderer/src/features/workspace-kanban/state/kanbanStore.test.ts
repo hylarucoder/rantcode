@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useProjectKanbanStore } from './kanbanStore'
-import type { Task } from '@/features/workspace/components/kanban/types'
+import type { Task } from '../types'
 
 const PROJECT_ID = 'project-test'
 

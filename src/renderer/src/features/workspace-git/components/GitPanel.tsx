@@ -153,7 +153,7 @@ export function GitPanel({ projectId }: GitPanelProps) {
             variant="ghost"
             size="icon"
             className="h-8 w-8 rounded-lg hover:bg-accent"
-            onClick={handleRefresh}
+            onClick={() => void handleRefresh()}
             disabled={isRefreshing}
           >
             <RefreshCw className={cn('h-4 w-4', isRefreshing && 'animate-spin')} />

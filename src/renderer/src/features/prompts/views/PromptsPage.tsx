@@ -23,7 +23,7 @@ export default function PromptsPage() {
             size="icon"
             variant="ghost"
             className="h-8 w-8 rounded-full"
-            onClick={() => navigate(-1)}
+            onClick={() => void navigate(-1)}
             aria-label="返回"
           >
             <ArrowLeft className="h-4 w-4" />

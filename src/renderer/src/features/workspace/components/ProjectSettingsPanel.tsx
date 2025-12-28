@@ -11,7 +11,7 @@ interface ProjectSettingsPanelProps {
 
 export function ProjectSettingsPanel({ project, onRemoveProject }: ProjectSettingsPanelProps) {
   const handleCopyPath = () => {
-    navigator.clipboard.writeText(project.repoPath)
+    void navigator.clipboard.writeText(project.repoPath)
     toast.success('路径已复制到剪贴板')
   }
 

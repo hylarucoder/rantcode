@@ -85,7 +85,7 @@ export function useRecentCollections(projectId: string, limit = 5) {
   }, [projectId, treeQuery.data, limit])
 
   useEffect(() => {
-    loadCollections()
+    void loadCollections()
   }, [loadCollections])
 
   return { data: collections, loading, refresh: loadCollections }

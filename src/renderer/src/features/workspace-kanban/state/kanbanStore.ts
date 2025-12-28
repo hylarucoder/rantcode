@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { subscribeWithSelector } from 'zustand/middleware'
 import { immer } from 'zustand/middleware/immer'
-import type { Task, TaskStatus } from '@/features/workspace/components/kanban/types'
+import type { Task, TaskStatus } from '../types'
 
 const STATUSES: TaskStatus[] = ['backlog', 'todo', 'doing', 'in-review', 'done', 'canceled']
 
@@ -84,7 +84,7 @@ export const EMPTY_TASKS: Task[] = []
 
 export const useProjectKanbanStore = create<KanbanStoreState>()(
   subscribeWithSelector(
-    immer<KanbanStoreState>((set) => ({
+    immer((set) => ({
       projects: {},
       ensure: (projectId, initializer) => {
         // 先检查项目是否已存在，避免不必要的 set() 调用
@@ -123,7 +123,9 @@ export const useProjectKanbanStore = create<KanbanStoreState>()(
 
           const replaceOrder = opts?.replaceOrder ?? false
           const loadedById: Record<string, Task> = {}
-          for (const t of loaded) loadedById[t.id] = t
+          for (const t of loaded) {
+            loadedById[t.id] = t
+          }
 
           ws.tasksById = loadedById
 
@@ -230,3 +232,27 @@ export const useProjectKanbanStore = create<KanbanStoreState>()(
     }))
   )
 )
+
+/**
+ * Helper selector to get tasks for a project with proper typing
+ */
+export function selectProjectTasks(projectId: string | undefined): (state: KanbanStoreState) => Task[] {
+  return (state) =>
+    projectId ? (state.projects[projectId]?.tasks ?? EMPTY_TASKS) : EMPTY_TASKS
+}
+
+/**
+ * Helper selector to get loading state for a project
+ */
+export function selectProjectLoading(projectId: string | undefined): (state: KanbanStoreState) => boolean {
+  return (state) =>
+    projectId ? (state.projects[projectId]?.loading ?? true) : true
+}
+
+/**
+ * Helper selector to get activeId for a project
+ */
+export function selectProjectActiveId(projectId: string | undefined): (state: KanbanStoreState) => string | null {
+  return (state) =>
+    projectId ? (state.projects[projectId]?.activeId ?? null) : null
+}

@@ -325,7 +325,7 @@ export async function runClaudeCodeSDKStreaming(
     runningQueries.set(traceId, { abortController, query: q })
 
     // 异步处理消息流
-    ;(async () => {
+    void (async () => {
       const contextIdRef = { current: undefined as string | undefined }
 
       try {

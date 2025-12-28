@@ -110,7 +110,7 @@ export function useCreatorStats(projectId: string) {
   }, [projectId, treeQuery.data])
 
   useEffect(() => {
-    loadStats()
+    void loadStats()
   }, [loadStats])
 
   return { data: stats, loading, refresh: loadStats }

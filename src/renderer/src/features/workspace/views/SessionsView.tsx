@@ -53,14 +53,14 @@ export default function SessionsView({ project }: SessionsViewProps) {
     )
     if (!ok) return
     await removeProject(project.id)
-    navigate('/')
+    void navigate('/')
   }
 
   return (
     <WorkspaceLayout
       project={project}
       onDocChange={handlePreviewDocChange}
-      onRemoveProject={handleRemoveProject}
+      onRemoveProject={() => void handleRemoveProject()}
     />
   )
 }

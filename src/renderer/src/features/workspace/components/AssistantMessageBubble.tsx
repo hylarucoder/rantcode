@@ -31,7 +31,7 @@ export const AssistantMessageBubble = memo(function AssistantMessageBubble({
           {/* 复制按钮 - hover 时显示 */}
           <button
             type="button"
-            onClick={() => copy(text)}
+            onClick={() => void copy(text)}
             className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted"
             title="复制消息"
           >

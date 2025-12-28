@@ -31,12 +31,12 @@ export function ActiveProjectsCard({ projectId, refreshKey }: ActiveProjectsCard
 
   useEffect(() => {
     if (refreshKey !== undefined && refreshKey > 0) {
-      refresh()
+      void refresh()
     }
   }, [refreshKey, refresh])
 
   const handleNavigateToProjects = () => {
-    navigate('/')
+    void navigate('/')
   }
 
   const getStatusConfig = (status: string) => {

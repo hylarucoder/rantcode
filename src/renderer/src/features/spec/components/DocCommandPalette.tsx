@@ -15,6 +15,12 @@ import { useProject } from '@/app/providers'
 import type { FsBase } from '@shared/constants'
 import { FS_BASE_KEYS } from '@shared/constants'
 
+interface FileGroup {
+  label: FsBase
+  files: { path: string; name: string }[]
+  base: FsBase
+}
+
 function flattenTree(root: FsTreeNode | null): { path: string; name: string }[] {
   if (!root) return []
   const out: { path: string; name: string }[] = []
@@ -62,7 +68,7 @@ export default function DocCommandPalette({
   const repoFiles = useMemo(() => flattenTree(repoRoot), [repoRoot])
 
   const loading = !!docsTree.isLoading || (!!docsTree.isError && !!repoTree.isLoading)
-  const groups = useMemo(() => {
+  const groups = useMemo((): FileGroup[] => {
     if (docsFiles.length > 0)
       return [{ label: FS_BASE_KEYS.RANTNOTE, files: docsFiles, base: FS_BASE_KEYS.RANTNOTE }]
     if (repoFiles.length > 0)
@@ -97,7 +103,7 @@ export default function DocCommandPalette({
             {g.files.map((f) => (
               <CommandItem
                 key={`${g.label}:${f.path}`}
-                onSelect={() => handleSelect(f.path, g.base)}
+                onSelect={() => void handleSelect(f.path, g.base)}
               >
                 <File className="h-4 w-4" />
                 <span className="truncate">{f.name}</span>

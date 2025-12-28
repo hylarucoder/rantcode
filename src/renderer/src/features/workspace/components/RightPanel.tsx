@@ -57,7 +57,7 @@ export function RightPanel({
         tocOpen={tocOpen}
         onToggleToc={onToggleToc}
         onTocClick={onTocClick}
-        onNavigate={handlePreviewNavigate ?? onNavigate}
+        onNavigate={(path) => void (handlePreviewNavigate ?? onNavigate)(path)}
       />
     </>
   )

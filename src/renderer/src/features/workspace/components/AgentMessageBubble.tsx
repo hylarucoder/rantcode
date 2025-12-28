@@ -119,7 +119,7 @@ export const AgentMessageBubble = memo(function AgentMessageBubble({
 
   const handleCopy = () => {
     const textToCopy = msg.output || msg.content || ''
-    copy(textToCopy)
+    void copy(textToCopy)
   }
 
   return (

@@ -24,7 +24,7 @@ export default function ProjectPage() {
   useEffect(() => {
     if (!loading && !project && projectId) {
       toast.error('项目不存在')
-      navigate('/', { replace: true })
+      void navigate('/', { replace: true })
     }
   }, [loading, project, projectId, navigate])
 

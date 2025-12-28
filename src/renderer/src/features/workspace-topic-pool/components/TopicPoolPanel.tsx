@@ -355,7 +355,7 @@ export function TopicPoolPanel({ projectId, onManageThumbnails }: TopicPoolPanel
         console.error('[TopicPool] Failed to create topic:', error)
         toast.error('创建选题失败: ' + (error as Error).message)
         // 失败时重新加载以确保数据一致性
-        loadTopics()
+        void loadTopics()
       }
     },
     [projectId, loadTopics, addTopicLocal]
@@ -404,7 +404,7 @@ export function TopicPoolPanel({ projectId, onManageThumbnails }: TopicPoolPanel
         console.error('Failed to update topic:', error)
         toast.error('更新选题失败: ' + (error as Error).message)
         // 失败时重新加载以确保数据一致性
-        loadTopics()
+        void loadTopics()
       }
     },
     [projectId, loadTopics, updateTopicLocal]
@@ -429,7 +429,7 @@ export function TopicPoolPanel({ projectId, onManageThumbnails }: TopicPoolPanel
         console.error('Failed to delete topic:', error)
         toast.error('删除选题失败: ' + (error as Error).message)
         // 失败时重新加载以确保数据一致性
-        loadTopics()
+        void loadTopics()
       }
     },
     [projectId, loadTopics, removeTopicLocal]
@@ -497,11 +497,11 @@ export function TopicPoolPanel({ projectId, onManageThumbnails }: TopicPoolPanel
       <div className="flex items-center justify-between border-b px-4 py-3">
         <h2 className="text-sm font-semibold">选题池</h2>
         <div className="flex items-center gap-2">
-          <NewTopicDialog onCreate={handleCreateTopic} />
+          <NewTopicDialog onCreate={(data) => void handleCreateTopic(data)} />
           <Button
             variant="ghost"
             size="sm"
-            onClick={loadTopics}
+            onClick={() => void loadTopics()}
             disabled={loading}
             className="gap-2"
           >
@@ -516,7 +516,7 @@ export function TopicPoolPanel({ projectId, onManageThumbnails }: TopicPoolPanel
         sensors={sensors}
         collisionDetection={closestCorners}
         onDragStart={handleDragStart}
-        onDragEnd={handleDragEnd}
+        onDragEnd={(event) => void handleDragEnd(event)}
         onDragOver={handleDragOver}
       >
         <div className="flex gap-3 overflow-x-auto p-4">
@@ -530,8 +530,8 @@ export function TopicPoolPanel({ projectId, onManageThumbnails }: TopicPoolPanel
                 setEditingTopic(topic)
                 setEditDialogOpen(true)
               }}
-              onDelete={handleDeleteTopic}
-              onStatusChange={handleStatusChange}
+              onDelete={(topic) => void handleDeleteTopic(topic)}
+              onStatusChange={(topic, status) => void handleStatusChange(topic, status)}
               onManageThumbnails={onManageThumbnails}
             />
           ))}
@@ -549,7 +549,7 @@ export function TopicPoolPanel({ projectId, onManageThumbnails }: TopicPoolPanel
           topic={editingTopic}
           open={editDialogOpen}
           onOpenChange={setEditDialogOpen}
-          onSave={handleSaveEdit}
+          onSave={(topicId, updates) => void handleSaveEdit(topicId, updates)}
         />
       )}
     </div>

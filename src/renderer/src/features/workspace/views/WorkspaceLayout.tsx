@@ -222,7 +222,7 @@ export function WorkspaceLayout({
               <RightPanel
                 projectId={project.id}
                 onDocChange={onDocChange}
-                onNavigate={handlePreviewNavigate}
+                onNavigate={(path) => void handlePreviewNavigate(path)}
               />
             </Card>
           </div>

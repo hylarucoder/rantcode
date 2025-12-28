@@ -43,7 +43,7 @@ interface QuickAssistantState {
 }
 
 export const useQuickAssistantStore = create<QuickAssistantState>()(
-  persist(
+  persist<QuickAssistantState>(
     (set) => ({
       isOpen: false,
       selectedProjectId: null,
