@@ -4,7 +4,7 @@ import { VaultProvider, useVaults } from '@/app/providers'
 import { toast } from 'sonner'
 
 // 子视图组件
-import SessionsView from './SessionsView'
+import BrowseView from './BrowseView'
 
 /**
  * VaultPage - 笔记库工作区容器
@@ -43,7 +43,7 @@ export default function VaultPage() {
 
   return (
     <VaultProvider vaultId={vault.id}>
-      <SessionsView />
+      <BrowseView />
     </VaultProvider>
   )
 }

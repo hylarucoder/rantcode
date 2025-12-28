@@ -6,7 +6,7 @@ import { useActiveVaultIdOptional } from '@/app/hooks/useActiveVault'
 
 /**
  * 完整的项目 UI hook，包含自动初始化
- * 用于主要的容器组件（如 SessionsView, WorkspaceLayout）
+ * 用于主要的容器组件（如 BrowseView, WorkspaceLayout）
  * 自动从 VaultProvider 获取 vaultId，支持 override 用于特殊场景
  */
 export function useVaultUI(vaultIdOverride?: string) {

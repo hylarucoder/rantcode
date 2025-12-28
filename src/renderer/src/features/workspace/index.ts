@@ -1,5 +1,5 @@
 export { WorkspaceLayout } from './views/WorkspaceLayout'
-export { default as SessionsView } from './views/SessionsView'
+export { default as BrowseView } from './views/BrowseView'
 export { default as VaultPage } from './views/VaultPage'
 
 export { SessionList } from './components/SessionList'

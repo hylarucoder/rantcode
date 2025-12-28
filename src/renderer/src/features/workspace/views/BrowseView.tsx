@@ -3,23 +3,18 @@ import { useNavigate } from 'react-router'
 import { WorkspaceLayout } from '@/features/workspace/views/WorkspaceLayout'
 import { usePreviewDocument } from '@/features/preview'
 import { useVaultUI } from '@/features/workspace/hooks/useVaultUI'
-import { useActiveVault } from '@/app/hooks'
-import { useVaults } from '@/app/providers'
+import { useVault } from '@/app/providers'
 
 /**
- * SessionsView - 项目工作区视图
+ * BrowseView - 文档浏览视图
  *
- * 注：虽然名字叫 SessionsView，但聊天功能已移至全局对话面板。
- * 这里主要处理文档预览相关的逻辑。
- *
- * TODO: 考虑重命名为 BrowseView 或 WorkspaceView
+ * 项目工作区的主视图，处理文档预览相关的逻辑。
+ * 聊天功能已移至全局对话面板。
  */
-export default function SessionsView() {
+export default function BrowseView() {
   const navigate = useNavigate()
-  const vault = useActiveVault()
-  const { removeVault } = useVaults()
+  const { vaultId } = useVault()
 
-  const vaultId = vault.id
   const {
     setSelectedDocPath,
     setPreviewHtml,
@@ -42,15 +37,6 @@ export default function SessionsView() {
     setPreviewRendering(previewRendering)
     setPreviewToc(previewToc)
   }, [previewHtml, previewRendering, previewToc, setPreviewHtml, setPreviewRendering, setPreviewToc])
-
-  const handleRemoveVault = async () => {
-    const ok = window.confirm(
-      `确定要从列表中移除 ${vault.name || vault.repoPath} 吗？文件仍保留在磁盘上。`
-    )
-    if (!ok) return
-    await removeVault(vault.id)
-    void navigate('/')
-  }
 
   return (
     <WorkspaceLayout onDocChange={handlePreviewDocChange} />

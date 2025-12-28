@@ -10,10 +10,7 @@ interface RunnersBridge {
   cancel(traceId: string): Promise<{ ok: boolean }>
 }
 
-/** @deprecated 使用 RunnersBridge 代替 */
-type AgentsBridge = RunnersBridge
-
-interface ProjectsBridge {
+interface VaultsBridge {
   pickRepoPath(): Promise<{ path: string } | null>
 }
 
@@ -27,10 +24,8 @@ declare global {
       electron: ElectronAPI
       orpcCall: (path: readonly string[], input: unknown) => Promise<unknown>
       runners: RunnersBridge
-      /** @deprecated 使用 runners 代替 */
-      agents: RunnersBridge
       docs: DocsBridge
-      projects: ProjectsBridge
+      vaults: VaultsBridge
       logger?: LoggerBridge
       updater?: UpdaterBridge
       initialGeneral?: { language: 'zh-CN' | 'en-US'; theme: 'light' | 'dark' }

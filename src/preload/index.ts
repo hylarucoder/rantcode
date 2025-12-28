@@ -6,7 +6,7 @@ import { setupOrpc } from './orpc'
 import { createRunnersBridge } from './bridges/runners'
 import { createLoggerBridge } from './bridges/logger'
 import { createDocsBridge } from './bridges/docs'
-import { createProjectsBridge } from './bridges/projects'
+import { createVaultsBridge } from './bridges/vaults'
 import { createUpdaterBridge } from './bridges/updater'
 import type { IpcErrorPayload } from '@shared/ipc'
 import { IPC_ORPC_ERROR } from '@shared/constants/ipc'
@@ -53,10 +53,10 @@ ipcRenderer.on(IPC_ORPC_ERROR, (_event, payload: IpcErrorPayload) => {
   console.error(`[oRPC][main->renderer] ${label}`, msg)
 })
 
-// 5) Bridges (runners + projects + logger + updater)
+// 5) Bridges (runners + vaults + logger + updater)
 const runnersBridge = createRunnersBridge(orpcClient, subscribeNotify)
 const docsBridge = createDocsBridge(orpcClient, subscribeNotify)
-const projectsBridge = createProjectsBridge(orpcClient)
+const vaultsBridge = createVaultsBridge(orpcClient)
 const loggerBridge = createLoggerBridge()
 const updaterBridge = createUpdaterBridge()
 
@@ -80,10 +80,8 @@ const api = {
   electron: electronAPI,
   orpcCall,
   runners: runnersBridge,
-  /** @deprecated 使用 runners 代替 */
-  agents: runnersBridge,
   docs: docsBridge,
-  projects: projectsBridge,
+  vaults: vaultsBridge,
   logger: loggerBridge,
   updater: updaterBridge,
   initialGeneral

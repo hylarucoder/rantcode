@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { useVaults } from '@/app/providers'
-import type { ProjectInfo } from '@/types'
+import type { VaultInfo } from '@/types'
 
 export default function VaultsPage() {
   const { t } = useTranslation()
