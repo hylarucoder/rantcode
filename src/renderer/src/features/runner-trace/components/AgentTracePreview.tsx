@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useActiveVaultId } from '@/app/hooks/useActiveVault'
-import { fetchFile } from '@/features/spec'
+import { fetchFile } from '@/features/docs'
 import { parseAgentTrace, type TraceSession } from '@/lib/logParsers'
 import { useAutoScrollBottom } from '@/shared/hooks/useAutoScroll'
 import { TraceEventItem } from './TraceEventItem'

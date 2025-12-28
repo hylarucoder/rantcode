@@ -45,8 +45,8 @@ export interface UploadResponse {
   url: string
 }
 
-// Spec UI related types
-export interface SpecDocMeta {
+// Document UI related types
+export interface DocMeta {
   path: string
   title?: string
   status?: string

@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useThemeMode } from '@/shared/hooks/use-theme-mode'
 import { renderMarkdownToHtml, stripFrontmatter } from '@/lib/markdown'
-import type { SpecDocMeta } from '@/types'
+import type { DocMeta } from '@/types'
 import type { PreviewTocItem } from './types'
 
 interface UsePreviewDocumentOptions {
   onDocPathChange?: (path: string | null) => void
 }
 
-type SetDocInput = SpecDocMeta | null | ((prev: SpecDocMeta | null) => SpecDocMeta | null)
+type SetDocInput = DocMeta | null | ((prev: DocMeta | null) => DocMeta | null)
 
 export function usePreviewDocument(options?: UsePreviewDocumentOptions) {
   const { onDocPathChange } = options ?? {}
   const themeMode = useThemeMode()
-  const [doc, setDoc] = useState<SpecDocMeta | null>(null)
+  const [doc, setDoc] = useState<DocMeta | null>(null)
   const [html, setHtml] = useState<string | null>(null)
   const [rendering, setRendering] = useState(false)
   const [toc, setToc] = useState<PreviewTocItem[]>([])
@@ -42,7 +42,7 @@ export function usePreviewDocument(options?: UsePreviewDocumentOptions) {
   )
 
   const handleDocChange = useCallback(
-    (next: SpecDocMeta | null) => {
+    (next: DocMeta | null) => {
       setDocValue(next, { notifyPath: true })
     },
     [setDocValue]

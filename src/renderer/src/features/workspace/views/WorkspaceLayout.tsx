@@ -10,10 +10,10 @@ import { ThumbnailPoolPanel } from '@/features/workspace-thumbnail-pool'
 import { RightPanel } from '@/features/workspace/components/RightPanel'
 import { ActivityBar } from '@/features/workspace/components/ActivityBar'
 import { ProjectSettingsPanel } from '@/features/workspace/components/ProjectSettingsPanel'
-import { SpecExplorer } from '@/features/spec'
-import DocCommandPalette from '@/features/spec/components/DocCommandPalette'
-import { fetchFile } from '@/features/spec/api/fs'
-import type { SpecDocMeta } from '@/types'
+import { DocExplorer } from '@/features/docs'
+import DocCommandPalette from '@/features/docs/components/DocCommandPalette'
+import { fetchFile } from '@/features/docs/api/fs'
+import type { DocMeta } from '@/types'
 import { useQuickAssistantStore } from '@/features/quick-assistant'
 import { FS_BASE_KEYS } from '@shared/constants'
 import { useVaultUI } from '@/features/workspace/hooks/useVaultUI'
@@ -28,7 +28,7 @@ import { useActiveVaultId } from '@/app/hooks'
 export function WorkspaceLayout({
   onDocChange
 }: {
-  onDocChange: (doc: SpecDocMeta | null) => void
+  onDocChange: (doc: DocMeta | null) => void
 }) {
   const vaultId = useActiveVaultId()
 
@@ -50,7 +50,7 @@ export function WorkspaceLayout({
       // 调用 fetchFile 打开文档
       fetchFile({ base: FS_BASE_KEYS.VAULT_ROOT, path, vaultId })
         .then((file) => {
-          const doc: SpecDocMeta = {
+          const doc: DocMeta = {
             path: file.path,
             content: file.content,
             title: file.path.split('/').pop()
@@ -94,7 +94,7 @@ export function WorkspaceLayout({
     async (path: string) => {
       try {
         const file = await fetchFile({ base: FS_BASE_KEYS.RANTNOTE, path, vaultId })
-        const doc: SpecDocMeta = {
+        const doc: DocMeta = {
           path: file.path,
           content: file.content,
           title: file.path.split('/').pop()
@@ -205,7 +205,7 @@ export function WorkspaceLayout({
         {/* Left: Document Explorer */}
         <Panel defaultSize={30} minSize={20} className="flex min-h-0 min-w-[220px]">
           <div className="flex min-h-0 flex-1 items-stretch [&>*]:w-full">
-            <SpecExplorer
+            <DocExplorer
               showPreview={false}
               onDocChange={onDocChange}
               onChatWithFile={handleChatWithFile}

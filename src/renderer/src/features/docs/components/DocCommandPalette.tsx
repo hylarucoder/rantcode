@@ -8,9 +8,9 @@ import {
   CommandItem,
   CommandList
 } from '@/components/ui/command'
-import { useFsTreeQuery, fetchFile } from '@/features/spec'
-import { FILE_TREE_DEPTH } from '@/features/spec/constants'
-import type { FsTreeNode, SpecDocMeta } from '@/types'
+import { useFsTreeQuery, fetchFile } from '@/features/docs'
+import { FILE_TREE_DEPTH } from '@/features/docs/constants'
+import type { FsTreeNode, DocMeta } from '@/types'
 import { useActiveVaultId } from '@/app/hooks/useActiveVault'
 import type { FsBase } from '@shared/constants'
 import { FS_BASE_KEYS } from '@shared/constants'
@@ -39,7 +39,7 @@ function flattenTree(root: FsTreeNode | null): { path: string; name: string }[] 
 export default function DocCommandPalette({
   onDocChange
 }: {
-  onDocChange: (doc: SpecDocMeta | null) => void
+  onDocChange: (doc: DocMeta | null) => void
 }) {
   const vaultId = useActiveVaultId()
   const [open, setOpen] = useState(false)
@@ -80,7 +80,7 @@ export default function DocCommandPalette({
     if (!projectId) return
     try {
       const file = await fetchFile({ base, path, projectId })
-      const doc: SpecDocMeta = {
+      const doc: DocMeta = {
         path: file.path,
         content: file.content,
         title: file.path.split('/').pop()

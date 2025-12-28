@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { useFsTreeQuery } from '@/features/spec/api/hooks'
+import { useFsTreeQuery } from '@/features/docs/api/hooks'
 import { useActiveVaultId } from '@/app/hooks/useActiveVault'
 import {
   Select,

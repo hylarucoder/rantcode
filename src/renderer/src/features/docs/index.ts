@@ -1,4 +1,4 @@
-export { default as SpecExplorer } from './components/SpecExplorer'
+export { default as DocExplorer } from './components/DocExplorer'
 
 export * from './api/fs'
 export * from './api/hooks'

@@ -35,9 +35,9 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { DocDrawer } from '@/components/DocDrawer'
-import { useFsTreeQuery } from '@/features/spec/api/hooks'
-import { fetchFile } from '@/features/spec/api/fs'
-import { useDocsWatcher, useDocsTreeAutoRefetch } from '@/features/spec/state/docsStore'
+import { useFsTreeQuery } from '@/features/docs/api/hooks'
+import { fetchFile } from '@/features/docs/api/fs'
+import { useDocsWatcher, useDocsTreeAutoRefetch } from '@/features/docs/state/docsStore'
 import { orpc } from '@/lib/orpcQuery'
 import { toast } from 'sonner'
 import type { FsTreeNode } from '@/shared/orpc/schemas'

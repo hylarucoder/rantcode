@@ -204,7 +204,7 @@ export function useDocContent(projectId: string | undefined, path: string | unde
 }
 
 // 当 rantflow 目录发生变更（新增/修改/删除/ready）时，自动触发 fs.tree 的失效，从而刷新文件列表。
-// 默认与 SpecExplorer 的深度保持一致（FILE_TREE_DEPTH）。
+// 默认与 DocExplorer 的深度保持一致（FILE_TREE_DEPTH）。
 export function useDocsTreeAutoRefetch(projectId?: string, depth: number = FILE_TREE_DEPTH): void {
   const qc = useQueryClient()
 

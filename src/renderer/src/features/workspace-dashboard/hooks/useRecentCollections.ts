@@ -3,8 +3,8 @@
  */
 
 import { useEffect, useState, useCallback } from 'react'
-import { useFsTreeQuery } from '@/features/spec/api/hooks'
-import { fetchFile } from '@/features/spec/api/fs'
+import { useFsTreeQuery } from '@/features/docs/api/hooks'
+import { fetchFile } from '@/features/docs/api/fs'
 import type { FsTreeNode } from '@/types'
 import type { RecentCollection } from '../types/para'
 import { getParaStructure } from '@/features/workspace-dashboard/utils/paraScanner'

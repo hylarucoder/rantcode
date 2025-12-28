@@ -15,8 +15,8 @@ import {
   ContextMenuSeparator
 } from '@/components/ui/context-menu'
 import { PanelGroup, Panel, PanelResizeHandle } from 'react-resizable-panels'
-import { fetchFile } from '@/features/spec/api/fs'
-import { useFsTreeQuery } from '@/features/spec/api/hooks'
+import { fetchFile } from '@/features/docs/api/fs'
+import { useFsTreeQuery } from '@/features/docs/api/hooks'
 import { usePreviewDocument } from '@/features/preview'
 import {
   useDocsWatcher,
@@ -26,19 +26,19 @@ import {
 } from '../state/docsStore'
 import { useActiveVaultId } from '@/app/hooks/useActiveVault'
 import { FILE_TREE_DEPTH } from '../constants'
-import type { FsTreeNode, SpecDocMeta } from '@/types'
+import type { FsTreeNode, DocMeta } from '@/types'
 import type { FsBase } from '@shared/constants'
 import { FS_BASE_KEYS, DEFAULT_FS_BASE } from '@shared/constants'
 
 interface ExplorerProps {
   showPreview?: boolean
   treeTitle?: ReactNode
-  onDocChange?: (doc: SpecDocMeta | null) => void
+  onDocChange?: (doc: DocMeta | null) => void
   /** 右键"聊聊"文件时的回调，传入文件路径 */
   onChatWithFile?: (filePath: string) => void
 }
 
-export default function SpecExplorer({
+export default function DocExplorer({
   showPreview = true,
   treeTitle = 'Files',
   onDocChange,
@@ -102,7 +102,7 @@ export default function SpecExplorer({
       const effectiveBase = base ?? treeBaseRef.current
       try {
         const file = await fetchFile({ base: effectiveBase, path: p, projectId })
-        const d: SpecDocMeta = {
+        const d: DocMeta = {
           path: file.path,
           content: file.content,
           title: file.path.split('/').pop()

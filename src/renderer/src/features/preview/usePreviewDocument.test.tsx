@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 import { usePreviewDocument } from './usePreviewDocument'
-import type { SpecDocMeta } from '@/types'
+import type { DocMeta } from '@/types'
 
 vi.mock('@/hooks/use-theme-mode', () => ({
   useThemeMode: () => 'light'
@@ -24,7 +24,7 @@ describe('usePreviewDocument', () => {
   it('renders markdown and notifies path change when doc updates', async () => {
     const onDocPathChange = vi.fn()
     const { result } = renderHook(() => usePreviewDocument({ onDocPathChange }))
-    const doc: SpecDocMeta = { path: 'docs/demo.mdx', content: '# Title' }
+    const doc: DocMeta = { path: 'docs/demo.mdx', content: '# Title' }
 
     await act(async () => {
       result.current.onDocChange(doc)
@@ -41,7 +41,7 @@ describe('usePreviewDocument', () => {
   it('setDoc can skip notifying path changes', async () => {
     const onDocPathChange = vi.fn()
     const { result } = renderHook(() => usePreviewDocument({ onDocPathChange }))
-    const doc: SpecDocMeta = { path: 'docs/demo.mdx', content: '# Title' }
+    const doc: DocMeta = { path: 'docs/demo.mdx', content: '# Title' }
 
     await act(async () => {
       result.current.setDoc(doc, { notifyPath: false })

@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
-import { fetchFile } from '@/features/spec/api/fs'
+import { fetchFile } from '@/features/docs/api/fs'
 import { FS_BASE_KEYS } from '@shared/constants'
-import type { SpecDocMeta } from '@/types'
+import type { DocMeta } from '@/types'
 import PreviewPanel from '@/features/workspace/components/PreviewPanel'
 import { useVaultUI } from '@/features/workspace/hooks/useVaultUI'
 import { usePreviewRefManager } from '@/features/workspace/hooks/usePreviewRefManager'
@@ -12,7 +12,7 @@ export function RightPanel({
   onNavigate
 }: {
   vaultId: string
-  onDocChange: (doc: SpecDocMeta | null) => void
+  onDocChange: (doc: DocMeta | null) => void
   onNavigate?: (path: string) => void
 }) {
   // 从 store 读取预览状态
@@ -33,7 +33,7 @@ export function RightPanel({
     async (path: string) => {
       try {
         const file = await fetchFile({ base: FS_BASE_KEYS.RANTNOTE, path, vaultId })
-        const doc: SpecDocMeta = {
+        const doc: DocMeta = {
           path: file.path,
           content: file.content,
           title: file.path.split('/').pop()

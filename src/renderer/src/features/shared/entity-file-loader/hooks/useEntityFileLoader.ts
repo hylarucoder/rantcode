@@ -6,7 +6,7 @@
 
 import { useEffect, useCallback, useRef } from 'react'
 import { toast } from 'sonner'
-import { fetchFile } from '@/features/spec/api/fs'
+import { fetchFile } from '@/features/docs/api/fs'
 import { FS_BASE_KEYS } from '@shared/constants'
 
 export interface EntityFileLoaderOptions<T> {

@@ -1,4 +1,4 @@
-import type { SpecDocMeta } from '../types'
+import type { DocMeta } from '../types'
 import { orpc } from '@/lib/orpcQuery'
 import type { FsBase } from '@shared/constants'
 import { DEFAULT_FS_BASE } from '@shared/constants'
@@ -57,7 +57,7 @@ async function callSpecDoc<T>(url: URL): Promise<T> {
     throw new Error('path is required')
   }
   const file = await getFsApi().read({ base, path: relPath })
-  const meta: SpecDocMeta = {
+  const meta: DocMeta = {
     path: file.path,
     content: file.content,
     fields: {},
