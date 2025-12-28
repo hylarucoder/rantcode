@@ -34,18 +34,18 @@ export const TopicColumn = memo(function TopicColumn({
 }: TopicColumnProps) {
   const topicIds = useMemo(() => topics.map((t) => t.id), [topics])
 
+  // 使列本身成为可放置目标（必须在条件语句之前）
+  const { setNodeRef: setDroppableRef, isOver } = useDroppable({
+    id: `column-${columnId}`,
+    data: { type: 'column', status: columnId }
+  })
+
   // 获取列配置
   const columnConfig = TOPIC_COLUMNS.find((c) => c.id === columnId)
 
   if (!columnConfig) {
     return null
   }
-
-  // 使列本身成为可放置目标
-  const { setNodeRef: setDroppableRef, isOver } = useDroppable({
-    id: `column-${columnId}`,
-    data: { type: 'column', status: columnId }
-  })
 
   return (
     <div

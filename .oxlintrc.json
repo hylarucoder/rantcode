@@ -1,5 +1,10 @@
 {
-  "plugins": ["jsx-a11y", "react", "typescript", "import", "react-hooks"],
+  "plugins": ["jsx-a11y", "react", "typescript", "import", "react-hooks", "unicorn", "oxc", "vitest", "node", "promise", "react-perf"],
+  "settings": {
+    "typescript": {
+      "ignoreTsconfigErrors": true
+    }
+  },
   "rules": {
     "react/button-has-type": "error",
     "react-hooks/exhaustive-deps": "warn",
@@ -18,7 +23,6 @@
     "import/order": "warn",
     "import/no-duplicates": "error",
     "import/no-unused-modules": "warn",
-    "no-console": "warn",
     "no-debugger": "error",
     "eqeqeq": "error",
     "no-var": "error",

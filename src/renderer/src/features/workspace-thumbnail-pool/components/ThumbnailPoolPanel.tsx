@@ -302,6 +302,7 @@ export function ThumbnailPoolPanel({ projectId }: ThumbnailPoolPanelProps) {
             </p>
           </div>
           <button
+            type="button"
             className="absolute top-4 right-4 text-white hover:text-gray-300"
             onClick={() => setPreviewImage(null)}
           >

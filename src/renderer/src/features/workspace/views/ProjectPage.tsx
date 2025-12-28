@@ -1,7 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router'
-import { ProjectProvider } from '@/app/providers'
-import { useProjects } from '@/app/providers'
+import { ProjectProvider, useProjects } from '@/app/providers'
 import { toast } from 'sonner'
 
 // 子视图组件

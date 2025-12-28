@@ -1,14 +1,16 @@
 import { ipcMain, BrowserWindow } from 'electron'
 import type { WebContents } from 'electron'
-import { os } from '@orpc/server'
-// Optionally import the shared contract for alignment (types only)
-import { contract as rantnoteContract } from '../shared/orpc/contract'
-import { setHiddenRouterContract } from '@orpc/server'
-import { StandardRPCHandler } from '@orpc/server/standard'
+import {
+  os,
+  setHiddenRouterContract,
+  StandardRPCHandler,
+  createServerPeerHandleRequestFn,
+  type Context
+} from '@orpc/server'
 import { ServerPeer } from '@orpc/standard-server-peer'
 import type { EncodedMessage } from '@orpc/standard-server-peer'
-import { createServerPeerHandleRequestFn } from '@orpc/server/standard-peer'
-import type { Context } from '@orpc/server'
+// Optionally import the shared contract for alignment (types only)
+import { contract as rantnoteContract } from '../shared/orpc/contract'
 import { SystemService, FsService, ProjectService, GitService } from './rpc'
 import { dbSessionService } from './db/services/sessionService'
 import { addDocsSubscriber, removeDocsSubscriber } from './docsWatcher'

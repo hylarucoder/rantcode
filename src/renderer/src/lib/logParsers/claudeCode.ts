@@ -191,7 +191,7 @@ function handleResultMessage(json: ClaudeJsonMessage, session: TraceSession): vo
 
   // 如果有 duration_ms 或需要显示状态，添加 exec_result 事件
   // 但如果文本重复，则不包含文本以避免重复显示
-  if (json.duration_ms != null || json.result) {
+  if (json.duration_ms !== null || json.result) {
     session.events.push({
       type: 'exec_result',
       ok,

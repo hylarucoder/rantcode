@@ -29,18 +29,18 @@ export const KanbanColumn = memo(function KanbanColumn({
   // 否则每次渲染都会创建新的 () => {} 函数引用，导致 memo 失效
   const taskIds = useMemo(() => tasks.map((t) => t.id), [tasks])
 
+  // 使列本身成为可放置目标（必须在条件语句之前）
+  const { setNodeRef: setDroppableRef, isOver } = useDroppable({
+    id: `column-${columnId}`,
+    data: { type: 'column', status: columnId }
+  })
+
   // 获取列配置
   const columnConfig = TASK_COLUMNS.find((c) => c.id === columnId)
 
   if (!columnConfig) {
     return null
   }
-
-  // 使列本身成为可放置目标
-  const { setNodeRef: setDroppableRef, isOver } = useDroppable({
-    id: `column-${columnId}`,
-    data: { type: 'column', status: columnId }
-  })
 
   return (
     <div

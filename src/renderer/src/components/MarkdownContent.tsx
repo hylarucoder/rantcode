@@ -33,7 +33,9 @@ export const MarkdownContent = memo(function MarkdownContent({
   const containerRef = useRef<HTMLDivElement | null>(null)
   // 用 ref 跟踪已渲染的 html 和 theme，避免 StrictMode 双重运行导致的覆盖问题
   const renderedRef = useRef<{ html: string; theme: ThemeMode } | null>(null)
-  const themeMode = themeModeProp ?? useThemeMode()
+  // Hook 必须无条件调用，然后用条件选择值
+  const themeModeFromHook = useThemeMode()
+  const themeMode = themeModeProp ?? themeModeFromHook
 
   useEffect(() => {
     if (!containerRef.current) return
@@ -77,7 +79,9 @@ export const MarkdownContentWithRef = memo(function MarkdownContentWithRef({
   themeMode: themeModeProp
 }: MarkdownContentWithRefProps) {
   const renderedRef = useRef<{ html: string; theme: ThemeMode } | null>(null)
-  const themeMode = themeModeProp ?? useThemeMode()
+  // Hook 必须无条件调用，然后用条件选择值
+  const themeModeFromHook = useThemeMode()
+  const themeMode = themeModeProp ?? themeModeFromHook
 
   useEffect(() => {
     const container = containerRef.current

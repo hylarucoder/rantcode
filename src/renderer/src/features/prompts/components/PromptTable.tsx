@@ -162,7 +162,7 @@ export function PromptTable() {
             {filteredPrompts.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
-                  暂无提示词，点击"新建提示词"开始创建
+                  暂无提示词，点击&ldquo;新建提示词&rdquo;开始创建
                 </TableCell>
               </TableRow>
             ) : (
