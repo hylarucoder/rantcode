@@ -1,4 +1,4 @@
-import { AgentTraceTimeline } from '@/features/logs'
+import { AgentTraceTimeline } from '@/features/agent-trace'
 
 export default function AgentTracePanel() {
   return (

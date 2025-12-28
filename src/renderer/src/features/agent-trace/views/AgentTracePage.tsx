@@ -2,13 +2,13 @@ import { useState } from 'react'
 import { MessageCircle, Terminal as TerminalIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import XtermTerminal from '@/features/logs/components/XtermTerminal'
-import AgentTraceTimeline from '@/features/logs/components/AgentTraceTimeline'
+import XtermTerminal from '@/features/agent-trace/components/XtermTerminal'
+import AgentTraceTimeline from '@/features/agent-trace/components/AgentTraceTimeline'
 
-type LogsTab = 'terminal' | 'trace'
+type AgentTraceTab = 'terminal' | 'trace'
 
-export default function LogsPage() {
-  const [tab, setTab] = useState<LogsTab>('trace')
+export default function AgentTracePage() {
+  const [tab, setTab] = useState<AgentTraceTab>('trace')
 
   return (
     <div className="flex h-full min-h-0 flex-col">
