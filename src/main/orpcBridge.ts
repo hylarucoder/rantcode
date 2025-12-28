@@ -41,11 +41,11 @@ import {
   claudeVendorConfigSchema,
   claudeVendorTestResultSchema,
   claudeVendorRunInputSchema,
-  agentsCatalogSchema,
-  codexAgentConfigSchema,
-  codexAgentTestResultSchema,
+  runnersCatalogSchema,
+  codexRunnerConfigSchema,
+  codexRunnerTestResultSchema,
   generalSettingsSchema,
-  agentRunInputSchema,
+  runnerRunInputSchema,
   gitStatusInputSchema,
   gitStatusSchema,
   gitDiffInputSchema,
@@ -62,7 +62,7 @@ import {
   logsResultSchema,
   appendLogInputSchema,
   claudeTokensSchema,
-  agentsInfoSchema,
+  runnersInfoSchema,
   updateStateSchema,
   updateInfoSchema
 } from '@shared/orpc/schemas'
@@ -210,10 +210,10 @@ export function setupOrpcBridge(): void {
   }
 
   // Agents (Codex) store
-  type AgentsCatalog = z.infer<typeof agentsCatalogSchema>
+  type RunnersCatalog = z.infer<typeof runnersCatalogSchema>
   const agentsStore = createJsonStore<AgentsCatalog>('agents.json')
 
-  async function testCodexAgent(cfg: {
+  async function testCodexRunner(cfg: {
     binPath?: string
     args?: string[]
   }): Promise<{ ok: boolean; error?: string; output?: string }> {
@@ -356,7 +356,7 @@ export function setupOrpcBridge(): void {
     runners: {
       // 执行 runner
       run: os
-        .input(agentRunInputSchema)
+        .input(runnerRunInputSchema)
         .output(z.object({ traceId: z.string() }))
         .handler(
           withInputErrorHandler('runners.run', async (input) => {
@@ -375,26 +375,26 @@ export function setupOrpcBridge(): void {
         ),
       // 配置管理
       get: os
-        .output(agentsCatalogSchema)
-        .handler(withErrorHandler('runners.get', () => agentsStore.read())),
+        .output(runnersCatalogSchema)
+        .handler(withErrorHandler('runners.get', () => runnersStore.read())),
       set: os
-        .input(agentsCatalogSchema)
-        .output(agentsCatalogSchema)
+        .input(runnersCatalogSchema)
+        .output(runnersCatalogSchema)
         .handler(
           withInputErrorHandler('runners.set', async (input) => {
-            await agentsStore.write(input as AgentsCatalog)
+            await runnersStore.write(input as RunnersCatalog)
             return input
           })
         ),
       testCodex: os
-        .input(codexAgentConfigSchema)
-        .output(codexAgentTestResultSchema)
+        .input(codexRunnerConfigSchema)
+        .output(codexRunnerTestResultSchema)
         .handler(
           withInputErrorHandler('runners.testCodex', async (input) =>
-            testCodexAgent(input as { binPath?: string; args?: string[] })
+            testCodexRunner(input as { binPath?: string; args?: string[] })
           )
         ),
-      info: os.output(agentsInfoSchema).handler(
+      info: os.output(runnersInfoSchema).handler(
         withErrorHandler('runners.info', async () => {
           const all = await detectAll()
           return {

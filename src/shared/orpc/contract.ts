@@ -75,12 +75,12 @@ export const contract = oc.router({
   // Runner 配置和执行（底层 AI 执行器）
   runners: {
     // 执行 runner
-    run: oc.input(agentRunInputSchema).output(z.object({ traceId: z.string() })),
+    run: oc.input(runnerRunInputSchema).output(z.object({ traceId: z.string() })),
     cancel: oc.input(z.object({ traceId: z.string() })).output(z.object({ ok: z.boolean() })),
     // 配置管理
-    get: oc.output(agentsCatalogSchema),
-    set: oc.input(agentsCatalogSchema).output(agentsCatalogSchema),
-    testCodex: oc.input(codexAgentConfigSchema).output(codexAgentTestResultSchema),
+    get: oc.output(runnersCatalogSchema),
+    set: oc.input(runnersCatalogSchema).output(runnersCatalogSchema),
+    testCodex: oc.input(codexRunnerConfigSchema).output(codexRunnerTestResultSchema),
     info: oc.output(
       z.object({
         codex: z.object({ executablePath: z.string().optional(), version: z.string().optional() }),

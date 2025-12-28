@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { MessageCircle, Terminal as TerminalIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import XtermTerminal from '@/features/agent-trace/components/XtermTerminal'
-import AgentTraceTimeline from '@/features/agent-trace/components/AgentTraceTimeline'
+import XtermTerminal from '@/features/runner-trace/components/XtermTerminal'
+import AgentTraceTimeline from '@/features/runner-trace/components/AgentTraceTimeline'
 
 type AgentTraceTab = 'terminal' | 'trace'
 

@@ -98,15 +98,15 @@ export {
 
 // Runner
 export {
-  codexAgentConfigSchema,
-  agentsCatalogSchema,
-  codexAgentTestResultSchema,
-  agentRunInputSchema,
-  agentInfoSchema,
-  agentsInfoSchema,
+  codexRunnerConfigSchema,
+  runnersCatalogSchema,
+  codexRunnerTestResultSchema,
+  runnerRunInputSchema,
+  runnerInfoSchema,
+  runnersInfoSchema,
   claudeTokensSchema,
-  type AgentsCatalog,
-  type AgentRunInput
+  type RunnersCatalog,
+  type RunnerRunInput
 } from './runner'
 
 // Updater
