@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
-import { useTopicSuggestions } from '@/features/workspace-dashboard/hooks/useTopicSuggestions'
+import { useTopicSuggestions } from '@/features/vault-dashboard/hooks/useTopicSuggestions'
 
 interface TopicSuggestCardProps {
   refreshKey?: number

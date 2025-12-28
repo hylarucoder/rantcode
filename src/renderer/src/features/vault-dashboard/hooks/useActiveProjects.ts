@@ -11,7 +11,7 @@ import {
   getParaStructure,
   parseStatus,
   parsePriority
-} from '@/features/workspace-dashboard/utils/paraScanner'
+} from '@/features/vault-dashboard/utils/paraScanner'
 import { parseFrontmatter, titleFromFilename } from '@/features/workspace/utils/frontmatterParser'
 import { findNodeByPath } from '@/features/workspace/utils/fileTreeUtils'
 import { FS_BASE_KEYS } from '@shared/constants'

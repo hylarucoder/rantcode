@@ -10,7 +10,7 @@ import { Clock, Youtube, Rss, FileText, MessageCircle, Inbox, ExternalLink } fro
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
-import { useRecentCollections } from '@/features/workspace-dashboard/hooks/useRecentCollections'
+import { useRecentCollections } from '@/features/vault-dashboard/hooks/useRecentCollections'
 
 interface RecentCollectionCardProps {
   refreshKey?: number
