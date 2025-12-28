@@ -1,6 +1,7 @@
 import type { ContractRouterClient } from '@orpc/contract'
 import type { RantnoteContract } from '../../shared/orpc/contract'
 import type { SubscribeNotifyFn, NotifyPayloadMap } from '../../shared/notify'
+import { getErrorMessage } from '../../../shared/utils/errorLike'
 
 export type DocsBridge = {
   subscribe(
@@ -34,8 +35,8 @@ export function createDocsBridge(
             console.error('Failed to subscribe to docs watcher', message)
           }
         })
-        .catch((error) => {
-          const message = error instanceof Error ? error.message : 'Unknown docs watcher error'
+        .catch((error: unknown) => {
+          const message = getErrorMessage(error)
           handler({ projectId, kind: 'error', message })
 
           console.error('Failed to subscribe to docs watcher', error)
@@ -43,8 +44,8 @@ export function createDocsBridge(
 
       return () => {
         unNotify()
-        client.docs.unsubscribe({ projectId }).catch((err) => {
-          console.warn('Failed to unsubscribe from docs watcher:', err)
+        client.docs.unsubscribe({ projectId }).catch((err: unknown) => {
+          console.warn('Failed to unsubscribe from docs watcher:', getErrorMessage(err))
         })
       }
     }

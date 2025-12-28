@@ -3,6 +3,7 @@ import type { UpdateInfo, ProgressInfo } from 'electron-updater'
 import { app, BrowserWindow } from 'electron'
 import { loggerService } from '../services/loggerService'
 import { detectChannel, getUpdateConfig, type UpdateChannel } from './channel'
+import { getErrorMessage } from '../../../shared/utils/errorLike'
 
 const log = loggerService.child('updater')
 
@@ -128,8 +129,8 @@ class UpdateService {
     try {
       await autoUpdater.checkForUpdates()
       return this.state
-    } catch (err) {
-      const error = err instanceof Error ? err.message : 'Unknown error'
+    } catch (err: unknown) {
+      const error = getErrorMessage(err)
       this.setState({ status: 'error', error })
       return this.state
     }

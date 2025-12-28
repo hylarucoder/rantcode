@@ -4,6 +4,8 @@ import { promises as fs } from 'fs'
 import winston from 'winston'
 import DailyRotateFile from 'winston-daily-rotate-file'
 import { getLogsPath } from './paths'
+import { getErrorMessage } from '../../shared/utils/errorLike'
+import { z } from 'zod'
 
 type LogLevel = 'error' | 'warn' | 'info' | 'http' | 'verbose' | 'debug' | 'silly'
 
@@ -14,6 +16,14 @@ export type LogPayload = {
   context?: Record<string, unknown>
   stack?: string
 }
+
+const logPayloadSchema = z.object({
+  level: z.enum(['error', 'warn', 'info', 'http', 'verbose', 'debug', 'silly']),
+  module: z.string().optional(),
+  message: z.string(),
+  context: z.record(z.string(), z.unknown()).optional(),
+  stack: z.string().optional()
+})
 
 let logger: winston.Logger | null = null
 
@@ -33,8 +43,8 @@ function getCrashExtra(): Record<string, string> | undefined {
 function buildLogger(): winston.Logger {
   const userLogs = getLogsPath()
   // ensure dir
-  fs.mkdir(userLogs, { recursive: true }).catch((err) => {
-    console.error('Failed to create logs directory:', err)
+  fs.mkdir(userLogs, { recursive: true }).catch((err: unknown) => {
+    console.error('Failed to create logs directory:', getErrorMessage(err))
   })
 
   const { combine, timestamp, printf, colorize, splat, errors, json, metadata } = winston.format
@@ -96,21 +106,19 @@ export function getLogger(): winston.Logger {
 
 export function setupLoggingIPC(): void {
   const log = getLogger()
-  ipcMain.on('log:to-main', (_evt, payload: LogPayload) => {
-    try {
-      const { level, module, message, context, stack } = payload || ({} as LogPayload)
-      const meta = {
-        module,
-        context,
-        crashExtra: getCrashExtra()
-      }
-      if (stack) {
-        log.log(level || 'info', message, { ...meta, stack })
-      } else {
-        log.log(level || 'info', message, meta)
-      }
-    } catch (e) {
-      console.error('[log:to-main] failed', e)
+  ipcMain.on('log:to-main', (_evt, payload: unknown) => {
+    const result = logPayloadSchema.safeParse(payload)
+    if (!result.success) return
+    const { level, module, message, context, stack } = result.data
+    const meta = {
+      module,
+      context,
+      crashExtra: getCrashExtra()
+    }
+    if (stack) {
+      log.log(level || 'info', message, { ...meta, stack })
+    } else {
+      log.log(level || 'info', message, meta)
     }
   })
 }

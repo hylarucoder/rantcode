@@ -8,6 +8,7 @@ import { createLoggerBridge } from './bridges/logger'
 import { createDocsBridge } from './bridges/docs'
 import { createProjectsBridge } from './bridges/projects'
 import { createUpdaterBridge } from './bridges/updater'
+import type { IpcErrorPayload } from '@shared/ipc'
 
 // 1) Telemetry hooks (errors/longtask/crash extra)
 setupTelemetry()
@@ -44,15 +45,12 @@ void (async () => {
 })()
 
 // 4) Forward main-process oRPC errors to devtools
-ipcRenderer.on(
-  'orpc:error',
-  (_event, payload: { label?: string; stack?: string; message?: string }) => {
-    const label = payload?.label || 'unknown'
-    const msg = payload?.stack || payload?.message || ''
+ipcRenderer.on('orpc:error', (_event, payload: IpcErrorPayload) => {
+  const label = payload?.label || 'unknown'
+  const msg = payload?.stack || payload?.message || ''
 
-    console.error(`[oRPC][main->renderer] ${label}`, msg)
-  }
-)
+  console.error(`[oRPC][main->renderer] ${label}`, msg)
+})
 
 // 5) Bridges (runners + projects + logger + updater)
 const runnersBridge = createRunnersBridge(orpcClient, subscribeNotify)
@@ -72,7 +70,7 @@ function orpcCall(path: readonly string[], input: unknown): Promise<unknown> {
       throw new Error('Invalid oRPC path')
     }
     return (node as (input: unknown) => Promise<unknown>)(input)
-  } catch (err) {
+  } catch (err: unknown) {
     return Promise.reject(err)
   }
 }
@@ -93,7 +91,7 @@ const api = {
 if (process.contextIsolated) {
   try {
     contextBridge.exposeInMainWorld('api', api)
-  } catch (error) {
+  } catch (error: unknown) {
     console.error(error)
   }
 } else {

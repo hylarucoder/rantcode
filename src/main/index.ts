@@ -1,4 +1,5 @@
 import { app, BrowserWindow, ipcMain, crashReporter } from 'electron'
+import type { RenderProcessGoneDetails, KeyboardEvent, KeyboardInputEvent } from 'electron'
 import { electronApp } from '@electron-toolkit/utils'
 import { execSync } from 'node:child_process'
 import * as os from 'node:os'
@@ -250,7 +251,7 @@ if (!gotTheLock) {
         } catch {}
         lifeLog.warn('renderer-unresponsive', { id: window.id })
       })
-      window.webContents.on('render-process-gone', (_event, details) => {
+      window.webContents.on('render-process-gone', (_event, details: RenderProcessGoneDetails) => {
         try {
           crashReporter.addExtraParameter('renderer_gone_reason', `${details.reason}`)
           if (details.exitCode !== undefined) {
@@ -259,7 +260,7 @@ if (!gotTheLock) {
         } catch {}
         lifeLog.warn('render-process-gone', { reason: details.reason, code: details.exitCode })
       })
-      window.webContents.on('before-input-event', (event, input) => {
+      window.webContents.on('before-input-event', (event: KeyboardEvent, input: KeyboardInputEvent) => {
         const isF12 = input.code === 'F12'
         const isToggleDevtools =
           (input.control || input.meta) && input.shift && input.key.toLowerCase() === 'i'
