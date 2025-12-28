@@ -41,7 +41,7 @@ export default function DocCommandPalette({
 }: {
   onDocChange: (doc: SpecDocMeta | null) => void
 }) {
-  const projectId = useActiveVaultId()
+  const vaultId = useActiveVaultId()
   const [open, setOpen] = useState(false)
   const docsTree = useFsTreeQuery({ base: '.rantnote', depth: FILE_TREE_DEPTH, projectId, enabled: !!projectId })
   const repoTree = useFsTreeQuery({
@@ -72,7 +72,7 @@ export default function DocCommandPalette({
     if (docsFiles.length > 0)
       return [{ label: FS_BASE_KEYS.RANTNOTE, files: docsFiles, base: FS_BASE_KEYS.RANTNOTE }]
     if (repoFiles.length > 0)
-      return [{ label: FS_BASE_KEYS.PROJECT_ROOT, files: repoFiles, base: FS_BASE_KEYS.PROJECT_ROOT }]
+      return [{ label: FS_BASE_KEYS.VAULT_ROOT, files: repoFiles, base: FS_BASE_KEYS.VAULT_ROOT }]
     return []
   }, [docsFiles, repoFiles])
 

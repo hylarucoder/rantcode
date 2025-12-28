@@ -127,7 +127,6 @@ function isTaskStatus(v: unknown): v is TaskStatus {
 export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
   const vaultId = useActiveVaultId()
   // Alias for compatibility with existing internal code
-  const projectId = vaultId
   const { t } = useTranslation()
   const log = useMemo(() => getLogger('workspace.kanban'), [])
 

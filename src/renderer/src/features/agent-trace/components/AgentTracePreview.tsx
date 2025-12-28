@@ -6,7 +6,7 @@ import { useAutoScrollBottom } from '@/shared/hooks/useAutoScroll'
 import { TraceEventItem } from './TraceEventItem'
 
 export default function AgentTracePreview() {
-  const projectId = useActiveVaultId()
+  const vaultId = useActiveVaultId()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [sessions, setSessions] = useState<TraceSession[]>([])

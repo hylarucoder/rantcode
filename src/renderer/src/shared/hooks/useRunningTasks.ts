@@ -3,7 +3,7 @@ import { useVaultChatStore } from '@/features/workspace/state/chatStore'
 import type { Message } from '@/features/workspace/types'
 
 export interface RunningTask {
-  projectId: string
+  vaultId: string
   sessionId: string
   sessionTitle: string
   message: Message
@@ -12,21 +12,21 @@ export interface RunningTask {
 }
 
 /**
- * 从 projects 状态中提取运行中的任务 ID 列表
+ * 从 vaults 状态中提取运行中的任务 ID 列表
  * 用于比较是否发生变化
  */
 function getRunningTaskIds(
-  projects: Record<
+  vaults: Record<
     string,
     { sessions: { id: string; messages: { id: string; status?: string }[] }[] }
   >
 ): string[] {
   const ids: string[] = []
-  for (const [projectId, projectState] of Object.entries(projects)) {
-    for (const session of projectState.sessions) {
+  for (const [vaultId, vaultState] of Object.entries(vaults)) {
+    for (const session of vaultState.sessions) {
       for (const message of session.messages) {
         if (message.status === 'running') {
-          ids.push(`${projectId}:${session.id}:${message.id}`)
+          ids.push(`${vaultId}:${session.id}:${message.id}`)
         }
       }
     }
@@ -35,20 +35,20 @@ function getRunningTaskIds(
 }
 
 /**
- * 从 projects 状态中提取运行中的任务
+ * 从 vaults 状态中提取运行中的任务
  */
 function extractRunningTasks(
-  projects: Record<string, { sessions: { id: string; title: string; messages: Message[] }[] }>
+  vaults: Record<string, { sessions: { id: string; title: string; messages: Message[] }[] }>
 ): RunningTask[] {
   const now = Date.now()
   const tasks: RunningTask[] = []
 
-  for (const [projectId, projectState] of Object.entries(projects)) {
-    for (const session of projectState.sessions) {
+  for (const [vaultId, vaultState] of Object.entries(vaults)) {
+    for (const session of vaultState.sessions) {
       for (const message of session.messages) {
         if (message.status === 'running') {
           tasks.push({
-            projectId,
+            vaultId,
             sessionId: session.id,
             sessionTitle: session.title,
             message,
@@ -68,7 +68,7 @@ function extractRunningTasks(
 }
 
 /**
- * 获取所有正在运行的任务（跨所有项目）
+ * 获取所有正在运行的任务（跨所有笔记库）
  * 用于状态栏显示运行中的任务列表
  */
 export function useRunningTasks(): RunningTask[] {
@@ -77,9 +77,9 @@ export function useRunningTasks(): RunningTask[] {
 
   useEffect(() => {
     // 初始加载
-    const projects = useVaultChatStore.getState().projects
-    setTasks(extractRunningTasks(projects))
-    prevIdsRef.current = getRunningTaskIds(projects).join(',')
+    const vaults = useVaultChatStore.getState().projects
+    setTasks(extractRunningTasks(vaults))
+    prevIdsRef.current = getRunningTaskIds(vaults).join(',')
 
     // 订阅变化
     const unsubscribe = useVaultChatStore.subscribe((state) => {

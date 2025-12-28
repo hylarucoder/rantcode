@@ -38,7 +38,7 @@ async function collectContentForAnalysis(
     for (const file of files) {
       try {
         const { content } = await fetchFile({
-          base: FS_BASE_KEYS.PROJECT_ROOT,
+          base: FS_BASE_KEYS.VAULT_ROOT,
           path: file.path,
           vaultId
         })
@@ -80,7 +80,7 @@ export function useTopicSuggestions(vaultIdOverride?: string) {
 
   // Get the file tree from project root
   const treeQuery = useFsTreeQuery({
-    base: FS_BASE_KEYS.PROJECT_ROOT,
+    base: FS_BASE_KEYS.VAULT_ROOT,
     depth: 3,
     vaultId,
     enabled: !!vaultId

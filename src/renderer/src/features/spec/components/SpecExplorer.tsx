@@ -60,7 +60,7 @@ export default function SpecExplorer({
   } = usePreviewDocument()
   const initialDocOpenedRef = useRef(false)
   const treeBaseRef = useRef<FsBase>(DEFAULT_FS_BASE)
-  const projectId = useActiveVaultId()
+  const vaultId = useActiveVaultId()
   useDocsWatcher(projectId)
   const setInitialDocContent = useDocsStore((state) => state.setInitialContent)
   const liveDocEntry = useDocContent(projectId, doc?.path)

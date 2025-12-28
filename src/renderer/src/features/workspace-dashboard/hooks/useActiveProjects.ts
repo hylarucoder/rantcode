@@ -26,7 +26,7 @@ export function useActiveProjects(vaultIdOverride?: string) {
 
   // Get the file tree from project root
   const treeQuery = useFsTreeQuery({
-    base: FS_BASE_KEYS.PROJECT_ROOT,
+    base: FS_BASE_KEYS.VAULT_ROOT,
     depth: 3,
     vaultId,
     enabled: !!vaultId
@@ -80,7 +80,7 @@ export function useActiveProjects(vaultIdOverride?: string) {
 
         if (indexFile) {
           const { content } = await fetchFile({
-            base: FS_BASE_KEYS.PROJECT_ROOT,
+            base: FS_BASE_KEYS.VAULT_ROOT,
             path: indexFile.path,
             vaultId
           })

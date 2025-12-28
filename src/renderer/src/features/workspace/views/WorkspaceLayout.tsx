@@ -48,7 +48,7 @@ export function WorkspaceLayout({
       const path = pendingDocPathRef.current
       pendingDocPathRef.current = null
       // 调用 fetchFile 打开文档
-      fetchFile({ base: FS_BASE_KEYS.PROJECT_ROOT, path, vaultId })
+      fetchFile({ base: FS_BASE_KEYS.VAULT_ROOT, path, vaultId })
         .then((file) => {
           const doc: SpecDocMeta = {
             path: file.path,

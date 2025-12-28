@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { FS_BASE_KEYS } from '../../constants'
 
 export const baseKeySchema = z.union([
-  z.literal(FS_BASE_KEYS.PROJECT_ROOT),
+  z.literal(FS_BASE_KEYS.VAULT_ROOT),
   z.literal(FS_BASE_KEYS.RANTNOTE),
   z.literal(FS_BASE_KEYS.EMPTY)
 ])

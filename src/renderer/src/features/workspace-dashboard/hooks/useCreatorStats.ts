@@ -20,9 +20,9 @@ export function useCreatorStats(vaultIdOverride?: string) {
   const [stats, setStats] = useState<CreatorStats | null>(null)
   const [loading, setLoading] = useState(true)
 
-  // Get the file tree from project root (base=FS_BASE_KEYS.PROJECT_ROOT means workspace root)
+  // Get the file tree from vault root (base=FS_BASE_KEYS.VAULT_ROOT means vault root)
   const treeQuery = useFsTreeQuery({
-    base: FS_BASE_KEYS.PROJECT_ROOT,
+    base: FS_BASE_KEYS.VAULT_ROOT,
     depth: 3,
     vaultId,
     enabled: !!vaultId
@@ -61,7 +61,7 @@ export function useCreatorStats(vaultIdOverride?: string) {
       for (const file of files) {
         try {
           const { content } = await fetchFile({
-            base: FS_BASE_KEYS.PROJECT_ROOT,
+            base: FS_BASE_KEYS.VAULT_ROOT,
             path: file.path,
             vaultId
           })

@@ -202,7 +202,7 @@ export async function resolveBaseDir(
   const root = path.resolve(await resolveVaultRoot(vaultId))
   const key = baseKey ?? DEFAULT_FS_BASE
   switch (key) {
-    case FS_BASE_KEYS.PROJECT_ROOT:
+    case FS_BASE_KEYS.VAULT_ROOT:
     case FS_BASE_KEYS.EMPTY:
       return root
     case FS_BASE_KEYS.RANTNOTE: {

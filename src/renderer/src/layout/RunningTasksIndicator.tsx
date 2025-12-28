@@ -123,8 +123,8 @@ export function RunningTasksIndicator() {
   if (tasks.length === 0) return null
 
   const handleNavigateToTask = (task: RunningTask) => {
-    setActiveProjectId(task.projectId)
-    void navigate(`/vault/${task.projectId}`)
+    setActiveProjectId(task.vaultId)
+    void navigate(`/vault/${task.vaultId}`)
     setOpen(false)
   }
 
@@ -150,7 +150,7 @@ export function RunningTasksIndicator() {
         <div className="max-h-64 overflow-y-auto">
           {tasks.map((task) => (
             <TaskItem
-              key={`${task.projectId}-${task.sessionId}-${task.message.id}`}
+              key={`${task.vaultId}-${task.sessionId}-${task.message.id}`}
               task={task}
               onNavigate={() => handleNavigateToTask(task)}
               // TODO: 添加中断功能

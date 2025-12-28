@@ -36,7 +36,6 @@ interface GitPanelProps {
 export function GitPanel(_props: GitPanelProps) {
   const vaultId = useActiveVaultId()
   // Alias for compatibility with existing internal code
-  const projectId = vaultId
   const { t } = useTranslation()
 
   // 从 store 获取持久化状态

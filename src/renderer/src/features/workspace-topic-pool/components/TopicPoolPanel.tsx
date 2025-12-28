@@ -65,7 +65,6 @@ function isTopicStatus(v: unknown): v is TopicStatus {
 export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
   const vaultId = useActiveVaultId()
   // Alias for compatibility with existing internal code
-  const projectId = vaultId
   // Store 状态
   const ensureTopicPool = useTopicPoolStore((s) => s.ensure)
   const setTopicPoolLoading = useTopicPoolStore((s) => s.setLoading)
