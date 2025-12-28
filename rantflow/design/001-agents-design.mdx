@@ -6,17 +6,17 @@ owner: human
 
 # Agent 与 Runner 设计文档
 
-> 本文档描述项目中 Agent（业务角色）与 Runner（底层执行器）的分层架构设计。
+> 本文档描述Vault中 Agent（业务角色）与 Runner（底层执行器）的分层架构设计。
 
 ## 1. 核心概念
 
 ### 1.1 概念分离
 
-项目采用 **Agent + Runner** 分离架构：
+Vault采用 **Agent + Runner** 分离架构：
 
 | 概念 | 层级 | 职责 | 示例 |
 |-----|-----|-----|-----|
-| **Agent** | 业务层 | 定义角色职责、System Prompt、能力边界 | 需求分析师、架构师、开发者、测试工程师 |
+| **Agent** | 业务层 | 定义角色职责、System Prompt、能力边界 | 需求分析师、架构师、开发者、测试Vault师 |
 | **Runner** | 技术层 | 实际调用 CLI 工具执行任务 | codex、claude-code、kimi-cli |
 
 **关系**：Agent 通过 Runner 执行任务。例如「开发 Agent」使用「Claude Code」Runner 来实现代码。
@@ -301,7 +301,7 @@ interface ClaudeTokens {
 runner.run.input({
   prompt: string
   runner: Runner
-  projectId?: string
+  vaultId?: string
   traceId?: string
   contextId?: string  // 用于恢复会话
   extraArgs?: string[]

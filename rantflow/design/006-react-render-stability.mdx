@@ -6,7 +6,7 @@ owner: human
 
 # React 渲染稳定性与自激回路防护指南
 
-面向本项目（Electron + React + Radix/Panel 等三方组件）的稳定渲染规范，目标是系统性地避免以下问题：
+面向本Vault（Electron + React + Radix/Panel 等三方组件）的稳定渲染规范，目标是系统性地避免以下问题：
 
 - Maximum update depth exceeded（组件反复 setState 触发无限渲染）。
 - 列表子项 key 不稳定导致重挂载、ref 循环与副作用抖动。
@@ -55,7 +55,7 @@ owner: human
 - 避免向第三方根组件传入每次 render 都变化的内联对象（如 `style`、`items` 新建数组）。必要时 `useMemo`。
 - 对明显静态的子树使用 `React.memo` 包裹，减少受上层状态波及。
 
-## 项目内范式与示例
+## Vault内范式与示例
 
 1. 消息列表（MessageList）
 
@@ -104,7 +104,7 @@ owner: human
 - 临时在关键 `setState` 处 `console.trace`，检查是否由 ref/受控变更触发。
 - 使用 React Profiler 观察提交瀑布，识别“持续提交”的组件。
 
-## 与本项目相关的已知踩坑与修复
+## 与本Vault相关的已知踩坑与修复
 
 - 文件树：混用 `defaultValue` 与受控 `value`，且 `onValueChange` 每次 append 导致状态不断增长；改为纯受控 `value` + 直接 `setExpandedItems(value)`，并移除 Trigger 的手动切换。
 - 消息列表：缺少稳定 key 导致子项重挂载，子项副作用抖动；由容器统一提供 `key={m.id}`。
