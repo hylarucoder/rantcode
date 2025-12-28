@@ -1,5 +1,4 @@
 import { useRef, useCallback } from 'react'
-import type { PreviewTocItem } from '@/features/preview/types'
 
 /**
  * 全局预览 DOM 引用存储
