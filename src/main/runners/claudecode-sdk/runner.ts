@@ -13,6 +13,7 @@ import type { Runner } from '@shared/runners'
 import { resolveProjectRoot } from '../../rpc'
 import { readClaudeTokens, type ClaudeTokens } from '../../settings/tokens'
 import { CLAUDE_VENDOR_CONFIGS } from '@shared/config/claudeVendors'
+import { PROCESS_KILL_TIMEOUT } from '@shared/config/constants'
 import { buildEnvWithPath } from '@shared/utils/env'
 
 // dispatchEvent 直接使用 notifyCodex
@@ -404,7 +405,7 @@ export async function testClaudeCodeSDK(runner: Runner): Promise<{
           child.kill()
         } catch {}
         resolve({ ok: true, version: out.trim() || undefined })
-      }, 1500)
+      }, PROCESS_KILL_TIMEOUT)
 
       child.on('close', (code) => {
         clearTimeout(timer)
@@ -557,7 +558,7 @@ export async function testClaudeVendor(cfg: ClaudeRunInput['config']): Promise<C
         child.kill()
       } catch {}
       resolve({ ok: true, output: out || errOut, command: cmdStr })
-    }, 1500)
+    }, PROCESS_KILL_TIMEOUT)
 
     child.on('close', (code) => {
       clearTimeout(timer)

@@ -9,6 +9,7 @@ import { createDocsBridge } from './bridges/docs'
 import { createProjectsBridge } from './bridges/projects'
 import { createUpdaterBridge } from './bridges/updater'
 import type { IpcErrorPayload } from '@shared/ipc'
+import { IPC_ORPC_ERROR } from '@shared/constants/ipc'
 
 // 1) Telemetry hooks (errors/longtask/crash extra)
 setupTelemetry()
@@ -45,7 +46,7 @@ void (async () => {
 })()
 
 // 4) Forward main-process oRPC errors to devtools
-ipcRenderer.on('orpc:error', (_event, payload: IpcErrorPayload) => {
+ipcRenderer.on(IPC_ORPC_ERROR, (_event, payload: IpcErrorPayload) => {
   const label = payload?.label || 'unknown'
   const msg = payload?.stack || payload?.message || ''
 

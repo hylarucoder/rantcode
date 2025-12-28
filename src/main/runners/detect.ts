@@ -6,6 +6,7 @@ import type { Runner } from '@shared/runners'
 import { CLAUDE_VENDOR_CONFIGS } from '@shared/config/claudeVendors'
 import { loggerService } from '../services/loggerService'
 import { buildEnv } from '@shared/utils/env'
+import { PROCESS_KILL_TIMEOUT } from '@shared/config/constants'
 
 const log = loggerService.child('detect')
 
@@ -202,7 +203,7 @@ async function trySpawnForVersion(bin: string, args: string[]): Promise<string |
         }
         const text = (out || errOut || '').trim()
         resolve(text || undefined)
-      }, 1500)
+      }, PROCESS_KILL_TIMEOUT)
       child.on('close', () => {
         clearTimeout(timer)
         const text = (out || errOut || '').trim()

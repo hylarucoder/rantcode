@@ -16,9 +16,11 @@ import { dbSessionService } from './db/services/sessionService'
 import { addDocsSubscriber, removeDocsSubscriber } from './docsWatcher'
 import { registerNotifyPort, unregisterNotifyPort } from './notifyBridge'
 import { loggerService } from './services/loggerService'
+import { getErrorMessage } from '../shared/utils/errorLike'
 import { z } from 'zod'
 import * as fs from 'node:fs/promises'
-import { SLOW_ORPC_THRESHOLD_MS } from '../shared/config/constants'
+import { SLOW_ORPC_THRESHOLD_MS, PROCESS_KILL_TIMEOUT } from '../shared/config/constants'
+import { IPC_ORPC_CONNECT, IPC_ORPC_NOTIFY_CONNECT, IPC_ORPC_ERROR } from '../shared/constants/ipc'
 import type { GeneralSettings } from '../shared/orpc/schemas'
 import type { MessagePortMainWithStart } from '../shared/types/electron'
 import {
@@ -124,13 +126,11 @@ export function setupOrpcBridge(): void {
       ...inputCtx
     })
     try {
-      BrowserWindow.getAllWindows().forEach((w) =>
-        w.webContents.send('orpc:error', {
-          label,
-          stack: errorWithStack?.stack,
-          message: errorWithStack?.message
-        })
-      )
+      BrowserWindow.getAllWindows().forEach((w) => w.webContents.send(IPC_ORPC_ERROR, {
+        label,
+        stack: errorWithStack?.stack,
+        message: errorWithStack?.message
+      }))
     } catch {
       // ignored - notification is best-effort
     }
@@ -141,7 +141,7 @@ export function setupOrpcBridge(): void {
     return async () => {
       try {
         return await fn()
-      } catch (err) {
+      } catch (err: unknown) {
         broadcastError(label, err)
         throw err
       }
@@ -156,7 +156,7 @@ export function setupOrpcBridge(): void {
     return async ({ input }) => {
       try {
         return await fn(input)
-      } catch (err) {
+      } catch (err: unknown) {
         broadcastError(label, err, input)
         throw err
       }
@@ -220,9 +220,9 @@ export function setupOrpcBridge(): void {
     try {
       if (!cfg.binPath) return { ok: false, error: 'No binary path' }
       await fs.access(cfg.binPath, fs.constants.X_OK)
-    } catch (err) {
-      const msg = (err as { message?: string })?.message || 'Binary not accessible'
-      return { ok: false, error: msg }
+    } catch (err: unknown) {
+      const msg = getErrorMessage(err)
+      return { ok: false, error: msg || 'Binary not accessible' }
     }
     const args = Array.isArray(cfg.args) ? cfg.args.slice() : []
     const withVersion = args.includes('--version') ? args : [...args, '--version']
@@ -240,9 +240,11 @@ export function setupOrpcBridge(): void {
       const timer = setTimeout(() => {
         try {
           child.kill()
-        } catch {}
+        } catch {
+          // ignore
+        }
         resolve({ ok: true, output: out || errOut })
-      }, 1500)
+      }, PROCESS_KILL_TIMEOUT)
       child.on('close', (code) => {
         clearTimeout(timer)
         resolve({
@@ -251,11 +253,11 @@ export function setupOrpcBridge(): void {
           error: (code ?? 0) === 0 ? undefined : `exit ${code}`
         })
       })
-      child.on('error', (e) => {
+      child.on('error', (e: unknown) => {
         clearTimeout(timer)
         resolve({
           ok: false,
-          error: (e as { message?: string })?.message || 'spawn error',
+          error: getErrorMessage(e) || 'spawn error',
           output: out || errOut
         })
       })
@@ -456,8 +458,8 @@ export function setupOrpcBridge(): void {
             if (!wc) return { ok: false, error: 'No active window' }
             await addDocsSubscriber(input.projectId, wc)
             return { ok: true }
-          } catch (err) {
-            const msg = (err as { message?: string })?.message || 'subscribe failed'
+          } catch (err: unknown) {
+            const msg = getErrorMessage(err) || 'subscribe failed'
             return { ok: false, error: msg }
           }
         }),
@@ -568,7 +570,7 @@ export function setupOrpcBridge(): void {
     // Prefix is optional; keep default so procedures map to /system/health etc internally.
   })
 
-  ipcMain.on('orpc:connect', (event) => {
+  ipcMain.on(IPC_ORPC_CONNECT, (event) => {
     const [port] = event.ports
     if (!port) return
     orpcLog.info('renderer connected')
@@ -611,7 +613,7 @@ export function setupOrpcBridge(): void {
   })
 
   // Secondary notify channel (server -> renderer) for out-of-band events
-  ipcMain.on('orpc:notify-connect', (event) => {
+  ipcMain.on(IPC_ORPC_NOTIFY_CONNECT, (event) => {
     const [port] = event.ports
     if (!port) return
     const wc = event.sender

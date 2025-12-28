@@ -9,6 +9,7 @@ import type {
   SubscribeNotifyFn,
   NotifyMessage
 } from '../shared/notify'
+import { IPC_ORPC_CONNECT, IPC_ORPC_NOTIFY_CONNECT } from '../shared/constants/ipc'
 
 // Extend MessagePort to include optional start() method
 type MessagePortWithStart = MessagePort & {
@@ -24,7 +25,7 @@ export type OrpcEnv = {
 export function setupOrpc(): OrpcEnv {
   // oRPC RPC channel
   const orpcChannel = new MessageChannel()
-  ipcRenderer.postMessage('orpc:connect', null, [orpcChannel.port2])
+  ipcRenderer.postMessage(IPC_ORPC_CONNECT, null, [orpcChannel.port2])
   ;(orpcChannel.port1 as MessagePortWithStart).start?.()
 
   const client: ContractRouterClient<RantnoteContract> = createORPCClient(
@@ -33,7 +34,7 @@ export function setupOrpc(): OrpcEnv {
 
   // Notify channel (server -> renderer)
   const notifyChannel = new MessageChannel()
-  ipcRenderer.postMessage('orpc:notify-connect', null, [notifyChannel.port2])
+  ipcRenderer.postMessage(IPC_ORPC_NOTIFY_CONNECT, null, [notifyChannel.port2])
   ;(notifyChannel.port1 as MessagePortWithStart).start?.()
 
   function subscribeNotify<T extends NotifyTopic>(

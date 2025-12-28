@@ -6,6 +6,7 @@ import DailyRotateFile from 'winston-daily-rotate-file'
 import { getLogsPath } from './paths'
 import { getErrorMessage } from '../../shared/utils/errorLike'
 import { z } from 'zod'
+import { IPC_LOG_TO_MAIN } from '../../shared/constants/ipc'
 
 type LogLevel = 'error' | 'warn' | 'info' | 'http' | 'verbose' | 'debug' | 'silly'
 
@@ -106,7 +107,7 @@ export function getLogger(): winston.Logger {
 
 export function setupLoggingIPC(): void {
   const log = getLogger()
-  ipcMain.on('log:to-main', (_evt, payload: unknown) => {
+  ipcMain.on(IPC_LOG_TO_MAIN, (_evt, payload: unknown) => {
     const result = logPayloadSchema.safeParse(payload)
     if (!result.success) return
     const { level, module, message, context, stack } = result.data
