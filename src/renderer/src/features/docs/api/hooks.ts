@@ -8,10 +8,8 @@ export function useFsTreeQuery(opts: {
   vaultId?: string
   enabled?: boolean
 }) {
-  const { enabled = true, vaultId, ...rest } = opts || {}
-  // Map vaultId to projectId for backend API compatibility
-  const input = { ...rest, projectId: vaultId }
-  const options = orpc.fs.tree.queryOptions({ input })
+  const { enabled = true, ...rest } = opts || {}
+  const options = orpc.fs.tree.queryOptions({ input: rest })
   return useQuery({ ...options, enabled })
 }
 
@@ -21,9 +19,7 @@ export function useFsFileQuery(opts: {
   vaultId?: string
   enabled?: boolean
 }) {
-  const { enabled = true, vaultId, ...rest } = opts || {}
-  // Map vaultId to projectId for backend API compatibility
-  const input = { ...rest, projectId: vaultId }
-  const options = orpc.fs.read.queryOptions({ input })
+  const { enabled = true, ...rest } = opts || {}
+  const options = orpc.fs.read.queryOptions({ input: rest })
   return useQuery({ ...options, enabled })
 }
