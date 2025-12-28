@@ -13,18 +13,16 @@ import { cn } from '@/lib/utils'
 import { useRecentCollections } from '@/features/workspace-dashboard/hooks/useRecentCollections'
 
 interface RecentCollectionCardProps {
-  vaultId: string
   refreshKey?: number
   /** 点击采集条目时的回调，传入文件路径 */
   onItemClick?: (path: string) => void
 }
 
 export function RecentCollectionCard({
-  vaultId: projectId,
   refreshKey,
   onItemClick
 }: RecentCollectionCardProps) {
-  const { data: collections, loading, refresh } = useRecentCollections(projectId, 5)
+  const { data: collections, loading, refresh } = useRecentCollections()
 
   useEffect(() => {
     if (refreshKey !== undefined && refreshKey > 0) {

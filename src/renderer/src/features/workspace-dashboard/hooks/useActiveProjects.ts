@@ -7,12 +7,20 @@ import { useFsTreeQuery } from '@/features/spec/api/hooks'
 import { fetchFile } from '@/features/spec/api/fs'
 import type { FsTreeNode } from '@/types'
 import type { ActiveProject } from '../types/para'
-import { getParaStructure, parseStatus, parsePriority } from '@/features/workspace-dashboard/utils/paraScanner'
+import {
+  getParaStructure,
+  parseStatus,
+  parsePriority
+} from '@/features/workspace-dashboard/utils/paraScanner'
 import { parseFrontmatter, titleFromFilename } from '@/features/workspace/utils/frontmatterParser'
 import { findNodeByPath } from '@/features/workspace/utils/fileTreeUtils'
 import { FS_BASE_KEYS } from '@shared/constants'
+import { useVault } from '@/app/providers'
 
-export function useActiveProjects(projectId: string) {
+export function useActiveProjects(vaultIdOverride?: string) {
+  const ctx = useVault()
+  const vaultId = vaultIdOverride ?? ctx.vaultId
+
   const [projects, setProjects] = useState<ActiveProject[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -20,8 +28,8 @@ export function useActiveProjects(projectId: string) {
   const treeQuery = useFsTreeQuery({
     base: FS_BASE_KEYS.PROJECT_ROOT,
     depth: 3,
-    vaultId: projectId,
-    enabled: !!projectId
+    vaultId,
+    enabled: !!vaultId
   })
 
   // Handle errors (e.g., project directory not found)
@@ -31,7 +39,7 @@ export function useActiveProjects(projectId: string) {
 
   const loadProjects = useCallback(async () => {
     // Handle error case or missing data
-    if (!projectId || treeQuery.error || !treeQuery.data) {
+    if (!vaultId || treeQuery.error || !treeQuery.data) {
       setProjects([])
       setLoading(false)
       return
@@ -74,7 +82,7 @@ export function useActiveProjects(projectId: string) {
           const { content } = await fetchFile({
             base: FS_BASE_KEYS.PROJECT_ROOT,
             path: indexFile.path,
-            vaultId: projectId
+            vaultId
           })
           fm = parseFrontmatter(content)
         }
@@ -119,7 +127,7 @@ export function useActiveProjects(projectId: string) {
 
     setProjects(activeProjects.slice(0, 5)) // Limit to top 5
     setLoading(false)
-  }, [projectId, treeQuery.data, treeQuery.error])
+  }, [vaultId, treeQuery.data, treeQuery.error])
 
   useEffect(() => {
     void loadProjects()

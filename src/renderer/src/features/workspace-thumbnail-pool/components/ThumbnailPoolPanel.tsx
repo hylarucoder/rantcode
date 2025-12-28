@@ -25,9 +25,10 @@ import { ThumbnailGrid } from './ThumbnailGrid'
 import { UploadDialog } from './UploadDialog'
 import { parseThumbnailMDX, generateThumbnailMDX } from '@/features/workspace-topic-pool/utils/topicParser'
 import { useMdxFiles, useEntityFileLoader, useEntityAutoLoad } from '@/features/shared/entity-file-loader'
+import { useVault } from '@/app/providers'
 
 export interface ThumbnailPoolPanelProps {
-  projectId: string
+  // No vaultId prop needed - auto-consumed from Context
 }
 
 const STATUS_FILTERS: Array<{ value: ThumbnailStatus | 'all'; label: string }> = [
@@ -38,7 +39,10 @@ const STATUS_FILTERS: Array<{ value: ThumbnailStatus | 'all'; label: string }> =
   { value: 'archived', label: '已归档' }
 ]
 
-export function ThumbnailPoolPanel({ projectId }: ThumbnailPoolPanelProps) {
+export function ThumbnailPoolPanel(_props: ThumbnailPoolPanelProps) {
+  const { vaultId } = useVault()
+  // Alias for compatibility with existing internal code
+  const projectId = vaultId
   // 缩略图 store
   const ensureThumbnailPool = useThumbnailPoolStore((s) => s.ensure)
   const setThumbnailPoolLoading = useThumbnailPoolStore((s) => s.setLoading)

@@ -13,12 +13,13 @@ import { parseFrontmatter } from '@/features/workspace/utils/frontmatterParser'
 import { collectMarkdownFiles, findNodeByPath } from '@/features/workspace/utils/fileTreeUtils'
 import { useQuickAssistantStore } from '@/features/quick-assistant'
 import { FS_BASE_KEYS } from '@shared/constants'
+import { useVault } from '@/app/providers'
 
 /**
  * Collect recent content from PARA directories for AI analysis
  */
 async function collectContentForAnalysis(
-  projectId: string,
+  vaultId: string,
   tree: FsTreeNode,
   paraStructure: ReturnType<typeof getParaStructure>
 ): Promise<{ inbox: string[]; resource: string[] }> {
@@ -36,7 +37,11 @@ async function collectContentForAnalysis(
 
     for (const file of files) {
       try {
-        const { content } = await fetchFile({ base: FS_BASE_KEYS.PROJECT_ROOT, path: file.path, vaultId: projectId })
+        const { content } = await fetchFile({
+          base: FS_BASE_KEYS.PROJECT_ROOT,
+          path: file.path,
+          vaultId
+        })
         // Extract title and brief content (first 200 chars)
         const fm = parseFrontmatter(content)
         const title = fm.title || file.name
@@ -60,7 +65,10 @@ async function collectContentForAnalysis(
   return { inbox: inboxContent, resource: resourceContent }
 }
 
-export function useTopicSuggestions(projectId: string) {
+export function useTopicSuggestions(vaultIdOverride?: string) {
+  const ctx = useVault()
+  const vaultId = vaultIdOverride ?? ctx.vaultId
+
   const [suggestions, setSuggestions] = useState<TopicSuggestion[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -74,15 +82,15 @@ export function useTopicSuggestions(projectId: string) {
   const treeQuery = useFsTreeQuery({
     base: FS_BASE_KEYS.PROJECT_ROOT,
     depth: 3,
-    vaultId: projectId,
-    enabled: !!projectId
+    vaultId,
+    enabled: !!vaultId
   })
 
   /**
    * Generate topic recommendations using AI
    */
   const generateSuggestions = useCallback(async () => {
-    if (!projectId) {
+    if (!vaultId) {
       setError('项目 ID 不存在')
       return
     }
@@ -110,7 +118,7 @@ export function useTopicSuggestions(projectId: string) {
       const paraStructure = getParaStructure(tree)
 
       // Collect content from PARA directories
-      const { inbox, resource } = await collectContentForAnalysis(projectId, tree, paraStructure)
+      const { inbox, resource } = await collectContentForAnalysis(vaultId, tree, paraStructure)
 
       if (inbox.length === 0 && resource.length === 0) {
         setSuggestions([])
@@ -148,7 +156,7 @@ ${resource.map((item, i) => `${i + 1}. ${item}`).join('\n')}
 ]`
 
       // Set up quick assistant with the prompt
-      setSelectedProjectId(projectId)
+      setSelectedProjectId(vaultId)
       setInitialPrompt(prompt)
       open()
 
@@ -160,7 +168,15 @@ ${resource.map((item, i) => `${i + 1}. ${item}`).join('\n')}
     } finally {
       setLoading(false)
     }
-  }, [projectId, treeQuery.data, treeQuery.isLoading, treeQuery.error, setInitialPrompt, setSelectedProjectId, open])
+  }, [
+    vaultId,
+    treeQuery.data,
+    treeQuery.isLoading,
+    treeQuery.error,
+    setInitialPrompt,
+    setSelectedProjectId,
+    open
+  ])
 
   /**
    * Parse AI response into topic suggestions

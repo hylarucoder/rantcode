@@ -5,10 +5,12 @@ import type { FsBase } from './fs'
 export function useFsTreeQuery(opts: {
   base?: FsBase
   depth?: number
-  projectId?: string
+  vaultId?: string
   enabled?: boolean
 }) {
-  const { enabled = true, ...input } = opts || {}
+  const { enabled = true, vaultId, ...rest } = opts || {}
+  // Map vaultId to projectId for backend API compatibility
+  const input = { ...rest, projectId: vaultId }
   const options = orpc.fs.tree.queryOptions({ input })
   return useQuery({ ...options, enabled })
 }
@@ -16,10 +18,12 @@ export function useFsTreeQuery(opts: {
 export function useFsFileQuery(opts: {
   base?: FsBase
   path: string
-  projectId?: string
+  vaultId?: string
   enabled?: boolean
 }) {
-  const { enabled = true, ...input } = opts || {}
+  const { enabled = true, vaultId, ...rest } = opts || {}
+  // Map vaultId to projectId for backend API compatibility
+  const input = { ...rest, projectId: vaultId }
   const options = orpc.fs.read.queryOptions({ input })
   return useQuery({ ...options, enabled })
 }

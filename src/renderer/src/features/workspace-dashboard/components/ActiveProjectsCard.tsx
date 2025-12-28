@@ -21,13 +21,12 @@ import { cn } from '@/lib/utils'
 import { useActiveProjects } from '@/features/workspace-dashboard/hooks/useActiveProjects'
 
 interface ActiveProjectsCardProps {
-  vaultId: string
   refreshKey?: number
 }
 
-export function ActiveProjectsCard({ vaultId: projectId, refreshKey }: ActiveProjectsCardProps) {
+export function ActiveProjectsCard({ refreshKey }: ActiveProjectsCardProps) {
   const navigate = useNavigate()
-  const { data: projects, loading, refresh } = useActiveProjects(projectId)
+  const { data: projects, loading, refresh } = useActiveProjects()
 
   useEffect(() => {
     if (refreshKey !== undefined && refreshKey > 0) {

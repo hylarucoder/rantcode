@@ -3,6 +3,7 @@ import type { Message, Session } from '@/features/workspace/types'
 import type { SessionsNamespace } from '@shared/orpc/client-types'
 import type { RunnerEvent } from '@shared/types/webui'
 import { useVaultChatStore, getSessionsApi, EMPTY_SESSIONS } from '../state/chatStore'
+import { useVaultOptional } from '@/app/providers'
 
 /** Helper to sync session operations to backend with error handling */
 async function syncToBackendWithRetry<T>(
@@ -16,7 +17,16 @@ async function syncToBackendWithRetry<T>(
   }
 }
 
-export function useVaultChat(vaultId: string) {
+/**
+ * Vault chat hook with auto vaultId from Context
+ * Supports vaultIdOverride for special cases like Quick Assistant
+ */
+export function useVaultChat(vaultIdOverride?: string) {
+  const ctx = useVaultOptional()
+  const vaultId = vaultIdOverride ?? ctx?.vaultId
+  if (!vaultId) {
+    throw new Error('useVaultChat requires vaultId via parameter or VaultProvider')
+  }
   // 使用 subscribeWithSelector 的选择性订阅能力
   const sessions = useVaultChatStore((s) => s.projects[vaultId]?.sessions ?? EMPTY_SESSIONS)
   // 额外订阅 version，用于驱动日志等流式更新的刷新；无需显式使用其值
@@ -75,7 +85,10 @@ export function useVaultChat(vaultId: string) {
 
   // 在后端创建 session
   const createBackendSession = useCallback(
-    async (api: SessionsNamespace, sessionInput: Omit<Session, 'id'> & { id?: string }): Promise<Session> => {
+    async (
+      api: SessionsNamespace,
+      sessionInput: Omit<Session, 'id'> & { id?: string }
+    ): Promise<Session> => {
       const backendSession = await api.create.call({ vaultId, title: sessionInput.title })
       await syncInitialMessages(api, backendSession.id, sessionInput.messages || [])
       return { ...backendSession, messages: sessionInput.messages || [] }

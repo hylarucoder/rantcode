@@ -13,12 +13,11 @@ import { cn } from '@/lib/utils'
 import { useTopicSuggestions } from '@/features/workspace-dashboard/hooks/useTopicSuggestions'
 
 interface TopicSuggestCardProps {
-  vaultId: string
   refreshKey?: number
 }
 
-export function TopicSuggestCard({ vaultId: projectId }: TopicSuggestCardProps) {
-  const { data: suggestions, loading, error, treeQueryLoading, treeQueryError, generateSuggestions } = useTopicSuggestions(projectId)
+export function TopicSuggestCard({ refreshKey }: TopicSuggestCardProps) {
+  const { data: suggestions, loading, error, treeQueryLoading, treeQueryError, generateSuggestions } = useTopicSuggestions()
 
   const getDifficultyConfig = (difficulty?: string) => {
     switch (difficulty) {

@@ -19,3 +19,11 @@ export function useVault(): { vaultId: string } {
   }
   return ctx
 }
+
+/**
+ * Optional version for components that may be outside VaultProvider
+ * or hooks that support vaultIdOverride parameter
+ */
+export function useVaultOptional(): { vaultId: string } | null {
+  return useContext(VaultContext) ?? null
+}

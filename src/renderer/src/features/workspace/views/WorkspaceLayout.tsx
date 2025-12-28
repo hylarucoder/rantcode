@@ -114,7 +114,7 @@ export function WorkspaceLayout({
       <div className="flex h-full min-h-0">
         <ActivityBar activeView={activeView} onViewChange={setActiveView} />
         <div className="flex-1 overflow-hidden">
-          <DashboardPanel vaultId={vault.id} onOpenInDocs={handleOpenInDocs} />
+          <DashboardPanel onOpenInDocs={handleOpenInDocs} />
         </div>
       </div>
     )
@@ -126,7 +126,7 @@ export function WorkspaceLayout({
       <div className="flex h-full min-h-0">
         <ActivityBar activeView={activeView} onViewChange={setActiveView} />
         <div className="flex-1 overflow-hidden">
-          <GitPanel vaultId={vault.id} />
+          <GitPanel />
         </div>
       </div>
     )
@@ -138,7 +138,7 @@ export function WorkspaceLayout({
       <div className="flex h-full min-h-0">
         <ActivityBar activeView={activeView} onViewChange={setActiveView} />
         <div className="flex-1 overflow-hidden">
-          <KanbanPanel vaultId={vault.id} onChatWithFile={handleChatWithFile} />
+          <KanbanPanel onChatWithFile={handleChatWithFile} />
         </div>
       </div>
     )
@@ -162,7 +162,7 @@ export function WorkspaceLayout({
       <div className="flex h-full min-h-0">
         <ActivityBar activeView={activeView} onViewChange={setActiveView} />
         <div className="flex-1 overflow-hidden">
-          <TopicPoolPanel vaultId={vault.id} />
+          <TopicPoolPanel />
         </div>
       </div>
     )
@@ -174,7 +174,7 @@ export function WorkspaceLayout({
       <div className="flex h-full min-h-0">
         <ActivityBar activeView={activeView} onViewChange={setActiveView} />
         <div className="flex-1 overflow-hidden">
-          <ThumbnailPoolPanel vaultId={vault.id} />
+          <ThumbnailPoolPanel />
         </div>
       </div>
     )

@@ -15,12 +15,11 @@ import { RecentCollectionCard } from './RecentCollectionCard'
 import { TopicSuggestCard } from './TopicSuggestCard'
 
 interface DashboardPanelProps {
-  vaultId: string
   /** 点击采集条目时在侧边栏打开文档 */
   onOpenInDocs?: (path: string) => void
 }
 
-export function DashboardPanel({ vaultId: projectId, onOpenInDocs }: DashboardPanelProps) {
+export function DashboardPanel({ onOpenInDocs }: DashboardPanelProps) {
   const [refreshKey, setRefreshKey] = useState(0)
   const [isRefreshing, setIsRefreshing] = useState(false)
 
@@ -81,16 +80,12 @@ export function DashboardPanel({ vaultId: projectId, onOpenInDocs }: DashboardPa
       <div className="flex-1 overflow-auto p-6">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* Top Row: Stats + Active Projects */}
-          <CreatorStatsCard projectId={projectId} refreshKey={refreshKey} />
-          <ActiveProjectsCard projectId={projectId} refreshKey={refreshKey} />
+          <CreatorStatsCard refreshKey={refreshKey} />
+          <ActiveProjectsCard refreshKey={refreshKey} />
 
           {/* Bottom Row: Topic Suggestions + Recent Collections */}
-          <TopicSuggestCard projectId={projectId} refreshKey={refreshKey} />
-          <RecentCollectionCard
-            projectId={projectId}
-            refreshKey={refreshKey}
-            onItemClick={onOpenInDocs}
-          />
+          <TopicSuggestCard refreshKey={refreshKey} />
+          <RecentCollectionCard refreshKey={refreshKey} onItemClick={onOpenInDocs} />
         </div>
       </div>
     </div>

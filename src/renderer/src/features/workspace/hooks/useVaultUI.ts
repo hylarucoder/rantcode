@@ -2,12 +2,19 @@ import { useEffect } from 'react'
 import type { RightPanelTab, ActivityView } from '@/features/workspace/types'
 import type { PreviewTocItem } from '@/features/preview/types'
 import { useVaultUIStore } from '../state/uiStore'
+import { useVaultOptional } from '@/app/providers'
 
 /**
  * 完整的项目 UI hook，包含自动初始化
  * 用于主要的容器组件（如 SessionsView, WorkspaceLayout）
+ * 自动从 VaultProvider 获取 vaultId，支持 override 用于特殊场景
  */
-export function useVaultUI(vaultId: string) {
+export function useVaultUI(vaultIdOverride?: string) {
+  const ctx = useVaultOptional()
+  const vaultId = vaultIdOverride ?? ctx?.vaultId
+  if (!vaultId) {
+    throw new Error('useVaultUI requires vaultId via parameter or VaultProvider')
+  }
   // 检查项目是否已存在，用于初始化判断
   const projectExists = useVaultUIStore((s) => !!s.projects[vaultId])
 
@@ -20,9 +27,7 @@ export function useVaultUI(vaultId: string) {
   const previewRendering = useVaultUIStore((s) => s.projects[vaultId]?.previewRendering ?? false)
   const previewToc = useVaultUIStore((s) => s.projects[vaultId]?.previewToc ?? [])
   // 时间显示模式
-  const timeDisplayMode = useVaultUIStore(
-    (s) => s.projects[vaultId]?.timeDisplayMode ?? 'relative'
-  )
+  const timeDisplayMode = useVaultUIStore((s) => s.projects[vaultId]?.timeDisplayMode ?? 'relative')
   // Sessions/Assistants 面板状态
   const chatPanelTab = useVaultUIStore((s) => s.projects[vaultId]?.chatPanelTab ?? 'sessions')
   const showArchivedSessions = useVaultUIStore(
@@ -31,9 +36,7 @@ export function useVaultUI(vaultId: string) {
   // Git 面板状态
   const gitSelectedFile = useVaultUIStore((s) => s.projects[vaultId]?.gitSelectedFile ?? null)
   const gitViewMode = useVaultUIStore((s) => s.projects[vaultId]?.gitViewMode ?? 'unified')
-  const gitStagedExpanded = useVaultUIStore(
-    (s) => s.projects[vaultId]?.gitStagedExpanded ?? true
-  )
+  const gitStagedExpanded = useVaultUIStore((s) => s.projects[vaultId]?.gitStagedExpanded ?? true)
   const gitUnstagedExpanded = useVaultUIStore(
     (s) => s.projects[vaultId]?.gitUnstagedExpanded ?? true
   )
@@ -107,9 +110,7 @@ export function useVaultUI(vaultId: string) {
  * 用于频繁渲染的组件（如 MessageTimestamp），避免重复初始化和过多 selectors
  */
 export function useTimeDisplayMode(vaultId: string) {
-  const timeDisplayMode = useVaultUIStore(
-    (s) => s.projects[vaultId]?.timeDisplayMode ?? 'relative'
-  )
+  const timeDisplayMode = useVaultUIStore((s) => s.projects[vaultId]?.timeDisplayMode ?? 'relative')
   const setTimeDisplayMode = useVaultUIStore((s) => s.setTimeDisplayMode)
 
   return { timeDisplayMode, setTimeDisplayMode }

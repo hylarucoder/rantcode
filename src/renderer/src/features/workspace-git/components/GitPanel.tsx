@@ -25,14 +25,18 @@ import { orpc } from '@/lib/orpcQuery'
 import { useQuickAssistantStore } from '@/features/quick-assistant'
 import { useVaultUI } from '@/features/workspace/hooks/useVaultUI'
 import { useGitAutoRefresh } from '../hooks/useGitAutoRefresh'
+import { useVault } from '@/app/providers'
 
 import { GitFileList, DiffView } from './index'
 
 interface GitPanelProps {
-  projectId: string
+  // No vaultId prop needed - auto-consumed from Context
 }
 
-export function GitPanel({ projectId }: GitPanelProps) {
+export function GitPanel(_props: GitPanelProps) {
+  const { vaultId } = useVault()
+  // Alias for compatibility with existing internal code
+  const projectId = vaultId
   const { t } = useTranslation()
 
   // 从 store 获取持久化状态
@@ -45,7 +49,7 @@ export function GitPanel({ projectId }: GitPanelProps) {
     setGitViewMode: setViewMode,
     setGitStagedExpanded: setStagedExpanded,
     setGitUnstagedExpanded: setUnstagedExpanded
-  } = useVaultUI(projectId)
+  } = useVaultUI()
 
   // 临时 UI 状态（不需要持久化）
   const [isRefreshing, setIsRefreshing] = useState(false)

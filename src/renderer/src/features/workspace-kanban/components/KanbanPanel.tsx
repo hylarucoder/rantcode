@@ -57,6 +57,7 @@ import {
 import type { Task, TaskStatus, TaskPriority } from '@shared/schemas/task'
 import { parseFrontmatter, updateFrontmatter, titleFromFilename } from '@/features/workspace/utils/frontmatterParser'
 import { safeParseTaskFrontmatter } from '@shared/schemas/task'
+import { useVault } from '@/app/providers'
 
 /**
  * 类型守卫：检查是否为有效的 TaskPriority
@@ -79,7 +80,6 @@ function isFsTreeNode(node: unknown): node is FsTreeNode {
 }
 
 interface KanbanPanelProps {
-  vaultId: string
   onChatWithFile?: (filePath: string) => void
 }
 
@@ -124,7 +124,10 @@ function isTaskStatus(v: unknown): v is TaskStatus {
   )
 }
 
-export function KanbanPanel({ vaultId: projectId, onChatWithFile }: KanbanPanelProps) {
+export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
+  const { vaultId } = useVault()
+  // Alias for compatibility with existing internal code
+  const projectId = vaultId
   const { t } = useTranslation()
   const log = useMemo(() => getLogger('workspace.kanban'), [])
 
@@ -211,7 +214,7 @@ export function KanbanPanel({ vaultId: projectId, onChatWithFile }: KanbanPanelP
   const taskTreeQuery = useFsTreeQuery({
     base: FS_BASE_KEYS.RANTNOTE,
     depth: 2,
-    projectId,
+    vaultId: projectId,
     enabled: !!projectId
   })
 

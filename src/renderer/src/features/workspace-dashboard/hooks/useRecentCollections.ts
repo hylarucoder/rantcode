@@ -11,8 +11,12 @@ import { getParaStructure } from '@/features/workspace-dashboard/utils/paraScann
 import { parseFrontmatter, titleFromFilename } from '@/features/workspace/utils/frontmatterParser'
 import { collectMarkdownFiles, findNodeByPath } from '@/features/workspace/utils/fileTreeUtils'
 import { FS_BASE_KEYS } from '@shared/constants'
+import { useVault } from '@/app/providers'
 
-export function useRecentCollections(projectId: string, limit = 5) {
+export function useRecentCollections(vaultIdOverride?: string, limit = 5) {
+  const ctx = useVault()
+  const vaultId = vaultIdOverride ?? ctx.vaultId
+
   const [collections, setCollections] = useState<RecentCollection[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -20,12 +24,12 @@ export function useRecentCollections(projectId: string, limit = 5) {
   const treeQuery = useFsTreeQuery({
     base: FS_BASE_KEYS.PROJECT_ROOT,
     depth: 3,
-    vaultId: projectId,
-    enabled: !!projectId
+    vaultId,
+    enabled: !!vaultId
   })
 
   const loadCollections = useCallback(async () => {
-    if (!projectId || !treeQuery.data) {
+    if (!vaultId || !treeQuery.data) {
       setCollections([])
       setLoading(false)
       return
@@ -56,7 +60,7 @@ export function useRecentCollections(projectId: string, limit = 5) {
         const { content } = await fetchFile({
           base: FS_BASE_KEYS.PROJECT_ROOT,
           path: file.path,
-          vaultId: projectId
+          vaultId
         })
 
         const fm = parseFrontmatter(content)
@@ -82,7 +86,7 @@ export function useRecentCollections(projectId: string, limit = 5) {
 
     setCollections(recentCollections.slice(0, limit))
     setLoading(false)
-  }, [projectId, treeQuery.data, limit])
+  }, [vaultId, treeQuery.data, limit])
 
   useEffect(() => {
     void loadCollections()

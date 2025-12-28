@@ -11,8 +11,12 @@ import { getParaStructure, isThisWeek } from '@/features/workspace-dashboard/uti
 import { parseFrontmatter } from '@/features/workspace/utils/frontmatterParser'
 import { collectMarkdownFiles, findNodeByPath } from '@/features/workspace/utils/fileTreeUtils'
 import { FS_BASE_KEYS } from '@shared/constants'
+import { useVault } from '@/app/providers'
 
-export function useCreatorStats(projectId: string) {
+export function useCreatorStats(vaultIdOverride?: string) {
+  const ctx = useVault()
+  const vaultId = vaultIdOverride ?? ctx.vaultId
+
   const [stats, setStats] = useState<CreatorStats | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -20,12 +24,12 @@ export function useCreatorStats(projectId: string) {
   const treeQuery = useFsTreeQuery({
     base: FS_BASE_KEYS.PROJECT_ROOT,
     depth: 3,
-    vaultId: projectId,
-    enabled: !!projectId
+    vaultId,
+    enabled: !!vaultId
   })
 
   const loadStats = useCallback(async () => {
-    if (!projectId || !treeQuery.data) {
+    if (!vaultId || !treeQuery.data) {
       setStats(null)
       setLoading(false)
       return
@@ -59,7 +63,7 @@ export function useCreatorStats(projectId: string) {
           const { content } = await fetchFile({
             base: FS_BASE_KEYS.PROJECT_ROOT,
             path: file.path,
-            vaultId: projectId
+            vaultId
           })
           if (checkFn(content)) {
             count++
@@ -107,7 +111,7 @@ export function useCreatorStats(projectId: string) {
       lastUpdated: new Date().toISOString()
     })
     setLoading(false)
-  }, [projectId, treeQuery.data])
+  }, [vaultId, treeQuery.data])
 
   useEffect(() => {
     void loadStats()
