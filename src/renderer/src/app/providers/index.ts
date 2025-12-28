@@ -1,2 +1,2 @@
 export { VaultsProvider, useVaults } from './VaultsProvider'
-export { VaultProvider, VaultContext, useVault } from './VaultProvider'
+export { VaultProvider, VaultContext, useVault, useVaultOptional } from './VaultProvider'

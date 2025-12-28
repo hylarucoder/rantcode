@@ -288,7 +288,7 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
               fetchFile({
                 base: FS_BASE_KEYS.RANTNOTE,
                 path: file.path,
-                projectId
+                vaultId: projectId
               }),
               FILE_TIMEOUT_MS,
               file.path
@@ -455,7 +455,7 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
         const { content } = await fetchFile({
           base: FS_BASE_KEYS.RANTNOTE,
           path: task.filePath,
-          projectId
+          vaultId: projectId
         })
 
         const newContent = updateFrontmatter(content, 'status', newStatus)
@@ -466,14 +466,14 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
               base: string
               path: string
               content: string
-              projectId: string
+              vaultId: string
             }) => Promise<{ ok: boolean }>
           }
         ).call({
           base: FS_BASE_KEYS.RANTNOTE,
           path: task.filePath,
           content: newContent,
-          projectId
+          vaultId: projectId
         })
 
         const columnLabel = TASK_COLUMNS.find((c) => c.id === newStatus)?.labelKey
@@ -612,7 +612,7 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
         await orpc.fs.remove.call({
           base: FS_BASE_KEYS.RANTNOTE,
           path: task.filePath,
-          projectId
+          vaultId: projectId
         })
 
         toast.success('任务已删除')

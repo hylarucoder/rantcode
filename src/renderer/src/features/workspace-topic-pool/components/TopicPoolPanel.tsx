@@ -190,7 +190,7 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
           const { content } = await fetchFile({
             base: FS_BASE_KEYS.RANTNOTE,
             path: activeTopic.id,
-            projectId
+            vaultId: projectId
           })
 
           const existingTopic = parseTopicMDX(activeTopic.id, content)
@@ -210,7 +210,7 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
             base: FS_BASE_KEYS.RANTNOTE,
             path: activeTopic.id,
             content: newContent,
-            projectId
+            vaultId: projectId
           })
 
           toast.success('状态已更新')
@@ -247,7 +247,7 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
           const { content } = await fetchFile({
             base: FS_BASE_KEYS.RANTNOTE,
             path: activeTopic.id,
-            projectId
+            vaultId: projectId
           })
 
           const existingTopic = parseTopicMDX(activeTopic.id, content)
@@ -267,7 +267,7 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
             base: FS_BASE_KEYS.RANTNOTE,
             path: activeTopic.id,
             content: newContent,
-            projectId
+            vaultId: projectId
           })
 
           toast.success('状态已更新')
@@ -346,7 +346,7 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
           base: FS_BASE_KEYS.RANTNOTE,
           path: topicId,
           content,
-          projectId
+          vaultId: projectId
         })
 
         console.log('[TopicPool] Write result:', result)
@@ -374,7 +374,7 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
         const { content } = await fetchFile({
           base: FS_BASE_KEYS.RANTNOTE,
           path: topicId,
-          projectId
+          vaultId: projectId
         })
 
         const existingTopic = parseTopicMDX(topicId, content)
@@ -397,7 +397,7 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
           base: FS_BASE_KEYS.RANTNOTE,
           path: topicId,
           content: newContent,
-          projectId
+          vaultId: projectId
         })
 
         // 写入成功后更新 store
@@ -422,7 +422,7 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
         await orpc.fs.remove.call({
           base: FS_BASE_KEYS.RANTNOTE,
           path: topic.id,
-          projectId
+          vaultId: projectId
         })
 
         // 删除成功后才做乐观更新
@@ -454,7 +454,7 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
         const { content } = await fetchFile({
           base: FS_BASE_KEYS.RANTNOTE,
           path: topic.id,
-          projectId
+          vaultId: projectId
         })
 
         const existingTopic = parseTopicMDX(topic.id, content)
@@ -474,7 +474,7 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
           base: FS_BASE_KEYS.RANTNOTE,
           path: topic.id,
           content: newContent,
-          projectId
+          vaultId: projectId
         })
 
         toast.success('状态已更新')

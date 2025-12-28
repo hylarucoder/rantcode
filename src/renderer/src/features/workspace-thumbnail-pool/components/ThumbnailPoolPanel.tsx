@@ -147,7 +147,7 @@ export function ThumbnailPoolPanel(_props: ThumbnailPoolPanelProps) {
             base: FS_BASE_KEYS.RANTNOTE,
             path: imagePath,
             content: uint8Array,
-            projectId
+            vaultId: projectId
           })
 
           // 创建缩略图元数据文件
@@ -163,7 +163,7 @@ export function ThumbnailPoolPanel(_props: ThumbnailPoolPanelProps) {
             base: FS_BASE_KEYS.RANTNOTE,
             path: thumbnailId,
             content: metadata,
-            projectId
+            vaultId: projectId
           })
         }
 
