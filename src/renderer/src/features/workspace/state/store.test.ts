@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { useProjectChatStore } from './chatStore'
-import { useProjectUIStore } from './uiStore'
+import { useVaultChatStore } from './chatStore'
+import { useVaultUIStore } from './uiStore'
 import type { Session } from '@/features/workspace/types'
 import type { RunnerEvent } from '@shared/types/webui'
 
@@ -22,18 +22,18 @@ const baseSession: Session = {
 }
 
 beforeEach(() => {
-  useProjectChatStore.setState({ projects: {} })
-  useProjectUIStore.setState({ projects: {} })
+  useVaultChatStore.setState({ projects: {} })
+  useVaultUIStore.setState({ projects: {} })
 })
 
 afterEach(() => {
-  useProjectChatStore.setState({ projects: {} })
-  useProjectUIStore.setState({ projects: {} })
+  useVaultChatStore.setState({ projects: {} })
+  useVaultUIStore.setState({ projects: {} })
 })
 
-describe('useProjectChatStore', () => {
+describe('useVaultChatStore', () => {
   it('initializes project and appends messages', () => {
-    const chatStore = useProjectChatStore.getState()
+    const chatStore = useVaultChatStore.getState()
     chatStore.ensure(PROJECT_ID, () => ({
       sessions: [baseSession],
       activeSessionId: baseSession.id
@@ -43,14 +43,14 @@ describe('useProjectChatStore', () => {
       { id: 'user-1', role: 'user', content: 'hello' }
     ])
 
-    const project = useProjectChatStore.getState().projects[PROJECT_ID]
+    const project = useVaultChatStore.getState().projects[PROJECT_ID]
     expect(project?.sessions).toHaveLength(1)
     expect(project?.sessions[0].messages).toHaveLength(2)
     expect(project?.activeSessionId).toBe(baseSession.id)
   })
 
   it('applies codex log, text and exit events to assistant message', () => {
-    const chatStore = useProjectChatStore.getState()
+    const chatStore = useVaultChatStore.getState()
     chatStore.ensure(PROJECT_ID, () => ({
       sessions: [baseSession],
       activeSessionId: baseSession.id
@@ -66,7 +66,7 @@ describe('useProjectChatStore', () => {
 
     chatStore.applyRunnerEvent(PROJECT_ID, logEvent)
 
-    const afterLog = useProjectChatStore.getState().projects[PROJECT_ID]?.sessions[0].messages[0]
+    const afterLog = useVaultChatStore.getState().projects[PROJECT_ID]?.sessions[0].messages[0]
     expect(afterLog?.logs).toHaveLength(1)
     expect(afterLog?.logs?.[0].text).toBe('echo')
 
@@ -80,7 +80,7 @@ describe('useProjectChatStore', () => {
 
     chatStore.applyRunnerEvent(PROJECT_ID, textEvent)
 
-    const afterText = useProjectChatStore.getState().projects[PROJECT_ID]?.sessions[0].messages[0]
+    const afterText = useVaultChatStore.getState().projects[PROJECT_ID]?.sessions[0].messages[0]
     expect(afterText?.output).toBe('Hello world')
 
     const exitEvent: RunnerEvent = {
@@ -92,20 +92,20 @@ describe('useProjectChatStore', () => {
     }
     chatStore.applyRunnerEvent(PROJECT_ID, exitEvent)
 
-    const afterExit = useProjectChatStore.getState().projects[PROJECT_ID]?.sessions[0].messages[0]
+    const afterExit = useVaultChatStore.getState().projects[PROJECT_ID]?.sessions[0].messages[0]
     expect(afterExit?.status).toBe('success')
   })
 })
 
-describe('useProjectUIStore', () => {
+describe('useVaultUIStore', () => {
   it('updates UI preferences independently', () => {
-    const uiStore = useProjectUIStore.getState()
+    const uiStore = useVaultUIStore.getState()
     uiStore.ensure(PROJECT_ID)
     uiStore.setSelectedDocPath(PROJECT_ID, 'docs/readme.mdx')
     uiStore.setRightTab(PROJECT_ID, 'trace')
     uiStore.setPreviewTocOpen(PROJECT_ID, true)
 
-    const project = useProjectUIStore.getState().projects[PROJECT_ID]
+    const project = useVaultUIStore.getState().projects[PROJECT_ID]
     expect(project?.selectedDocPath).toBe('docs/readme.mdx')
     expect(project?.rightTab).toBe('trace')
     expect(project?.previewTocOpen).toBe(true)

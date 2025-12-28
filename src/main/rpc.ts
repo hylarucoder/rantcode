@@ -5,8 +5,8 @@
  * 新代码建议直接从 './services' 导入。
  */
 
-export { SystemService, FsService, ProjectService, GitService } from './services'
-export { resolveProjectRoot, resolveBaseDir } from './services/projects'
+export { SystemService, FsService, VaultService, GitService } from './services'
+export { resolveVaultRoot, resolveBaseDir } from './services/vaults'
 
 // Re-export types for backward compatibility
-export type { Session, Message } from '../shared/orpc/schemas'
+export type { Session, Message } from '@shared/orpc/schemas'

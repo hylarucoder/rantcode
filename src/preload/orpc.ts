@@ -2,14 +2,14 @@ import { ipcRenderer } from 'electron'
 import { createORPCClient } from '@orpc/client'
 import { RPCLink } from '@orpc/client/message-port'
 import type { ContractRouterClient } from '@orpc/contract'
-import type { RantnoteContract } from '../shared/orpc/contract'
+import type { RantnoteContract } from '@shared/orpc/contract'
 import type {
   NotifyTopic,
   NotifyPayloadMap,
   SubscribeNotifyFn,
   NotifyMessage
-} from '../shared/notify'
-import { IPC_ORPC_CONNECT, IPC_ORPC_NOTIFY_CONNECT } from '../shared/constants/ipc'
+} from '@shared/notify'
+import { IPC_ORPC_CONNECT, IPC_ORPC_NOTIFY_CONNECT } from '@shared/constants/ipc'
 
 // Extend MessagePort to include optional start() method
 type MessagePortWithStart = MessagePort & {

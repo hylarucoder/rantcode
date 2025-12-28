@@ -13,11 +13,11 @@ import { readGeneralSettings } from './settings/general'
 import type { GeneralSettings } from './settings/general'
 import { onGeneralChange } from './settings/store'
 import { applyAutoLaunch } from './settings/autoLaunch'
-import { generalSettingsSchema } from '../shared/orpc/schemas'
+import { generalSettingsSchema } from '@shared/orpc/schemas'
 import { initDatabase, closeDatabase } from './db/client'
-import { humanizeDuration } from '../shared/utils/humanize'
+import { humanizeDuration } from '@shared/utils/humanize'
 import { updateService } from './updater'
-import { SHELL_COMMAND_TIMEOUT_MS } from '../shared/config/constants'
+import { SHELL_COMMAND_TIMEOUT_MS } from '@shared/config/constants'
 
 // 修复 macOS/Linux 打包后 PATH 环境变量问题
 // GUI 应用不会继承 shell 的 PATH，导致找不到 node/codex/claude-code 等命令

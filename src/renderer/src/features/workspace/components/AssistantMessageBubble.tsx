@@ -6,13 +6,13 @@ import { MessageTimestamp } from './MessageTimestamp'
 
 interface AssistantMessageBubbleProps {
   text: string
-  projectId: string
+  vaultId: string
   timestamp?: number
 }
 
 export const AssistantMessageBubble = memo(function AssistantMessageBubble({
   text,
-  projectId,
+  vaultId,
   timestamp
 }: AssistantMessageBubbleProps) {
   const { copied, copy } = useCopyToClipboard()
@@ -44,7 +44,7 @@ export const AssistantMessageBubble = memo(function AssistantMessageBubble({
         </div>
         <MessageTimestamp
           timestamp={timestamp}
-          projectId={projectId}
+          vaultId={vaultId}
           className="ml-1"
         />
       </div>

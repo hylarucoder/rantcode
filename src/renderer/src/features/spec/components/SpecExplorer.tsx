@@ -24,7 +24,7 @@ import {
   useDocsStore,
   useDocsTreeAutoRefetch
 } from '../state/docsStore'
-import { useProject } from '@/app/providers'
+import { useVault } from '@/app/providers'
 import { FILE_TREE_DEPTH } from '../constants'
 import type { FsTreeNode, SpecDocMeta } from '@/types'
 import type { FsBase } from '@shared/constants'
@@ -60,7 +60,7 @@ export default function SpecExplorer({
   } = usePreviewDocument()
   const initialDocOpenedRef = useRef(false)
   const treeBaseRef = useRef<FsBase>(DEFAULT_FS_BASE)
-  const { projectId } = useProject()
+  const { vaultId: projectId } = useVault()
   useDocsWatcher(projectId)
   const setInitialDocContent = useDocsStore((state) => state.setInitialContent)
   const liveDocEntry = useDocContent(projectId, doc?.path)

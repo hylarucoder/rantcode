@@ -54,12 +54,12 @@ export const sessionSchema = z.object({
 })
 
 export const createSessionInputSchema = z.object({
-  projectId: z.string(),
+  vaultId: z.string(),
   title: z.string().optional()
 })
 
 export const updateSessionInputSchema = z.object({
-  projectId: z.string(),
+  vaultId: z.string(),
   sessionId: z.string(),
   title: z.string().optional(),
   runnerContexts: runnerContextMapSchema.optional(),
@@ -68,37 +68,37 @@ export const updateSessionInputSchema = z.object({
 })
 
 export const deleteSessionInputSchema = z.object({
-  projectId: z.string(),
+  vaultId: z.string(),
   sessionId: z.string()
 })
 
 export const appendMessagesInputSchema = z.object({
-  projectId: z.string(),
+  vaultId: z.string(),
   sessionId: z.string(),
   messages: z.array(messageSchema)
 })
 
 export const updateMessageInputSchema = z.object({
-  projectId: z.string(),
+  vaultId: z.string(),
   sessionId: z.string(),
   messageId: z.string(),
   patch: messageSchema.partial()
 })
 
 export const listSessionsInputSchema = z.object({
-  projectId: z.string(),
+  vaultId: z.string(),
   /** 是否包含已归档的会话，默认 false */
   includeArchived: z.boolean().optional()
 })
 
 export const getSessionInputSchema = z.object({
-  projectId: z.string(),
+  vaultId: z.string(),
   sessionId: z.string()
 })
 
 /** 获取消息日志输入 */
 export const getMessageLogsInputSchema = z.object({
-  projectId: z.string(),
+  vaultId: z.string(),
   sessionId: z.string(),
   traceId: z.string(),
   offset: z.number().optional(),
@@ -114,7 +114,7 @@ export const logsResultSchema = z.object({
 
 /** 追加日志输入 */
 export const appendLogInputSchema = z.object({
-  projectId: z.string(),
+  vaultId: z.string(),
   sessionId: z.string(),
   traceId: z.string(),
   entry: logEntrySchema

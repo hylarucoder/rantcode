@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useProject } from '@/app/providers'
+import { useVault } from '@/app/providers'
 import { fetchFile } from '@/features/spec'
 import { parseAgentTrace, type TraceSession } from '@/lib/logParsers'
 import { useAutoScrollBottom } from '@/shared/hooks/useAutoScroll'
 import { TraceEventItem } from './TraceEventItem'
 
 export default function AgentTracePreview() {
-  const { projectId } = useProject()
+  const { vaultId: projectId } = useVault()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [sessions, setSessions] = useState<TraceSession[]>([])

@@ -2,13 +2,13 @@ import path from 'node:path'
 import fs from 'node:fs/promises'
 import chokidar, { type FSWatcher } from 'chokidar'
 import type { WebContents } from 'electron'
-import type { DocsWatcherEvent } from '../shared/types/webui'
+import type { DocsWatcherEvent } from '@shared/types/webui'
 import { resolveBaseDir } from './rpc'
 import { notifyDocs } from './notifyBridge'
 import { loggerService } from './services/loggerService'
-import { FS_BASE_KEYS } from '../shared/constants'
+import { FS_BASE_KEYS } from '@shared/constants'
 
-type ProjectKey = string
+type VaultKey = string
 
 const DEFAULT_WORKSPACE_KEY = '__default__'
 
@@ -44,10 +44,10 @@ interface WatchEntry {
 
 // IPC 请求类型已移除（改用 oRPC）；仅保留内部函数与类型。
 
-const watchers = new Map<ProjectKey, WatchEntry>()
-const contentsToProjects = new Map<number, Set<ProjectKey>>()
+const watchers = new Map<VaultKey, WatchEntry>()
+const contentsToProjects = new Map<number, Set<VaultKey>>()
 
-function toProjectKey(projectId?: string): ProjectKey {
+function toVaultKey(projectId?: string): VaultKey {
   const trimmed = projectId?.trim()
   return trimmed && trimmed.length > 0 ? trimmed : DEFAULT_WORKSPACE_KEY
 }
@@ -78,8 +78,8 @@ async function readFileContent(filePath: string): Promise<string | undefined> {
 
 // ============ 辅助函数：广播文件事件 ============
 function broadcastFileEvent(
-  key: ProjectKey,
-  projectId: string | undefined,
+  key: VaultKey,
+  vaultId: string | undefined,
   baseDir: string,
   changeType: 'add' | 'change' | 'unlink',
   filePath: string
@@ -102,8 +102,8 @@ function broadcastFileEvent(
 
 // ============ 辅助函数：处理文件变更事件 ============
 async function handleFileChange(
-  key: ProjectKey,
-  projectId: string | undefined,
+  key: VaultKey,
+  vaultId: string | undefined,
   baseDir: string,
   changeType: 'add' | 'change' | 'unlink',
   filePath: string
@@ -132,8 +132,8 @@ async function handleFileChange(
 
 // ============ 辅助函数：带错误处理的 emit ============
 async function emitFileEventWithErrorHandling(
-  key: ProjectKey,
-  projectId: string | undefined,
+  key: VaultKey,
+  vaultId: string | undefined,
   baseDir: string,
   changeType: 'add' | 'change' | 'unlink',
   filePath: string
@@ -154,7 +154,7 @@ async function emitFileEventWithErrorHandling(
   }
 }
 
-async function createWatcher(key: ProjectKey, projectId?: string): Promise<WatchEntry> {
+async function createWatcher(key: VaultKey, projectId?: string): Promise<WatchEntry> {
   const baseDir = await resolveBaseDir(FS_BASE_KEYS.RANTNOTE, projectId)
   const stat = await fs.stat(baseDir).catch(() => null)
   if (!stat || !stat.isDirectory()) {
@@ -246,7 +246,7 @@ async function createWatcher(key: ProjectKey, projectId?: string): Promise<Watch
   return entry
 }
 
-async function ensureWatcher(key: ProjectKey, projectId?: string): Promise<WatchEntry> {
+async function ensureWatcher(key: VaultKey, projectId?: string): Promise<WatchEntry> {
   const existing = watchers.get(key)
   if (existing) {
     // 取消 TTL 定时器（有新订阅进来了）
@@ -259,7 +259,7 @@ async function ensureWatcher(key: ProjectKey, projectId?: string): Promise<Watch
   return createWatcher(key, projectId)
 }
 
-function broadcast(key: ProjectKey, payload: DocsWatcherEvent): void {
+function broadcast(key: VaultKey, payload: DocsWatcherEvent): void {
   const entry = watchers.get(key)
   if (!entry) return
   for (const [contentsId] of entry.subscribers) {
@@ -274,7 +274,7 @@ function broadcast(key: ProjectKey, payload: DocsWatcherEvent): void {
  * 延迟关闭 watcher（TTL 机制）
  * 避免用户频繁打开/关闭面板时反复创建销毁 watcher
  */
-function scheduleWatcherClose(key: ProjectKey): void {
+function scheduleWatcherClose(key: VaultKey): void {
   const entry = watchers.get(key)
   if (!entry) return
 
@@ -292,7 +292,7 @@ function scheduleWatcherClose(key: ProjectKey): void {
 /**
  * 立即关闭 watcher（内部使用）
  */
-async function doStopWatcher(key: ProjectKey): Promise<void> {
+async function doStopWatcher(key: VaultKey): Promise<void> {
   const entry = watchers.get(key)
   if (!entry) return
 
@@ -316,10 +316,10 @@ async function doStopWatcher(key: ProjectKey): Promise<void> {
 }
 
 export async function addDocsSubscriber(
-  projectId: string | undefined,
+  vaultId: string | undefined,
   contents: WebContents
 ): Promise<void> {
-  const key = toProjectKey(projectId)
+  const key = toVaultKey(projectId)
   const entry = await ensureWatcher(key, projectId)
   const currentCount = entry.subscribers.get(contents.id) ?? 0
   entry.subscribers.set(contents.id, currentCount + 1)
@@ -334,8 +334,8 @@ export async function addDocsSubscriber(
   contentsToProjects.get(contents.id)?.add(key)
 }
 
-export function removeDocsSubscriber(projectId: string | undefined, contentsId: number): void {
-  const key = toProjectKey(projectId)
+export function removeDocsSubscriber(vaultId: string | undefined, contentsId: number): void {
+  const key = toVaultKey(projectId)
   const entry = watchers.get(key)
   if (!entry) return
   const currentCount = entry.subscribers.get(contentsId)

@@ -1,6 +1,8 @@
 import { app } from 'electron'
-import type { UpdateChannel } from '../../shared/types/update'
-import { GITHUB_CONFIG } from '../../shared/config/github'
+import type { UpdateChannel } from '@shared/types/update'
+
+export type { UpdateChannel }
+import { GITHUB_CONFIG } from '@shared/config/github'
 
 /**
  * 检测当前应用的更新渠道

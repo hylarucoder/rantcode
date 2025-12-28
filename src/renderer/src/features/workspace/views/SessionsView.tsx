@@ -1,13 +1,13 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
-import type { ProjectInfo } from '@/types'
+import type { VaultInfo } from '@/types'
 import { WorkspaceLayout } from '@/features/workspace/views/WorkspaceLayout'
 import { usePreviewDocument } from '@/features/preview'
-import { useProjectUI } from '@/features/workspace/hooks/useProjectUI'
-import { useProjects } from '@/app/providers'
+import { useVaultUI } from '@/features/workspace/hooks/useVaultUI'
+import { useVaults } from '@/app/providers'
 
 interface SessionsViewProps {
-  project: ProjectInfo
+  vault: VaultInfo
 }
 
 /**
@@ -18,17 +18,17 @@ interface SessionsViewProps {
  *
  * TODO: 考虑重命名为 BrowseView 或 WorkspaceView
  */
-export default function SessionsView({ project }: SessionsViewProps) {
+export default function SessionsView({ vault }: SessionsViewProps) {
   const navigate = useNavigate()
-  const { removeProject } = useProjects()
+  const { removeVault } = useVaults()
 
-  const projectId = project.id
+  const vaultId = vault.id
   const {
     setSelectedDocPath,
     setPreviewHtml,
     setPreviewRendering,
     setPreviewToc
-  } = useProjectUI(projectId)
+  } = useVaultUI(vaultId)
 
   const {
     html: previewHtml,
@@ -46,21 +46,21 @@ export default function SessionsView({ project }: SessionsViewProps) {
     setPreviewToc(previewToc)
   }, [previewHtml, previewRendering, previewToc, setPreviewHtml, setPreviewRendering, setPreviewToc])
 
-  const handleRemoveProject = async () => {
-    if (!project) return
+  const handleRemoveVault = async () => {
+    if (!vault) return
     const ok = window.confirm(
-      `确定要从列表中移除 ${project.name || project.repoPath} 吗？文件仍保留在磁盘上。`
+      `确定要从列表中移除 ${vault.name || vault.repoPath} 吗？文件仍保留在磁盘上。`
     )
     if (!ok) return
-    await removeProject(project.id)
+    await removeVault(vault.id)
     void navigate('/')
   }
 
   return (
     <WorkspaceLayout
-      project={project}
+      vault={vault}
       onDocChange={handlePreviewDocChange}
-      onRemoveProject={() => void handleRemoveProject()}
+      onRemoveProject={() => void handleRemoveVault()}
     />
   )
 }

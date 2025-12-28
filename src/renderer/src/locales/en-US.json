@@ -39,7 +39,7 @@
     }
   },
   "layout": {
-    "projects": "Projects",
+    "vaults": "Vaults",
     "noProjects": "No projects",
     "selectProject": "Select project",
     "noProjectsYet": "No projects yet",
@@ -64,8 +64,8 @@
     "execFailed": "Execution failed",
     "execError": "Execution error"
   },
-  "projects": {
-    "title": "Projects",
+  "vaults": {
+    "title": "Vaults",
     "empty": "No projects yet",
     "emptyHint": "Select an existing workspace or add a new local repository to start working.",
     "loadingProjects": "Loading projects…",

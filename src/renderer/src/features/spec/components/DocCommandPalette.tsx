@@ -11,7 +11,7 @@ import {
 import { useFsTreeQuery, fetchFile } from '@/features/spec'
 import { FILE_TREE_DEPTH } from '@/features/spec/constants'
 import type { FsTreeNode, SpecDocMeta } from '@/types'
-import { useProject } from '@/app/providers'
+import { useVault } from '@/app/providers'
 import type { FsBase } from '@shared/constants'
 import { FS_BASE_KEYS } from '@shared/constants'
 
@@ -41,7 +41,7 @@ export default function DocCommandPalette({
 }: {
   onDocChange: (doc: SpecDocMeta | null) => void
 }) {
-  const { projectId } = useProject()
+  const { vaultId: projectId } = useVault()
   const [open, setOpen] = useState(false)
   const docsTree = useFsTreeQuery({ base: '.rantnote', depth: FILE_TREE_DEPTH, projectId, enabled: !!projectId })
   const repoTree = useFsTreeQuery({

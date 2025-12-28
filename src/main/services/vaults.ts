@@ -5,12 +5,13 @@ import * as path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { loggerService } from './loggerService'
 import { getProjectsStorePath as getProjectsStorePathFromPaths } from '../paths'
-import type { ProjectInfo, CreateProjectInput, UpdateProjectInput } from '@shared/orpc/schemas'
+import { isErrnoException, getErrorMessage } from '@shared/utils/errorLike'
+import type { VaultInfo, CreateVaultInput, UpdateVaultInput } from '@shared/orpc/schemas'
 import { FS_BASE_KEYS, DEFAULT_FS_BASE, type FsBase } from '@shared/constants'
 
-type ProjectRecord = ProjectInfo
+type VaultRecord = VaultInfo
 
-const projectStoreLog = loggerService.child('projects.store')
+const vaultStoreLog = loggerService.child('vaults.store')
 
 async function gitRoot(cwd: string): Promise<string | null> {
   return new Promise((resolve) => {
@@ -25,35 +26,35 @@ async function gitRoot(cwd: string): Promise<string | null> {
   })
 }
 
-function getProjectsStorePath(): string {
+function getVaultsStorePath(): string {
   return getProjectsStorePathFromPaths()
 }
 
 /**
- * 内存缓存 + 原子写入的 projects store
+ * 内存缓存 + 原子写入的 vaults store
  * 避免每次操作都读写整个文件
  */
-class ProjectStore {
-  private cache: ProjectRecord[] | null = null
+class VaultStore {
+  private cache: VaultRecord[] | null = null
   private writeQueue: Promise<void> = Promise.resolve()
 
   /**
-   * 从缓存或文件读取项目列表
+   * 从缓存或文件读取笔记库列表
    */
-  async read(): Promise<ProjectRecord[]> {
+  async read(): Promise<VaultRecord[]> {
     if (this.cache !== null) {
       return this.cache
     }
 
-    const file = getProjectsStorePath()
+    const file = getVaultsStorePath()
     const t0 = Date.now()
     try {
       const raw = await fs.readFile(file, 'utf8')
-      const parsed = JSON.parse(raw) as ProjectRecord[]
+      const parsed = JSON.parse(raw) as VaultRecord[]
       const dt = Date.now() - t0
 
       if (!Array.isArray(parsed)) {
-        projectStoreLog.warn('projects store invalid payload', {
+        vaultStoreLog.warn('vaults store invalid payload', {
           file,
           durationMs: dt,
           size: raw.length
@@ -65,7 +66,7 @@ class ProjectStore {
       this.cache = parsed
 
       if (dt > 50) {
-        projectStoreLog.debug('projects store loaded slowly', {
+        vaultStoreLog.debug('vaults store loaded slowly', {
           file,
           durationMs: dt,
           size: raw.length,
@@ -73,33 +74,33 @@ class ProjectStore {
         })
       }
       return parsed
-    } catch (err) {
+    } catch (err: unknown) {
       const dt = Date.now() - t0
-      if ((err as NodeJS.ErrnoException)?.code === 'ENOENT') {
-        projectStoreLog.debug('projects store missing, initializing empty list', {
+      if (isErrnoException(err) && err.code === 'ENOENT') {
+        vaultStoreLog.debug('vaults store missing, initializing empty list', {
           file,
           durationMs: dt
         })
         this.cache = []
         return []
       }
-      projectStoreLog.error('failed to read projects store', {
+      vaultStoreLog.error('failed to read vaults store', {
         file,
         durationMs: dt,
-        message: (err as { message?: string })?.message
+        message: getErrorMessage(err)
       })
       throw err
     }
   }
 
   /**
-   * 原子写入项目列表（先写临时文件，再重命名）
+   * 原子写入笔记库列表（先写临时文件，再重命名）
    */
-  private async writeAtomic(projects: ProjectRecord[]): Promise<void> {
-    const file = getProjectsStorePath()
+  private async writeAtomic(vaults: VaultRecord[]): Promise<void> {
+    const file = getVaultsStorePath()
     const tmpFile = `${file}.tmp`
     const t0 = Date.now()
-    const payload = JSON.stringify(projects, null, 2)
+    const payload = JSON.stringify(vaults, null, 2)
 
     try {
       await fs.mkdir(path.dirname(file), { recursive: true })
@@ -107,22 +108,22 @@ class ProjectStore {
       await fs.rename(tmpFile, file)
 
       const dt = Date.now() - t0
-      this.cache = projects
+      this.cache = vaults
 
-      projectStoreLog.debug('projects store saved', {
+      vaultStoreLog.debug('vaults store saved', {
         file,
         durationMs: dt,
         size: payload.length,
-        records: projects.length
+        records: vaults.length
       })
-    } catch (err) {
+    } catch (err: unknown) {
       const dt = Date.now() - t0
-      projectStoreLog.error('failed to write projects store', {
+      vaultStoreLog.error('failed to write vaults store', {
         file,
         durationMs: dt,
         size: payload.length,
-        records: projects.length,
-        message: (err as { message?: string })?.message
+        records: vaults.length,
+        message: getErrorMessage(err)
       })
       throw err
     }
@@ -131,8 +132,8 @@ class ProjectStore {
   /**
    * 入队写入操作，保证顺序和并发安全
    */
-  enqueueWrite(projects: ProjectRecord[]): Promise<void> {
-    this.writeQueue = this.writeQueue.then(() => this.writeAtomic(projects))
+  enqueueWrite(vaults: VaultRecord[]): Promise<void> {
+    this.writeQueue = this.writeQueue.then(() => this.writeAtomic(vaults))
     return this.writeQueue
   }
 
@@ -144,11 +145,11 @@ class ProjectStore {
   }
 }
 
-const projectStore = new ProjectStore()
+const vaultStore = new VaultStore()
 
-async function resolveProjectById(id: string): Promise<ProjectRecord | undefined> {
-  const projects = await projectStore.read()
-  return projects.find((p) => p.id === id)
+async function resolveVaultById(id: string): Promise<VaultRecord | undefined> {
+  const vaults = await vaultStore.read()
+  return vaults.find((v) => v.id === id)
 }
 
 function normalizeRepoPath(repoPath: string): string {
@@ -173,11 +174,11 @@ async function ensureOrCreateDirectory(dirPath: string): Promise<void> {
   }
 }
 
-export async function resolveProjectRoot(projectId?: string): Promise<string> {
-  if (projectId) {
-    const existing = await resolveProjectById(projectId)
+export async function resolveVaultRoot(vaultId?: string): Promise<string> {
+  if (vaultId) {
+    const existing = await resolveVaultById(vaultId)
     if (!existing) {
-      throw new Error(`Workspace ${projectId} not found`)
+      throw new Error(`Workspace ${vaultId} not found`)
     }
     await ensureDirectoryExists(existing.repoPath)
     return normalizeRepoPath(existing.repoPath)
@@ -196,9 +197,9 @@ async function resolveDefaultRepoRoot(): Promise<string> {
 
 export async function resolveBaseDir(
   baseKey: FsBase | undefined,
-  projectId?: string
+  vaultId?: string
 ): Promise<string> {
-  const root = path.resolve(await resolveProjectRoot(projectId))
+  const root = path.resolve(await resolveVaultRoot(vaultId))
   const key = baseKey ?? DEFAULT_FS_BASE
   switch (key) {
     case FS_BASE_KEYS.PROJECT_ROOT:
@@ -214,53 +215,53 @@ export async function resolveBaseDir(
   }
 }
 
-export class ProjectService {
-  async list(): Promise<ProjectInfo[]> {
-    return projectStore.read()
+export class VaultService {
+  async list(): Promise<VaultInfo[]> {
+    return vaultStore.read()
   }
 
-  async add(input: CreateProjectInput): Promise<ProjectInfo> {
+  async add(input: CreateVaultInput): Promise<VaultInfo> {
     if (!input?.repoPath) {
       throw new Error('repoPath is required')
     }
     const repoPath = normalizeRepoPath(input.repoPath)
     await ensureDirectoryExists(repoPath)
-    const projects = await projectStore.read()
-    const duplicate = projects.find((p) => normalizeRepoPath(p.repoPath) === repoPath)
+    const vaults = await vaultStore.read()
+    const duplicate = vaults.find((v) => normalizeRepoPath(v.repoPath) === repoPath)
     if (duplicate) {
-      throw new Error('Project already exists')
+      throw new Error('Vault already exists')
     }
     const now = new Date().toISOString()
-    const project: ProjectRecord = {
+    const vault: VaultRecord = {
       id: randomUUID(),
       name: input.name?.trim() || path.basename(repoPath),
       repoPath,
       createdAt: now,
       updatedAt: now
     }
-    projects.push(project)
-    await projectStore.enqueueWrite(projects)
-    return project
+    vaults.push(vault)
+    await vaultStore.enqueueWrite(vaults)
+    return vault
   }
 
-  async update(input: UpdateProjectInput): Promise<ProjectInfo> {
+  async update(input: UpdateVaultInput): Promise<VaultInfo> {
     if (!input?.id) {
       throw new Error('id is required')
     }
-    const projects = await projectStore.read()
-    const idx = projects.findIndex((p) => p.id === input.id)
+    const vaults = await vaultStore.read()
+    const idx = vaults.findIndex((v) => v.id === input.id)
     if (idx === -1) {
-      throw new Error('Project not found')
+      throw new Error('Vault not found')
     }
-    const current = projects[idx]
+    const current = vaults[idx]
     if (input.repoPath) {
       const repoPath = normalizeRepoPath(input.repoPath)
       await ensureDirectoryExists(repoPath)
-      const duplicate = projects.find(
-        (p) => p.id !== input.id && normalizeRepoPath(p.repoPath) === repoPath
+      const duplicate = vaults.find(
+        (v) => v.id !== input.id && normalizeRepoPath(v.repoPath) === repoPath
       )
       if (duplicate) {
-        throw new Error('Another project already uses this path')
+        throw new Error('Another vault already uses this path')
       }
       current.repoPath = repoPath
     }
@@ -271,8 +272,8 @@ export class ProjectService {
       }
     }
     current.updatedAt = new Date().toISOString()
-    projects[idx] = current
-    await projectStore.enqueueWrite(projects)
+    vaults[idx] = current
+    await vaultStore.enqueueWrite(vaults)
     return current
   }
 
@@ -280,12 +281,12 @@ export class ProjectService {
     if (!opts?.id) {
       throw new Error('id is required')
     }
-    const projects = await projectStore.read()
-    const filtered = projects.filter((p) => p.id !== opts.id)
-    if (filtered.length === projects.length) {
-      throw new Error('Project not found')
+    const vaults = await vaultStore.read()
+    const filtered = vaults.filter((v) => v.id !== opts.id)
+    if (filtered.length === vaults.length) {
+      throw new Error('Vault not found')
     }
-    await projectStore.enqueueWrite(filtered)
+    await vaultStore.enqueueWrite(filtered)
     return { ok: true }
   }
 

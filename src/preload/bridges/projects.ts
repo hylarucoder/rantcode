@@ -1,5 +1,5 @@
 import type { ContractRouterClient } from '@orpc/contract'
-import type { RantnoteContract } from '../../shared/orpc/contract'
+import type { RantnoteContract } from '@shared/orpc/contract'
 
 export interface ProjectsBridge {
   pickRepoPath(): Promise<{ path: string } | null>

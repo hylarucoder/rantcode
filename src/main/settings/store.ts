@@ -1,4 +1,5 @@
 import { generalSettingsSchema } from '@shared/orpc/schemas'
+import { z } from 'zod'
 import type { GeneralSettings } from '@shared/orpc/schemas'
 import { createJsonStore } from './jsonStore'
 
@@ -19,9 +20,9 @@ const defaults: GeneralSettings = {
 // 使用 createJsonStore 替代 electron-store
 const settingsStore = createJsonStore<{ general: GeneralSettings }>('settings.json', {
   defaultValue: { general: defaults },
-  schema: {
+  schema: z.object({
     general: generalSettingsSchema
-  }
+  })
 })
 
 // 简单的事件监听器，用于模拟 onDidChange

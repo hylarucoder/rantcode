@@ -111,7 +111,7 @@ function rowToMessage(row: MessageRow): Message {
  * 获取项目的所有会话
  */
 export async function listSessions(
-  projectId: string,
+  vaultId: string,
   options?: { includeArchived?: boolean }
 ): Promise<Session[]> {
   const db = getDatabase()
@@ -119,8 +119,8 @@ export async function listSessions(
 
   // 构建查询条件
   const whereCondition = includeArchived
-    ? eq(sessions.projectId, projectId)
-    : and(eq(sessions.projectId, projectId), eq(sessions.archived, false))
+    ? eq(sessions.vaultId, vaultId)
+    : and(eq(sessions.vaultId, vaultId), eq(sessions.archived, false))
 
   const sessionRows = await db
     .select()
@@ -152,12 +152,12 @@ export async function listSessions(
 /**
  * 获取单个会话
  */
-export async function getSession(projectId: string, sessionId: string): Promise<Session | null> {
+export async function getSession(vaultId: string, sessionId: string): Promise<Session | null> {
   const db = getDatabase()
 
   const [sessionRow] = await db.select().from(sessions).where(eq(sessions.id, sessionId)).limit(1)
 
-  if (!sessionRow || sessionRow.projectId !== projectId) return null
+  if (!sessionRow || sessionRow.vaultId !== vaultId) return null
 
   const messageRows = await db
     .select()
@@ -171,14 +171,14 @@ export async function getSession(projectId: string, sessionId: string): Promise<
 /**
  * 创建新会话
  */
-export async function createSession(projectId: string, title?: string): Promise<Session> {
+export async function createSession(vaultId: string, title?: string): Promise<Session> {
   const db = getDatabase()
   const now = new Date().toISOString()
   const id = crypto.randomUUID()
 
   const newSession = {
     id,
-    projectId,
+    vaultId,
     title: title || `会话 ${new Date().toLocaleString('zh-CN')}`,
     runnerContexts: null,
     createdAt: now,
@@ -200,7 +200,7 @@ export async function createSession(projectId: string, title?: string): Promise<
  * 更新会话
  */
 export async function updateSession(
-  projectId: string,
+  vaultId: string,
   sessionId: string,
   data: { title?: string; runnerContexts?: RunnerContextMap; archived?: boolean }
 ): Promise<Session | null> {
@@ -223,19 +223,19 @@ export async function updateSession(
 
   await db.update(sessions).set(updateData).where(eq(sessions.id, sessionId))
 
-  return getSession(projectId, sessionId)
+  return getSession(vaultId, sessionId)
 }
 
 /**
  * 删除会话
  */
-export async function deleteSession(projectId: string, sessionId: string): Promise<void> {
+export async function deleteSession(vaultId: string, sessionId: string): Promise<void> {
   const db = getDatabase()
 
   // 先验证会话属于该项目
   const [session] = await db.select().from(sessions).where(eq(sessions.id, sessionId)).limit(1)
 
-  if (session && session.projectId === projectId) {
+  if (session && session.vaultId === vaultId) {
     // CASCADE 会自动删除关联的消息
     await db.delete(sessions).where(eq(sessions.id, sessionId))
   }
@@ -245,7 +245,7 @@ export async function deleteSession(projectId: string, sessionId: string): Promi
  * 追加消息到会话
  */
 export async function appendMessages(
-  projectId: string,
+  vaultId: string,
   sessionId: string,
   newMessages: Message[]
 ): Promise<Session | null> {
@@ -254,7 +254,7 @@ export async function appendMessages(
 
   // 验证会话存在且属于该项目
   const [session] = await db.select().from(sessions).where(eq(sessions.id, sessionId)).limit(1)
-  if (!session || session.projectId !== projectId) return null
+  if (!session || session.vaultId !== vaultId) return null
 
   // 插入消息
   for (const msg of newMessages) {
@@ -277,14 +277,14 @@ export async function appendMessages(
   // 更新会话的 updatedAt
   await db.update(sessions).set({ updatedAt: now }).where(eq(sessions.id, sessionId))
 
-  return getSession(projectId, sessionId)
+  return getSession(vaultId, sessionId)
 }
 
 /**
  * 更新单条消息
  */
 export async function updateMessage(
-  projectId: string,
+  vaultId: string,
   sessionId: string,
   messageId: string,
   patch: Partial<Message>
@@ -294,7 +294,7 @@ export async function updateMessage(
 
   // 验证会话存在且属于该项目
   const [session] = await db.select().from(sessions).where(eq(sessions.id, sessionId)).limit(1)
-  if (!session || session.projectId !== projectId) return
+  if (!session || session.vaultId !== vaultId) return
 
   const updateData: Partial<typeof messages.$inferInsert> = {}
 

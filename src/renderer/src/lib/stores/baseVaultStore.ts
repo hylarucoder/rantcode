@@ -2,7 +2,7 @@
  * Base Project Store Factory
  *
  * Provides common patterns for project-scoped Zustand stores.
- * Each project's state is isolated by projectId.
+ * Each project's state is isolated by vaultId.
  */
 
 import { create } from 'zustand'
@@ -14,8 +14,8 @@ import { immer } from 'zustand/middleware/immer'
  */
 export interface ProjectStoreState<T> {
   projects: Record<string, T>
-  ensure: (projectId: string, initializer?: () => Partial<T>) => void
-  reset: (projectId: string) => void
+  ensure: (vaultId: string, initializer?: () => Partial<T>) => void
+  reset: (vaultId: string) => void
 }
 
 /**
@@ -57,9 +57,9 @@ export interface CreateProjectStoreOptions<T> {
  *   name: 'kanban',
  *   defaultState: () => ({ tasks: [], loading: true }),
  *   additionalState: (set, get) => ({
- *     setLoading: (projectId, loading) => {
+ *     setLoading: (vaultId, loading) => {
  *       set((state) => {
- *         const ws = state.projects[projectId]
+ *         const ws = state.projects[vaultId]
  *         if (!ws) return
  *         ws.loading = loading
  *       })
@@ -76,21 +76,21 @@ export function createProjectStore<T extends object>(
   const baseState: ProjectStoreState<T> = {
     projects: {},
 
-    ensure: (projectId, initializer) =>
+    ensure: (vaultId, initializer) =>
       set((state: ProjectStoreState<T>) => {
-        const current = state.projects[projectId]
+        const current = state.projects[vaultId]
         if (current) {
           if (!initializer) return
           const patch = initializer() ?? {}
           Object.assign(current, patch)
           return
         }
-        state.projects[projectId] = { ...defaultState(), ...initializer?.() }
+        state.projects[vaultId] = { ...defaultState(), ...initializer?.() }
       }),
 
-    reset: (projectId) =>
+    reset: (vaultId) =>
       set((state: ProjectStoreState<T>) => {
-        delete state.projects[projectId]
+        delete state.projects[vaultId]
       })
   }
 

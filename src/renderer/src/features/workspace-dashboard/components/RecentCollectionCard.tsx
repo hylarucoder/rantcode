@@ -13,14 +13,14 @@ import { cn } from '@/lib/utils'
 import { useRecentCollections } from '@/features/workspace-dashboard/hooks/useRecentCollections'
 
 interface RecentCollectionCardProps {
-  projectId: string
+  vaultId: string
   refreshKey?: number
   /** 点击采集条目时的回调，传入文件路径 */
   onItemClick?: (path: string) => void
 }
 
 export function RecentCollectionCard({
-  projectId,
+  vaultId: projectId,
   refreshKey,
   onItemClick
 }: RecentCollectionCardProps) {

@@ -3,28 +3,28 @@ import type { WebContents } from 'electron'
 import {
   os,
   setHiddenRouterContract,
-  StandardRPCHandler,
-  createServerPeerHandleRequestFn,
   type Context
 } from '@orpc/server'
+import { StandardRPCHandler } from '@orpc/server/standard'
+import { createServerPeerHandleRequestFn } from '@orpc/server/standard-peer'
 import { ServerPeer } from '@orpc/standard-server-peer'
 import type { EncodedMessage } from '@orpc/standard-server-peer'
 // Optionally import the shared contract for alignment (types only)
-import { contract as rantnoteContract } from '../shared/orpc/contract'
-import { SystemService, FsService, ProjectService, GitService } from './rpc'
+import { contract as rantnoteContract } from '@shared/orpc/contract'
+import { SystemService, FsService, VaultService, GitService } from './rpc'
 import { dbSessionService } from './db/services/sessionService'
 import { addDocsSubscriber, removeDocsSubscriber } from './docsWatcher'
 import { registerNotifyPort, unregisterNotifyPort } from './notifyBridge'
 import { loggerService } from './services/loggerService'
-import { getErrorMessage } from '../shared/utils/errorLike'
+import { getErrorMessage } from '@shared/utils/errorLike'
 import { z } from 'zod'
 import * as fs from 'node:fs/promises'
-import { SLOW_ORPC_THRESHOLD_MS, PROCESS_KILL_TIMEOUT } from '../shared/config/constants'
-import { IPC_ORPC_CONNECT, IPC_ORPC_NOTIFY_CONNECT, IPC_ORPC_ERROR } from '../shared/constants/ipc'
-import type { GeneralSettings } from '../shared/orpc/schemas'
-import type { MessagePortMainWithStart } from '../shared/types/electron'
+import { SLOW_ORPC_THRESHOLD_MS, PROCESS_KILL_TIMEOUT } from '@shared/config/constants'
+import { IPC_ORPC_CONNECT, IPC_ORPC_NOTIFY_CONNECT, IPC_ORPC_ERROR } from '@shared/constants/ipc'
+import type { GeneralSettings } from '@shared/orpc/schemas'
+import type { MessagePortMainWithStart } from '@shared/types/electron'
 import {
-  createProjectInputSchema,
+  createVaultInputSchema,
   fsFileSchema,
   fsReadInputSchema,
   fsWriteInputSchema,
@@ -33,9 +33,9 @@ import {
   fsTreeNodeSchema,
   healthResponseSchema,
   okResponseSchema,
-  projectInfoSchema,
-  removeProjectInputSchema,
-  updateProjectInputSchema,
+  vaultInfoSchema,
+  removeVaultInputSchema,
+  updateVaultInputSchema,
   catalogSchema,
   claudeVendorsCatalogSchema,
   claudeVendorConfigSchema,
@@ -65,7 +65,7 @@ import {
   agentsInfoSchema,
   updateStateSchema,
   updateInfoSchema
-} from '../shared/orpc/schemas'
+} from '@shared/orpc/schemas'
 import { updateService } from './updater'
 import { spawn } from 'node:child_process'
 import {
@@ -94,7 +94,7 @@ const notifyDestroyTracked = new Set<number>()
 export function setupOrpcBridge(): void {
   const system = new SystemService()
   const fsSvc = new FsService()
-  const projects = new ProjectService()
+  const vaults = new VaultService()
   const gitSvc = new GitService()
   const sessionSvc = dbSessionService
 
@@ -292,25 +292,25 @@ export function setupOrpcBridge(): void {
         .output(okResponseSchema)
         .handler(withInputErrorHandler('fs.remove', (input) => fsSvc.remove(input)))
     },
-    projects: {
+    vaults: {
       list: os
-        .output(projectInfoSchema.array())
-        .handler(withErrorHandler('projects.list', () => projects.list())),
+        .output(vaultInfoSchema.array())
+        .handler(withErrorHandler('vaults.list', () => vaults.list())),
       add: os
-        .input(createProjectInputSchema)
-        .output(projectInfoSchema)
-        .handler(withInputErrorHandler('projects.add', (input) => projects.add(input))),
+        .input(createVaultInputSchema)
+        .output(vaultInfoSchema)
+        .handler(withInputErrorHandler('vaults.add', (input) => vaults.add(input))),
       update: os
-        .input(updateProjectInputSchema)
-        .output(projectInfoSchema)
-        .handler(withInputErrorHandler('projects.update', (input) => projects.update(input))),
+        .input(updateVaultInputSchema)
+        .output(vaultInfoSchema)
+        .handler(withInputErrorHandler('vaults.update', (input) => vaults.update(input))),
       remove: os
-        .input(removeProjectInputSchema)
+        .input(removeVaultInputSchema)
         .output(okResponseSchema)
-        .handler(withInputErrorHandler('projects.remove', (input) => projects.remove(input))),
+        .handler(withInputErrorHandler('vaults.remove', (input) => vaults.remove(input))),
       pickRepoPath: os
         .output(z.union([z.object({ path: z.string() }), z.null()]))
-        .handler(withErrorHandler('projects.pickRepoPath', () => projects.pickRepoPath()))
+        .handler(withErrorHandler('vaults.pickRepoPath', () => vaults.pickRepoPath()))
     },
     providers: {
       get: os
@@ -449,14 +449,14 @@ export function setupOrpcBridge(): void {
     },
     docs: {
       subscribe: os
-        .input(z.object({ projectId: z.string().optional() }))
+        .input(z.object({ vaultId: z.string().optional() }))
         .output(z.object({ ok: z.boolean(), error: z.string().optional() }))
         .handler(async ({ input }) => {
           try {
             // Attach to the renderer that owns the MessagePort connection (focused window)
             const wc = getActiveWebContents()
             if (!wc) return { ok: false, error: 'No active window' }
-            await addDocsSubscriber(input.projectId, wc)
+            await addDocsSubscriber(input.vaultId, wc)
             return { ok: true }
           } catch (err: unknown) {
             const msg = getErrorMessage(err) || 'subscribe failed'
@@ -469,7 +469,7 @@ export function setupOrpcBridge(): void {
         .handler(async ({ input }) => {
           try {
             const wc = getActiveWebContents()
-            if (wc) removeDocsSubscriber(input.projectId, wc.id)
+            if (wc) removeDocsSubscriber(input.vaultId, wc.id)
           } catch {
             // ignore
           }

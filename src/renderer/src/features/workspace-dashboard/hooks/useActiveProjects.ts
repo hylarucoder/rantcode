@@ -20,7 +20,7 @@ export function useActiveProjects(projectId: string) {
   const treeQuery = useFsTreeQuery({
     base: FS_BASE_KEYS.PROJECT_ROOT,
     depth: 3,
-    projectId,
+    vaultId: projectId,
     enabled: !!projectId
   })
 
@@ -74,7 +74,7 @@ export function useActiveProjects(projectId: string) {
           const { content } = await fetchFile({
             base: FS_BASE_KEYS.PROJECT_ROOT,
             path: indexFile.path,
-            projectId
+            vaultId: projectId
           })
           fm = parseFrontmatter(content)
         }

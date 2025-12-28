@@ -2,7 +2,7 @@ import * as fs from 'node:fs/promises'
 import type { Dirent } from 'node:fs'
 import * as path from 'node:path'
 import type { FsTreeNode, FsFile } from '@shared/orpc/schemas'
-import { resolveBaseDir } from './projects'
+import { resolveBaseDir } from './vaults'
 import { DEFAULT_FS_BASE, type FsBase } from '@shared/constants'
 
 const IGNORED_DIRS = new Set<string>([
@@ -115,12 +115,12 @@ export class FsService {
   async read(opts: {
     base?: FsBase
     path: string
-    projectId?: string
+    vaultId?: string
   }): Promise<FsFile> {
     if (!opts?.path) {
       throw new Error('path is required')
     }
-    const baseDir = await resolveBaseDir(opts.base ?? DEFAULT_FS_BASE, opts.projectId)
+    const baseDir = await resolveBaseDir(opts.base ?? DEFAULT_FS_BASE, opts?.vaultId)
     const absPath = resolvePathInBase(baseDir, opts.path)
     const stat = await fs.stat(absPath).catch(() => null)
     if (!stat || !stat.isFile()) {
@@ -137,7 +137,7 @@ export class FsService {
     base?: FsBase
     path: string
     content: string
-    projectId?: string
+    vaultId?: string
   }): Promise<{ ok: boolean }> {
     if (!opts?.path) {
       throw new Error('path is required')
@@ -145,7 +145,7 @@ export class FsService {
     if (typeof opts.content !== 'string') {
       throw new Error('content is required')
     }
-    const baseDir = await resolveBaseDir(opts.base ?? DEFAULT_FS_BASE, opts.projectId)
+    const baseDir = await resolveBaseDir(opts.base ?? DEFAULT_FS_BASE, opts?.vaultId)
     const absPath = resolvePathInBase(baseDir, opts.path)
     // 确保父目录存在
     const dir = path.dirname(absPath)
@@ -157,12 +157,12 @@ export class FsService {
   async remove(opts: {
     base?: FsBase
     path: string
-    projectId?: string
+    vaultId?: string
   }): Promise<{ ok: boolean }> {
     if (!opts?.path) {
       throw new Error('path is required')
     }
-    const baseDir = await resolveBaseDir(opts.base ?? DEFAULT_FS_BASE, opts.projectId)
+    const baseDir = await resolveBaseDir(opts.base ?? DEFAULT_FS_BASE, opts?.vaultId)
     const absPath = resolvePathInBase(baseDir, opts.path)
     await fs.unlink(absPath)
     return { ok: true }

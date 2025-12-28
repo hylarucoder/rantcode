@@ -118,7 +118,7 @@ export function DocDrawer({
         requestAnimationFrame(() => {
           extractToc()
         })
-      } catch (err) {
+      } catch (err: unknown) {
         console.error('Failed to load document:', err)
         setHtmlContent('<p class="text-muted-foreground">加载文档失败</p>')
         setToc([])

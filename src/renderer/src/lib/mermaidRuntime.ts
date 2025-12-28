@@ -248,7 +248,7 @@ async function renderMermaidWithRetry(
 
   try {
     await renderMermaidOnce(mermaid, el, id, chart)
-  } catch (err1) {
+  } catch (err1: unknown) {
     if (err1 instanceof Error && err1.message === 'Element not visible in DOM') return
 
     console.warn('Mermaid first attempt failed, retrying…', err1)
@@ -257,7 +257,7 @@ async function renderMermaidWithRetry(
 
     try {
       await renderMermaidOnce(mermaid, el, id, chart)
-    } catch (err2) {
+    } catch (err2: unknown) {
       if (err2 instanceof Error && err2.message === 'Element not visible in DOM') return
       console.error('Mermaid render error (after retry):', err2)
       renderMermaidError(el, err2, chartRaw)
@@ -293,7 +293,7 @@ export async function renderMermaidIn(root: HTMLElement, theme: ThemeMode): Prom
   let mermaid: MermaidAPI
   try {
     mermaid = await initializeMermaid(theme)
-  } catch (e) {
+  } catch (e: unknown) {
     console.error('Mermaid bootstrap failed:', e)
     containers.forEach((el) => renderMermaidError(el, e, el.textContent ?? '', true))
     return

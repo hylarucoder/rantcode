@@ -2,16 +2,16 @@ import { Settings, FolderOpen, GitBranch, Clock, Trash2, ExternalLink, Copy } fr
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
-import type { ProjectInfo } from '@/types'
+import type { VaultInfo } from '@/types'
 
 interface ProjectSettingsPanelProps {
-  project: ProjectInfo
+  vault: VaultInfo
   onRemoveProject?: () => void
 }
 
-export function ProjectSettingsPanel({ project, onRemoveProject }: ProjectSettingsPanelProps) {
+export function ProjectSettingsPanel({ vault, onRemoveProject }: ProjectSettingsPanelProps) {
   const handleCopyPath = () => {
-    void navigator.clipboard.writeText(project.repoPath)
+    void navigator.clipboard.writeText(vault.repoPath)
     toast.success('路径已复制到剪贴板')
   }
 
@@ -21,7 +21,7 @@ export function ProjectSettingsPanel({ project, onRemoveProject }: ProjectSettin
         orpc?: (path: string[], input: unknown) => Promise<unknown>
       }
     ).orpc
-    void bridge?.(['app', 'openPath'], project.repoPath)
+    void bridge?.(['app', 'openPath'], vault.repoPath)
   }
 
   return (
@@ -58,7 +58,7 @@ export function ProjectSettingsPanel({ project, onRemoveProject }: ProjectSettin
               <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 项目名称
               </div>
-              <div className="mt-1 text-sm font-medium">{project.name || '未命名项目'}</div>
+              <div className="mt-1 text-sm font-medium">{vault.name || '未命名项目'}</div>
             </div>
           </div>
 
@@ -73,7 +73,7 @@ export function ProjectSettingsPanel({ project, onRemoveProject }: ProjectSettin
               </div>
               <div className="mt-1 flex items-center gap-2">
                 <span className="truncate font-mono text-sm text-foreground/80">
-                  {project.repoPath}
+                  {vault.repoPath}
                 </span>
               </div>
             </div>
@@ -100,7 +100,7 @@ export function ProjectSettingsPanel({ project, onRemoveProject }: ProjectSettin
           </div>
 
           {/* Created At */}
-          {project.createdAt && (
+          {vault.createdAt && (
             <div className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-muted/30">
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-violet-500/10">
                 <Clock className="h-5 w-5 text-violet-500" />
@@ -110,7 +110,7 @@ export function ProjectSettingsPanel({ project, onRemoveProject }: ProjectSettin
                   创建时间
                 </div>
                 <div className="mt-1 text-sm font-medium">
-                  {new Date(project.createdAt).toLocaleString('zh-CN', {
+                  {new Date(vault.createdAt).toLocaleString('zh-CN', {
                     year: 'numeric',
                     month: 'long',
                     day: 'numeric',

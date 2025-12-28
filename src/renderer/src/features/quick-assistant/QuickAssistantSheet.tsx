@@ -18,9 +18,9 @@ import { AgentMessageBubble } from '@/features/workspace/components/AgentMessage
 import { UserMessageBubble } from '@/features/workspace/components/UserMessageBubble'
 import { AssistantMessageBubble } from '@/features/workspace/components/AssistantMessageBubble'
 import { useQuickAssistantStore } from './state/assistantStore'
-import { useProjects, ProjectProvider } from '@/app/providers'
+import { useVaults, VaultProvider } from '@/app/providers'
 import { humanizeDuration } from '@shared/utils/humanize'
-import { useProjectChat } from '@/features/workspace/hooks/useProjectChat'
+import { useVaultChat } from '@/features/workspace/hooks/useVaultChat'
 import { useAgentRunner } from '@/features/workspace/hooks/useAgentRunner'
 import { useSfx } from '@/shared/hooks/useSfx'
 import { playAudioFx } from '@/lib/audioFx'
@@ -102,7 +102,7 @@ export function QuickAssistantSheet() {
     initialPrompt,
     clearInitialPrompt
   } = useQuickAssistantStore()
-  const { projects } = useProjects()
+  const { vaults: projects } = useVaults()
 
   // 当前选中的项目
   const selectedProject = useMemo(
@@ -156,7 +156,7 @@ export function QuickAssistantSheet() {
         className="top-10 flex h-[calc(100%-2.5rem)] w-[420px] flex-col p-0 sm:max-w-[420px]"
         showCloseButton={false}
       >
-        <ProjectProvider projectId={selectedProject.id}>
+        <VaultProvider vaultId={selectedProject.id}>
           <QuickAssistantContent
             project={selectedProject}
             onClose={close}
@@ -165,7 +165,7 @@ export function QuickAssistantSheet() {
             initialPrompt={initialPrompt}
             onInitialPromptConsumed={clearInitialPrompt}
           />
-        </ProjectProvider>
+        </VaultProvider>
       </SheetContent>
     </Sheet>
   )
@@ -195,7 +195,7 @@ function QuickAssistantContent({
   const { t } = useTranslation()
   const navigate = useNavigate()
 
-  const chat = useProjectChat(project.id)
+  const chat = useVaultChat(project.id)
   const sessions = chat.sessions
   const loaded = chat.loaded
   const activeSessionId = chat.activeSessionId ?? sessions[0]?.id ?? null

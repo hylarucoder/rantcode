@@ -39,24 +39,24 @@
     }
   },
   "layout": {
-    "projects": "项目",
-    "noProjects": "暂无项目",
-    "selectProject": "选择项目",
-    "noProjectsYet": "暂无项目",
-    "addOrManageProjects": "添加或管理项目…",
-    "removeCurrentProject": "移除当前项目",
+    "vaults": "笔记库",
+    "noProjects": "暂无笔记库",
+    "selectProject": "选择笔记库",
+    "noProjectsYet": "暂无笔记库",
+    "addOrManageProjects": "添加或管理笔记库…",
+    "removeCurrentProject": "移除当前笔记库",
     "openSettings": "打开设置",
     "openChat": "对话 (⌘/)",
     "toggleTheme": "切换主题"
   },
   "globalChat": {
     "title": "对话",
-    "noProject": "没有可用的项目",
-    "addProjectHint": "请先添加一个项目",
-    "goToProjects": "前往项目列表",
+    "noProject": "没有可用的笔记库",
+    "addProjectHint": "请先添加一个笔记库",
+    "goToProjects": "前往笔记库列表",
     "selectSession": "选择会话",
     "newSession": "新建会话",
-    "welcome": "你可以询问关于这个项目的任何问题。",
+    "welcome": "你可以询问关于这个笔记库的任何问题。",
     "noApiKey": "请先配置 API Key",
     "noApiKeyDesc": "当前选择的 Runner 需要配置 API Key",
     "goToSettings": "去设置",
@@ -64,16 +64,16 @@
     "execFailed": "执行失败",
     "execError": "执行出错"
   },
-  "projects": {
-    "title": "项目",
-    "empty": "暂无项目",
+  "vaults": {
+    "title": "笔记库",
+    "empty": "暂无笔记库",
     "emptyHint": "选择现有工作区或添加本地仓库开始工作",
-    "loadingProjects": "加载项目中…",
+    "loadingProjects": "加载笔记库中…",
     "add": {
-      "title": "添加项目",
-      "button": "新建项目",
-      "firstProject": "添加第一个项目",
-      "description": "通过选择仓库路径创建新项目",
+      "title": "添加笔记库",
+      "button": "新建笔记库",
+      "firstProject": "添加第一个笔记库",
+      "description": "通过选择仓库路径创建新笔记库",
       "name": "名称",
       "namePlaceholder": "My repo",
       "nameHint": "可选的显示名称",
@@ -83,11 +83,11 @@
     },
     "remove": {
       "confirm": "确定从 rantnote 移除 {{name}} 吗？文件将保留在磁盘上。",
-      "success": "项目已移除"
+      "success": "笔记库已移除"
     },
     "errors": {
-      "addFailed": "添加项目失败",
-      "removeFailed": "移除项目失败",
+      "addFailed": "添加笔记库失败",
+      "removeFailed": "移除笔记库失败",
       "selectFolderFailed": "选择文件夹失败"
     }
   },

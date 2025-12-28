@@ -36,7 +36,7 @@ async function collectContentForAnalysis(
 
     for (const file of files) {
       try {
-        const { content } = await fetchFile({ base: FS_BASE_KEYS.PROJECT_ROOT, path: file.path, projectId })
+        const { content } = await fetchFile({ base: FS_BASE_KEYS.PROJECT_ROOT, path: file.path, vaultId: projectId })
         // Extract title and brief content (first 200 chars)
         const fm = parseFrontmatter(content)
         const title = fm.title || file.name
@@ -74,7 +74,7 @@ export function useTopicSuggestions(projectId: string) {
   const treeQuery = useFsTreeQuery({
     base: FS_BASE_KEYS.PROJECT_ROOT,
     depth: 3,
-    projectId,
+    vaultId: projectId,
     enabled: !!projectId
   })
 
@@ -82,8 +82,23 @@ export function useTopicSuggestions(projectId: string) {
    * Generate topic recommendations using AI
    */
   const generateSuggestions = useCallback(async () => {
-    if (!projectId || !treeQuery.data) {
-      setError('无法加载项目数据')
+    if (!projectId) {
+      setError('项目 ID 不存在')
+      return
+    }
+
+    if (treeQuery.isLoading) {
+      setError('正在加载项目数据，请稍候...')
+      return
+    }
+
+    if (treeQuery.error) {
+      setError(`加载失败: ${treeQuery.error.message || '未知错误'}`)
+      return
+    }
+
+    if (!treeQuery.data) {
+      setError('无法加载项目数据，请确保项目目录存在')
       return
     }
 
@@ -145,7 +160,7 @@ ${resource.map((item, i) => `${i + 1}. ${item}`).join('\n')}
     } finally {
       setLoading(false)
     }
-  }, [projectId, treeQuery.data, setInitialPrompt, setSelectedProjectId, open])
+  }, [projectId, treeQuery.data, treeQuery.isLoading, treeQuery.error, setInitialPrompt, setSelectedProjectId, open])
 
   /**
    * Parse AI response into topic suggestions
@@ -167,6 +182,8 @@ ${resource.map((item, i) => `${i + 1}. ${item}`).join('\n')}
     data: suggestions,
     loading,
     error,
+    treeQueryLoading: treeQuery.isLoading,
+    treeQueryError: treeQuery.error,
     generateSuggestions,
     parseSuggestions
   }

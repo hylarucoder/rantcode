@@ -15,12 +15,12 @@ import { RecentCollectionCard } from './RecentCollectionCard'
 import { TopicSuggestCard } from './TopicSuggestCard'
 
 interface DashboardPanelProps {
-  projectId: string
+  vaultId: string
   /** 点击采集条目时在侧边栏打开文档 */
   onOpenInDocs?: (path: string) => void
 }
 
-export function DashboardPanel({ projectId, onOpenInDocs }: DashboardPanelProps) {
+export function DashboardPanel({ vaultId: projectId, onOpenInDocs }: DashboardPanelProps) {
   const [refreshKey, setRefreshKey] = useState(0)
   const [isRefreshing, setIsRefreshing] = useState(false)
 

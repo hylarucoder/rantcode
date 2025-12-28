@@ -16,9 +16,9 @@ import { AgentMessageBubble } from '@/features/workspace/components/AgentMessage
 import { UserMessageBubble } from '@/features/workspace/components/UserMessageBubble'
 import { AssistantMessageBubble } from '@/features/workspace/components/AssistantMessageBubble'
 import { useQuickAssistantStore } from './state/assistantStore'
-import { useProjects, ProjectProvider } from '@/app/providers'
+import { useVaults, VaultProvider } from '@/app/providers'
 import { humanizeDuration } from '@shared/utils/humanize'
-import { useProjectChat } from '@/features/workspace/hooks/useProjectChat'
+import { useVaultChat } from '@/features/workspace/hooks/useVaultChat'
 import { useAgentRunner } from '@/features/workspace/hooks/useAgentRunner'
 import { useSfx } from '@/shared/hooks/useSfx'
 import { playAudioFx } from '@/lib/audioFx'
@@ -106,7 +106,7 @@ export function QuickAssistantPanel() {
     initialPrompt,
     clearInitialPrompt
   } = useQuickAssistantStore()
-  const { projects } = useProjects()
+  const { vaults: projects } = useVaults()
 
   // 拖拽调整宽度
   const panelRef = useRef<HTMLDivElement>(null)
@@ -236,7 +236,7 @@ export function QuickAssistantPanel() {
       >
         <GripVertical className="h-4 w-4 text-muted-foreground/30 opacity-0 hover:opacity-100" />
       </div>
-      <ProjectProvider projectId={selectedProject.id}>
+      <VaultProvider vaultId={selectedProject.id}>
         <QuickAssistantContent
           project={selectedProject}
           onClose={close}
@@ -245,7 +245,7 @@ export function QuickAssistantPanel() {
           initialPrompt={initialPrompt}
           onInitialPromptConsumed={clearInitialPrompt}
         />
-      </ProjectProvider>
+      </VaultProvider>
     </div>
   )
 }
@@ -274,7 +274,7 @@ function QuickAssistantContent({
   const { t } = useTranslation()
   const navigate = useNavigate()
 
-  const chat = useProjectChat(project.id)
+  const chat = useVaultChat(project.id)
   const sessions = chat.sessions
   const loaded = chat.loaded
   const activeSessionId = chat.activeSessionId ?? sessions[0]?.id ?? null

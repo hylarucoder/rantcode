@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import type { RunnerEvent, RunnerRunOptions } from '@shared/types/webui'
-import { resolveProjectRoot } from '../../rpc'
+import { resolveVaultRoot } from '../../rpc'
 import { isErrorLike } from '@shared/utils/errorLike'
 import { buildCodexArgs } from './cli'
 import { findExecutable, RUNNER_CONFIGS } from '../detect'
@@ -225,7 +225,7 @@ export async function runCodex(
     typeof payload?.traceId === 'string' && payload.traceId.length > 0
       ? payload.traceId
       : randomUUID()
-  const repoRoot = await resolveProjectRoot(payload?.projectId)
+  const repoRoot = await resolveVaultRoot(payload?.vaultId)
   const bin = await findExecutable(runner)
   const args =
     runner === 'codex'

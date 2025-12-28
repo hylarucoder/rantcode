@@ -3,7 +3,7 @@ import type { UpdateInfo, ProgressInfo } from 'electron-updater'
 import { app, BrowserWindow } from 'electron'
 import { loggerService } from '../services/loggerService'
 import { detectChannel, getUpdateConfig, type UpdateChannel } from './channel'
-import { getErrorMessage } from '../../../shared/utils/errorLike'
+import { getErrorMessage } from '@shared/utils/errorLike'
 
 const log = loggerService.child('updater')
 

@@ -6,12 +6,12 @@ import type {
   GitDiffHunk,
   GitDiffFile
 } from '@shared/orpc/schemas'
-import { resolveProjectRoot } from './projects'
+import { resolveVaultRoot } from './vaults'
 import { GIT_MAX_BUFFER_SIZE } from '@shared/config/constants'
 
 export class GitService {
-  async status(opts: { projectId: string }): Promise<GitStatus> {
-    const root = await resolveProjectRoot(opts.projectId)
+  async status(opts: { vaultId: string }): Promise<GitStatus> {
+    const root = await resolveVaultRoot(opts.vaultId)
 
     // Get branch info
     const branch = await this.runGit(root, ['branch', '--show-current'])
@@ -62,8 +62,8 @@ export class GitService {
     }
   }
 
-  async diff(opts: { projectId: string; path?: string; staged?: boolean }): Promise<GitDiff> {
-    const root = await resolveProjectRoot(opts.projectId)
+  async diff(opts: { vaultId: string; path?: string; staged?: boolean }): Promise<GitDiff> {
+    const root = await resolveVaultRoot(opts.vaultId)
 
     const args = ['diff', '--unified=3']
     if (opts.staged) {

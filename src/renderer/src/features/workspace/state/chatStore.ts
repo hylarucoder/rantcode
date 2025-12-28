@@ -95,28 +95,28 @@ export type ChatProjectState = {
 
 export interface ChatStoreState {
   projects: Record<string, ChatProjectState>
-  ensure: (projectId: string, initializer?: () => Partial<ChatProjectState>) => void
-  loadFromBackend: (projectId: string) => Promise<void>
-  setSessions: (projectId: string, sessions: Session[]) => void
-  setActiveSessionId: (projectId: string, sessionId: string) => void
-  addSession: (projectId: string, session: Session) => void
-  removeSession: (projectId: string, sessionId: string) => void
-  updateSessionTitle: (projectId: string, sessionId: string, title: string) => void
-  archiveSession: (projectId: string, sessionId: string, archived: boolean) => void
-  appendMessages: (projectId: string, sessionId: string, messages: Message[]) => void
-  applyRunnerEvent: (projectId: string, event: RunnerEvent) => void
+  ensure: (vaultId: string, initializer?: () => Partial<ChatProjectState>) => void
+  loadFromBackend: (vaultId: string) => Promise<void>
+  setSessions: (vaultId: string, sessions: Session[]) => void
+  setActiveSessionId: (vaultId: string, sessionId: string) => void
+  addSession: (vaultId: string, session: Session) => void
+  removeSession: (vaultId: string, sessionId: string) => void
+  updateSessionTitle: (vaultId: string, sessionId: string, title: string) => void
+  archiveSession: (vaultId: string, sessionId: string, archived: boolean) => void
+  appendMessages: (vaultId: string, sessionId: string, messages: Message[]) => void
+  applyRunnerEvent: (vaultId: string, event: RunnerEvent) => void
   // 新增：批量应用多个 Runner 事件，减少 React 重渲染次数
-  applyRunnerEventsBatch: (projectId: string, events: RunnerEvent[]) => void
+  applyRunnerEventsBatch: (vaultId: string, events: RunnerEvent[]) => void
   // 将本地状态同步到后端
-  syncToBackend: (projectId: string, sessionId: string) => Promise<void>
+  syncToBackend: (vaultId: string, sessionId: string) => Promise<void>
   // 同步单个消息到后端（用于 runner 完成后保存结果）
   syncMessageToBackend: (
-    projectId: string,
+    vaultId: string,
     sessionId: string,
     messageId: string,
     immediate?: boolean
   ) => void
-  reset: (projectId: string) => void
+  reset: (vaultId: string) => void
 }
 
 export const defaultChatProjectState = (): ChatProjectState => ({
@@ -127,14 +127,14 @@ export const defaultChatProjectState = (): ChatProjectState => ({
   loaded: false
 })
 
-export const useProjectChatStore = create<ChatStoreState>()(
+export const useVaultChatStore = create<ChatStoreState>()(
   persist(
     subscribeWithSelector(
       immer<ChatStoreState>((set, get) => ({
         projects: {},
-        ensure: (projectId, initializer) =>
+        ensure: (vaultId, initializer) =>
           set((state) => {
-            const current = state.projects[projectId]
+            const current = state.projects[vaultId]
             if (current) {
               // 确保关键字段存在（处理从旧版本持久化恢复的状态）
               if (!current.traceIndex) {
@@ -146,25 +146,25 @@ export const useProjectChatStore = create<ChatStoreState>()(
               return
             }
             const initial = { ...defaultChatProjectState(), ...initializer?.() }
-            state.projects[projectId] = initial
+            state.projects[vaultId] = initial
           }),
-        loadFromBackend: async (projectId) => {
+        loadFromBackend: async (vaultId) => {
           const api = getSessionsApi()
           if (!api) {
-            log.warn('sessions-api-unavailable', { projectId })
+            log.warn('sessions-api-unavailable', { vaultId })
             // API 不可用时也标记为已加载，避免卡住
             set((state) => {
-              const ws = state.projects[projectId]
+              const ws = state.projects[vaultId]
               if (ws) ws.loaded = true
             })
             return
           }
           try {
-            const sessions = await api.list.call({ projectId })
+            const sessions = await api.list.call({ vaultId })
             set((state) => {
-              const ws = state.projects[projectId]
+              const ws = state.projects[vaultId]
               if (!ws) {
-                state.projects[projectId] = {
+                state.projects[vaultId] = {
                   ...defaultChatProjectState(),
                   sessions,
                   loaded: true
@@ -174,7 +174,7 @@ export const useProjectChatStore = create<ChatStoreState>()(
                 ws.loaded = true
               }
               // 重建所有 session 的索引
-              const wsRef = state.projects[projectId]
+              const wsRef = state.projects[vaultId]
               wsRef.traceIndex = {}
               for (const session of wsRef.sessions) {
                 buildTraceIndex(session, session.id, wsRef.traceIndex)
@@ -185,30 +185,30 @@ export const useProjectChatStore = create<ChatStoreState>()(
               }
               wsRef.version += 1
             })
-            log.info('sessions-loaded', { projectId, count: sessions.length })
+            log.info('sessions-loaded', { vaultId, count: sessions.length })
           } catch (err) {
             log.error('sessions-load-failed', err instanceof Error ? err : undefined, {
-              projectId
+              vaultId
             })
             // 加载失败时也标记为已加载，避免卡住
             set((state) => {
-              const ws = state.projects[projectId]
+              const ws = state.projects[vaultId]
               if (ws) ws.loaded = true
             })
           }
         },
-        setSessions: (projectId, sessions) =>
+        setSessions: (vaultId, sessions) =>
           set((state) => {
-            const ws = state.projects[projectId]
+            const ws = state.projects[vaultId]
             if (!ws) {
-              state.projects[projectId] = {
+              state.projects[vaultId] = {
                 ...defaultChatProjectState(),
                 sessions
               }
             } else {
               ws.sessions = sessions
             }
-            const wsRef = state.projects[projectId]
+            const wsRef = state.projects[vaultId]
             // 重建索引
             wsRef.traceIndex = {}
             for (const session of sessions) {
@@ -216,15 +216,15 @@ export const useProjectChatStore = create<ChatStoreState>()(
             }
             wsRef.version += 1
           }),
-        setActiveSessionId: (projectId, sessionId) =>
+        setActiveSessionId: (vaultId, sessionId) =>
           set((state) => {
-            const ws = state.projects[projectId]
+            const ws = state.projects[vaultId]
             if (!ws) return
             ws.activeSessionId = sessionId
           }),
-        addSession: (projectId, session) =>
+        addSession: (vaultId, session) =>
           set((state) => {
-            const ws = state.projects[projectId]
+            const ws = state.projects[vaultId]
             if (!ws) return
             ws.sessions.push(session)
             ws.activeSessionId = session.id
@@ -233,9 +233,9 @@ export const useProjectChatStore = create<ChatStoreState>()(
             // 触发观察 sessions 的组件更新
             ws.version += 1
           }),
-        removeSession: (projectId, sessionId) =>
+        removeSession: (vaultId, sessionId) =>
           set((state) => {
-            const ws = state.projects[projectId]
+            const ws = state.projects[vaultId]
             if (!ws) return
             ws.sessions = ws.sessions.filter((s) => s.id !== sessionId)
             // 清理相关的 traceIndex
@@ -251,32 +251,32 @@ export const useProjectChatStore = create<ChatStoreState>()(
             }
             ws.version += 1
           }),
-        updateSessionTitle: (projectId, sessionId, title) =>
+        updateSessionTitle: (vaultId, sessionId, title) =>
           set((state) => {
-            const ws = state.projects[projectId]
+            const ws = state.projects[vaultId]
             if (!ws) return
             const session = ws.sessions.find((s) => s.id === sessionId)
             if (!session) return
             session.title = title
             ws.version += 1
           }),
-        archiveSession: (projectId, sessionId, archived) =>
+        archiveSession: (vaultId, sessionId, archived) =>
           set((state) => {
-            const ws = state.projects[projectId]
+            const ws = state.projects[vaultId]
             if (!ws) return
             const session = ws.sessions.find((s) => s.id === sessionId)
             if (!session) return
             session.archived = archived
             ws.version += 1
           }),
-        appendMessages: (projectId, sessionId, messages) =>
+        appendMessages: (vaultId, sessionId, messages) =>
           set((state) => {
-            const ws = state.projects[projectId]
+            const ws = state.projects[vaultId]
             if (!ws) return
             const session = ws.sessions.find((s) => s.id === sessionId)
             if (!session) {
               log.error('session-not-found-in-append', undefined, {
-                projectId,
+                vaultId,
                 sessionId
               })
               return
@@ -294,17 +294,17 @@ export const useProjectChatStore = create<ChatStoreState>()(
             // 触发观察 sessions 的组件更新（例如让消息列表实时刷新）
             ws.version += 1
           }),
-        applyRunnerEvent: (projectId, event) =>
+        applyRunnerEvent: (vaultId, event) =>
           set((state) => {
-            const ws = state.projects[projectId]
+            const ws = state.projects[vaultId]
             if (!ws) return
             processRunnerEvent(ws, event)
             // 每次事件后递增版本，触发 UI 更新
             ws.version += 1
           }),
-        applyRunnerEventsBatch: (projectId, events) =>
+        applyRunnerEventsBatch: (vaultId, events) =>
           set((state) => {
-            const ws = state.projects[projectId]
+            const ws = state.projects[vaultId]
             if (!ws) return
             // 批量处理多个事件，只触发一次 set
             let hasUpdates = false
@@ -318,13 +318,13 @@ export const useProjectChatStore = create<ChatStoreState>()(
               ws.version += 1
             }
           }),
-        syncToBackend: async (projectId, sessionId) => {
+        syncToBackend: async (vaultId, sessionId) => {
           const api = getSessionsApi()
           if (!api) {
-            log.warn('sessions-api-unavailable-for-sync', { projectId, sessionId })
+            log.warn('sessions-api-unavailable-for-sync', { vaultId, sessionId })
             return
           }
-          const ws = get().projects[projectId]
+          const ws = get().projects[vaultId]
           if (!ws) return
           const session = ws.sessions.find((s) => s.id === sessionId)
           if (!session) return
@@ -332,7 +332,7 @@ export const useProjectChatStore = create<ChatStoreState>()(
           try {
             // 先更新 session 的基本信息（包括 runnerContexts）
             await api.update.call({
-              projectId,
+              vaultId,
               sessionId,
               title: session.title,
               runnerContexts: session.runnerContexts
@@ -340,16 +340,16 @@ export const useProjectChatStore = create<ChatStoreState>()(
             // 然后同步所有消息（使用 appendMessages 会重复，所以这里只更新整个 session）
             // 由于后端没有 replaceMessages API，我们通过删除再创建的方式实现
             // 但这不太好，让我们改用一个更好的方式：只在消息完成时同步
-            log.info('session-synced', { projectId, sessionId })
+            log.info('session-synced', { vaultId, sessionId })
           } catch (err) {
             log.error('session-sync-failed', err instanceof Error ? err : undefined, {
-              projectId,
+              vaultId,
               sessionId
             })
           }
         },
-        syncMessageToBackend: (projectId, sessionId, messageId, immediate = false) => {
-          const queueKey = `${projectId}:${sessionId}:${messageId}`
+        syncMessageToBackend: (vaultId, sessionId, messageId, immediate = false) => {
+          const queueKey = `${vaultId}:${sessionId}:${messageId}`
 
           // 清除已有的延迟同步
           const existingTimeout = messageSyncQueue.get(queueKey)
@@ -363,14 +363,14 @@ export const useProjectChatStore = create<ChatStoreState>()(
             const api = getSessionsApi()
             if (!api) {
               log.warn('sessions-api-unavailable-for-message-sync', {
-                projectId,
+                vaultId,
                 sessionId,
                 messageId
               })
               return
             }
 
-            const ws = get().projects[projectId]
+            const ws = get().projects[vaultId]
             if (!ws) return
 
             const session = ws.sessions.find((s) => s.id === sessionId)
@@ -381,7 +381,7 @@ export const useProjectChatStore = create<ChatStoreState>()(
 
             try {
               await api.updateMessage.call({
-                projectId,
+                vaultId,
                 sessionId,
                 messageId,
                 patch: {
@@ -393,10 +393,10 @@ export const useProjectChatStore = create<ChatStoreState>()(
                   runner: message.runner
                 }
               })
-              log.debug('message-synced', { projectId, sessionId, messageId })
+              log.debug('message-synced', { vaultId, sessionId, messageId })
             } catch (err) {
               log.error('message-sync-failed', err instanceof Error ? err : undefined, {
-                projectId,
+                vaultId,
                 sessionId,
                 messageId
               })
@@ -411,17 +411,17 @@ export const useProjectChatStore = create<ChatStoreState>()(
             messageSyncQueue.set(queueKey, timeout)
           }
         },
-        reset: (projectId) =>
+        reset: (vaultId) =>
           set((state) => {
             // 清理项目的相关 timeout，防止内存泄漏
             for (const key of messageSyncQueue.keys()) {
-              if (key.startsWith(`${projectId}:`)) {
+              if (key.startsWith(`${vaultId}:`)) {
                 const timeout = messageSyncQueue.get(key)
                 if (timeout) clearTimeout(timeout)
                 messageSyncQueue.delete(key)
               }
             }
-            delete state.projects[projectId]
+            delete state.projects[vaultId]
           })
       }))
     ),
@@ -434,8 +434,8 @@ export const useProjectChatStore = create<ChatStoreState>()(
       // 应用重启后，之前运行的任务不可能还在运行
       onRehydrateStorage: () => (state) => {
         if (!state) return
-        for (const projectId in state.projects) {
-          const ws = state.projects[projectId]
+        for (const vaultId in state.projects) {
+          const ws = state.projects[vaultId]
           // 重置 loaded 状态，强制从后端重新加载
           ws.loaded = false
           for (const session of ws.sessions) {

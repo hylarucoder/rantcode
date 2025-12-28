@@ -89,7 +89,7 @@ export interface Topic {
   sourceRef?: string
   confidence?: number
   competitorRefs?: string[]
-  projectId?: string
+  vaultId?: string
   thumbnailIds?: string[]
   tags?: string[]
   createdAt: string

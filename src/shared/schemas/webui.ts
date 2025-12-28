@@ -15,7 +15,7 @@ export type DocsWatcherChangeType = z.infer<typeof docsWatcherChangeTypeSchema>
  * Docs Watcher Ready Event Schema
  */
 export const docsWatcherReadySchema = z.object({
-  projectId: z.string().optional(),
+  vaultId: z.string().optional(),
   kind: z.literal('ready'),
   root: z.string()
 })
@@ -24,7 +24,7 @@ export const docsWatcherReadySchema = z.object({
  * Docs Watcher Error Event Schema
  */
 export const docsWatcherErrorSchema = z.object({
-  projectId: z.string().optional(),
+  vaultId: z.string().optional(),
   kind: z.literal('error'),
   message: z.string()
 })
@@ -33,7 +33,7 @@ export const docsWatcherErrorSchema = z.object({
  * Docs Watcher File Event Schema
  */
 export const docsWatcherFileSchema = z.object({
-  projectId: z.string().optional(),
+  vaultId: z.string().optional(),
   kind: z.literal('file'),
   changeType: docsWatcherChangeTypeSchema,
   path: z.string(),
@@ -161,7 +161,7 @@ export const runnerRunOptionsSchema = z.object({
       'kimi-cli'
     ])
     .optional(),
-  projectId: z.string().optional(),
+  vaultId: z.string().optional(),
   prompt: z.string(),
   extraArgs: z.array(z.string()).optional(),
   timeoutMs: z.number().optional(),

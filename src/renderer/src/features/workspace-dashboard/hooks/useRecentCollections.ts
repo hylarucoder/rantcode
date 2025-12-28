@@ -20,7 +20,7 @@ export function useRecentCollections(projectId: string, limit = 5) {
   const treeQuery = useFsTreeQuery({
     base: FS_BASE_KEYS.PROJECT_ROOT,
     depth: 3,
-    projectId,
+    vaultId: projectId,
     enabled: !!projectId
   })
 
@@ -56,7 +56,7 @@ export function useRecentCollections(projectId: string, limit = 5) {
         const { content } = await fetchFile({
           base: FS_BASE_KEYS.PROJECT_ROOT,
           path: file.path,
-          projectId
+          vaultId: projectId
         })
 
         const fm = parseFrontmatter(content)

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import type { Message, Session } from '@/features/workspace/types'
 import type { SessionsNamespace } from '@shared/orpc/client-types'
 import type { RunnerEvent } from '@shared/types/webui'
-import { useProjectChatStore, getSessionsApi, EMPTY_SESSIONS } from '../state/chatStore'
+import { useVaultChatStore, getSessionsApi, EMPTY_SESSIONS } from '../state/chatStore'
 
 /** Helper to sync session operations to backend with error handling */
 async function syncToBackendWithRetry<T>(
@@ -16,38 +16,38 @@ async function syncToBackendWithRetry<T>(
   }
 }
 
-export function useProjectChat(projectId: string) {
+export function useVaultChat(vaultId: string) {
   // 使用 subscribeWithSelector 的选择性订阅能力
-  const sessions = useProjectChatStore((s) => s.projects[projectId]?.sessions ?? EMPTY_SESSIONS)
+  const sessions = useVaultChatStore((s) => s.projects[vaultId]?.sessions ?? EMPTY_SESSIONS)
   // 额外订阅 version，用于驱动日志等流式更新的刷新；无需显式使用其值
-  const _version = useProjectChatStore((s) => s.projects[projectId]?.version ?? 0)
+  const _version = useVaultChatStore((s) => s.projects[vaultId]?.version ?? 0)
   void _version
-  const activeSessionId = useProjectChatStore((s) => s.projects[projectId]?.activeSessionId ?? null)
+  const activeSessionId = useVaultChatStore((s) => s.projects[vaultId]?.activeSessionId ?? null)
   // 是否已从后端加载完成
-  const loaded = useProjectChatStore((s) => s.projects[projectId]?.loaded ?? false)
-  const ensure = useProjectChatStore((s) => s.ensure)
-  const loadFromBackend = useProjectChatStore((s) => s.loadFromBackend)
-  const setSessions = useProjectChatStore((s) => s.setSessions)
-  const setActiveSessionId = useProjectChatStore((s) => s.setActiveSessionId)
-  const addSessionStore = useProjectChatStore((s) => s.addSession)
-  const removeSessionStore = useProjectChatStore((s) => s.removeSession)
-  const updateSessionTitleStore = useProjectChatStore((s) => s.updateSessionTitle)
-  const archiveSessionStore = useProjectChatStore((s) => s.archiveSession)
-  const appendMessagesStore = useProjectChatStore((s) => s.appendMessages)
-  const applyRunnerEvent = useProjectChatStore((s) => s.applyRunnerEvent)
-  const applyRunnerEventsBatch = useProjectChatStore((s) => s.applyRunnerEventsBatch)
-  const syncToBackend = useProjectChatStore((s) => s.syncToBackend)
-  const syncMessageToBackendStore = useProjectChatStore((s) => s.syncMessageToBackend)
+  const loaded = useVaultChatStore((s) => s.projects[vaultId]?.loaded ?? false)
+  const ensure = useVaultChatStore((s) => s.ensure)
+  const loadFromBackend = useVaultChatStore((s) => s.loadFromBackend)
+  const setSessions = useVaultChatStore((s) => s.setSessions)
+  const setActiveSessionId = useVaultChatStore((s) => s.setActiveSessionId)
+  const addSessionStore = useVaultChatStore((s) => s.addSession)
+  const removeSessionStore = useVaultChatStore((s) => s.removeSession)
+  const updateSessionTitleStore = useVaultChatStore((s) => s.updateSessionTitle)
+  const archiveSessionStore = useVaultChatStore((s) => s.archiveSession)
+  const appendMessagesStore = useVaultChatStore((s) => s.appendMessages)
+  const applyRunnerEvent = useVaultChatStore((s) => s.applyRunnerEvent)
+  const applyRunnerEventsBatch = useVaultChatStore((s) => s.applyRunnerEventsBatch)
+  const syncToBackend = useVaultChatStore((s) => s.syncToBackend)
+  const syncMessageToBackendStore = useVaultChatStore((s) => s.syncMessageToBackend)
 
   // 首次加载：从后端读取 sessions
   const loadedRef = useRef(false)
   useEffect(() => {
-    ensure(projectId)
+    ensure(vaultId)
     if (!loadedRef.current) {
       loadedRef.current = true
-      void loadFromBackend(projectId)
+      void loadFromBackend(vaultId)
     }
-  }, [projectId, ensure, loadFromBackend])
+  }, [vaultId, ensure, loadFromBackend])
 
   // 创建本地 session 对象
   const createLocalSession = useCallback(
@@ -64,23 +64,23 @@ export function useProjectChat(projectId: string) {
     async (api: SessionsNamespace, sessionId: string, messages: Message[]): Promise<void> => {
       if (messages.length === 0) return
       try {
-        await api.appendMessages.call({ projectId, sessionId, messages })
+        await api.appendMessages.call({ vaultId, sessionId, messages })
       } catch (msgErr) {
         console.error('[sessions] Failed to append initial messages:', msgErr)
         // 即使消息同步失败，本地已有消息
       }
     },
-    [projectId]
+    [vaultId]
   )
 
   // 在后端创建 session
   const createBackendSession = useCallback(
     async (api: SessionsNamespace, sessionInput: Omit<Session, 'id'> & { id?: string }): Promise<Session> => {
-      const backendSession = await api.create.call({ projectId, title: sessionInput.title })
+      const backendSession = await api.create.call({ vaultId, title: sessionInput.title })
       await syncInitialMessages(api, backendSession.id, sessionInput.messages || [])
       return { ...backendSession, messages: sessionInput.messages || [] }
     },
-    [projectId, syncInitialMessages]
+    [vaultId, syncInitialMessages]
   )
 
   // 创建 session 并同步到后端
@@ -90,88 +90,88 @@ export function useProjectChat(projectId: string) {
       if (api) {
         try {
           const backendSession = await createBackendSession(api, sessionInput)
-          addSessionStore(projectId, backendSession)
+          addSessionStore(vaultId, backendSession)
           return backendSession
         } catch (err) {
           console.error('[sessions] Failed to create session in backend:', err)
           const localSession = createLocalSession(sessionInput)
-          addSessionStore(projectId, localSession)
+          addSessionStore(vaultId, localSession)
           return localSession
         }
       }
       const localSession = createLocalSession(sessionInput)
-      addSessionStore(projectId, localSession)
+      addSessionStore(vaultId, localSession)
       return localSession
     },
-    [projectId, addSessionStore, createBackendSession, createLocalSession]
+    [vaultId, addSessionStore, createBackendSession, createLocalSession]
   )
 
   // 删除 session 并同步到后端
   const removeSession = useCallback(
     async (sessionId: string) => {
-      removeSessionStore(projectId, sessionId)
+      removeSessionStore(vaultId, sessionId)
       const api = getSessionsApi() as SessionsNamespace | null
       if (api) {
         await syncToBackendWithRetry(
-          () => api.delete.call({ projectId, sessionId }),
+          () => api.delete.call({ vaultId, sessionId }),
           '[sessions] Failed to delete session in backend:'
         )
       }
     },
-    [projectId, removeSessionStore]
+    [vaultId, removeSessionStore]
   )
 
   // 更新 session 标题并同步到后端
   const updateSessionTitle = useCallback(
     async (sessionId: string, title: string) => {
-      updateSessionTitleStore(projectId, sessionId, title)
+      updateSessionTitleStore(vaultId, sessionId, title)
       const api = getSessionsApi() as SessionsNamespace | null
       if (api) {
         await syncToBackendWithRetry(
-          () => api.update.call({ projectId, sessionId, title }),
+          () => api.update.call({ vaultId, sessionId, title }),
           '[sessions] Failed to update session title in backend:'
         )
       }
     },
-    [projectId, updateSessionTitleStore]
+    [vaultId, updateSessionTitleStore]
   )
 
   // 归档/取消归档 session 并同步到后端
   const archiveSession = useCallback(
     async (sessionId: string, archived: boolean) => {
-      archiveSessionStore(projectId, sessionId, archived)
+      archiveSessionStore(vaultId, sessionId, archived)
       const api = getSessionsApi() as SessionsNamespace | null
       if (api) {
         await syncToBackendWithRetry(
-          () => api.update.call({ projectId, sessionId, archived }),
+          () => api.update.call({ vaultId, sessionId, archived }),
           '[sessions] Failed to archive session in backend:'
         )
       }
     },
-    [projectId, archiveSessionStore]
+    [vaultId, archiveSessionStore]
   )
 
   // 添加消息并同步到后端
   const appendMessages = useCallback(
     async (sessionId: string, messages: Message[]) => {
-      appendMessagesStore(projectId, sessionId, messages)
+      appendMessagesStore(vaultId, sessionId, messages)
       // 异步同步到后端
       const api = getSessionsApi() as SessionsNamespace | null
       if (api) {
         try {
-          await api.appendMessages.call({ projectId, sessionId, messages })
+          await api.appendMessages.call({ vaultId, sessionId, messages })
         } catch (err) {
           console.error('[sessions] Failed to append messages in backend:', err)
         }
       }
     },
-    [projectId, appendMessagesStore]
+    [vaultId, appendMessagesStore]
   )
 
   // 重新加载
   const reload = useCallback(() => {
-    void loadFromBackend(projectId)
-  }, [projectId, loadFromBackend])
+    void loadFromBackend(vaultId)
+  }, [vaultId, loadFromBackend])
 
   return {
     sessions,
@@ -179,20 +179,20 @@ export function useProjectChat(projectId: string) {
     loaded,
     ensure,
     reload,
-    setSessions: (sessions: Session[]) => setSessions(projectId, sessions),
-    setActiveSessionId: (id: string) => setActiveSessionId(projectId, id),
+    setSessions: (sessions: Session[]) => setSessions(vaultId, sessions),
+    setActiveSessionId: (id: string) => setActiveSessionId(vaultId, id),
     addSession,
     removeSession,
     updateSessionTitle,
     archiveSession,
     appendMessages,
-    applyRunnerEvent: (event: RunnerEvent) => applyRunnerEvent(projectId, event),
+    applyRunnerEvent: (event: RunnerEvent) => applyRunnerEvent(vaultId, event),
     // 批量应用事件，减少渲染次数
-    applyRunnerEventsBatch: (events: RunnerEvent[]) => applyRunnerEventsBatch(projectId, events),
+    applyRunnerEventsBatch: (events: RunnerEvent[]) => applyRunnerEventsBatch(vaultId, events),
     // 手动同步到后端
-    syncToBackend: (sessionId: string) => syncToBackend(projectId, sessionId),
+    syncToBackend: (sessionId: string) => syncToBackend(vaultId, sessionId),
     // 同步单个消息到后端
     syncMessageToBackend: (sessionId: string, messageId: string, immediate?: boolean) =>
-      syncMessageToBackendStore(projectId, sessionId, messageId, immediate)
+      syncMessageToBackendStore(vaultId, sessionId, messageId, immediate)
   }
 }

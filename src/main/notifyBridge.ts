@@ -1,8 +1,8 @@
 import type { MessagePortMain } from 'electron'
 import { loggerService } from './services/loggerService'
-import type { NotifyTopic, NotifyPayloadMap, NotifyMessage } from '../shared/notify'
-import type { MessagePortMainWithStart } from '../shared/types/electron'
-import { isErrorLike } from '../../shared/utils/errorLike'
+import type { NotifyTopic, NotifyPayloadMap, NotifyMessage } from '@shared/notify'
+import type { MessagePortMainWithStart } from '@shared/types/electron'
+import { isErrorLike } from '@shared/utils/errorLike'
 
 const ports = new Map<number, MessagePortMain>()
 const log = loggerService.child('notify')

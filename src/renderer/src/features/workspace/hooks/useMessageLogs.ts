@@ -8,7 +8,7 @@ import { orpc } from '@/lib/orpcQuery'
 import type { LogEntry } from '../types'
 
 interface UseMessageLogsOptions {
-  projectId: string
+  vaultId: string
   sessionId: string
   traceId: string | undefined
   /** 是否自动加载 */
@@ -34,7 +34,7 @@ interface UseMessageLogsResult {
 type SessionsApi = {
   getMessageLogs?: {
     call: (input: {
-      projectId: string
+      vaultId: string
       sessionId: string
       traceId: string
       offset?: number
@@ -48,7 +48,7 @@ type SessionsApi = {
 }
 
 export function useMessageLogs({
-  projectId,
+  vaultId,
   sessionId,
   traceId,
   autoLoad = false,
@@ -79,7 +79,7 @@ export function useMessageLogs({
 
     try {
       const result = await api.getMessageLogs.call({
-        projectId,
+        vaultId,
         sessionId,
         traceId,
         offset: 0,
@@ -95,7 +95,7 @@ export function useMessageLogs({
     } finally {
       setLoading(false)
     }
-  }, [projectId, sessionId, traceId, pageSize])
+  }, [vaultId, sessionId, traceId, pageSize])
 
   const loadMore = useCallback(async () => {
     if (!traceId || !hasMore || loading) return
@@ -107,7 +107,7 @@ export function useMessageLogs({
 
     try {
       const result = await api.getMessageLogs.call({
-        projectId,
+        vaultId,
         sessionId,
         traceId,
         offset: logs.length,
@@ -123,7 +123,7 @@ export function useMessageLogs({
     } finally {
       setLoading(false)
     }
-  }, [projectId, sessionId, traceId, pageSize, logs.length, hasMore, loading])
+  }, [vaultId, sessionId, traceId, pageSize, logs.length, hasMore, loading])
 
   const reload = useCallback(async () => {
     setLogs([])

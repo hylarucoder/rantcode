@@ -23,7 +23,7 @@ export const agentRunInputSchema = z.object({
   runner: z.enum(RUNNER_VALUES).optional(),
   /** @deprecated 使用 runner 代替 */
   agent: z.enum(RUNNER_VALUES).optional(),
-  projectId: z.string().optional(),
+  vaultId: z.string().optional(),
   prompt: z.string().min(1),
   extraArgs: z.array(z.string()).optional(),
   timeoutMs: z.number().int().optional(),

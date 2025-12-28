@@ -11,18 +11,18 @@ const previewRefs = new Map<string, React.RefObject<HTMLDivElement | null>>()
  *
  * DOM 引用不放入 Zustand store（会被序列化），使用 Map 存储
  */
-export function usePreviewRefManager(projectId: string) {
+export function usePreviewRefManager(vaultId: string) {
   const ref = useRef<HTMLDivElement | null>(null)
 
   // 注册 ref（首次使用时）
-  if (!previewRefs.has(projectId)) {
-    previewRefs.set(projectId, ref)
+  if (!previewRefs.has(vaultId)) {
+    previewRefs.set(vaultId, ref)
   }
 
   // TOC 点击处理：滚动到对应标题
   const onTocClick = useCallback(
     (index: number) => {
-      const currentRef = previewRefs.get(projectId)
+      const currentRef = previewRefs.get(vaultId)
       if (!currentRef?.current) return
 
       const headings = currentRef.current.querySelectorAll(
@@ -34,7 +34,7 @@ export function usePreviewRefManager(projectId: string) {
         target.scrollIntoView({ behavior: 'smooth', block: 'start' })
       }
     },
-    [projectId]
+    [vaultId]
   )
 
   return {

@@ -14,13 +14,13 @@ import {
   DialogDescription
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { useProjects } from '@/app/providers'
+import { useVaults } from '@/app/providers'
 import type { ProjectInfo } from '@/types'
 
-export default function ProjectsPage() {
+export default function VaultsPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { projects, loading, addProject, removeProject, pickRepoPath } = useProjects()
+  const { vaults: projects, loading, addVault, removeVault, pickRepoPath } = useVaults()
   const [modalOpen, setModalOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [picking, setPicking] = useState(false)
@@ -36,7 +36,7 @@ export default function ProjectsPage() {
   useEffect(() => {
     const previous = prevLoading.current
     if (previous.loading !== loading || previous.count !== projects.length) {
-      console.log('[ProjectsPage] loading state changed', {
+      console.log('[VaultsPage] loading state changed', {
         previous,
         next: { loading, count: projects.length }
       })
@@ -55,7 +55,7 @@ export default function ProjectsPage() {
 
     try {
       setSubmitting(true)
-      const project = await addProject({
+      const project = await addVault({
         name: trimmedName || undefined,
         repoPath: trimmedRepoPath
       })
@@ -63,7 +63,7 @@ export default function ProjectsPage() {
       setModalOpen(false)
       setName('')
       setRepoPath('')
-      void navigate(`/project/${project.id}`)
+      void navigate(`/vault/${project.id}`)
     } catch (err) {
       const msg =
         err instanceof Error
@@ -93,8 +93,8 @@ export default function ProjectsPage() {
     }
   }
 
-  const openProject = (project: ProjectInfo) => {
-    void navigate(`/project/${project.id}`)
+  const openVault = (project: ProjectInfo) => {
+    void navigate(`/vault/${project.id}`)
   }
 
   return (
@@ -194,7 +194,7 @@ export default function ProjectsPage() {
               <div
                 key={project.id}
                 className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-border/70 bg-card/80 px-3 py-2 text-sm transition-colors hover:bg-accent/40"
-                onClick={() => openProject(project)}
+                onClick={() => openVault(project)}
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <FolderOpen className="h-4 w-4 text-muted-foreground" />
@@ -214,7 +214,7 @@ export default function ProjectsPage() {
                     size="sm"
                     onClick={(e) => {
                       e.stopPropagation()
-                      openProject(project)
+                      openVault(project)
                     }}
                   >
                     {t('common.button.open')}
@@ -231,7 +231,7 @@ export default function ProjectsPage() {
                         )
                         if (!ok) return
                         try {
-                          await removeProject(project.id)
+                          await removeVault(project.id)
                           toast.success(t('projects.remove.success'))
                         } catch (error) {
                           const msg =

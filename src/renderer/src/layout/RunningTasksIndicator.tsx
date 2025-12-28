@@ -124,7 +124,7 @@ export function RunningTasksIndicator() {
 
   const handleNavigateToTask = (task: RunningTask) => {
     setActiveProjectId(task.projectId)
-    void navigate(`/project/${task.projectId}`)
+    void navigate(`/vault/${task.projectId}`)
     setOpen(false)
   }
 

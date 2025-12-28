@@ -4,7 +4,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useFsTreeQuery } from '@/features/spec/api/hooks'
-import { useProject } from '@/app/providers'
+import { useVault } from '@/app/providers'
 import {
   Select,
   SelectContent,
@@ -43,8 +43,8 @@ export function Composer({
 }) {
   const { t } = useTranslation()
   // 工作区与 .rantnote 列表
-  const { projectId } = useProject()
-  const docsTree = useFsTreeQuery({ base: FS_BASE_KEYS.RANTNOTE, depth: 8, projectId, enabled: !!projectId })
+  const { vaultId } = useVault()
+  const docsTree = useFsTreeQuery({ base: FS_BASE_KEYS.RANTNOTE, depth: 8, vaultId, enabled: !!vaultId })
   const filePaths = useMemo(() => {
     type TreeNode = { dir: boolean; path: string; children?: TreeNode[] }
     const out: string[] = []

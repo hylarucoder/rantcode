@@ -15,14 +15,14 @@ import { MessageTimestamp } from './MessageTimestamp'
 
 interface AgentMessageBubbleProps {
   msg: Message
-  projectId: string
+  vaultId: string
   sessionId: string
   timestamp?: number
 }
 
 export const AgentMessageBubble = memo(function AgentMessageBubble({
   msg,
-  projectId,
+  vaultId,
   sessionId,
   timestamp
 }: AgentMessageBubbleProps) {
@@ -45,7 +45,7 @@ export const AgentMessageBubble = memo(function AgentMessageBubble({
     hasMore,
     loadMore
   } = useMessageLogs({
-    projectId,
+    vaultId,
     sessionId,
     traceId: msg.traceId,
     autoLoad: false // 手动触发加载
@@ -249,7 +249,7 @@ export const AgentMessageBubble = memo(function AgentMessageBubble({
         </div>
         <MessageTimestamp
           timestamp={timestamp}
-          projectId={projectId}
+          vaultId={vaultId}
           className="ml-1"
         />
       </div>

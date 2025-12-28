@@ -13,12 +13,12 @@ import { cn } from '@/lib/utils'
 import { useTopicSuggestions } from '@/features/workspace-dashboard/hooks/useTopicSuggestions'
 
 interface TopicSuggestCardProps {
-  projectId: string
+  vaultId: string
   refreshKey?: number
 }
 
-export function TopicSuggestCard({ projectId }: TopicSuggestCardProps) {
-  const { data: suggestions, loading, error, generateSuggestions } = useTopicSuggestions(projectId)
+export function TopicSuggestCard({ vaultId: projectId }: TopicSuggestCardProps) {
+  const { data: suggestions, loading, error, treeQueryLoading, treeQueryError, generateSuggestions } = useTopicSuggestions(projectId)
 
   const getDifficultyConfig = (difficulty?: string) => {
     switch (difficulty) {
@@ -99,7 +99,11 @@ export function TopicSuggestCard({ projectId }: TopicSuggestCardProps) {
             ))}
           </div>
         ) : (
-          <EmptyState onGenerate={() => void generateSuggestions()} />
+          <EmptyState
+            treeQueryLoading={treeQueryLoading}
+            treeQueryError={treeQueryError}
+            onGenerate={() => void generateSuggestions()}
+          />
         )}
       </CardContent>
     </Card>
@@ -163,18 +167,36 @@ function TopicItem({
   )
 }
 
-function EmptyState({ onGenerate }: { onGenerate: () => void }) {
+function EmptyState({
+  treeQueryLoading,
+  treeQueryError,
+  onGenerate
+}: {
+  treeQueryLoading?: boolean
+  treeQueryError?: unknown
+  onGenerate: () => void
+}) {
   return (
     <div className="flex h-32 flex-col items-center justify-center">
       <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500/10 to-purple-500/5">
         <Lightbulb className="h-7 w-7 text-violet-500/60" />
       </div>
-      <p className="mb-3 text-sm text-muted-foreground">AI 帮你从素材中推荐选题</p>
+      {treeQueryLoading ? (
+        <p className="mb-3 text-sm text-muted-foreground">正在加载项目文件...</p>
+      ) : treeQueryError ? (
+        <div className="text-center">
+          <p className="mb-2 text-sm text-rose-500">加载项目文件失败</p>
+          <p className="text-xs text-muted-foreground">{treeQueryError instanceof Error ? treeQueryError.message : '未知错误'}</p>
+        </div>
+      ) : (
+        <p className="mb-3 text-sm text-muted-foreground">AI 帮你从素材中推荐选题</p>
+      )}
       <Button
         variant="outline"
         size="sm"
         className="gap-1.5 border-violet-500/20 bg-violet-500/5 text-violet-600 hover:bg-violet-500/10"
         onClick={onGenerate}
+        disabled={treeQueryLoading || !!treeQueryError}
       >
         <Sparkles className="h-3.5 w-3.5" />
         开始生成

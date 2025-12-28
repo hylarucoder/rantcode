@@ -1,5 +1,5 @@
 import { ipcRenderer } from 'electron'
-import type { UpdateState } from '../../shared/orpc/schemas/updater'
+import type { UpdateState } from '@shared/orpc/schemas/updater'
 
 export type UpdateStateListener = (state: UpdateState) => void
 

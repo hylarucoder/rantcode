@@ -1,8 +1,6 @@
 export { WorkspaceLayout } from './views/WorkspaceLayout'
-export { default as ProjectPage } from './views/ProjectPage'
 export { default as SessionsView } from './views/SessionsView'
-// 保留 WorkspacePage 别名以兼容
-export { default as WorkspacePage } from './views/ProjectPage'
+export { default as VaultPage } from './views/VaultPage'
 
 export { SessionList } from './components/SessionList'
 export { MessageList } from './components/MessageList'
@@ -17,9 +15,9 @@ export { UserMessageBubble } from './components/UserMessageBubble'
 export { ProjectSettingsPanel } from './components/ProjectSettingsPanel'
 
 export * from './hooks/useAgentRunner'
+export * from './hooks/useVaultChat'
+export * from './hooks/useVaultUI'
 export * from './state/chatStore'
 export * from './state/uiStore'
-export * from './hooks/useProjectChat'
-export * from './hooks/useProjectUI'
 export * from './state/utils/messageUtils'
 export * from './types'

@@ -8,10 +8,10 @@ import {
   fsWriteInputSchema,
   fsRemoveInputSchema,
   fsFileSchema,
-  projectInfoSchema,
-  createProjectInputSchema,
-  updateProjectInputSchema,
-  removeProjectInputSchema,
+  vaultInfoSchema,
+  createVaultInputSchema,
+  updateVaultInputSchema,
+  removeVaultInputSchema,
   okResponseSchema,
   catalogSchema,
   claudeVendorsCatalogSchema,
@@ -55,11 +55,11 @@ export const contract = oc.router({
     write: oc.input(fsWriteInputSchema).output(okResponseSchema),
     remove: oc.input(fsRemoveInputSchema).output(okResponseSchema)
   },
-  projects: {
-    list: oc.output(projectInfoSchema.array()),
-    add: oc.input(createProjectInputSchema).output(projectInfoSchema),
-    update: oc.input(updateProjectInputSchema).output(projectInfoSchema),
-    remove: oc.input(removeProjectInputSchema).output(okResponseSchema),
+  vaults: {
+    list: oc.output(vaultInfoSchema.array()),
+    add: oc.input(createVaultInputSchema).output(vaultInfoSchema),
+    update: oc.input(updateVaultInputSchema).output(vaultInfoSchema),
+    remove: oc.input(removeVaultInputSchema).output(okResponseSchema),
     pickRepoPath: oc.output(z.union([z.object({ path: z.string() }), z.null()]))
   },
   providers: {

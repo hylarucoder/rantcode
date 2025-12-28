@@ -76,9 +76,9 @@ async function markMigrationDone(): Promise<void> {
 /**
  * 读取旧的 JSON session 文件
  */
-async function readLegacySessions(projectId: string): Promise<LegacySession[]> {
+async function readLegacySessions(vaultId: string): Promise<LegacySession[]> {
   const sessionsDir = getSessionsDir()
-  const file = path.join(sessionsDir, `${projectId}.json`)
+  const file = path.join(sessionsDir, `${vaultId}.json`)
 
   try {
     const raw = await fs.readFile(file, 'utf8')
@@ -117,9 +117,9 @@ async function getAllLegacyProjectIds(): Promise<string[]> {
 /**
  * 迁移单个项目的 sessions
  */
-async function migrateProjectSessions(projectId: string): Promise<number> {
+async function migrateProjectSessions(vaultId: string): Promise<number> {
   const db = getDatabase()
-  const legacySessions = await readLegacySessions(projectId)
+  const legacySessions = await readLegacySessions(vaultId)
 
   if (legacySessions.length === 0) {
     return 0
@@ -139,7 +139,7 @@ async function migrateProjectSessions(projectId: string): Promise<number> {
     // 插入 session
     await db.insert(sessions).values({
       id: session.id,
-      projectId,
+      vaultId,
       title: session.title,
       runnerContexts: session.runnerContexts ? JSON.stringify(session.runnerContexts) : null,
       createdAt: session.createdAt || now,
@@ -186,9 +186,9 @@ export async function runDataMigration(): Promise<void> {
   log.info('starting JSON to SQLite migration')
 
   try {
-    const projectIds = await getAllLegacyProjectIds()
+    const vaultIds = await getAllLegacyProjectIds()
 
-    if (projectIds.length === 0) {
+    if (vaultIds.length === 0) {
       log.info('no legacy session files found')
       await markMigrationDone()
       return
@@ -196,10 +196,10 @@ export async function runDataMigration(): Promise<void> {
 
     let totalMigrated = 0
 
-    for (const projectId of projectIds) {
-      const count = await migrateProjectSessions(projectId)
+    for (const vaultId of vaultIds) {
+      const count = await migrateProjectSessions(vaultId)
       if (count > 0) {
-        log.info(`migrated ${count} sessions for project ${projectId}`)
+        log.info(`migrated ${count} sessions for project ${vaultId}`)
         totalMigrated += count
       }
     }

@@ -13,10 +13,10 @@ import { ProjectSettingsPanel } from '@/features/workspace/components/ProjectSet
 import { SpecExplorer } from '@/features/spec'
 import DocCommandPalette from '@/features/spec/components/DocCommandPalette'
 import { fetchFile } from '@/features/spec/api/fs'
-import type { ProjectInfo, SpecDocMeta } from '@/types'
+import type { VaultInfo, SpecDocMeta } from '@/types'
 import { useQuickAssistantStore } from '@/features/quick-assistant'
 import { FS_BASE_KEYS } from '@shared/constants'
-import { useProjectUI } from '@/features/workspace/hooks/useProjectUI'
+import { useVaultUI } from '@/features/workspace/hooks/useVaultUI'
 
 /**
  * WorkspaceLayout - 项目工作区布局
@@ -25,11 +25,11 @@ import { useProjectUI } from '@/features/workspace/hooks/useProjectUI'
  * 主要提供：工作台、文档浏览、看板、Git、项目设置视图。
  */
 export function WorkspaceLayout({
-  project,
+  vault,
   onDocChange,
   onRemoveProject
 }: {
-  project: ProjectInfo
+  vault: VaultInfo
   onDocChange: (doc: SpecDocMeta | null) => void
   onRemoveProject?: () => void
 }) {
@@ -38,7 +38,7 @@ export function WorkspaceLayout({
     activeView,
     setActiveView,
     setSelectedDocPath
-  } = useProjectUI(project.id)
+  } = useVaultUI(vault.id)
 
   // 缓存待打开的文档路径，用于视图切换后打开文档
   const pendingDocPathRef = useRef<string | null>(null)
@@ -49,7 +49,7 @@ export function WorkspaceLayout({
       const path = pendingDocPathRef.current
       pendingDocPathRef.current = null
       // 调用 fetchFile 打开文档
-      fetchFile({ base: FS_BASE_KEYS.PROJECT_ROOT, path, projectId: project.id })
+      fetchFile({ base: FS_BASE_KEYS.PROJECT_ROOT, path, vaultId: vault.id })
         .then((file) => {
           const doc: SpecDocMeta = {
             path: file.path,
@@ -63,7 +63,7 @@ export function WorkspaceLayout({
           console.error('Failed to open document:', err)
         })
     }
-  }, [activeView, onDocChange, project.id, setSelectedDocPath])
+  }, [activeView, onDocChange, vault.id, setSelectedDocPath])
 
   // 处理从 Dashboard 点击采集条目，切换到 Docs 视图并打开文档
   const handleOpenInDocs = useCallback(
@@ -83,18 +83,18 @@ export function WorkspaceLayout({
   const handleChatWithFile = useCallback(
     (filePath: string) => {
       // 打开全局对话面板，并设置当前项目和引用文件路径
-      setQuickAssistantProject(project.id)
+      setQuickAssistantProject(vault.id)
       setReferenceFilePath(filePath)
       openQuickAssistant()
     },
-    [project.id, setQuickAssistantProject, setReferenceFilePath, openQuickAssistant]
+    [vault.id, setQuickAssistantProject, setReferenceFilePath, openQuickAssistant]
   )
 
   // 处理预览区链接导航
   const handlePreviewNavigate = useCallback(
     async (path: string) => {
       try {
-        const file = await fetchFile({ base: FS_BASE_KEYS.RANTNOTE, path, projectId: project.id })
+        const file = await fetchFile({ base: FS_BASE_KEYS.RANTNOTE, path, vaultId: vault.id })
         const doc: SpecDocMeta = {
           path: file.path,
           content: file.content,
@@ -105,7 +105,7 @@ export function WorkspaceLayout({
         console.error('Failed to navigate to document:', err)
       }
     },
-    [project.id, onDocChange]
+    [vault.id, onDocChange]
   )
 
   // Dashboard 视图是全屏的
@@ -114,7 +114,7 @@ export function WorkspaceLayout({
       <div className="flex h-full min-h-0">
         <ActivityBar activeView={activeView} onViewChange={setActiveView} />
         <div className="flex-1 overflow-hidden">
-          <DashboardPanel projectId={project.id} onOpenInDocs={handleOpenInDocs} />
+          <DashboardPanel vaultId={vault.id} onOpenInDocs={handleOpenInDocs} />
         </div>
       </div>
     )
@@ -126,7 +126,7 @@ export function WorkspaceLayout({
       <div className="flex h-full min-h-0">
         <ActivityBar activeView={activeView} onViewChange={setActiveView} />
         <div className="flex-1 overflow-hidden">
-          <GitPanel projectId={project.id} />
+          <GitPanel vaultId={vault.id} />
         </div>
       </div>
     )
@@ -138,7 +138,7 @@ export function WorkspaceLayout({
       <div className="flex h-full min-h-0">
         <ActivityBar activeView={activeView} onViewChange={setActiveView} />
         <div className="flex-1 overflow-hidden">
-          <KanbanPanel projectId={project.id} onChatWithFile={handleChatWithFile} />
+          <KanbanPanel vaultId={vault.id} onChatWithFile={handleChatWithFile} />
         </div>
       </div>
     )
@@ -162,7 +162,7 @@ export function WorkspaceLayout({
       <div className="flex h-full min-h-0">
         <ActivityBar activeView={activeView} onViewChange={setActiveView} />
         <div className="flex-1 overflow-hidden">
-          <TopicPoolPanel projectId={project.id} />
+          <TopicPoolPanel vaultId={vault.id} />
         </div>
       </div>
     )
@@ -174,7 +174,7 @@ export function WorkspaceLayout({
       <div className="flex h-full min-h-0">
         <ActivityBar activeView={activeView} onViewChange={setActiveView} />
         <div className="flex-1 overflow-hidden">
-          <ThumbnailPoolPanel projectId={project.id} />
+          <ThumbnailPoolPanel vaultId={vault.id} />
         </div>
       </div>
     )
@@ -186,7 +186,7 @@ export function WorkspaceLayout({
       <div className="flex h-full min-h-0">
         <ActivityBar activeView={activeView} onViewChange={setActiveView} />
         <div className="flex-1 overflow-auto">
-          <ProjectSettingsPanel project={project} onRemoveProject={onRemoveProject} />
+          <ProjectSettingsPanel vault={vault} onRemoveProject={onRemoveProject} />
         </div>
       </div>
     )
@@ -220,7 +220,7 @@ export function WorkspaceLayout({
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <Card className="relative flex min-h-0 flex-1 flex-col gap-3 rounded-none border-0 px-3 pb-0 pt-3 shadow-none">
               <RightPanel
-                projectId={project.id}
+                vaultId={vault.id}
                 onDocChange={onDocChange}
                 onNavigate={(path) => void handlePreviewNavigate(path)}
               />

@@ -23,7 +23,7 @@ import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { orpc } from '@/lib/orpcQuery'
 import { useQuickAssistantStore } from '@/features/quick-assistant'
-import { useProjectUI } from '@/features/workspace/hooks/useProjectUI'
+import { useVaultUI } from '@/features/workspace/hooks/useVaultUI'
 import { useGitAutoRefresh } from '../hooks/useGitAutoRefresh'
 
 import { GitFileList, DiffView } from './index'
@@ -45,7 +45,7 @@ export function GitPanel({ projectId }: GitPanelProps) {
     setGitViewMode: setViewMode,
     setGitStagedExpanded: setStagedExpanded,
     setGitUnstagedExpanded: setUnstagedExpanded
-  } = useProjectUI(projectId)
+  } = useVaultUI(projectId)
 
   // 临时 UI 状态（不需要持久化）
   const [isRefreshing, setIsRefreshing] = useState(false)

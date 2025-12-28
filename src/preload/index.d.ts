@@ -1,8 +1,8 @@
 import { ElectronAPI } from '@electron-toolkit/preload'
-import type { RunnerEvent, RunnerRunOptions } from '../shared/types/webui'
+import type { RunnerEvent, RunnerRunOptions } from '@shared/types/webui'
 import type { LoggerBridge } from './bridges/logger'
 import type { DocsBridge } from './bridges/docs'
-import type { UpdateState } from '../shared/orpc/schemas/updater'
+import type { UpdateState } from '@shared/orpc/schemas/updater'
 
 interface RunnersBridge {
   run(opts: RunnerRunOptions): Promise<{ traceId: string }>

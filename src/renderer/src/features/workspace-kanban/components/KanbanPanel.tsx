@@ -79,7 +79,7 @@ function isFsTreeNode(node: unknown): node is FsTreeNode {
 }
 
 interface KanbanPanelProps {
-  projectId: string
+  vaultId: string
   onChatWithFile?: (filePath: string) => void
 }
 
@@ -124,7 +124,7 @@ function isTaskStatus(v: unknown): v is TaskStatus {
   )
 }
 
-export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
+export function KanbanPanel({ vaultId: projectId, onChatWithFile }: KanbanPanelProps) {
   const { t } = useTranslation()
   const log = useMemo(() => getLogger('workspace.kanban'), [])
 

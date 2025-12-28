@@ -4,9 +4,9 @@ import { promises as fs } from 'fs'
 import winston from 'winston'
 import DailyRotateFile from 'winston-daily-rotate-file'
 import { getLogsPath } from './paths'
-import { getErrorMessage } from '../../shared/utils/errorLike'
+import { getErrorMessage } from '@shared/utils/errorLike'
 import { z } from 'zod'
-import { IPC_LOG_TO_MAIN } from '../../shared/constants/ipc'
+import { IPC_LOG_TO_MAIN } from '@shared/constants/ipc'
 
 type LogLevel = 'error' | 'warn' | 'info' | 'http' | 'verbose' | 'debug' | 'silly'
 

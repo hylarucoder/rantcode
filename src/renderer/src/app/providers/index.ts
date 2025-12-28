@@ -1,2 +1,2 @@
-export { ProjectsProvider, useProjects } from './ProjectsProvider'
-export { ProjectProvider, ProjectContext, useProject } from './ProjectProvider'
+export { VaultsProvider, useVaults } from './VaultsProvider'
+export { VaultProvider, VaultContext, useVault } from './VaultProvider'

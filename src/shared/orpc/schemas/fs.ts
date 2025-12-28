@@ -27,26 +27,26 @@ export const fsFileSchema = z.object({
 export const fsTreeInputSchema = z.object({
   base: baseKeySchema.optional(),
   depth: z.number().int().optional(),
-  projectId: z.string().optional()
+  vaultId: z.string().optional()
 })
 
 export const fsReadInputSchema = z.object({
   base: baseKeySchema.optional(),
   path: z.string().min(1),
-  projectId: z.string().optional()
+  vaultId: z.string().optional()
 })
 
 export const fsWriteInputSchema = z.object({
   base: baseKeySchema.optional(),
   path: z.string().min(1),
   content: z.string(),
-  projectId: z.string().optional()
+  vaultId: z.string().optional()
 })
 
 export const fsRemoveInputSchema = z.object({
   base: baseKeySchema.optional(),
   path: z.string().min(1),
-  projectId: z.string().optional()
+  vaultId: z.string().optional()
 })
 
 /** 文件系统文件 */

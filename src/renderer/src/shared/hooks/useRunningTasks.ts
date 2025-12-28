@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { useProjectChatStore } from '@/features/workspace/state/chatStore'
+import { useVaultChatStore } from '@/features/workspace/state/chatStore'
 import type { Message } from '@/features/workspace/types'
 
 export interface RunningTask {
@@ -77,12 +77,12 @@ export function useRunningTasks(): RunningTask[] {
 
   useEffect(() => {
     // 初始加载
-    const projects = useProjectChatStore.getState().projects
+    const projects = useVaultChatStore.getState().projects
     setTasks(extractRunningTasks(projects))
     prevIdsRef.current = getRunningTaskIds(projects).join(',')
 
     // 订阅变化
-    const unsubscribe = useProjectChatStore.subscribe((state) => {
+    const unsubscribe = useVaultChatStore.subscribe((state) => {
       const newIds = getRunningTaskIds(state.projects).join(',')
       // 只有当运行中的任务列表发生变化时才更新
       if (newIds !== prevIdsRef.current) {

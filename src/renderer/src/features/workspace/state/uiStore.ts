@@ -27,26 +27,26 @@ export type UIProjectState = {
 
 export interface UIStoreState {
   projects: Record<string, UIProjectState>
-  ensure: (projectId: string, initializer?: () => Partial<UIProjectState>) => void
-  setSelectedDocPath: (projectId: string, path: string | null) => void
-  setRightTab: (projectId: string, tab: RightPanelTab) => void
-  setPreviewTocOpen: (projectId: string, open: boolean) => void
-  setActiveView: (projectId: string, view: ActivityView) => void
+  ensure: (vaultId: string, initializer?: () => Partial<UIProjectState>) => void
+  setSelectedDocPath: (vaultId: string, path: string | null) => void
+  setRightTab: (vaultId: string, tab: RightPanelTab) => void
+  setPreviewTocOpen: (vaultId: string, open: boolean) => void
+  setActiveView: (vaultId: string, view: ActivityView) => void
   // 文档预览 actions
-  setPreviewHtml: (projectId: string, html: string | null) => void
-  setPreviewRendering: (projectId: string, rendering: boolean) => void
-  setPreviewToc: (projectId: string, toc: PreviewTocItem[]) => void
+  setPreviewHtml: (vaultId: string, html: string | null) => void
+  setPreviewRendering: (vaultId: string, rendering: boolean) => void
+  setPreviewToc: (vaultId: string, toc: PreviewTocItem[]) => void
   // 时间显示模式
-  setTimeDisplayMode: (projectId: string, mode: 'relative' | 'absolute') => void
+  setTimeDisplayMode: (vaultId: string, mode: 'relative' | 'absolute') => void
   // Sessions/Assistants 面板
-  setChatPanelTab: (projectId: string, tab: 'sessions' | 'assistants') => void
-  setShowArchivedSessions: (projectId: string, show: boolean) => void
+  setChatPanelTab: (vaultId: string, tab: 'sessions' | 'assistants') => void
+  setShowArchivedSessions: (vaultId: string, show: boolean) => void
   // Git 面板
-  setGitSelectedFile: (projectId: string, file: string | null) => void
-  setGitViewMode: (projectId: string, mode: 'unified' | 'split') => void
-  setGitStagedExpanded: (projectId: string, expanded: boolean) => void
-  setGitUnstagedExpanded: (projectId: string, expanded: boolean) => void
-  reset: (projectId: string) => void
+  setGitSelectedFile: (vaultId: string, file: string | null) => void
+  setGitViewMode: (vaultId: string, mode: 'unified' | 'split') => void
+  setGitStagedExpanded: (vaultId: string, expanded: boolean) => void
+  setGitUnstagedExpanded: (vaultId: string, expanded: boolean) => void
+  reset: (vaultId: string) => void
 }
 
 export const defaultUIProjectState = (): UIProjectState => ({
@@ -70,14 +70,14 @@ export const defaultUIProjectState = (): UIProjectState => ({
   gitUnstagedExpanded: true
 })
 
-export const useProjectUIStore = create<UIStoreState>()(
+export const useVaultUIStore = create<UIStoreState>()(
   persist(
     subscribeWithSelector(
       immer<UIStoreState>((set) => ({
         projects: {},
-        ensure: (projectId, initializer) =>
+        ensure: (vaultId, initializer) =>
           set((state) => {
-            const current = state.projects[projectId]
+            const current = state.projects[vaultId]
             if (current) {
               if (!initializer) return
               const patch = initializer() ?? {}
@@ -85,54 +85,54 @@ export const useProjectUIStore = create<UIStoreState>()(
               return
             }
             const initial = { ...defaultUIProjectState(), ...initializer?.() }
-            state.projects[projectId] = initial
+            state.projects[vaultId] = initial
           }),
-        setSelectedDocPath: (projectId, path) =>
+        setSelectedDocPath: (vaultId, path) =>
           set((state) => {
-            const ws = state.projects[projectId]
+            const ws = state.projects[vaultId]
             if (!ws) return
             ws.selectedDocPath = path
           }),
-        setRightTab: (projectId, tab) =>
+        setRightTab: (vaultId, tab) =>
           set((state) => {
-            const ws = state.projects[projectId]
+            const ws = state.projects[vaultId]
             if (!ws) return
             ws.rightTab = tab
           }),
-        setPreviewTocOpen: (projectId, open) =>
+        setPreviewTocOpen: (vaultId, open) =>
           set((state) => {
-            const ws = state.projects[projectId]
+            const ws = state.projects[vaultId]
             if (!ws) return
             ws.previewTocOpen = open
           }),
-        setActiveView: (projectId, view) =>
+        setActiveView: (vaultId, view) =>
           set((state) => {
-            const ws = state.projects[projectId]
+            const ws = state.projects[vaultId]
             if (!ws) return
             ws.activeView = view
           }),
         // 文档预览 actions
-        setPreviewHtml: (projectId, html) => {
-          const current = useProjectUIStore.getState().projects[projectId]?.previewHtml
+        setPreviewHtml: (vaultId, html) => {
+          const current = useVaultUIStore.getState().projects[vaultId]?.previewHtml
           if (current === html) return
           set((state) => {
-            const ws = state.projects[projectId]
+            const ws = state.projects[vaultId]
             if (!ws) return
             ws.previewHtml = html
           })
         },
-        setPreviewRendering: (projectId, rendering) => {
-          const current = useProjectUIStore.getState().projects[projectId]?.previewRendering
+        setPreviewRendering: (vaultId, rendering) => {
+          const current = useVaultUIStore.getState().projects[vaultId]?.previewRendering
           if (current === rendering) return
           set((state) => {
-            const ws = state.projects[projectId]
+            const ws = state.projects[vaultId]
             if (!ws) return
             ws.previewRendering = rendering
           })
         },
-        setPreviewToc: (projectId, toc) => {
+        setPreviewToc: (vaultId, toc) => {
           // 浅比较数组，避免因新数组引用触发无限循环
-          const currentToc = useProjectUIStore.getState().projects[projectId]?.previewToc
+          const currentToc = useVaultUIStore.getState().projects[vaultId]?.previewToc
           if (currentToc && currentToc.length === toc.length) {
             let equal = true
             for (let i = 0; i < toc.length; i++) {
@@ -144,58 +144,58 @@ export const useProjectUIStore = create<UIStoreState>()(
             if (equal) return
           }
           set((state) => {
-            const ws = state.projects[projectId]
+            const ws = state.projects[vaultId]
             if (!ws) return
             ws.previewToc = toc
           })
         },
         // Sessions/Assistants 面板
-        setChatPanelTab: (projectId, tab) =>
+        setChatPanelTab: (vaultId, tab) =>
           set((state) => {
-            const ws = state.projects[projectId]
+            const ws = state.projects[vaultId]
             if (!ws) return
             ws.chatPanelTab = tab
           }),
-        setShowArchivedSessions: (projectId, show) =>
+        setShowArchivedSessions: (vaultId, show) =>
           set((state) => {
-            const ws = state.projects[projectId]
+            const ws = state.projects[vaultId]
             if (!ws) return
             ws.showArchivedSessions = show
           }),
         // Git 面板
-        setGitSelectedFile: (projectId, file) =>
+        setGitSelectedFile: (vaultId, file) =>
           set((state) => {
-            const ws = state.projects[projectId]
+            const ws = state.projects[vaultId]
             if (!ws) return
             ws.gitSelectedFile = file
           }),
-        setGitViewMode: (projectId, mode) =>
+        setGitViewMode: (vaultId, mode) =>
           set((state) => {
-            const ws = state.projects[projectId]
+            const ws = state.projects[vaultId]
             if (!ws) return
             ws.gitViewMode = mode
           }),
-        setGitStagedExpanded: (projectId, expanded) =>
+        setGitStagedExpanded: (vaultId, expanded) =>
           set((state) => {
-            const ws = state.projects[projectId]
+            const ws = state.projects[vaultId]
             if (!ws) return
             ws.gitStagedExpanded = expanded
           }),
-        setGitUnstagedExpanded: (projectId, expanded) =>
+        setGitUnstagedExpanded: (vaultId, expanded) =>
           set((state) => {
-            const ws = state.projects[projectId]
+            const ws = state.projects[vaultId]
             if (!ws) return
             ws.gitUnstagedExpanded = expanded
           }),
-        setTimeDisplayMode: (projectId, mode) =>
+        setTimeDisplayMode: (vaultId, mode) =>
           set((state) => {
-            const ws = state.projects[projectId]
+            const ws = state.projects[vaultId]
             if (!ws) return
             ws.timeDisplayMode = mode
           }),
-        reset: (projectId) =>
+        reset: (vaultId) =>
           set((state) => {
-            delete state.projects[projectId]
+            delete state.projects[vaultId]
           })
       }))
     ),

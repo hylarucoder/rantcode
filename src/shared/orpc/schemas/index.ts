@@ -27,16 +27,16 @@ export {
   type FsFile
 } from './fs'
 
-// Project
+// Vault
 export {
-  projectInfoSchema,
-  createProjectInputSchema,
-  updateProjectInputSchema,
-  removeProjectInputSchema,
-  type ProjectInfo,
-  type CreateProjectInput,
-  type UpdateProjectInput
-} from './project'
+  vaultInfoSchema,
+  createVaultInputSchema,
+  updateVaultInputSchema,
+  removeVaultInputSchema,
+  type VaultInfo,
+  type CreateVaultInput,
+  type UpdateVaultInput
+} from './vault'
 
 // Git
 export {

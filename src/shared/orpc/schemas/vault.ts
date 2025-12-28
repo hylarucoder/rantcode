@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const projectInfoSchema = z.object({
+export const vaultInfoSchema = z.object({
   id: z.string(),
   name: z.string(),
   repoPath: z.string(),
@@ -9,18 +9,18 @@ export const projectInfoSchema = z.object({
   lastOpenedAt: z.string().optional()
 })
 
-export const createProjectInputSchema = z.object({
+export const createVaultInputSchema = z.object({
   repoPath: z.string(),
   name: z.string().optional()
 })
 
-export const updateProjectInputSchema = z.object({
+export const updateVaultInputSchema = z.object({
   id: z.string(),
   name: z.string().optional(),
   repoPath: z.string().optional()
 })
 
-export const removeProjectInputSchema = z.object({
+export const removeVaultInputSchema = z.object({
   id: z.string()
 })
 
@@ -28,11 +28,11 @@ export const removeProjectInputSchema = z.object({
 // Inferred Types
 // ============================================================================
 
-/** 项目信息 */
-export type ProjectInfo = z.infer<typeof projectInfoSchema>
+/** 笔记库信息 */
+export type VaultInfo = z.infer<typeof vaultInfoSchema>
 
-/** 创建项目输入 */
-export type CreateProjectInput = z.infer<typeof createProjectInputSchema>
+/** 创建笔记库输入 */
+export type CreateVaultInput = z.infer<typeof createVaultInputSchema>
 
-/** 更新项目输入 */
-export type UpdateProjectInput = z.infer<typeof updateProjectInputSchema>
+/** 更新笔记库输入 */
+export type UpdateVaultInput = z.infer<typeof updateVaultInputSchema>

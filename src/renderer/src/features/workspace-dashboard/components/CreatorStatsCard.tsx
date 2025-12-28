@@ -12,11 +12,11 @@ import { cn } from '@/lib/utils'
 import { useCreatorStats } from '@/features/workspace-dashboard/hooks/useCreatorStats'
 
 interface CreatorStatsCardProps {
-  projectId: string
+  vaultId: string
   refreshKey?: number
 }
 
-export function CreatorStatsCard({ projectId, refreshKey }: CreatorStatsCardProps) {
+export function CreatorStatsCard({ vaultId: projectId, refreshKey }: CreatorStatsCardProps) {
   const { data: stats, loading, refresh } = useCreatorStats(projectId)
 
   useEffect(() => {

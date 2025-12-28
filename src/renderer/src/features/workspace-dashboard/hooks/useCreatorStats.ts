@@ -20,7 +20,7 @@ export function useCreatorStats(projectId: string) {
   const treeQuery = useFsTreeQuery({
     base: FS_BASE_KEYS.PROJECT_ROOT,
     depth: 3,
-    projectId,
+    vaultId: projectId,
     enabled: !!projectId
   })
 
@@ -59,7 +59,7 @@ export function useCreatorStats(projectId: string) {
           const { content } = await fetchFile({
             base: FS_BASE_KEYS.PROJECT_ROOT,
             path: file.path,
-            projectId
+            vaultId: projectId
           })
           if (checkFn(content)) {
             count++

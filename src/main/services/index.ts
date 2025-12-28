@@ -6,6 +6,6 @@
 
 export { SystemService } from './system'
 export { FsService } from './fs'
-export { ProjectService, resolveProjectRoot, resolveBaseDir } from './projects'
+export { VaultService, resolveVaultRoot, resolveBaseDir } from './vaults'
 export { GitService } from './git'
 export { loggerService } from './loggerService'

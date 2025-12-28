@@ -2,7 +2,7 @@ import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
 import type { ZodType } from 'zod'
 import { getSettingsPath } from '../paths'
-import { isErrnoException } from '../../shared/utils/errorLike'
+import { isErrnoException } from '@shared/utils/errorLike'
 
 export interface JsonStore<T> {
   read(): Promise<T>
