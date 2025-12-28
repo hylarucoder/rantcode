@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { baseKeySchema } from './common'
 import type { FsBase } from '../../constants'
 
-/** 文件系统节点（递归类型） */
+/** 文件系统节点（递归类型） - 使用接口定义以避免循环推断问题 */
 export interface FsTreeNode {
   path: string
   name: string
@@ -49,12 +49,29 @@ export const fsRemoveInputSchema = z.object({
   projectId: z.string().optional()
 })
 
-// ============================================================================
-// Inferred Types
-// ============================================================================
-
 /** 文件系统文件 */
 export type FsFile = z.infer<typeof fsFileSchema>
 
 /** 重新导出 FsBase 类型 */
 export type { FsBase }
+
+// ============================================================================
+// Validators
+// ============================================================================
+
+/**
+ * Safely parse unknown data as FsTreeNode
+ */
+export function safeParseFsTreeNode(data: unknown): FsTreeNode | null {
+  const result = fsTreeNodeSchema.safeParse(data)
+  return result.success ? result.data : null
+}
+
+/**
+ * Safely parse unknown data as FsTreeNode[]
+ */
+export function safeParseFsTreeNodeArray(data: unknown): FsTreeNode[] | null {
+  const schema = z.array(fsTreeNodeSchema)
+  const result = schema.safeParse(data)
+  return result.success ? result.data : null
+}

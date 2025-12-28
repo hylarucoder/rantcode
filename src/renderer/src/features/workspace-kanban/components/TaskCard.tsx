@@ -18,7 +18,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { type Task, type TaskStatus } from './types'
+import { type Task, type TaskStatus } from '@shared/schemas/task'
 import { TASK_COLUMNS, PRIORITY_CONFIG, canTransitionTaskStatus } from './constants'
 import { useKanbanContext } from './KanbanContext'
 

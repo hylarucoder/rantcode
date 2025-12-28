@@ -48,27 +48,15 @@ import { getTaskCreatePrompt, getTaskCheckStatusPrompt } from '@shared/prompts'
 import { FS_BASE_KEYS } from '@shared/constants'
 
 import {
-  type Task,
-  type TaskStatus,
-  type TaskPriority,
   TASK_COLUMNS,
   TaskCardOverlay,
   KanbanColumn,
   NewTaskDialog,
   KanbanProvider
 } from './index'
+import type { Task, TaskStatus, TaskPriority } from '@shared/schemas/task'
 import { parseFrontmatter, updateFrontmatter, titleFromFilename } from '@/features/workspace/utils/frontmatterParser'
-
-/**
- * Task frontmatter 类型定义
- */
-interface TaskFrontmatter {
-  title?: string
-  status?: string
-  priority?: string
-  owner?: string
-  [key: string]: unknown
-}
+import { safeParseTaskFrontmatter } from '@shared/schemas/task'
 
 /**
  * 类型守卫：检查是否为有效的 TaskPriority
@@ -303,13 +291,14 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
               file.path
             )
 
-            const fm = parseFrontmatter(content) as TaskFrontmatter
+            const rawFm = parseFrontmatter(content)
+            const fm = safeParseTaskFrontmatter(rawFm)
             const task: Task = {
               id: file.path,
-              title: fm.title || titleFromFilename(file.name),
-              status: isTaskStatus(fm.status) ? fm.status : 'backlog',
-              priority: isTaskPriority(fm.priority) ? fm.priority : undefined,
-              owner: typeof fm.owner === 'string' ? fm.owner : undefined,
+              title: fm?.title || titleFromFilename(file.name),
+              status: isTaskStatus(fm?.status) ? fm.status : 'backlog',
+              priority: isTaskPriority(fm?.priority) ? fm.priority : undefined,
+              owner: typeof fm?.owner === 'string' ? fm.owner : undefined,
               filePath: file.path
             }
             return task
@@ -322,7 +311,7 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
           const r = results[i]
           const file = files[i]
           if (r.status === 'fulfilled') {
-            loadedTasks.push(r.value as Task)
+            loadedTasks.push(r.value)
           } else {
             failedCount += 1
             log.error('task-file-load-failed', r.reason instanceof Error ? r.reason : undefined, {

@@ -1,23 +1,16 @@
 /**
  * 看板相关类型定义
+ *
+ * Note: Task, TaskStatus, and TaskPriority types are now imported from
+ * @shared/schemas/task to use Zod-based type definitions.
+ * This provides better type safety and runtime validation.
  */
 
 import { Circle, Clock, AlertCircle, CheckCircle2 } from 'lucide-react'
+import type { Task, TaskStatus, TaskPriority } from '@shared/schemas/task'
 
-// Task 类型定义（与 rantflow/design/data-model.md 对齐）
-export type TaskStatus = 'backlog' | 'todo' | 'doing' | 'in-review' | 'done' | 'canceled'
-export type TaskPriority = 'P0' | 'P1' | 'P2'
-
-export interface Task {
-  id: string
-  title: string
-  status: TaskStatus
-  priority?: TaskPriority
-  owner?: string
-  filePath: string // 对应的文件路径
-  createdAt?: string
-  updatedAt?: string
-}
+// Re-export types for convenience
+export type { Task, TaskStatus, TaskPriority }
 
 // 列配置
 export const columns: {

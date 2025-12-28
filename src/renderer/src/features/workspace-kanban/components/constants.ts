@@ -1,5 +1,5 @@
 import { Circle, Clock, AlertCircle, CheckCircle2, Pause } from 'lucide-react'
-import type { TaskStatus } from './types'
+import type { TaskStatus } from '@shared/schemas/task'
 
 // 任务状态列配置
 export const TASK_COLUMNS: {

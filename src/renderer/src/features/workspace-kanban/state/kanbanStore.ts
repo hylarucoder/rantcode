@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { subscribeWithSelector } from 'zustand/middleware'
 import { immer } from 'zustand/middleware/immer'
-import type { Task, TaskStatus } from '../types'
+import type { Task, TaskStatus } from '@shared/schemas/task'
 
 const STATUSES: TaskStatus[] = ['backlog', 'todo', 'doing', 'in-review', 'done', 'canceled']
 
