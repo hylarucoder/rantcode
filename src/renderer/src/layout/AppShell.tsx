@@ -30,7 +30,7 @@ import {
   useSetGeneralSettingsMutation
 } from '@/features/settings/api/generalHooks'
 import { StatusBar } from './StatusBar'
-import { GlobalChatPanel, useGlobalChatStore } from '@/features/global-chat'
+import { QuickAssistantPanel, useQuickAssistantStore } from '@/features/quick-assistant'
 import type { GeneralSettings } from '@shared/orpc/schemas'
 
 type Theme = GeneralSettings['theme']
@@ -52,8 +52,8 @@ export default function AppShell() {
   const { play: playSfx } = useSfx()
 
   // 全局对话面板
-  const toggleGlobalChat = useGlobalChatStore((s) => s.toggle)
-  const setGlobalChatProject = useGlobalChatStore((s) => s.setSelectedProjectId)
+  const toggleQuickAssistant = useQuickAssistantStore((s) => s.toggle)
+  const setQuickAssistantProject = useQuickAssistantStore((s) => s.setSelectedProjectId)
 
   // 全局快捷键：Cmd+/ (Mac) 或 Ctrl+/ (其他) 切换对话面板
   useEffect(() => {
@@ -63,14 +63,14 @@ export default function AppShell() {
         e.preventDefault()
         // 如果当前在项目页面，自动同步项目到全局对话
         if (projectId) {
-          setGlobalChatProject(projectId)
+          setQuickAssistantProject(projectId)
         }
-        toggleGlobalChat()
+        toggleQuickAssistant()
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [toggleGlobalChat, setGlobalChatProject, projectId])
+  }, [toggleQuickAssistant, setQuickAssistantProject, projectId])
 
   // 同步 URL 参数到 app store
   useEffect(() => {
@@ -225,9 +225,9 @@ export default function AppShell() {
               onPointerDown={() => playSfx('click')}
               onClick={() => {
                 if (projectId) {
-                  setGlobalChatProject(projectId)
+                  setQuickAssistantProject(projectId)
                 }
-                toggleGlobalChat()
+                toggleQuickAssistant()
               }}
               title={t('layout.openChat', '对话 (⌘/)')}
             >
@@ -285,7 +285,7 @@ export default function AppShell() {
           <Outlet />
         </div>
         {/* 全局对话面板 - 从右侧挤压 */}
-        <GlobalChatPanel />
+        <QuickAssistantPanel />
       </div>
       {/* 底部状态栏 */}
       <StatusBar />

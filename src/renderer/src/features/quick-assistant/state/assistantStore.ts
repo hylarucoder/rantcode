@@ -11,7 +11,7 @@ import { persist, createJSONStorage } from 'zustand/middleware'
  * - 引用文件路径（从看板等地方跳转时设置）
  * - 初始提示词（从看板新建任务时设置）
  */
-interface GlobalChatState {
+interface QuickAssistantState {
   /** 面板是否打开 */
   isOpen: boolean
   /** 当前选中的项目 ID，对话会基于这个项目执行 */
@@ -42,7 +42,7 @@ interface GlobalChatState {
   clearInitialPrompt: () => void
 }
 
-export const useGlobalChatStore = create<GlobalChatState>()(
+export const useQuickAssistantStore = create<QuickAssistantState>()(
   persist(
     (set) => ({
       isOpen: false,
@@ -61,7 +61,7 @@ export const useGlobalChatStore = create<GlobalChatState>()(
       clearInitialPrompt: () => set({ initialPrompt: null })
     }),
     {
-      name: 'rantnote.global-chat',
+      name: 'rantnote.quick-assistant',
       version: 1,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
@@ -77,8 +77,8 @@ export const useGlobalChatStore = create<GlobalChatState>()(
  * 全局快捷键 hook
  * 监听 Cmd+/ (Mac) 或 Ctrl+/ (其他) 切换对话面板
  */
-export function useGlobalChatKeyboard() {
-  const toggle = useGlobalChatStore((s) => s.toggle)
+export function useQuickAssistantKeyboard() {
+  const toggle = useQuickAssistantStore((s) => s.toggle)
 
   // 这个 hook 在 AppShell 中使用，注册全局快捷键
   return { toggle }

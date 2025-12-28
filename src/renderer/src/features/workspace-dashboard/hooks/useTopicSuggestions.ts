@@ -1,6 +1,6 @@
 /**
  * Hook for fetching AI-powered topic suggestions
- * Integrates with GlobalChat to generate topic recommendations based on PARA content
+ * Integrates with QuickAssistant to generate topic recommendations based on PARA content
  */
 
 import { useState, useCallback } from 'react'
@@ -11,7 +11,7 @@ import type { TopicSuggestion } from '../types/para'
 import { getParaStructure } from '@/features/workspace-dashboard/utils/paraScanner'
 import { parseFrontmatter } from '@/features/workspace/utils/frontmatterParser'
 import { collectMarkdownFiles, findNodeByPath } from '@/features/workspace/utils/fileTreeUtils'
-import { useGlobalChatStore } from '@/features/global-chat'
+import { useQuickAssistantStore } from '@/features/quick-assistant'
 import { FS_BASE_KEYS } from '@shared/constants'
 
 /**
@@ -66,9 +66,9 @@ export function useTopicSuggestions(projectId: string) {
   const [error, setError] = useState<string | null>(null)
 
   // Global chat integration
-  const setInitialPrompt = useGlobalChatStore((s) => s.setInitialPrompt)
-  const setSelectedProjectId = useGlobalChatStore((s) => s.setSelectedProjectId)
-  const open = useGlobalChatStore((s) => s.open)
+  const setInitialPrompt = useQuickAssistantStore((s) => s.setInitialPrompt)
+  const setSelectedProjectId = useQuickAssistantStore((s) => s.setSelectedProjectId)
+  const open = useQuickAssistantStore((s) => s.open)
 
   // Get the file tree from project root
   const treeQuery = useFsTreeQuery({
@@ -132,12 +132,12 @@ ${resource.map((item, i) => `${i + 1}. ${item}`).join('\n')}
   }
 ]`
 
-      // Set up global chat with the prompt
+      // Set up quick assistant with the prompt
       setSelectedProjectId(projectId)
       setInitialPrompt(prompt)
       open()
 
-      // Note: The actual AI response will come through the GlobalChat UI
+      // Note: The actual AI response will come through the QuickAssistant UI
       // For now, we'll set empty suggestions and let the user interact with the chat
       setSuggestions([])
     } catch (err) {

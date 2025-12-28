@@ -41,7 +41,7 @@ import { useDocsWatcher, useDocsTreeAutoRefetch } from '@/features/spec/state/do
 import { orpc } from '@/lib/orpcQuery'
 import { toast } from 'sonner'
 import type { FsTreeNode } from '@/types'
-import { useGlobalChatStore } from '@/features/global-chat'
+import { useQuickAssistantStore } from '@/features/quick-assistant'
 import { getLogger } from '@/lib/logger'
 import { EMPTY_TASKS, useProjectKanbanStore } from '../state/kanbanStore'
 import { getTaskCreatePrompt, getTaskCheckStatusPrompt } from '@shared/prompts'
@@ -162,7 +162,7 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
   }, [])
 
   // 全局聊天 store
-  const { setInitialPrompt, setSelectedProjectId, open: openGlobalChat } = useGlobalChatStore()
+  const { setInitialPrompt, setSelectedProjectId, open: openQuickAssistant } = useQuickAssistantStore()
 
   // 监听文档变化（修复文件修改不更新的问题）
   useDocsWatcher(projectId)
@@ -568,9 +568,9 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
 
       setSelectedProjectId(projectId)
       setInitialPrompt(fullPrompt)
-      openGlobalChat()
+      openQuickAssistant()
     },
-    [projectId, setSelectedProjectId, setInitialPrompt, openGlobalChat]
+    [projectId, setSelectedProjectId, setInitialPrompt, openQuickAssistant]
   )
 
   // 检查任务完成状态
@@ -578,9 +578,9 @@ export function KanbanPanel({ projectId, onChatWithFile }: KanbanPanelProps) {
     (filePath: string) => {
       setSelectedProjectId(projectId)
       setInitialPrompt(getTaskCheckStatusPrompt({ filePath }))
-      openGlobalChat()
+      openQuickAssistant()
     },
-    [projectId, setSelectedProjectId, setInitialPrompt, openGlobalChat]
+    [projectId, setSelectedProjectId, setInitialPrompt, openQuickAssistant]
   )
 
   // 删除任务

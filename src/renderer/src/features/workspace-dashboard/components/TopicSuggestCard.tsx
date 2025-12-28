@@ -2,7 +2,7 @@
  * Topic Suggest Card
  *
  * AI-powered topic suggestions based on PARA content.
- * Clicking generate opens GlobalChat with a pre-filled prompt.
+ * Clicking generate opens QuickAssistant with a pre-filled prompt.
  */
 
 import { Lightbulb, Sparkles, Plus, Wand2, Star } from 'lucide-react'

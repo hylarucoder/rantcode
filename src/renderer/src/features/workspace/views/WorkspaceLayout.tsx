@@ -14,7 +14,7 @@ import { SpecExplorer } from '@/features/spec'
 import DocCommandPalette from '@/features/spec/components/DocCommandPalette'
 import { fetchFile } from '@/features/spec/api/fs'
 import type { ProjectInfo, SpecDocMeta } from '@/types'
-import { useGlobalChatStore } from '@/features/global-chat'
+import { useQuickAssistantStore } from '@/features/quick-assistant'
 import { FS_BASE_KEYS } from '@shared/constants'
 import { useProjectUI } from '@/features/workspace/hooks/useProjectUI'
 
@@ -75,19 +75,19 @@ export function WorkspaceLayout({
   )
 
   // 全局对话面板
-  const openGlobalChat = useGlobalChatStore((s) => s.open)
-  const setGlobalChatProject = useGlobalChatStore((s) => s.setSelectedProjectId)
-  const setReferenceFilePath = useGlobalChatStore((s) => s.setReferenceFilePath)
+  const openQuickAssistant = useQuickAssistantStore((s) => s.open)
+  const setQuickAssistantProject = useQuickAssistantStore((s) => s.setSelectedProjectId)
+  const setReferenceFilePath = useQuickAssistantStore((s) => s.setReferenceFilePath)
 
   // 处理从看板或文档跳转到聊天
   const handleChatWithFile = useCallback(
     (filePath: string) => {
       // 打开全局对话面板，并设置当前项目和引用文件路径
-      setGlobalChatProject(project.id)
+      setQuickAssistantProject(project.id)
       setReferenceFilePath(filePath)
-      openGlobalChat()
+      openQuickAssistant()
     },
-    [project.id, setGlobalChatProject, setReferenceFilePath, openGlobalChat]
+    [project.id, setQuickAssistantProject, setReferenceFilePath, openQuickAssistant]
   )
 
   // 处理预览区链接导航

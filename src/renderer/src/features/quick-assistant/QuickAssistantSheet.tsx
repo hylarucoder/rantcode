@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState, useCallback, useRef } from 'react'
+import { useEffect, useMemo, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { MessageSquare, FolderOpen, Plus, GripVertical } from 'lucide-react'
+import { FolderOpen, Plus } from 'lucide-react'
+import { Claude } from '@lobehub/icons'
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import {
   Select,
@@ -15,7 +17,7 @@ import { Composer } from '@/features/workspace/components/Composer'
 import { AgentMessageBubble } from '@/features/workspace/components/AgentMessageBubble'
 import { UserMessageBubble } from '@/features/workspace/components/UserMessageBubble'
 import { AssistantMessageBubble } from '@/features/workspace/components/AssistantMessageBubble'
-import { useGlobalChatStore } from './state/chatStore'
+import { useQuickAssistantStore } from './state/chatStore'
 import { useProjects } from '@/app/providers'
 import { humanizeDuration } from '@shared/utils/humanize'
 import { ProjectProvider } from '@/app/providers'
@@ -26,7 +28,6 @@ import { playAudioFx } from '@/lib/audioFx'
 import { toast } from 'sonner'
 import { getPresetAgent, buildAgentPrompt } from '@shared/agents'
 import { useClaudeTokensQuery } from '@/features/settings/api/agentsHooks'
-import { cn } from '@/lib/utils'
 import type { Message, Session } from '@/features/workspace/types'
 import type { RunnerEvent, RunnerRunOptions } from '@shared/types/webui'
 import type { Runner } from '@shared/runners'
@@ -83,16 +84,13 @@ function getMessageTimestamp(msg: Message): number | undefined {
   return undefined
 }
 
-const MIN_PANEL_WIDTH = 320
-const MAX_PANEL_WIDTH = 800
-
 /**
- * GlobalChatPanel - 全局对话面板（挤压式）
+ * QuickAssistantSheet - 全局对话面板
  *
- * 从右侧挤压主内容区域的对话面板
- * 支持选择项目、管理会话、发送消息、拖拽调整宽度
+ * 从右侧滑出的对话面板，可以在任何页面使用
+ * 支持选择项目、管理会话、发送消息
  */
-export function GlobalChatPanel() {
+export function QuickAssistantSheet() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const {
@@ -100,59 +98,12 @@ export function GlobalChatPanel() {
     close,
     selectedProjectId,
     setSelectedProjectId,
-    panelWidth,
-    setPanelWidth,
     referenceFilePath,
     clearReferenceFilePath,
     initialPrompt,
     clearInitialPrompt
-  } = useGlobalChatStore()
+  } = useQuickAssistantStore()
   const { projects } = useProjects()
-
-  // 拖拽调整宽度
-  const panelRef = useRef<HTMLDivElement>(null)
-  const isDragging = useRef(false)
-  const startX = useRef(0)
-  const startWidth = useRef(panelWidth)
-
-  const handleMouseDown = useCallback(
-    (e: React.MouseEvent) => {
-      e.preventDefault()
-      isDragging.current = true
-      startX.current = e.clientX
-      startWidth.current = panelWidth
-      document.body.style.cursor = 'col-resize'
-      document.body.style.userSelect = 'none'
-    },
-    [panelWidth]
-  )
-
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!isDragging.current) return
-      const delta = startX.current - e.clientX
-      const newWidth = Math.max(
-        MIN_PANEL_WIDTH,
-        Math.min(MAX_PANEL_WIDTH, startWidth.current + delta)
-      )
-      setPanelWidth(newWidth)
-    }
-
-    const handleMouseUp = () => {
-      if (isDragging.current) {
-        isDragging.current = false
-        document.body.style.cursor = ''
-        document.body.style.userSelect = ''
-      }
-    }
-
-    document.addEventListener('mousemove', handleMouseMove)
-    document.addEventListener('mouseup', handleMouseUp)
-    return () => {
-      document.removeEventListener('mousemove', handleMouseMove)
-      document.removeEventListener('mouseup', handleMouseUp)
-    }
-  }, [setPanelWidth])
 
   // 当前选中的项目
   const selectedProject = useMemo(
@@ -167,91 +118,61 @@ export function GlobalChatPanel() {
     }
   }, [selectedProjectId, projects, setSelectedProjectId])
 
-  if (!isOpen) return null
-
   // 如果没有项目，显示空状态
   if (!selectedProject) {
     return (
-      <div
-        ref={panelRef}
-        style={{ width: panelWidth }}
-        className={cn(
-          'relative flex h-full flex-col border-l bg-background',
-          'animate-in slide-in-from-right-full duration-300'
-        )}
-      >
-        {/* 拖拽手柄 */}
-        <div
-          className="absolute left-0 top-0 z-10 flex h-full w-1 cursor-col-resize items-center justify-center hover:bg-primary/20 active:bg-primary/30"
-          onMouseDown={handleMouseDown}
+      <Sheet open={isOpen} onOpenChange={(open) => !open && close()}>
+        <SheetContent
+          side="right"
+          className="top-10 flex h-[calc(100%-2.5rem)] w-[420px] flex-col sm:max-w-[420px]"
+          showCloseButton
         >
-          <GripVertical className="h-4 w-4 text-muted-foreground/30" />
-        </div>
-        {/* Header */}
-        <div className="flex items-center justify-between border-b px-4 py-3">
-          <div className="flex items-center gap-2">
-            <MessageSquare className="h-5 w-5" />
-            <span className="font-medium">{t('globalChat.title', '对话')}</span>
+          <SheetHeader className="border-b pb-3">
+            <SheetTitle className="flex items-center gap-2">
+              <Claude className="h-5 w-5" />
+              {t('globalChat.title', '对话')}
+            </SheetTitle>
+          </SheetHeader>
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
+            <FolderOpen className="h-12 w-12 text-muted-foreground/50" />
+            <div className="space-y-1">
+              <p className="text-sm font-medium">{t('globalChat.noProject', '没有可用的项目')}</p>
+              <p className="text-xs text-muted-foreground">
+                {t('globalChat.addProjectHint', '请先添加一个项目')}
+              </p>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => navigate('/')}>
+              {t('globalChat.goToProjects', '前往项目列表')}
+            </Button>
           </div>
-          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={close}>
-            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
-          </Button>
-        </div>
-        {/* Empty state */}
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center px-4">
-          <FolderOpen className="h-12 w-12 text-muted-foreground/50" />
-          <div className="space-y-1">
-            <p className="text-sm font-medium">{t('globalChat.noProject', '没有可用的项目')}</p>
-            <p className="text-xs text-muted-foreground">
-              {t('globalChat.addProjectHint', '请先添加一个项目')}
-            </p>
-          </div>
-          <Button variant="outline" size="sm" onClick={() => navigate('/')}>
-            {t('globalChat.goToProjects', '前往项目列表')}
-          </Button>
-        </div>
-      </div>
+        </SheetContent>
+      </Sheet>
     )
   }
 
   return (
-    <div
-      ref={panelRef}
-      style={{ width: panelWidth }}
-      className={cn(
-        'relative flex h-full shrink-0 flex-col border-l bg-background',
-        'animate-in slide-in-from-right-full duration-300'
-      )}
-    >
-      {/* 拖拽手柄 */}
-      <div
-        className="absolute left-0 top-0 z-10 flex h-full w-1 cursor-col-resize items-center justify-center hover:bg-primary/20 active:bg-primary/30"
-        onMouseDown={handleMouseDown}
+    <Sheet open={isOpen} onOpenChange={(open) => !open && close()}>
+      <SheetContent
+        side="right"
+        className="top-10 flex h-[calc(100%-2.5rem)] w-[420px] flex-col p-0 sm:max-w-[420px]"
+        showCloseButton={false}
       >
-        <GripVertical className="h-4 w-4 text-muted-foreground/30 opacity-0 hover:opacity-100" />
-      </div>
-      <ProjectProvider projectId={selectedProject.id}>
-        <GlobalChatContent
-          project={selectedProject}
-          onClose={close}
-          referenceFilePath={referenceFilePath}
-          onReferenceConsumed={clearReferenceFilePath}
-          initialPrompt={initialPrompt}
-          onInitialPromptConsumed={clearInitialPrompt}
-        />
-      </ProjectProvider>
-    </div>
+        <ProjectProvider projectId={selectedProject.id}>
+          <QuickAssistantContent
+            project={selectedProject}
+            onClose={close}
+            referenceFilePath={referenceFilePath}
+            onReferenceConsumed={clearReferenceFilePath}
+            initialPrompt={initialPrompt}
+            onInitialPromptConsumed={clearInitialPrompt}
+          />
+        </ProjectProvider>
+      </SheetContent>
+    </Sheet>
   )
 }
 
-interface GlobalChatContentProps {
+interface QuickAssistantContentProps {
   project: { id: string; name?: string; repoPath: string }
   onClose: () => void
   /** 引用的文件路径，用于预填输入框 */
@@ -264,14 +185,14 @@ interface GlobalChatContentProps {
   onInitialPromptConsumed?: () => void
 }
 
-function GlobalChatContent({
+function QuickAssistantContent({
   project,
   onClose,
   referenceFilePath,
   onReferenceConsumed,
   initialPrompt,
   onInitialPromptConsumed
-}: GlobalChatContentProps) {
+}: QuickAssistantContentProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
 
@@ -473,12 +394,6 @@ function GlobalChatContent({
     }
   }, [subscribe, activeSessionId, chat, playSfx, t])
 
-  // 使用 ref 存储稳定的值，避免 renderBubble 依赖项过多导致频繁重建
-  const projectIdRef = useRef(project.id)
-  projectIdRef.current = project.id
-  const sessionIdRef = useRef(activeSessionId ?? '')
-  sessionIdRef.current = activeSessionId ?? ''
-
   // 渲染消息气泡
   // 气泡组件已用 memo 包装，不需要任何依赖项
   const renderBubble = useCallback(
@@ -490,8 +405,8 @@ function GlobalChatContent({
         return (
           <AgentMessageBubble
             msg={msg}
-            projectId={projectIdRef.current}
-            sessionId={sessionIdRef.current}
+            projectId={project.id}
+            sessionId={activeSessionId ?? ''}
             timestamp={timestamp}
           />
         )
@@ -499,16 +414,18 @@ function GlobalChatContent({
       if (isUser) {
         return (
           <UserMessageBubble
+            key={msg.id}
             text={msg.content}
-            projectId={projectIdRef.current}
+            projectId={project.id}
             timestamp={timestamp}
           />
         )
       }
       return (
         <AssistantMessageBubble
+          key={msg.id}
           text={msg.content}
-          projectId={projectIdRef.current}
+          projectId={project.id}
           timestamp={timestamp}
         />
       )
@@ -521,7 +438,7 @@ function GlobalChatContent({
       {/* Header */}
       <div className="flex items-center justify-between border-b px-4 py-3">
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <MessageSquare className="h-4 w-4 shrink-0 text-muted-foreground" />
+          <Claude className="h-4 w-4 shrink-0 text-muted-foreground" />
           <div className="flex min-w-0 flex-col">
             <span className="text-sm font-medium">{t('globalChat.title', '对话')}</span>
             <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
@@ -569,7 +486,7 @@ function GlobalChatContent({
       </div>
 
       {/* Messages */}
-      <div className="flex flex-1 flex-col min-h-0 overflow-hidden px-3 pt-3">
+      <div className="flex-1 overflow-hidden px-3 pt-3">
         <MessageList messages={messages} renderMessage={renderBubble} />
       </div>
 
@@ -590,4 +507,4 @@ function GlobalChatContent({
   )
 }
 
-export default GlobalChatPanel
+export default QuickAssistantSheet

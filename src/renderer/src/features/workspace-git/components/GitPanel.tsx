@@ -22,7 +22,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { orpc } from '@/lib/orpcQuery'
-import { useGlobalChatStore } from '@/features/global-chat'
+import { useQuickAssistantStore } from '@/features/quick-assistant'
 import { useProjectUI } from '@/features/workspace/hooks/useProjectUI'
 import { useGitAutoRefresh } from '../hooks/useGitAutoRefresh'
 
@@ -51,7 +51,7 @@ export function GitPanel({ projectId }: GitPanelProps) {
   const [isRefreshing, setIsRefreshing] = useState(false)
 
   // 全局聊天 store
-  const { setInitialPrompt, setSelectedProjectId, open: openGlobalChat } = useGlobalChatStore()
+  const { setInitialPrompt, setSelectedProjectId, open: openQuickAssistant } = useQuickAssistantStore()
 
   // 事件驱动的自动刷新（Runner 完成 + docs 变化时触发，带防抖）
   useGitAutoRefresh(projectId)
@@ -100,8 +100,8 @@ export function GitPanel({ projectId }: GitPanelProps) {
   const handleCommit = useCallback(() => {
     setSelectedProjectId(projectId)
     setInitialPrompt('commit ')
-    openGlobalChat()
-  }, [projectId, setSelectedProjectId, setInitialPrompt, openGlobalChat])
+    openQuickAssistant()
+  }, [projectId, setSelectedProjectId, setInitialPrompt, openQuickAssistant])
 
   const handleToggleStaged = useCallback(() => {
     setStagedExpanded(!stagedExpanded)
