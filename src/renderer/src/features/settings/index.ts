@@ -1,6 +1,3 @@
-// Views
-export { default as SettingsPage } from './views/SettingsPage'
-
 // Components
 export * from './components'
 

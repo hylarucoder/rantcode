@@ -4,10 +4,7 @@ import { Toaster } from '@/components/ui/sonner'
 import { VaultsProvider } from '@/app/providers'
 import { useRunnerLogSubscription } from '@/features/runner-trace'
 import { useLanguageSync } from '@/shared/hooks/useLanguageSync'
-import { SettingsPage } from '@/features/settings'
-import { VaultsPage } from '@/features/vaults'
-import { VaultPage } from '@/features/workspace'
-import { PromptsPage } from '@/features/prompts'
+import { SettingsPage, VaultsPage, VaultPage, PromptsPage } from '@/pages'
 import NotFound from '@/components/NotFound'
 
 export default function App() {
