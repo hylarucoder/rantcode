@@ -1,0 +1,244 @@
+---
+title: 术语标准化与统一
+status: completed
+owner: human
+---
+
+# 术语标准化与统一
+
+## 概述
+
+本文档记录 Rantnote 项目中术语标准化的演进历程，确保代码库、API、文档使用一致的术语。
+
+## 更新记录
+
+| 日期 | 更新内容 | 相关 Commit |
+|------|---------|------------|
+| 2024-12-28 | 完成 Project → Vault 迁移 | `0ad2489`, `f9cba36` |
+| 2024-12-28 | 完成 Agent → Runner 统一 | `6c7c148` |
+| 2024-12-28 | 完成 projectId → vaultId 清理 | `11d8855` |
+| 2024-12-28 | 完成 spec → docs 重命名 | `3b894eb` |
+| 2024-12-28 | 完成 workspace-* → vault-* 重命名 | `1a29a97` |
+
+---
+
+## 核心术语表
+
+### 顶层容器实体
+
+| 术语 | 英文 | 说明 | 示例 |
+|------|------|------|------|
+| **笔记库** | Vault | 代码库/仓库的容器，包含文档、任务、会话等 | `my-react-app` |
+| **会话** | Session | 与 AI 的对话线程 | "重构登录页" |
+| **消息** | Message | 会话中的单条对话记录 | 用户消息、助手回复 |
+
+### AI 执行相关
+
+| 术语 | 英文 | 说明 | 示例 |
+|------|------|------|------|
+| **执行器** | Runner | 技术层 CLI 执行器 | `claude-code-glm`, `codex` |
+| **助手** | Agent | 业务层 AI 助手配置 | `analyst`, `developer`, `architect` |
+| **执行追踪** | Trace | 一次执行的追踪记录 | `traceId` |
+| **上下文标识** | Context ID | Runner CLI 的上下文续写标识 | `contextId` |
+
+> **重要区分**：
+> - **Runner** = 技术执行器（代码层面）
+> - **Agent** = 业务助手配置（用户配置层面）
+> - 示例：「开发 Agent」使用「Claude Code」Runner 执行任务
+
+### 创作者工作流
+
+| 术语 | 英文 | 说明 |
+|------|------|------|
+| **主题** | Topic | 内容创作主题 |
+| **缩略图** | Thumbnail | 视频缩略图 |
+| **看板** | Kanban | 任务看板 |
+| **采集** | Collection | PARA 方法论的 Collections |
+
+### 文件系统相关
+
+| 术语 | 英文 | 说明 | 常量值 |
+|------|------|------|--------|
+| **笔记库根目录** | Vault Root | 仓库根目录 | `FS_BASE_KEYS.VAULT_ROOT` |
+| **Rantnote 数据目录** | Rantnote Dir | `.rantnote/` 目录 | `FS_BASE_KEYS.RANTNOTE` |
+
+---
+
+## 术语迁移历史
+
+### 1. Project → Vault (完成 ✓)
+
+**背景**：原使用 "Project" 指代代码库/仓库，与产品定位不符。
+
+**迁移内容**：
+- 路由：`/project/:id` → `/vault/:vaultId`
+- 类型：`ProjectInfo` → `VaultInfo`
+- Provider：`ProjectsProvider` → `VaultsProvider`
+- 组件：`ProjectPage` → `VaultPage`
+- 数据库：`project_id` → `vault_id`
+
+**相关文件**：
+- `src/renderer/src/app/providers/VaultsProvider.tsx`
+- `src/renderer/src/features/vaults/`
+- `src/main/services/vaults.ts`
+
+---
+
+### 2. Agent → Runner 统一 (完成 ✓)
+
+**背景**：代码中混用 "agent" 和 "runner" 指代同一概念（CLI 执行器）。
+
+**迁移内容**：
+- 目录：`agent-trace/` → `runner-trace/`
+- Schema：
+  - `agentRunInputSchema` → `runnerRunInputSchema`
+  - `agentsCatalogSchema` → `runnersCatalogSchema`
+  - `codexAgentConfigSchema` → `codexRunnerConfigSchema`
+- 类型：
+  - `AgentRunInput` → `RunnerRunInput`
+  - `AgentsCatalog` → `RunnersCatalog`
+- API：
+  - `runners.get` / `runners.set` (保持不变)
+  - 移除 `@deprecated agent` 别名
+
+**保留不变**：
+- `AgentTracePanel`, `AgentMessageBubble` 等组件
+- 原因：这些指的是 "AI Agent" 助手，而非 "Runner" 执行器
+- `src/shared/schemas/agents.ts` - Agent 配置（analyst, architect 等）
+
+**相关文件**：
+- `src/shared/orpc/schemas/runner.ts`
+- `src/shared/orpc/contract.ts`
+- `src/main/orpcBridge.ts`
+- `src/renderer/src/features/runner-trace/`
+
+---
+
+### 3. projectId 残留清理 (完成 ✓)
+
+**背景**：完成 Project → Vault 迁移后，仍有部分残留的 projectId 引用。
+
+**迁移内容**：
+- 常量：`FS_BASE_KEYS.PROJECT_ROOT` → `FS_BASE_KEYS.VAULT_ROOT`
+- 类型：`RunningTask.projectId` → `RunningTask.vaultId`
+- 参数：`docs` API 的 `projectId` → `vaultId`
+- 变量：所有局部变量 `projectId` → `vaultId`
+
+**相关文件**：
+- `src/shared/constants/fs.ts`
+- `src/shared/orpc/contract.ts`
+- `src/shared/orpc/schemas/common.ts`
+- `src/renderer/src/shared/hooks/useRunningTasks.ts`
+
+---
+
+### 4. spec → docs 重命名 (完成 ✓)
+
+**背景**：`spec` 目录名含义模糊（规格？文档？），`docs` 更直观。
+
+**迁移内容**：
+- 目录：`features/spec/` → `features/docs/`
+- 组件：`SpecExplorer` → `DocExplorer`
+- 类型：`SpecDocMeta` → `DocMeta`
+- 导入：`@/features/spec` → `@/features/docs`
+
+**相关文件**：
+- `src/renderer/src/features/docs/`
+- `src/renderer/src/types/index.ts`
+
+---
+
+### 5. workspace-* → vault-* 重命名 (完成 ✓)
+
+**背景**：`workspace-*` 前缀不够一致，这些是 vault 特定功能。
+
+**迁移内容**：
+- `workspace-dashboard` → `vault-dashboard`
+- `workspace-git` → `vault-git`
+- `workspace-kanban` → `vault-kanban`
+- `workspace-prompts` → `vault-prompts`
+- `workspace-thumbnail-pool` → `vault-thumbnail-pool`
+- `workspace-topic-pool` → `vault-topic-pool`
+
+**保留不变**：
+- `workspace/` - 核心工作区布局（不是 vault 特定功能）
+- `WorkspaceLayout`, `BrowseView` 等核心组件
+
+**相关文件**：
+- `src/renderer/src/features/vault-*/`
+
+---
+
+## 当前术语规范
+
+### 代码命名规范
+
+| 场景 | 命名规范 | 示例 |
+|------|---------|------|
+| 文件夹（vault 特定） | `vault-*` | `vault-dashboard/`, `vault-git/` |
+| 文件夹（通用功能） | `workspace/` | `workspace/views/` |
+| 类型定义 | `*Info`, `*Meta` | `VaultInfo`, `DocMeta` |
+| Hook | `use*` | `useActiveVault()`, `useVaultUI()` |
+| 常量 | `UPPER_SNAKE_CASE` | `FS_BASE_KEYS.VAULT_ROOT` |
+| 数据库字段 | `snake_case` | `vault_id`, `trace_id` |
+| API 参数 | `camelCase` | `vaultId`, `traceId` |
+
+### 推荐命名模式
+
+```typescript
+// ✅ 正确
+const vault = useActiveVault()
+const vaultId = useActiveVaultId()
+fetchFile({ base: FS_BASE_KEYS.VAULT_ROOT, vaultId })
+
+// ❌ 避免
+const project = useActiveProject()
+fetchFile({ base: FS_BASE_KEYS.PROJECT_ROOT, projectId })
+```
+
+---
+
+## 待办事项
+
+### 数据库 Schema 更新
+
+当前数据库表仍使用 `project_id`，需要在下次迁移时更新：
+
+```sql
+-- 重命名列
+ALTER TABLE sessions RENAME COLUMN project_id TO vault_id;
+ALTER TABLE sessions RENAME COLUMN runner_contexts TO runner_contexts_json;
+
+-- 更新索引名称（可选）
+DROP INDEX sessions_project_idx;
+CREATE INDEX sessions_vault_idx ON sessions(vault_id);
+```
+
+### 注释和文档更新
+
+- [ ] 检查并更新所有中文注释中的 "项目" → "笔记库"
+- [ ] 更新 `rantflow/spec/003-core-entities.mdx` 中的数据库 schema 示例
+- [ ] 更新 `rantflow/design/003-data-model.mdx` 中的类型定义
+
+---
+
+## 参考文档
+
+- [核心概念](/rantflow/guide/004-concepts.mdx)
+- [核心实体规范](/rantflow/spec/003-core-entities.mdx)
+- [架构概览](/rantflow/guide/002-architecture.mdx)
+
+---
+
+## 附录：完整术语对照表
+
+| 中文 | 英文 | 旧称（已废弃） | 备注 |
+|------|------|---------------|------|
+| 笔记库 | Vault | Project | 顶层容器 |
+| 会话 | Session | Conversation | 对话线程 |
+| 消息 | Message | - | 单条对话 |
+| 执行器 | Runner | Agent (混用) | CLI 执行器 |
+| 助手 | Agent | - | AI 助手配置 |
+| 执行追踪 | Trace | Job | 一次执行记录 |
+| 文档 | Document | Spec | 文档 |
+| 笔记库根目录 | Vault Root | Project Root | 仓库根目录 |
