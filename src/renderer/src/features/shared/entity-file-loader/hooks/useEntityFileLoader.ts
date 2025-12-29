@@ -97,7 +97,7 @@ export function useEntityFileLoader<T>({
           const { content } = await fetchFile({
             base: FS_BASE_KEYS.RANTNOTE,
             path: filePath,
-            projectId
+            vaultId: projectId  // Fix: fetchFile expects vaultId, not projectId
           })
 
           if (debug) {
