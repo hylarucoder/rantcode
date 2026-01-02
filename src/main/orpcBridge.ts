@@ -354,8 +354,8 @@ export function setupOrpcBridge(): void {
         .handler(withInputErrorHandler('vaults.setActive', async (input) => {
           setActiveVault(input.vaultId)
           // Update agents service with project directory
-          const vaults = await vaults.list()
-          const vault = vaults.find(v => v.id === input.vaultId)
+          const vaultList = await vaults.list()
+          const vault = vaultList.find((v: { id: string }) => v.id === input.vaultId)
           if (vault) {
             agentsService.setProjectDir(vault.repoPath)
             mcpService.setProjectDir(vault.repoPath)

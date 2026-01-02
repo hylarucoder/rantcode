@@ -9,7 +9,7 @@ export const mcpServerConfigSchema = z.object({
   /** 命令和参数 (stdio 类型) */
   command: z.string().optional(),
   args: z.array(z.string()).optional(),
-  env: z.record(z.string()).optional(),
+  env: z.record(z.string(), z.string()).optional(),
   /** URL (sse 类型) */
   url: z.string().optional(),
   /** 是否启用 */
@@ -52,7 +52,7 @@ export const mcpConfigSchema = z.object({
     transport: z.enum(['stdio', 'sse']),
     command: z.string().optional(),
     args: z.array(z.string()).optional(),
-    env: z.record(z.string()).optional(),
+    env: z.record(z.string(), z.string()).optional(),
     url: z.string().optional()
   }))
 })

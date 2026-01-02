@@ -130,3 +130,23 @@ export {
 
 // Skills
 export { skillInfoSchema, skillsListSchema, type SkillInfo, type SkillsList } from './skills'
+
+// Agents
+export {
+  agentInfoSchema,
+  agentsListSchema,
+  type AgentInfo,
+  type AgentsList
+} from './agents'
+
+// MCP
+export {
+  mcpServerConfigSchema,
+  mcpServerInfoSchema,
+  mcpConfigSchema,
+  mcpServersListSchema,
+  type McpServerConfig,
+  type McpServerInfo,
+  type McpConfig,
+  type McpServersList
+} from './mcp'

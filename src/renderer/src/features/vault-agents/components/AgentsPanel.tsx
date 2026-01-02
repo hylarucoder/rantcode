@@ -26,23 +26,22 @@ function AgentCard({
   return (
     <Card
       className={cn(
-        'cursor-pointer p-4 transition-all hover:bg-accent/50',
+        'cursor-pointer p-3 transition-all hover:bg-accent/50 w-full',
         isSelected && 'border-primary bg-accent'
       )}
       onClick={onClick}
     >
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-2">
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10">
           <Bot className="h-4 w-4 text-primary" />
         </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1 overflow-hidden">
+          <div className="flex items-center gap-1.5 flex-wrap">
             <h3 className="truncate text-sm font-medium">{agent.name}</h3>
-            <Badge variant="outline" className="gap-1 text-xs">
+            <Badge variant="outline" className="gap-1 text-xs shrink-0">
               {agent.scope === 'project' ? <Folder className="h-3 w-3" /> : <Home className="h-3 w-3" />}
-              {agent.scope}
             </Badge>
-            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground ml-auto" />
           </div>
           <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
             {agent.description || 'No description'}
