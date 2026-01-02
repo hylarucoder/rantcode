@@ -127,6 +127,7 @@ function isTaskStatus(v: unknown): v is TaskStatus {
 export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
   const vaultId = useActiveVaultId()
   // Alias for compatibility with existing internal code
+  const projectId = vaultId
   const { t } = useTranslation()
   const log = useMemo(() => getLogger('workspace.kanban'), [])
 
@@ -213,7 +214,6 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
   const taskTreeQuery = useFsTreeQuery({
     base: FS_BASE_KEYS.RANTNOTE,
     depth: 2,
-    vaultId: projectId,
     enabled: !!projectId
   })
 
@@ -286,8 +286,7 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
             const { content } = await withTimeout(
               fetchFile({
                 base: FS_BASE_KEYS.RANTNOTE,
-                path: file.path,
-                vaultId: projectId
+                path: file.path
               }),
               FILE_TIMEOUT_MS,
               file.path
@@ -453,8 +452,7 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
       try {
         const { content } = await fetchFile({
           base: FS_BASE_KEYS.RANTNOTE,
-          path: task.filePath,
-          vaultId: projectId
+          path: task.filePath
         })
 
         const newContent = updateFrontmatter(content, 'status', newStatus)
@@ -465,14 +463,12 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
               base: string
               path: string
               content: string
-              vaultId: string
             }) => Promise<{ ok: boolean }>
           }
         ).call({
           base: FS_BASE_KEYS.RANTNOTE,
           path: task.filePath,
-          content: newContent,
-          vaultId: projectId
+          content: newContent
         })
 
         const columnLabel = TASK_COLUMNS.find((c) => c.id === newStatus)?.labelKey
@@ -610,8 +606,7 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
       try {
         await orpc.fs.remove.call({
           base: FS_BASE_KEYS.RANTNOTE,
-          path: task.filePath,
-          vaultId: projectId
+          path: task.filePath
         })
 
         toast.success('任务已删除')

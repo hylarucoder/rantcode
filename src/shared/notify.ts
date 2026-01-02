@@ -4,12 +4,19 @@
  * 使用 Zod-first 模式：Schema 定义在 @shared/schemas/webui.ts
  */
 
-export {
+import {
   docsWatcherEventSchema,
   runnerEventSchema,
   type DocsWatcherEvent,
   type RunnerEvent
 } from './schemas/webui'
+
+export {
+  docsWatcherEventSchema,
+  runnerEventSchema,
+  type DocsWatcherEvent,
+  type RunnerEvent
+}
 
 /**
  * 所有支持的 Notify topic

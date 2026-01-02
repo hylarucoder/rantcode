@@ -5,7 +5,7 @@ import { getErrorMessage } from '@shared/utils/errorLike'
 
 export type DocsBridge = {
   subscribe(
-    opts: { vaultId?: string } | undefined,
+    opts: { vaultId: string },
     handler: (event: NotifyPayloadMap['docs']) => void
   ): () => void
 }
@@ -16,12 +16,10 @@ export function createDocsBridge(
 ): DocsBridge {
   return {
     subscribe(opts, handler) {
-      const normalizedWorkspace = opts?.vaultId?.trim()
-      const vaultId =
-        normalizedWorkspace && normalizedWorkspace.length > 0 ? normalizedWorkspace : undefined
+      const vaultId = opts.vaultId.trim()
 
       const unNotify = subscribeNotify('docs', (payload) => {
-        if (typeof vaultId === 'string' && (payload.vaultId ?? undefined) !== vaultId) return
+        if (payload.vaultId !== vaultId) return
         handler(payload)
       })
 

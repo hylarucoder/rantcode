@@ -171,17 +171,17 @@
     "categories": {
       "general": "General",
       "generalDesc": "Appearance & language settings",
-      "agents": "Agents",
-      "agentsDesc": "AI agent configuration",
+      "runners": "Runners",
+      "runnersDesc": "AI runner configuration",
       "sounds": "Sounds",
       "soundsDesc": "Sound effects & voice"
     },
     "nav": {
-      "aiAgents": "AI Agents",
+      "runners": "Runners",
       "soundEffects": "Sound Effects",
       "preferences": "Preferences"
     },
-    "agents": {
+    "runners": {
       "codex": "Codex",
       "codexSubtitle": "OpenAI Codex CLI",
       "claude": "Claude Code",
@@ -195,7 +195,7 @@
       "claudeNotFound": "claude/claude-code not found, check your PATH",
       "versionEmpty": "--version output is empty",
       "redetect": "Re-detect",
-      "agentConfig": "Agent Configuration"
+      "runnerConfig": "Runner Configuration"
     },
     "vendor": {
       "displayName": "Display Name",

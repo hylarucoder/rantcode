@@ -6,7 +6,7 @@ export * from './hooks'
 
 // API hooks
 export * from './api/hooks'
-export * from './api/agentsHooks'
+export * from './api/runnersHooks'
 export * from './api/generalHooks'
 
 // Lib

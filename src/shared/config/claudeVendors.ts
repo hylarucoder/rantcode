@@ -7,8 +7,7 @@
  * - Minimax
  */
 
-import { type VendorKey } from '@/renderer/src/features/settings/lib/vendorConfig'
-
+export type VendorKey = 'anthropic' | 'kimi' | 'glm' | 'minimax' | 'custom'
 export type ClaudeVendorConfigKey = 'kimi' | 'glm' | 'minimax'
 
 interface ClaudeVendorConfig {

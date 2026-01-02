@@ -133,7 +133,7 @@ function handleStdoutData(
 function handleStderrData(
   targetId: number,
   traceId: string,
-  runner: ExecRunner,
+  _runner: ExecRunner,
   chunk: string,
   state: CodexJobState | undefined
 ): void {
@@ -163,7 +163,7 @@ function handleStderrData(
 function handleProcessClose(
   targetId: number,
   traceId: string,
-  runner: ExecRunner,
+  _runner: ExecRunner,
   code: number | null,
   signal: string | null,
   startedAt: number,

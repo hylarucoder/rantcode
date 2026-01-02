@@ -7,6 +7,7 @@ import { TraceEventItem } from './TraceEventItem'
 
 export default function AgentTracePreview() {
   const vaultId = useActiveVaultId()
+  const projectId = vaultId
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [sessions, setSessions] = useState<TraceSession[]>([])

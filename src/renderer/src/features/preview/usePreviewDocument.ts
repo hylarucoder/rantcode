@@ -52,6 +52,13 @@ export function usePreviewDocument(options?: UsePreviewDocumentOptions) {
     if (!doc?.content) {
       return
     }
+    // Skip markdown rendering for images
+    if (doc.mimeType?.startsWith('image/')) {
+      setHtml(null)
+      setRendering(false)
+      setToc([])
+      return
+    }
     let cancelled = false
     queueMicrotask(() => {
       if (!cancelled) setRendering(true)
@@ -69,7 +76,7 @@ export function usePreviewDocument(options?: UsePreviewDocumentOptions) {
     return () => {
       cancelled = true
     }
-  }, [doc?.content, themeMode])
+  }, [doc?.content, doc?.mimeType, themeMode])
 
   useEffect(() => {
     if (!html || rendering || !previewRef.current) {

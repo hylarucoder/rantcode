@@ -35,6 +35,8 @@ interface DocumentEntry {
 interface ProjectStatus {
   ready: boolean
   error?: string
+  /** Increments on structure changes (ready/add/unlink), used to trigger tree refresh */
+  structureVersion: number
 }
 
 interface DocsWatcherState {
@@ -52,21 +54,23 @@ export const useDocsStore = create<DocsWatcherState>((set) => ({
     set((state) => {
       const projectKey = toProjectKey(event.projectId)
       if (event.kind === 'ready') {
+        const prev = state.statuses[projectKey]
         return {
           ...state,
           statuses: {
             ...state.statuses,
-            [projectKey]: { ready: true }
+            [projectKey]: { ready: true, structureVersion: (prev?.structureVersion ?? 0) + 1 }
           }
         }
       }
 
       if (event.kind === 'error') {
+        const prev = state.statuses[projectKey]
         return {
           ...state,
           statuses: {
             ...state.statuses,
-            [projectKey]: { ready: false, error: event.message }
+            [projectKey]: { ready: false, error: event.message, structureVersion: prev?.structureVersion ?? 0 }
           }
         }
       }
@@ -82,7 +86,15 @@ export const useDocsStore = create<DocsWatcherState>((set) => ({
         }
         const nextFiles = { ...state.files }
         delete nextFiles[docKey]
-        return { ...state, files: nextFiles }
+        const prev = state.statuses[projectKey]
+        return {
+          ...state,
+          files: nextFiles,
+          statuses: {
+            ...state.statuses,
+            [projectKey]: { ready: true, structureVersion: (prev?.structureVersion ?? 0) + 1 }
+          }
+        }
       }
 
       const prevEntry = state.files[docKey]
@@ -91,6 +103,13 @@ export const useDocsStore = create<DocsWatcherState>((set) => ({
       if (prevEntry && prevEntry.content === nextContent && prevEntry.updatedAt === nextUpdatedAt) {
         return state
       }
+
+      const prev = state.statuses[projectKey]
+      // Only increment structureVersion on 'add', not on 'change'
+      const nextVersion =
+        event.changeType === 'add'
+          ? (prev?.structureVersion ?? 0) + 1
+          : (prev?.structureVersion ?? 0)
 
       return {
         ...state,
@@ -105,7 +124,7 @@ export const useDocsStore = create<DocsWatcherState>((set) => ({
         },
         statuses: {
           ...state.statuses,
-          [projectKey]: { ready: true }
+          [projectKey]: { ready: true, structureVersion: nextVersion }
         }
       }
     }),
@@ -118,6 +137,8 @@ export const useDocsStore = create<DocsWatcherState>((set) => ({
       if (!docKey) {
         return state
       }
+      const projectKey = toProjectKey(projectId)
+      const prev = state.statuses[projectKey]
       return {
         ...state,
         files: {
@@ -131,7 +152,7 @@ export const useDocsStore = create<DocsWatcherState>((set) => ({
         },
         statuses: {
           ...state.statuses,
-          [toProjectKey(projectId)]: { ready: true }
+          [projectKey]: { ready: true, structureVersion: prev?.structureVersion ?? 0 }
         }
       }
     }),
@@ -173,7 +194,7 @@ export function useDocsWatcher(projectId?: string): void {
     }
 
     type DocsSubscribe = (
-      opts: { projectId?: string },
+      opts: { vaultId?: string },
       handler: (event: DocsWatcherEvent) => void
     ) => () => void
     const docsApi = (
@@ -185,7 +206,7 @@ export function useDocsWatcher(projectId?: string): void {
       return undefined
     }
 
-    const unsubscribe = docsApi.subscribe({ projectId }, (event) => {
+    const unsubscribe = docsApi.subscribe({ vaultId: projectId }, (event) => {
       handleEventRef.current(event)
     })
     return () => {
@@ -203,54 +224,38 @@ export function useDocContent(projectId: string | undefined, path: string | unde
   return useDocsStore(selector)
 }
 
-// 当 rantflow 目录发生变更（新增/修改/删除/ready）时，自动触发 fs.tree 的失效，从而刷新文件列表。
-// 默认与 DocExplorer 的深度保持一致（FILE_TREE_DEPTH）。
+/**
+ * Get the structureVersion for a project (used internally for auto-refresh).
+ * structureVersion increments on ready/add/unlink events.
+ */
+function useStructureVersion(projectId?: string): number {
+  const selector = useMemo(() => {
+    const key = toProjectKey(projectId)
+    return (state: DocsWatcherState) => state.statuses[key]?.structureVersion ?? 0
+  }, [projectId])
+  return useDocsStore(selector)
+}
+
+/**
+ * 当 rantflow 目录结构发生变更（新增/删除/ready）时，自动触发 fs.tree 的失效。
+ * 依赖 useDocsWatcher 订阅的事件更新 store 的 structureVersion。
+ */
 export function useDocsTreeAutoRefetch(projectId?: string, depth: number = FILE_TREE_DEPTH): void {
   const qc = useQueryClient()
+  const structureVersion = useStructureVersion(projectId)
+  const isFirstRender = useRef(true)
 
   useEffect(() => {
-    if (!projectId) return undefined
+    // Skip invalidation on first render (initial mount)
+    if (isFirstRender.current) {
+      isFirstRender.current = false
+      return
+    }
 
-    type DocsSubscribe = (
-      opts: { projectId?: string },
-      handler: (event: DocsWatcherEvent) => void
-    ) => () => void
-    const docsApi = (
-      window as unknown as {
-        api?: { docs?: { subscribe?: DocsSubscribe } }
-      }
-    ).api?.docs
-    if (!docsApi?.subscribe) return undefined
+    if (!projectId) return
 
-    const input = { base: FS_BASE_KEYS.RANTNOTE, depth, projectId }
+    const input = { base: FS_BASE_KEYS.RANTNOTE, depth }
     const treeQuery = orpc.fs.tree.queryOptions({ input })
-
-    let scheduled = false
-    const flush = () => {
-      scheduled = false
-      // 仅按具体的 queryKey 失效，避免误伤其他查询
-      void qc.invalidateQueries({ queryKey: treeQuery.queryKey })
-    }
-
-    const unsubscribe = docsApi.subscribe({ projectId }, (event) => {
-      // 只在会影响目录结构的变更时刷新：ready / 新增 / 删除
-      if (event.kind === 'ready') {
-        if (!scheduled) {
-          scheduled = true
-          queueMicrotask(flush)
-        }
-        return
-      }
-
-      if (event.kind === 'file' && event.changeType !== 'change') {
-        if (!scheduled) {
-          scheduled = true
-          queueMicrotask(flush)
-        }
-      }
-    })
-    return () => {
-      unsubscribe?.()
-    }
-  }, [projectId, depth, qc])
+    void qc.invalidateQueries({ queryKey: treeQuery.queryKey })
+  }, [projectId, depth, qc, structureVersion])
 }

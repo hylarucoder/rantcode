@@ -18,11 +18,11 @@ import {
   claudeVendorConfigSchema,
   claudeVendorTestResultSchema,
   claudeVendorRunInputSchema,
-  agentsCatalogSchema,
-  codexAgentConfigSchema,
-  codexAgentTestResultSchema,
   generalSettingsSchema,
-  agentRunInputSchema,
+  runnerRunInputSchema,
+  runnersCatalogSchema,
+  codexRunnerConfigSchema,
+  codexRunnerTestResultSchema,
   gitStatusInputSchema,
   gitStatusSchema,
   gitDiffInputSchema,
@@ -39,7 +39,14 @@ import {
   logsResultSchema,
   appendLogInputSchema,
   updateStateSchema,
-  updateInfoSchema
+  updateInfoSchema,
+  youtubeDownloadInputSchema,
+  youtubeDownloadResultSchema,
+  youtubeValidateUrlInputSchema,
+  youtubeValidateUrlResultSchema,
+  youtubeFetchInfoInputSchema,
+  youtubeFetchInfoResultSchema,
+  skillsListSchema
 } from './schemas'
 
 // Shared type-only oRPC contract for full inference on client and server.
@@ -60,6 +67,8 @@ export const contract = oc.router({
     add: oc.input(createVaultInputSchema).output(vaultInfoSchema),
     update: oc.input(updateVaultInputSchema).output(vaultInfoSchema),
     remove: oc.input(removeVaultInputSchema).output(okResponseSchema),
+    setActive: oc.input(z.object({ vaultId: z.string() })).output(z.object({ ok: z.boolean() })),
+    getActive: oc.output(z.object({ vaultId: z.string().nullable() })),
     pickRepoPath: oc.output(z.union([z.object({ path: z.string() }), z.null()]))
   },
   providers: {
@@ -156,6 +165,18 @@ export const contract = oc.router({
     downloadUpdate: oc.output(okResponseSchema),
     /** 退出并安装 */
     quitAndInstall: oc.output(okResponseSchema)
+  },
+  youtube: {
+    /** 下载 YouTube 视频内容（字幕、封面、元数据） */
+    download: oc.input(youtubeDownloadInputSchema).output(youtubeDownloadResultSchema),
+    /** 验证 YouTube URL */
+    validateUrl: oc.input(youtubeValidateUrlInputSchema).output(youtubeValidateUrlResultSchema),
+    /** 获取 YouTube 视频信息（标题、封面等） */
+    fetchInfo: oc.input(youtubeFetchInfoInputSchema).output(youtubeFetchInfoResultSchema)
+  },
+  skills: {
+    /** 获取所有 Claude Code skills */
+    list: oc.output(skillsListSchema)
   }
 }) satisfies AnyContractRouter
 

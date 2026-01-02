@@ -6,7 +6,7 @@
  */
 
 export { SystemService, FsService, VaultService, GitService } from './services'
-export { resolveVaultRoot, resolveBaseDir } from './services/vaults'
+export { resolveVaultRoot, resolveBaseDir, setActiveVault, getActiveVault } from './services/vaults'
 
 // Re-export types for backward compatibility
 export type { Session, Message } from '@shared/orpc/schemas'

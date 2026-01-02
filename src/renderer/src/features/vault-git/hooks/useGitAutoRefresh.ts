@@ -89,7 +89,7 @@ export function useGitAutoRefresh(projectId: string, enabled = true) {
     if (!enabled || !projectId) return undefined
 
     type DocsSubscribe = (
-      opts: { projectId?: string },
+      opts: { vaultId?: string },
       handler: (event: DocsWatcherEvent) => void
     ) => () => void
 
@@ -101,7 +101,7 @@ export function useGitAutoRefresh(projectId: string, enabled = true) {
 
     if (!docsApi?.subscribe) return undefined
 
-    const unsubscribe = docsApi.subscribe({ projectId }, (event) => {
+    const unsubscribe = docsApi.subscribe({ vaultId: projectId }, (event) => {
       // 文件变化时刷新
       if (event.kind === 'file') {
         scheduleRefresh()

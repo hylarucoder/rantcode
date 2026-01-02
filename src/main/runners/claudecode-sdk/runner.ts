@@ -148,7 +148,7 @@ async function buildSDKOptions(
   const extendedPath = await buildExtendedPath()
   const delimiter = process.platform === 'win32' ? ';' : ':'
   const extraPaths = extendedPath.split(delimiter).filter(Boolean)
-  const env: Record<string, string> = buildEnvWithPath(extraPaths)
+  const env = buildEnvWithPath(extraPaths) as Record<string, string>
 
   // 设置 base URL（用于第三方供应商）
   const customEnv: Record<string, string> = {}

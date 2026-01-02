@@ -97,14 +97,16 @@ export class FsService {
   async tree(opts?: {
     base?: FsBase
     depth?: number
-    projectId?: string
+    vaultId?: string
   }): Promise<FsTreeNode> {
+    console.log('[FS-SERVICE] tree 方法调用:', { base: opts?.base, depth: opts?.depth, vaultId: opts?.vaultId })
     const baseKey = opts?.base ?? DEFAULT_FS_BASE
     let depth = typeof opts?.depth === 'number' ? opts.depth : 2
     if (!depth || depth <= 0 || depth > 8) {
       depth = 2
     }
-    const baseDir = await resolveBaseDir(baseKey, opts?.projectId)
+    const baseDir = await resolveBaseDir(baseKey, opts?.vaultId ?? '')
+    console.log('[FS-SERVICE] 解析后的 baseDir:', baseDir)
     const stat = await fs.stat(baseDir).catch(() => null)
     if (!stat || !stat.isDirectory()) {
       throw new Error('base not found')
@@ -120,7 +122,7 @@ export class FsService {
     if (!opts?.path) {
       throw new Error('path is required')
     }
-    const baseDir = await resolveBaseDir(opts.base ?? DEFAULT_FS_BASE, opts?.vaultId)
+    const baseDir = await resolveBaseDir(opts.base ?? DEFAULT_FS_BASE, opts?.vaultId ?? '')
     const absPath = resolvePathInBase(baseDir, opts.path)
     const stat = await fs.stat(absPath).catch(() => null)
     if (!stat || !stat.isFile()) {
@@ -145,7 +147,7 @@ export class FsService {
     if (typeof opts.content !== 'string') {
       throw new Error('content is required')
     }
-    const baseDir = await resolveBaseDir(opts.base ?? DEFAULT_FS_BASE, opts?.vaultId)
+    const baseDir = await resolveBaseDir(opts.base ?? DEFAULT_FS_BASE, opts?.vaultId ?? '')
     const absPath = resolvePathInBase(baseDir, opts.path)
     // 确保父目录存在
     const dir = path.dirname(absPath)
@@ -162,7 +164,7 @@ export class FsService {
     if (!opts?.path) {
       throw new Error('path is required')
     }
-    const baseDir = await resolveBaseDir(opts.base ?? DEFAULT_FS_BASE, opts?.vaultId)
+    const baseDir = await resolveBaseDir(opts.base ?? DEFAULT_FS_BASE, opts?.vaultId ?? '')
     const absPath = resolvePathInBase(baseDir, opts.path)
     await fs.unlink(absPath)
     return { ok: true }

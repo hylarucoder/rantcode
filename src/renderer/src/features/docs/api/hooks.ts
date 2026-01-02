@@ -5,7 +5,6 @@ import type { FsBase } from './fs'
 export function useFsTreeQuery(opts: {
   base?: FsBase
   depth?: number
-  vaultId?: string
   enabled?: boolean
 }) {
   const { enabled = true, ...rest } = opts || {}
@@ -16,7 +15,6 @@ export function useFsTreeQuery(opts: {
 export function useFsFileQuery(opts: {
   base?: FsBase
   path: string
-  vaultId?: string
   enabled?: boolean
 }) {
   const { enabled = true, ...rest } = opts || {}

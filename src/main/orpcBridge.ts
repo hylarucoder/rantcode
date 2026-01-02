@@ -11,7 +11,10 @@ import { ServerPeer } from '@orpc/standard-server-peer'
 import type { EncodedMessage } from '@orpc/standard-server-peer'
 // Optionally import the shared contract for alignment (types only)
 import { contract as rantnoteContract } from '@shared/orpc/contract'
-import { SystemService, FsService, VaultService, GitService } from './rpc'
+import { SystemService, FsService, VaultService, GitService, setActiveVault, getActiveVault } from './rpc'
+import { vaultContextManager } from './services/vaultContext'
+import { YouTubeService } from './services/youtube'
+import { skillsService } from './services/skills'
 import { dbSessionService } from './db/services/sessionService'
 import { addDocsSubscriber, removeDocsSubscriber } from './docsWatcher'
 import { registerNotifyPort, unregisterNotifyPort } from './notifyBridge'
@@ -64,7 +67,14 @@ import {
   claudeTokensSchema,
   runnersInfoSchema,
   updateStateSchema,
-  updateInfoSchema
+  updateInfoSchema,
+  youtubeDownloadInputSchema,
+  youtubeDownloadResultSchema,
+  youtubeValidateUrlInputSchema,
+  youtubeValidateUrlResultSchema,
+  youtubeFetchInfoInputSchema,
+  youtubeFetchInfoResultSchema,
+  skillsListSchema
 } from '@shared/orpc/schemas'
 import { updateService } from './updater'
 import { spawn } from 'node:child_process'
@@ -96,6 +106,7 @@ export function setupOrpcBridge(): void {
   const fsSvc = new FsService()
   const vaults = new VaultService()
   const gitSvc = new GitService()
+  const ytSvc = new YouTubeService()
   const sessionSvc = dbSessionService
 
   const orpcLog = loggerService.child('orpc')
@@ -103,7 +114,7 @@ export function setupOrpcBridge(): void {
   function extractInputContext(input: unknown): Record<string, unknown> | undefined {
     if (!input || typeof input !== 'object') return undefined
     const inputRecord = input as Record<string, unknown>
-    const keys = ['projectId', 'sessionId', 'messageId', 'traceId'] as const
+    const keys = ['vaultId', 'sessionId', 'messageId', 'traceId'] as const
     const ctx: Record<string, unknown> = {}
     for (const key of keys) {
       const value = inputRecord[key]
@@ -163,6 +174,27 @@ export function setupOrpcBridge(): void {
     }
   }
 
+  /** 包装 vault 感知的处理函数，自动注入活跃 vaultId */
+  function withVaultContext<I extends { vaultId?: string }, T>(
+    label: string,
+    fn: (input: I) => Promise<T>
+  ): (ctx: { input: I }) => Promise<T> {
+    return async ({ input }) => {
+      // 如果未提供 vaultId，从活跃 vault 上下文获取
+      if (!input.vaultId) {
+        const activeVaultId = vaultContextManager.getActiveVaultOrThrow()
+        input = { ...input, vaultId: activeVaultId } as I
+      }
+
+      try {
+        return await fn(input)
+      } catch (err: unknown) {
+        broadcastError(label, err, input)
+        throw err
+      }
+    }
+  }
+
   /**
    * 获取当前用于 oRPC 调用的 WebContents。
    *
@@ -211,7 +243,7 @@ export function setupOrpcBridge(): void {
 
   // Agents (Codex) store
   type RunnersCatalog = z.infer<typeof runnersCatalogSchema>
-  const agentsStore = createJsonStore<AgentsCatalog>('agents.json')
+  const runnersStore = createJsonStore<RunnersCatalog>('runners.json')
 
   async function testCodexRunner(cfg: {
     binPath?: string
@@ -278,19 +310,19 @@ export function setupOrpcBridge(): void {
       tree: os
         .input(fsTreeInputSchema)
         .output(fsTreeNodeSchema)
-        .handler(withInputErrorHandler('fs.tree', (input) => fsSvc.tree(input))),
+        .handler(withVaultContext('fs.tree', (input) => fsSvc.tree(input))),
       read: os
         .input(fsReadInputSchema)
         .output(fsFileSchema)
-        .handler(withInputErrorHandler('fs.read', (input) => fsSvc.read(input))),
+        .handler(withVaultContext('fs.read', (input) => fsSvc.read(input))),
       write: os
         .input(fsWriteInputSchema)
         .output(okResponseSchema)
-        .handler(withInputErrorHandler('fs.write', (input) => fsSvc.write(input))),
+        .handler(withVaultContext('fs.write', (input) => fsSvc.write(input))),
       remove: os
         .input(fsRemoveInputSchema)
         .output(okResponseSchema)
-        .handler(withInputErrorHandler('fs.remove', (input) => fsSvc.remove(input)))
+        .handler(withVaultContext('fs.remove', (input) => fsSvc.remove(input)))
     },
     vaults: {
       list: os
@@ -308,6 +340,18 @@ export function setupOrpcBridge(): void {
         .input(removeVaultInputSchema)
         .output(okResponseSchema)
         .handler(withInputErrorHandler('vaults.remove', (input) => vaults.remove(input))),
+      setActive: os
+        .input(z.object({ vaultId: z.string() }))
+        .output(z.object({ ok: z.boolean() }))
+        .handler(withInputErrorHandler('vaults.setActive', (input) => {
+          setActiveVault(input.vaultId)
+          return { ok: true }
+        })),
+      getActive: os
+        .output(z.object({ vaultId: z.string().nullable() }))
+        .handler(withErrorHandler('vaults.getActive', () => {
+          return { vaultId: getActiveVault() }
+        })),
       pickRepoPath: os
         .output(z.union([z.object({ path: z.string() }), z.null()]))
         .handler(withErrorHandler('vaults.pickRepoPath', () => vaults.pickRepoPath()))
@@ -451,66 +495,66 @@ export function setupOrpcBridge(): void {
       subscribe: os
         .input(z.object({ vaultId: z.string().optional() }))
         .output(z.object({ ok: z.boolean(), error: z.string().optional() }))
-        .handler(async ({ input }) => {
+        .handler(withVaultContext('docs.subscribe', async (input) => {
           try {
             // Attach to the renderer that owns the MessagePort connection (focused window)
             const wc = getActiveWebContents()
             if (!wc) return { ok: false, error: 'No active window' }
-            await addDocsSubscriber(input.vaultId, wc)
+            await addDocsSubscriber(input.vaultId!, wc)
             return { ok: true }
           } catch (err: unknown) {
             const msg = getErrorMessage(err) || 'subscribe failed'
             return { ok: false, error: msg }
           }
-        }),
+        })),
       unsubscribe: os
-        .input(z.object({ projectId: z.string().optional() }))
+        .input(z.object({ vaultId: z.string().optional() }))
         .output(z.void())
-        .handler(async ({ input }) => {
+        .handler(withVaultContext('docs.unsubscribe', async (input) => {
           try {
             const wc = getActiveWebContents()
-            if (wc) removeDocsSubscriber(input.vaultId, wc.id)
+            if (wc) removeDocsSubscriber(input.vaultId!, wc.id)
           } catch {
             // ignore
           }
-        })
+        }))
     },
     git: {
       status: os
         .input(gitStatusInputSchema)
         .output(gitStatusSchema)
-        .handler(withInputErrorHandler('git.status', (input) => gitSvc.status(input))),
+        .handler(withVaultContext('git.status', (input) => gitSvc.status(input))),
       diff: os
         .input(gitDiffInputSchema)
         .output(gitDiffSchema)
-        .handler(withInputErrorHandler('git.diff', (input) => gitSvc.diff(input)))
+        .handler(withVaultContext('git.diff', (input) => gitSvc.diff(input)))
     },
     sessions: {
       list: os
         .input(listSessionsInputSchema)
         .output(sessionSchema.array())
-        .handler(withInputErrorHandler('sessions.list', (input) => sessionSvc.list(input))),
+        .handler(withVaultContext('sessions.list', (input) => sessionSvc.list(input))),
       get: os
         .input(getSessionInputSchema)
         .output(sessionSchema.nullable())
-        .handler(withInputErrorHandler('sessions.get', (input) => sessionSvc.get(input))),
+        .handler(withVaultContext('sessions.get', (input) => sessionSvc.get(input))),
       create: os
         .input(createSessionInputSchema)
         .output(sessionSchema)
-        .handler(withInputErrorHandler('sessions.create', (input) => sessionSvc.create(input))),
+        .handler(withVaultContext('sessions.create', (input) => sessionSvc.create(input))),
       update: os
         .input(updateSessionInputSchema)
         .output(sessionSchema)
-        .handler(withInputErrorHandler('sessions.update', (input) => sessionSvc.update(input))),
+        .handler(withVaultContext('sessions.update', (input) => sessionSvc.update(input))),
       delete: os
         .input(deleteSessionInputSchema)
         .output(okResponseSchema)
-        .handler(withInputErrorHandler('sessions.delete', (input) => sessionSvc.delete(input))),
+        .handler(withVaultContext('sessions.delete', (input) => sessionSvc.delete(input))),
       appendMessages: os
         .input(appendMessagesInputSchema)
         .output(sessionSchema)
         .handler(
-          withInputErrorHandler('sessions.appendMessages', (input) =>
+          withVaultContext('sessions.appendMessages', (input) =>
             sessionSvc.appendMessages(input)
           )
         ),
@@ -518,7 +562,7 @@ export function setupOrpcBridge(): void {
         .input(updateMessageInputSchema)
         .output(sessionSchema)
         .handler(
-          withInputErrorHandler('sessions.updateMessage', (input) =>
+          withVaultContext('sessions.updateMessage', (input) =>
             sessionSvc.updateMessage(input)
           )
         ),
@@ -526,7 +570,7 @@ export function setupOrpcBridge(): void {
         .input(getMessageLogsInputSchema)
         .output(logsResultSchema)
         .handler(
-          withInputErrorHandler('sessions.getMessageLogs', (input) =>
+          withVaultContext('sessions.getMessageLogs', (input) =>
             sessionSvc.getMessageLogs(input)
           )
         ),
@@ -534,7 +578,7 @@ export function setupOrpcBridge(): void {
         .input(appendLogInputSchema)
         .output(okResponseSchema)
         .handler(
-          withInputErrorHandler('sessions.appendLog', (input) => sessionSvc.appendLog(input))
+          withVaultContext('sessions.appendLog', (input) => sessionSvc.appendLog(input))
         )
     },
     updater: {
@@ -556,6 +600,34 @@ export function setupOrpcBridge(): void {
         updateService.quitAndInstall()
         return { ok: true }
       })
+    },
+    youtube: {
+      download: os
+        .input(youtubeDownloadInputSchema)
+        .output(youtubeDownloadResultSchema)
+        .handler(withInputErrorHandler('youtube.download', (input) => ytSvc.download(input))),
+      validateUrl: os
+        .input(youtubeValidateUrlInputSchema)
+        .output(youtubeValidateUrlResultSchema)
+        .handler(
+          withInputErrorHandler('youtube.validateUrl', async (input) => {
+            const videoId = ytSvc.extractVideoId(input.url)
+            return {
+              valid: !!videoId,
+              videoId: videoId || undefined,
+              error: videoId ? undefined : 'Invalid YouTube URL'
+            }
+          })
+        ),
+      fetchInfo: os
+        .input(youtubeFetchInfoInputSchema)
+        .output(youtubeFetchInfoResultSchema)
+        .handler(withInputErrorHandler('youtube.fetchInfo', (input) => ytSvc.fetchInfo(input)))
+    },
+    skills: {
+      list: os
+        .output(skillsListSchema)
+        .handler(async () => skillsService.list())
     }
   })
 

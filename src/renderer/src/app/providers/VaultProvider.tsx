@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect } from 'react'
 import { useVaultStore } from '@/app/state/vaultStore'
+import { orpc } from '@/lib/orpcQuery'
 
 export const VaultContext = createContext<{ vaultId: string } | undefined>(undefined)
 
@@ -15,6 +16,12 @@ export function VaultProvider({
   // Sync activeVaultId to store when provider mounts/unmounts
   useEffect(() => {
     setActiveVaultId(vaultId)
+
+    // Set active vault in backend for operations like YouTube download
+    orpc.vaults.setActive.call({ vaultId }).catch((err) => {
+      console.error('Failed to set active vault in backend:', err)
+    })
+
     return () => {
       // Clear activeVaultId on unmount (optional, depends on desired behavior)
       // For now we don't clear it to support Quick Assistant remembering last vault

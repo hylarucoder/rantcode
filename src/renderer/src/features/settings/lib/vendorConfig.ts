@@ -2,9 +2,7 @@
  * Claude vendor configuration constants
  */
 
-import { CLAUDE_VENDOR_CONFIGS } from '@shared/config/claudeVendors'
-
-export type VendorKey = 'anthropic' | 'kimi' | 'glm' | 'minimax' | 'custom'
+import { CLAUDE_VENDOR_CONFIGS, type VendorKey } from '@shared/config/claudeVendors'
 
 export type ClaudeVendorConfig = {
   id: string

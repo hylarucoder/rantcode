@@ -8,6 +8,7 @@ import { getProjectsStorePath as getProjectsStorePathFromPaths } from '../paths'
 import { isErrnoException, getErrorMessage } from '@shared/utils/errorLike'
 import type { VaultInfo, CreateVaultInput, UpdateVaultInput } from '@shared/orpc/schemas'
 import { FS_BASE_KEYS, DEFAULT_FS_BASE, type FsBase } from '@shared/constants'
+import { vaultContextManager } from './vaultContext'
 
 type VaultRecord = VaultInfo
 
@@ -174,30 +175,20 @@ async function ensureOrCreateDirectory(dirPath: string): Promise<void> {
   }
 }
 
-export async function resolveVaultRoot(vaultId?: string): Promise<string> {
-  if (vaultId) {
-    const existing = await resolveVaultById(vaultId)
-    if (!existing) {
-      throw new Error(`Workspace ${vaultId} not found`)
-    }
-    await ensureDirectoryExists(existing.repoPath)
-    return normalizeRepoPath(existing.repoPath)
+export async function resolveVaultRoot(vaultId: string): Promise<string> {
+  console.log('[VAULTS] resolveVaultRoot 调用:', { vaultId })
+  const existing = await resolveVaultById(vaultId)
+  console.log('[VAULTS] 通过 vaultId 找到 vault:', existing)
+  if (!existing) {
+    throw new Error(`Vault ${vaultId} not found`)
   }
-  return resolveDefaultRepoRoot()
-}
-
-async function resolveDefaultRepoRoot(): Promise<string> {
-  const envRoot = process.env.RANTNOTE_REPO_ROOT?.trim()
-  if (envRoot) return envRoot
-  const cwd = process.cwd()
-  const root = await gitRoot(cwd)
-  if (root && root.trim() !== '') return root.trim()
-  return cwd
+  await ensureDirectoryExists(existing.repoPath)
+  return normalizeRepoPath(existing.repoPath)
 }
 
 export async function resolveBaseDir(
   baseKey: FsBase | undefined,
-  vaultId?: string
+  vaultId: string
 ): Promise<string> {
   const root = path.resolve(await resolveVaultRoot(vaultId))
   const key = baseKey ?? DEFAULT_FS_BASE
@@ -213,6 +204,20 @@ export async function resolveBaseDir(
     default:
       throw new Error('invalid base')
   }
+}
+
+/**
+ * 设置当前活跃的 vault
+ */
+export function setActiveVault(vaultId: string): void {
+  vaultContextManager.setActiveVault(vaultId)
+}
+
+/**
+ * 获取当前活跃的 vault ID
+ */
+export function getActiveVault(): string | null {
+  return vaultContextManager.getActiveVault()
 }
 
 export class VaultService {

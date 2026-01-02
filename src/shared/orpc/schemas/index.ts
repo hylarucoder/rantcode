@@ -111,3 +111,22 @@ export {
 
 // Updater
 export { updateStateSchema, updateInfoSchema, type UpdateState, type UpdateInfo } from './updater'
+
+// YouTube
+export {
+  youtubeDownloadInputSchema,
+  youtubeDownloadResultSchema,
+  youtubeValidateUrlInputSchema,
+  youtubeValidateUrlResultSchema,
+  youtubeFetchInfoInputSchema,
+  youtubeFetchInfoResultSchema,
+  type YouTubeDownloadInput,
+  type YouTubeDownloadResult,
+  type YouTubeValidateUrlInput,
+  type YouTubeValidateUrlResult,
+  type YouTubeFetchInfoInput,
+  type YouTubeFetchInfoResult
+} from './youtube'
+
+// Skills
+export { skillInfoSchema, skillsListSchema, type SkillInfo, type SkillsList } from './skills'

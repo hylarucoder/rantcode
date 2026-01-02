@@ -42,6 +42,7 @@ const STATUS_FILTERS: Array<{ value: ThumbnailStatus | 'all'; label: string }> =
 export function ThumbnailPoolPanel(_props: ThumbnailPoolPanelProps) {
   const vaultId = useActiveVaultId()
   // Alias for compatibility with existing internal code
+  const projectId = vaultId
   // 缩略图 store
   const ensureThumbnailPool = useThumbnailPoolStore((s) => s.ensure)
   const setThumbnailPoolLoading = useThumbnailPoolStore((s) => s.setLoading)
@@ -145,8 +146,7 @@ export function ThumbnailPoolPanel(_props: ThumbnailPoolPanelProps) {
           await orpc.fs.write.call({
             base: FS_BASE_KEYS.RANTNOTE,
             path: imagePath,
-            content: uint8Array,
-            vaultId: projectId
+            content: uint8Array
           })
 
           // 创建缩略图元数据文件
@@ -161,8 +161,7 @@ export function ThumbnailPoolPanel(_props: ThumbnailPoolPanelProps) {
           await orpc.fs.write.call({
             base: FS_BASE_KEYS.RANTNOTE,
             path: thumbnailId,
-            content: metadata,
-            vaultId: projectId
+            content: metadata
           })
         }
 

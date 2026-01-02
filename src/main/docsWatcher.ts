@@ -15,7 +15,7 @@ const DEFAULT_WORKSPACE_KEY = '__default__'
 // ============ 性能优化配置 ============
 
 /** 只监听这些文档类型的文件 */
-const DOC_EXTENSIONS = new Set(['.mdx', '.json', '.yaml', '.yml', '.txt'])
+const DOC_EXTENSIONS = new Set(['.md', '.mdx', '.json', '.yaml', '.yml', '.txt'])
 
 // ============ 文件监听配置 ============
 
@@ -34,7 +34,7 @@ const log = loggerService.child('docs-watcher')
 interface WatchEntry {
   watcher: FSWatcher
   baseDir: string
-  projectId?: string
+  vaultId: string
   subscribers: Map<number, number>
   /** debounce 定时器：filePath -> timeout */
   debounceTimers: Map<string, NodeJS.Timeout>
@@ -47,9 +47,9 @@ interface WatchEntry {
 const watchers = new Map<VaultKey, WatchEntry>()
 const contentsToProjects = new Map<number, Set<VaultKey>>()
 
-function toVaultKey(projectId?: string): VaultKey {
-  const trimmed = projectId?.trim()
-  return trimmed && trimmed.length > 0 ? trimmed : DEFAULT_WORKSPACE_KEY
+function toVaultKey(projectId: string): VaultKey {
+  const trimmed = projectId.trim()
+  return trimmed.length > 0 ? trimmed : DEFAULT_WORKSPACE_KEY
 }
 
 /**
@@ -79,7 +79,7 @@ async function readFileContent(filePath: string): Promise<string | undefined> {
 // ============ 辅助函数：广播文件事件 ============
 function broadcastFileEvent(
   key: VaultKey,
-  vaultId: string | undefined,
+  vaultId: string,
   baseDir: string,
   changeType: 'add' | 'change' | 'unlink',
   filePath: string
@@ -92,7 +92,7 @@ function broadcastFileEvent(
   const normalized = rel.split(path.sep).join('/')
 
   broadcast(key, {
-    projectId,
+    vaultId,
     kind: 'file',
     changeType,
     path: normalized,
@@ -103,14 +103,14 @@ function broadcastFileEvent(
 // ============ 辅助函数：处理文件变更事件 ============
 async function handleFileChange(
   key: VaultKey,
-  vaultId: string | undefined,
+  vaultId: string,
   baseDir: string,
   changeType: 'add' | 'change' | 'unlink',
   filePath: string
 ): Promise<void> {
   // unlink 不需要读取内容
   if (changeType === 'unlink') {
-    broadcastFileEvent(key, projectId, baseDir, changeType, filePath)
+    broadcastFileEvent(key, vaultId, baseDir, changeType, filePath)
     return
   }
 
@@ -121,7 +121,7 @@ async function handleFileChange(
   }
 
   broadcast(key, {
-    projectId,
+    vaultId,
     kind: 'file',
     changeType,
     path: rel.split(path.sep).join('/'),
@@ -133,29 +133,29 @@ async function handleFileChange(
 // ============ 辅助函数：带错误处理的 emit ============
 async function emitFileEventWithErrorHandling(
   key: VaultKey,
-  vaultId: string | undefined,
+  vaultId: string,
   baseDir: string,
   changeType: 'add' | 'change' | 'unlink',
   filePath: string
 ): Promise<void> {
   try {
-    await handleFileChange(key, projectId, baseDir, changeType, filePath)
+    await handleFileChange(key, vaultId, baseDir, changeType, filePath)
   } catch (error) {
     log.error('emit-file-event-failed', {
       changeType,
       filePath,
-      error: error?.message
+      error: (error as Error)?.message
     })
     broadcast(key, {
-      projectId,
+      vaultId,
       kind: 'error',
-      message: error?.message || `Failed to handle docs ${changeType} event`
+      message: (error as Error)?.message || `Failed to handle docs ${changeType} event`
     })
   }
 }
 
-async function createWatcher(key: VaultKey, projectId?: string): Promise<WatchEntry> {
-  const baseDir = await resolveBaseDir(FS_BASE_KEYS.RANTNOTE, projectId)
+async function createWatcher(key: VaultKey, vaultId: string): Promise<WatchEntry> {
+  const baseDir = await resolveBaseDir(FS_BASE_KEYS.RANTNOTE, vaultId)
   const stat = await fs.stat(baseDir).catch(() => null)
   if (!stat || !stat.isDirectory()) {
     throw new Error(`${FS_BASE_KEYS.RANTNOTE} directory not found at ${baseDir}`)
@@ -177,7 +177,7 @@ async function createWatcher(key: VaultKey, projectId?: string): Promise<WatchEn
   const entry: WatchEntry = {
     watcher,
     baseDir,
-    projectId,
+    vaultId,
     subscribers: new Map(),
     debounceTimers: new Map()
   }
@@ -200,7 +200,7 @@ async function createWatcher(key: VaultKey, projectId?: string): Promise<WatchEn
     // 设置新的 debounce 定时器
     const timer = setTimeout(() => {
       entry.debounceTimers.delete(filePath)
-      void emitFileEventWithErrorHandling(key, projectId, baseDir, changeType, filePath)
+      void emitFileEventWithErrorHandling(key, vaultId, baseDir, changeType, filePath)
     }, DOCS_DEBOUNCE_MS)
 
     entry.debounceTimers.set(filePath, timer)
@@ -221,24 +221,24 @@ async function createWatcher(key: VaultKey, projectId?: string): Promise<WatchEn
       return
     }
     // unlink 不需要 debounce，直接发送
-    broadcastFileEvent(key, projectId, baseDir, 'unlink', filePath)
+    broadcastFileEvent(key, vaultId, baseDir, 'unlink', filePath)
   })
 
   watcher.on('ready', () => {
     log.info('watcher-ready', { key, baseDir })
     broadcast(key, {
-      projectId,
+      vaultId,
       kind: 'ready',
       root: baseDir
     })
   })
 
   watcher.on('error', (error) => {
-    log.error('watcher-error', { key, error: error?.message })
+    log.error('watcher-error', { key, error: (error as Error)?.message })
     broadcast(key, {
-      projectId,
+      vaultId,
       kind: 'error',
-      message: error?.message || 'docs watcher error'
+      message: (error as Error)?.message || 'docs watcher error'
     })
   })
 
@@ -246,7 +246,7 @@ async function createWatcher(key: VaultKey, projectId?: string): Promise<WatchEn
   return entry
 }
 
-async function ensureWatcher(key: VaultKey, projectId?: string): Promise<WatchEntry> {
+async function ensureWatcher(key: VaultKey, vaultId?: string): Promise<WatchEntry> {
   const existing = watchers.get(key)
   if (existing) {
     // 取消 TTL 定时器（有新订阅进来了）
@@ -256,7 +256,7 @@ async function ensureWatcher(key: VaultKey, projectId?: string): Promise<WatchEn
     }
     return existing
   }
-  return createWatcher(key, projectId)
+  return createWatcher(key, vaultId)
 }
 
 function broadcast(key: VaultKey, payload: DocsWatcherEvent): void {
@@ -316,11 +316,11 @@ async function doStopWatcher(key: VaultKey): Promise<void> {
 }
 
 export async function addDocsSubscriber(
-  vaultId: string | undefined,
+  vaultId: string,
   contents: WebContents
 ): Promise<void> {
-  const key = toVaultKey(projectId)
-  const entry = await ensureWatcher(key, projectId)
+  const key = toVaultKey(vaultId)
+  const entry = await ensureWatcher(key, vaultId)
   const currentCount = entry.subscribers.get(contents.id) ?? 0
   entry.subscribers.set(contents.id, currentCount + 1)
 
@@ -334,8 +334,8 @@ export async function addDocsSubscriber(
   contentsToProjects.get(contents.id)?.add(key)
 }
 
-export function removeDocsSubscriber(vaultId: string | undefined, contentsId: number): void {
-  const key = toVaultKey(projectId)
+export function removeDocsSubscriber(vaultId: string, contentsId: number): void {
+  const key = toVaultKey(vaultId)
   const entry = watchers.get(key)
   if (!entry) return
   const currentCount = entry.subscribers.get(contentsId)

@@ -1,5 +1,5 @@
-import { app, BrowserWindow, ipcMain, crashReporter } from 'electron'
-import type { RenderProcessGoneDetails, KeyboardEvent, KeyboardInputEvent } from 'electron'
+import { app, BrowserWindow, ipcMain, crashReporter, protocol, net } from 'electron'
+import type { RenderProcessGoneDetails } from 'electron'
 import { electronApp } from '@electron-toolkit/utils'
 import { execSync } from 'node:child_process'
 import * as os from 'node:os'
@@ -18,6 +18,8 @@ import { initDatabase, closeDatabase } from './db/client'
 import { humanizeDuration } from '@shared/utils/humanize'
 import { updateService } from './updater'
 import { SHELL_COMMAND_TIMEOUT_MS } from '@shared/config/constants'
+import { resolveBaseDir } from './services/vaults'
+import type { FsBase } from '@shared/constants'
 
 // 修复 macOS/Linux 打包后 PATH 环境变量问题
 // GUI 应用不会继承 shell 的 PATH，导致找不到 node/codex/claude-code 等命令
@@ -143,6 +145,19 @@ if (!gotTheLock) {
     // ignore crash reporter start errors
   }
 
+  // Register custom protocol for local file access (must be before app.ready)
+  protocol.registerSchemesAsPrivileged([
+    {
+      scheme: 'local-file',
+      privileges: {
+        secure: true,
+        supportFetchAPI: true,
+        bypassCSP: true,
+        stream: true
+      }
+    }
+  ])
+
   // Re-focus existing window when a second instance is launched
   app.on('second-instance', () => {
     lifeLog.info('second-instance')
@@ -171,6 +186,38 @@ if (!gotTheLock) {
     // Setup RPC bridge between renderer and main process (synchronous, must be first)
     setupLoggingIPC()
     setupOrpcBridge()
+
+    // Register local-file protocol handler
+    // URL format: local-file://{vaultId}/{base}/{relativePath}
+    protocol.handle('local-file', async (request) => {
+      try {
+        const url = new URL(request.url)
+        // pathname: /{vaultId}/{base}/{path...}
+        const parts = url.pathname.slice(1).split('/')
+        if (parts.length < 3) {
+          lifeLog.warn('local-file: invalid path', { url: request.url })
+          return new Response('Invalid path', { status: 400 })
+        }
+        const [vaultId, base, ...rest] = parts
+        // Decode each segment separately
+        const relativePath = rest.map(decodeURIComponent).join('/')
+        const baseDir = await resolveBaseDir(base as FsBase, vaultId)
+        const absPath = path.resolve(baseDir, relativePath)
+
+        lifeLog.debug('local-file request', { vaultId, base, relativePath, absPath })
+
+        // Security: ensure path is within baseDir
+        if (!absPath.startsWith(path.resolve(baseDir))) {
+          lifeLog.warn('local-file: access denied', { absPath, baseDir })
+          return new Response('Access denied', { status: 403 })
+        }
+
+        return net.fetch(`file://${absPath}`)
+      } catch (err) {
+        lifeLog.error('local-file protocol error', { error: (err as Error).message, url: request.url })
+        return new Response('Not found', { status: 404 })
+      }
+    })
 
     // Create window immediately (synchronous critical path)
     windowService.createMainWindow()
@@ -260,7 +307,7 @@ if (!gotTheLock) {
         } catch {}
         lifeLog.warn('render-process-gone', { reason: details.reason, code: details.exitCode })
       })
-      window.webContents.on('before-input-event', (event: KeyboardEvent, input: KeyboardInputEvent) => {
+      window.webContents.on('before-input-event', (event, input) => {
         const isF12 = input.code === 'F12'
         const isToggleDevtools =
           (input.control || input.meta) && input.shift && input.key.toLowerCase() === 'i'

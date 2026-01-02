@@ -4,12 +4,19 @@
  * 使用 Zod-first 模式：Schema 定义在 @shared/schemas/runners.ts
  */
 
-export {
+import {
   runnerSchema,
   runnerUIConfigSchema,
   type Runner,
   type RunnerUIConfig
 } from './schemas/runners'
+
+export {
+  runnerSchema,
+  runnerUIConfigSchema,
+  type Runner,
+  type RunnerUIConfig
+}
 
 /** UI 选择器使用的 runner 列表 */
 export const RUNNER_UI_LIST: RunnerUIConfig[] = [

@@ -5,7 +5,7 @@
 import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { ArrowLeft, MessageSquare } from 'lucide-react'
-import { PromptTable } from '../components'
+import { PromptTable } from '@/features/prompts/components'
 
 export default function PromptsPage() {
   const navigate = useNavigate()

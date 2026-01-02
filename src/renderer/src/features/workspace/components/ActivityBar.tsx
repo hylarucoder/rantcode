@@ -1,9 +1,6 @@
-import { FileText, Settings, GitBranch, KanbanSquare, LayoutDashboard, MessageSquare, Lightbulb, Image } from 'lucide-react'
+import { FileText, Settings, GitBranch, KanbanSquare, LayoutDashboard, MessageSquare, Lightbulb, Image, Youtube, Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { ActivityView } from '@/features/workspace/types'
-
-// Re-export for backward compatibility
-export type { ActivityView } from '@/features/workspace/types'
 
 interface ActivityBarProps {
   activeView: ActivityView
@@ -17,6 +14,8 @@ const activities: { id: ActivityView; icon: typeof FileText; label: string }[] =
   { id: 'prompts', icon: MessageSquare, label: '提示词' },
   { id: 'topic-pool', icon: Lightbulb, label: '选题池' },
   { id: 'thumbnail-pool', icon: Image, label: '缩略图池' },
+  { id: 'youtube', icon: Youtube, label: 'YouTube 下载' },
+  { id: 'skills', icon: Sparkles, label: 'Skills' },
   { id: 'git', icon: GitBranch, label: 'Git' },
   { id: 'settings', icon: Settings, label: '设置' }
 ]

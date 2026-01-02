@@ -17,16 +17,16 @@ import {
   Brain,
   Cpu
 } from 'lucide-react'
-import SingleClaudeVendor from '../components/SingleClaudeVendor'
-import { useAgentsInfoQuery } from '../api/agentsHooks'
-import AudioFxSettings from '../components/AudioFxSettings'
-import SfxSettings from '../components/SfxSettings'
-import TTSSettings from '../components/TTSSettings'
-import { AgentInfoCard, GeneralSettingsPanel } from '../components'
+import SingleClaudeVendor from '@/features/settings/components/SingleClaudeVendor'
+import { useRunnersInfoQuery } from '@/features/settings/api/runnersHooks'
+import AudioFxSettings from '@/features/settings/components/AudioFxSettings'
+import SfxSettings from '@/features/settings/components/SfxSettings'
+import TTSSettings from '@/features/settings/components/TTSSettings'
+import { AgentInfoCard, GeneralSettingsPanel } from '@/features/settings/components'
 import { CLAUDE_VENDOR_CONFIGS, type ClaudeVendorConfigKey } from '@shared/config/claudeVendors'
 
-type PrimaryCategory = 'general' | 'agents' | 'sounds'
-type AgentType = 'codex' | 'claude' | 'kimi' | 'glm' | 'minimax'
+type PrimaryCategory = 'general' | 'runners' | 'sounds'
+type RunnerType = 'codex' | 'claude' | 'kimi' | 'glm' | 'minimax'
 type SoundEffectType = 'sfx' | 'audioFx' | 'tts'
 
 // Helper function to create default config from unified configuration
@@ -46,22 +46,22 @@ function createVendorDefaultConfig(key: ClaudeVendorConfigKey) {
   }
 }
 
-const VALID_AGENT_TYPES: AgentType[] = ['codex', 'claude', 'kimi', 'glm', 'minimax']
+const VALID_RUNNER_TYPES: RunnerType[] = ['codex', 'claude', 'kimi', 'glm', 'minimax']
 
-// Agent info card configuration for codex and claude
-const LEGACY_AGENT_CONFIGS = [
+// Runner info card configuration for codex and claude
+const LEGACY_RUNNER_CONFIGS = [
   {
     agentType: 'codex' as const,
-    titleKey: 'settings.agents.codex',
-    subtitleKey: 'settings.agents.codexSubtitle',
+    titleKey: 'settings.runners.codex',
+    subtitleKey: 'settings.runners.codexSubtitle',
     dataKey: 'codex' as const,
     pathKey: 'codexNotFound',
     versionKey: 'versionEmpty'
   },
   {
     agentType: 'claude' as const,
-    titleKey: 'settings.agents.claude',
-    subtitleKey: 'settings.agents.claudeSubtitle',
+    titleKey: 'settings.runners.claude',
+    subtitleKey: 'settings.runners.claudeSubtitle',
     dataKey: 'claudeCode' as const,
     pathKey: 'claudeNotFound',
     versionKey: 'versionEmpty'
@@ -84,10 +84,10 @@ export default function SettingsPage() {
       desc: t('settings.categories.generalDesc')
     },
     {
-      key: 'agents',
-      label: t('settings.categories.agents'),
+      key: 'runners',
+      label: t('settings.categories.runners'),
       icon: <Bot className="h-4 w-4" />,
-      desc: t('settings.categories.agentsDesc')
+      desc: t('settings.categories.runnersDesc')
     },
     {
       key: 'sounds',
@@ -97,39 +97,39 @@ export default function SettingsPage() {
     }
   ]
 
-  const AGENTS_ITEMS: {
-    key: AgentType
+  const RUNNER_ITEMS: {
+    key: RunnerType
     label: string
     icon: React.ReactNode
     iconColor: string
   }[] = [
     {
       key: 'codex',
-      label: t('settings.agents.codex'),
+      label: t('settings.runners.codex'),
       icon: <Terminal className="h-3.5 w-3.5" />,
       iconColor: 'text-blue-500'
     },
     {
       key: 'claude',
-      label: t('settings.agents.claude'),
+      label: t('settings.runners.claude'),
       icon: <Sparkles className="h-3.5 w-3.5" />,
       iconColor: 'text-violet-500'
     },
     {
       key: 'kimi',
-      label: t('settings.agents.kimi'),
+      label: t('settings.runners.kimi'),
       icon: <Flame className="h-3.5 w-3.5" />,
       iconColor: 'text-orange-500'
     },
     {
       key: 'glm',
-      label: t('settings.agents.glm'),
+      label: t('settings.runners.glm'),
       icon: <Brain className="h-3.5 w-3.5" />,
       iconColor: 'text-cyan-500'
     },
     {
       key: 'minimax',
-      label: t('settings.agents.minimax'),
+      label: t('settings.runners.minimax'),
       icon: <Cpu className="h-3.5 w-3.5" />,
       iconColor: 'text-emerald-500'
     }
@@ -145,31 +145,31 @@ export default function SettingsPage() {
     { key: 'tts', label: t('settings.sounds.tts'), icon: <Mic className="h-3.5 w-3.5" /> }
   ]
 
-  // 从 URL 参数读取初始选中的 agent
-  const agentsParam = searchParams.get('agents') as AgentType | null
-  const initialAgentsItem =
-    agentsParam && VALID_AGENT_TYPES.includes(agentsParam) ? agentsParam : 'kimi'
+  // 从 URL 参数读取初始选中的 runner
+  const runnersParam = searchParams.get('runners') as RunnerType | null
+  const initialRunnerItem =
+    runnersParam && VALID_RUNNER_TYPES.includes(runnersParam) ? runnersParam : 'kimi'
 
-  const [cat, setCat] = useState<PrimaryCategory>(agentsParam ? 'agents' : 'agents')
-  const [agentsItem, setAgentsItem] = useState<AgentType>(initialAgentsItem)
+  const [cat, setCat] = useState<PrimaryCategory>(runnersParam ? 'runners' : 'runners')
+  const [runnerItem, setRunnerItem] = useState<RunnerType>(initialRunnerItem)
   const [soundsItem, _setSoundsItem] = useState<SoundEffectType>('audioFx')
 
-  const infoQuery = useAgentsInfoQuery()
+  const infoQuery = useRunnersInfoQuery()
   const info = (infoQuery.data || {}) as {
     codex?: { executablePath?: string; version?: string }
     claudeCode?: { executablePath?: string; version?: string }
   }
 
   const getNavTitle = () => {
-    if (cat === 'agents') return t('settings.nav.aiAgents')
+    if (cat === 'runners') return t('settings.nav.runners')
     if (cat === 'sounds') return t('settings.nav.soundEffects')
     return t('settings.nav.preferences')
   }
 
   const getContentTitle = () => {
-    if (cat === 'agents') {
+    if (cat === 'runners') {
       return (
-        AGENTS_ITEMS.find((i) => i.key === agentsItem)?.label || t('settings.agents.agentConfig')
+        RUNNER_ITEMS.find((i) => i.key === runnerItem)?.label || t('settings.runners.runnerConfig')
       )
     }
     if (cat === 'sounds') {
@@ -252,29 +252,29 @@ export default function SettingsPage() {
           </div>
 
           <div className="p-2">
-            {cat === 'agents' ? (
+            {cat === 'runners' ? (
               <ul className="space-y-0.5">
-                {AGENTS_ITEMS.map((agentItem) => (
-                  <li key={agentItem.key}>
+                {RUNNER_ITEMS.map((item) => (
+                  <li key={item.key}>
                     <button
                       type="button"
-                      onClick={() => setAgentsItem(agentItem.key)}
+                      onClick={() => setRunnerItem(item.key)}
                       className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm transition-all duration-150 relative ${
-                        agentsItem === agentItem.key
+                        runnerItem === item.key
                           ? 'bg-accent text-accent-foreground font-medium'
                           : 'text-muted-foreground hover:bg-accent/40 hover:text-foreground'
                       }`}
                     >
                       {/* 左侧选中指示器 */}
-                      {agentsItem === agentItem.key && (
+                      {runnerItem === item.key && (
                         <span className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 bg-primary rounded-r-full" />
                       )}
                       <span
-                        className={`transition-colors ${agentsItem === agentItem.key ? agentItem.iconColor : ''}`}
+                        className={`transition-colors ${runnerItem === item.key ? item.iconColor : ''}`}
                       >
-                        {agentItem.icon}
+                        {item.icon}
                       </span>
-                      <span className="truncate">{agentItem.label}</span>
+                      <span className="truncate">{item.label}</span>
                     </button>
                   </li>
                 ))}
@@ -302,25 +302,25 @@ export default function SettingsPage() {
           </div>
 
           <div className="p-6">
-            {cat === 'agents' && (
+            {cat === 'runners' && (
               <>
-                {LEGACY_AGENT_CONFIGS.map((config) => (
-                  agentsItem === config.agentType && (
+                {LEGACY_RUNNER_CONFIGS.map((config) => (
+                  runnerItem === config.agentType && (
                     <AgentInfoCard
                       key={config.agentType}
                       title={t(config.titleKey)}
                       subtitle={t(config.subtitleKey)}
                       executablePath={info?.[config.dataKey]?.executablePath}
                       version={info?.[config.dataKey]?.version}
-                      pathPlaceholder={t(`settings.agents.${config.pathKey}`)}
-                      versionPlaceholder={t(`settings.agents.${config.versionKey}`)}
+                      pathPlaceholder={t(`settings.runners.${config.pathKey}`)}
+                      versionPlaceholder={t(`settings.runners.${config.versionKey}`)}
                       onRefresh={() => void infoQuery.refetch()}
                       isRefetching={infoQuery.isFetching}
                     />
                   )
                 ))}
                 {VENDOR_AGENT_TYPES.map((vendorKey) => (
-                  agentsItem === vendorKey && (
+                  runnerItem === vendorKey && (
                     <SingleClaudeVendor
                       key={vendorKey}
                       id={CLAUDE_VENDOR_CONFIGS[vendorKey].id}

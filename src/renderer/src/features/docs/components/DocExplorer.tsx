@@ -24,11 +24,24 @@ import {
   useDocsStore,
   useDocsTreeAutoRefetch
 } from '../state/docsStore'
-import { useActiveVaultId } from '@/app/hooks/useActiveVault'
+import { useVault } from '@/app/providers'
 import { FILE_TREE_DEPTH } from '../constants'
 import type { FsTreeNode, DocMeta } from '@/types'
 import type { FsBase } from '@shared/constants'
 import { FS_BASE_KEYS, DEFAULT_FS_BASE } from '@shared/constants'
+
+const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.ico', '.bmp'])
+
+function isImagePath(filePath: string): boolean {
+  const ext = filePath.slice(filePath.lastIndexOf('.')).toLowerCase()
+  return IMAGE_EXTENSIONS.has(ext)
+}
+
+function buildLocalFileUrl(vaultId: string, base: FsBase, relativePath: string): string {
+  // Encode each path segment separately to preserve /
+  const encodedPath = relativePath.split('/').map(encodeURIComponent).join('/')
+  return `local-file://${vaultId}/${base}/${encodedPath}`
+}
 
 interface ExplorerProps {
   showPreview?: boolean
@@ -60,10 +73,14 @@ export default function DocExplorer({
   } = usePreviewDocument()
   const initialDocOpenedRef = useRef(false)
   const treeBaseRef = useRef<FsBase>(DEFAULT_FS_BASE)
-  const vaultId = useActiveVaultId()
-  useDocsWatcher(projectId)
+  const { vaultId } = useVault()
+
+  // [DOCPANEL-LOG] 项目 ID 获取
+  console.log('[DOCPANEL] vaultId:', vaultId)
+
+  useDocsWatcher(vaultId)
   const setInitialDocContent = useDocsStore((state) => state.setInitialContent)
-  const liveDocEntry = useDocContent(projectId, doc?.path)
+  const liveDocEntry = useDocContent(vaultId, doc?.path)
 
   function resetInitialDocFlag() {
     initialDocOpenedRef.current = false
@@ -91,30 +108,61 @@ export default function DocExplorer({
   }, [])
 
   // 仅使用 .rantnote 目录，不再回退到 repo
-  const docsTree = useFsTreeQuery({ base: '.rantnote', depth: FILE_TREE_DEPTH, projectId, enabled: !!projectId })
+  const docsTree = useFsTreeQuery({ base: '.rantnote', depth: FILE_TREE_DEPTH, vaultId, enabled: !!vaultId })
   // 基于 docs watcher 自动触发文件树失效/刷新
-  useDocsTreeAutoRefetch(projectId, FILE_TREE_DEPTH)
+  useDocsTreeAutoRefetch(vaultId, FILE_TREE_DEPTH)
+
+  // [DOCPANEL-LOG] 文件树查询状态变化
+  console.log('[DOCPANEL] 文件树查询状态:', {
+    status: docsTree.status,
+    isSuccess: docsTree.isSuccess,
+    isError: docsTree.isError,
+    isLoading: docsTree.isLoading,
+    hasData: !!docsTree.data,
+    error: docsTree.error
+  })
 
   const openPath = useCallback(
     async (p: string, base?: FsBase) => {
-      if (!projectId) return
+      if (!vaultId) return
+      console.log('[DOCPANEL] 打开文件:', { path: p, base, vaultId })
       setSelectedPath(p)
       const effectiveBase = base ?? treeBaseRef.current
+
+      // For images, use local-file protocol URL directly
+      if (isImagePath(p)) {
+        const imageUrl = buildLocalFileUrl(vaultId, effectiveBase, p)
+        console.log('[DOCPANEL] 图片文件，使用协议 URL:', imageUrl)
+        const d: DocMeta = {
+          path: p,
+          content: imageUrl,
+          title: p.split('/').pop(),
+          mimeType: 'image/*'
+        }
+        setPreviewDoc(d)
+        return
+      }
+
       try {
-        const file = await fetchFile({ base: effectiveBase, path: p, projectId })
+        const file = await fetchFile({ base: effectiveBase, path: p, vaultId })
+        console.log('[DOCPANEL] 文件加载成功:', {
+          path: file.path,
+          contentLength: file.content?.length,
+          hasContent: !!file.content
+        })
         const d: DocMeta = {
           path: file.path,
           content: file.content,
           title: file.path.split('/').pop()
         }
         setPreviewDoc(d)
-        setInitialDocContent(projectId, d.path, d.content ?? '')
+        setInitialDocContent(vaultId, d.path, d.content ?? '')
       } catch (err) {
-        console.error(err)
+        console.error('[DOCPANEL] 文件加载失败:', err)
         setPreviewDoc({ path: p, content: '(failed to load file)' })
       }
     },
-    [projectId, setInitialDocContent, setPreviewDoc]
+    [vaultId, setInitialDocContent, setPreviewDoc]
   )
 
   // 处理预览区链接点击
@@ -169,16 +217,25 @@ export default function DocExplorer({
   )
 
   useEffect(() => {
-    if (!projectId) return
+    if (!vaultId) return
     if (docsTree.isSuccess && docsTree.data) {
       const node = docsTree.data as FsTreeNode
       treeBaseRef.current = FS_BASE_KEYS.RANTNOTE
       setRoot(node)
+      console.log('[DOCPANEL] 文件树加载成功, 设置根节点:', {
+        name: node.name,
+        path: node.path,
+        dir: node.dir,
+        childrenCount: node.children?.length || 0
+      })
       if (!initialDocOpenedRef.current) {
         const firstPath = findFirstFilePath(node)
+        console.log('[DOCPANEL] 查找首个文件:', { firstPath })
         if (firstPath) {
           initialDocOpenedRef.current = true
           void openPath(firstPath, '.rantnote')
+        } else {
+          console.warn('[DOCPANEL] 未找到任何文件!')
         }
       }
       return
@@ -187,6 +244,7 @@ export default function DocExplorer({
     if (docsTree.isError) {
       const msg =
         docsTree.error instanceof Error ? docsTree.error.message : 'Failed to load .rantnote'
+      console.error('[DOCPANEL] 文件树加载失败:', msg)
       toast.error(msg)
     }
   }, [
@@ -194,11 +252,11 @@ export default function DocExplorer({
     docsTree.isError,
     docsTree.data,
     docsTree.error,
-    projectId,
+    vaultId,
     openPath,
     findFirstFilePath
   ])
-  useEffect(() => () => resetInitialDocFlag(), [projectId])
+  useEffect(() => () => resetInitialDocFlag(), [vaultId])
 
   // 避免父子之间因回调标识变化造成的重复通知/渲染环（尤其在父级基于该回调更新本地状态时）。
   // 仅当文档的 path 或 content 实际发生变化时才触发通知。
@@ -210,8 +268,14 @@ export default function DocExplorer({
     const sameContent = prev?.content === sig.content
     if (samePath && sameContent) return
     lastNotifiedRef.current = sig
+    console.log('[DOCPANEL] 文档变更:', {
+      path: sig.path,
+      hasContent: !!sig.content,
+      contentLength: sig.content?.length || 0,
+      rendering
+    })
     onDocChange?.(doc)
-  }, [doc, onDocChange])
+  }, [doc, onDocChange, rendering])
 
   useEffect(() => {
     if (!doc?.path || typeof liveDocEntry?.content !== 'string') {
@@ -227,6 +291,17 @@ export default function DocExplorer({
       { notifyPath: false }
     )
   }, [doc?.path, liveDocEntry?.content, updatePreviewDoc])
+
+  // [DOCPANEL-LOG] 渲染完成追踪
+  useEffect(() => {
+    if (!rendering && renderedHtml && doc?.path) {
+      console.log('[DOCPANEL] 预览渲染完成:', {
+        path: doc.path,
+        htmlLength: renderedHtml.length,
+        tocCount: toc.length
+      })
+    }
+  }, [rendering, renderedHtml, doc?.path, toc.length])
 
   const decoratedRoot = useMemo(
     () => (root ? { ...root, name: FS_BASE_KEYS.RANTNOTE as string } : null),
@@ -292,6 +367,30 @@ export default function DocExplorer({
     return [toElements(decoratedRoot)]
   }, [decoratedRoot])
 
+  // 递归渲染树节点
+  const renderTreeNode = useCallback(
+    (node: TreeViewElement): React.ReactNode => {
+      if (node.children && node.children.length > 0) {
+        return (
+          <TreeFolder key={node.id} value={node.id} element={node.name}>
+            {node.children.map(renderTreeNode)}
+          </TreeFolder>
+        )
+      }
+      return (
+        <TreeFile
+          key={node.id}
+          value={node.id}
+          onClick={() => void openPath(node.id)}
+          fileContextMenu={renderFileContextMenu(node.id)}
+        >
+          {node.name}
+        </TreeFile>
+      )
+    },
+    [openPath, renderFileContextMenu]
+  )
+
   const treeCard = (
     <Card className="flex h-full min-h-0 flex-col rounded-none border-0 p-3 shadow-none">
       <div className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground">
@@ -310,41 +409,7 @@ export default function DocExplorer({
             className="h-full"
             initialExpandedItems={[treeElements[0]?.id]}
           >
-            {treeElements.map((el) => (
-              <TreeFolder key={el.id} value={el.id} element={el.name}>
-                {el.children?.map((child) =>
-                  child.children && child.children.length > 0 ? (
-                    <TreeFolder key={child.id} value={child.id} element={child.name}>
-                      {child.children?.map((grand) =>
-                        grand.children && grand.children.length > 0 ? (
-                          <TreeFolder key={grand.id} value={grand.id} element={grand.name}>
-                            {/* deeper levels */}
-                          </TreeFolder>
-                        ) : (
-                          <TreeFile
-                            key={grand.id}
-                            value={grand.id}
-                            onClick={() => void openPath(grand.id)}
-                            fileContextMenu={renderFileContextMenu(grand.id)}
-                          >
-                            {grand.name}
-                          </TreeFile>
-                        )
-                      )}
-                    </TreeFolder>
-                  ) : (
-                    <TreeFile
-                      key={child.id}
-                      value={child.id}
-                      onClick={() => void openPath(child.id)}
-                      fileContextMenu={renderFileContextMenu(child.id)}
-                    >
-                      {child.name}
-                    </TreeFile>
-                  )
-                )}
-              </TreeFolder>
-            ))}
+            {treeElements.map(renderTreeNode)}
           </Tree>
         )}
         {!loading && !decoratedRoot && (
@@ -388,7 +453,16 @@ export default function DocExplorer({
             {!doc && (
               <p className="text-sm text-muted-foreground">Select a file on the left to preview.</p>
             )}
-            {doc && !rendering && renderedHtml && (
+            {doc?.mimeType?.startsWith('image/') && doc.content && (
+              <div className="flex h-full items-center justify-center p-4">
+                <img
+                  src={doc.content}
+                  alt={doc.title ?? doc.path}
+                  className="max-h-full max-w-full object-contain"
+                />
+              </div>
+            )}
+            {doc && !doc.mimeType?.startsWith('image/') && !rendering && renderedHtml && (
               <div
                 className="markdown-body [&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
                 ref={previewRef}
@@ -396,7 +470,7 @@ export default function DocExplorer({
                 onClick={handlePreviewLinkClick}
               />
             )}
-            {rendering && (
+            {!doc?.mimeType?.startsWith('image/') && rendering && (
               <div className="absolute inset-0 flex items-center justify-center bg-background/80 text-xs text-muted-foreground">
                 Rendering preview…
               </div>

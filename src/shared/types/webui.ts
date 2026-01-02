@@ -14,5 +14,3 @@ export {
   type RunnerEvent,
   type RunnerRunOptions
 } from '../schemas/webui'
-
-import type { Runner } from '../runners'

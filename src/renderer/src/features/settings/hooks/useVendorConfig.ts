@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useClaudeVendorsQuery, useSetClaudeVendorsMutation } from '../api/hooks'
 import {
-  useAgentsInfoQuery,
+  useRunnersInfoQuery,
   useClaudeTokensQuery,
   useSetClaudeTokensMutation
-} from '../api/agentsHooks'
+} from '../api/runnersHooks'
 import {
   ClaudeVendorConfig,
   VendorCatalog,
@@ -26,7 +26,7 @@ export function useVendorConfig({ id, label, defaultConfig }: UseVendorConfigOpt
   const [config, setConfig] = useState<ClaudeVendorConfig>(defaultConfig)
   const [saving, setSaving] = useState(false)
 
-  const infoQuery = useAgentsInfoQuery()
+  const infoQuery = useRunnersInfoQuery()
   const executablePath = (
     infoQuery.data as { claudeCode?: { executablePath?: string } } | undefined
   )?.claudeCode?.executablePath as string | undefined

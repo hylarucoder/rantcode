@@ -14,11 +14,11 @@ export const gitStatusSchema = z.object({
 })
 
 export const gitStatusInputSchema = z.object({
-  vaultId: z.string()
+  vaultId: z.string().optional()
 })
 
 export const gitDiffInputSchema = z.object({
-  vaultId: z.string(),
+  vaultId: z.string().optional(),
   path: z.string().optional(),
   staged: z.boolean().optional()
 })

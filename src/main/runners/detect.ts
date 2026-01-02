@@ -75,10 +75,6 @@ const RUNNER_CONFIGS: Record<Runner, RunnerConfig> = {
 
 export { RUNNER_CONFIGS }
 
-// 兼容性导出
-/** @deprecated 使用 RUNNER_CONFIGS 代替 */
-export const AGENT_CONFIGS = RUNNER_CONFIGS
-
 export interface DetectResult {
   name: Runner
   executablePath?: string
@@ -194,7 +190,7 @@ async function trySpawnForVersion(bin: string, args: string[]): Promise<string |
     child.stderr.setEncoding('utf8')
     child.stdout.on('data', (d) => (out += String(d)))
     child.stderr.on('data', (d) => (errOut += String(d)))
-    const _detectionOutput: string | undefined = await new Promise((resolve) => {
+    const detectionOutput: string | undefined = await new Promise((resolve) => {
       const timer = setTimeout(() => {
         try {
           child.kill()
@@ -214,7 +210,7 @@ async function trySpawnForVersion(bin: string, args: string[]): Promise<string |
         resolve(undefined)
       })
     })
-    return result
+    return detectionOutput
   } catch {
     return undefined
   }

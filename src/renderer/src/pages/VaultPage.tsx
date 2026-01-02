@@ -2,9 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router'
 import { VaultProvider, useVaults } from '@/app/providers'
 import { toast } from 'sonner'
-
-// 子视图组件
-import BrowseView from './BrowseView'
+import BrowseView from '@/features/workspace/views/BrowseView'
 
 /**
  * VaultPage - 笔记库工作区容器

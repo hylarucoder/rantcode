@@ -1,20 +1,20 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { orpc } from '@/lib/orpcQuery'
 
-export function useAgentsQuery() {
+export function useRunnersQuery() {
   return useQuery(orpc.runners.get.queryOptions())
 }
 
-export function useSetAgentsMutation() {
+export function useSetRunnersMutation() {
   return useMutation(orpc.runners.set.mutationOptions())
 }
 
-export function useTestCodexAgentMutation() {
+export function useTestCodexRunnerMutation() {
   return useMutation(orpc.runners.testCodex.mutationOptions())
 }
 
 // Detection & info
-export function useAgentsInfoQuery() {
+export function useRunnersInfoQuery() {
   return useQuery(orpc.runners.info.queryOptions())
 }
 

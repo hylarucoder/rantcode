@@ -54,6 +54,8 @@ export interface DocMeta {
   errors?: string[]
   warnings?: string[]
   content?: string
+  /** MIME type for binary files (e.g., 'image/png') */
+  mimeType?: string
 }
 
 // Diff UI types (for rendering, not RPC)

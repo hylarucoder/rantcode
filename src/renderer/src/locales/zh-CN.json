@@ -171,17 +171,17 @@
     "categories": {
       "general": "通用",
       "generalDesc": "外观与语言设置",
-      "agents": "代理",
-      "agentsDesc": "AI 代理配置",
+      "runners": "执行器",
+      "runnersDesc": "AI 执行器配置",
       "sounds": "音效",
       "soundsDesc": "音效与语音"
     },
     "nav": {
-      "aiAgents": "AI 代理",
+      "runners": "执行器",
       "soundEffects": "音效设置",
       "preferences": "偏好设置"
     },
-    "agents": {
+    "runners": {
       "codex": "Codex",
       "codexSubtitle": "OpenAI Codex CLI",
       "claude": "Claude Code",
@@ -195,7 +195,7 @@
       "claudeNotFound": "未发现 claude/claude-code，可检查 PATH",
       "versionEmpty": "--version 输出为空",
       "redetect": "重新检测",
-      "agentConfig": "代理配置"
+      "runnerConfig": "执行器配置"
     },
     "vendor": {
       "displayName": "显示名称",

@@ -7,6 +7,8 @@ import { KanbanPanel } from '@/features/vault-kanban'
 import { PromptsPanel } from '@/features/vault-prompts'
 import { TopicPoolPanel } from '@/features/vault-topic-pool'
 import { ThumbnailPoolPanel } from '@/features/vault-thumbnail-pool'
+import { YouTubePanel } from '@/features/vault-youtube'
+import { SkillsPanel } from '@/features/vault-skills'
 import { RightPanel } from '@/features/workspace/components/RightPanel'
 import { ActivityBar } from '@/features/workspace/components/ActivityBar'
 import { ProjectSettingsPanel } from '@/features/workspace/components/ProjectSettingsPanel'
@@ -174,6 +176,30 @@ export function WorkspaceLayout({
         <ActivityBar activeView={activeView} onViewChange={setActiveView} />
         <div className="flex-1 overflow-hidden">
           <ThumbnailPoolPanel />
+        </div>
+      </div>
+    )
+  }
+
+  // YouTube 视图是全屏的
+  if (activeView === 'youtube') {
+    return (
+      <div className="flex h-full min-h-0">
+        <ActivityBar activeView={activeView} onViewChange={setActiveView} />
+        <div className="flex-1 overflow-hidden">
+          <YouTubePanel />
+        </div>
+      </div>
+    )
+  }
+
+  // Skills 视图是全屏的
+  if (activeView === 'skills') {
+    return (
+      <div className="flex h-full min-h-0">
+        <ActivityBar activeView={activeView} onViewChange={setActiveView} />
+        <div className="flex-1 overflow-hidden">
+          <SkillsPanel />
         </div>
       </div>
     )

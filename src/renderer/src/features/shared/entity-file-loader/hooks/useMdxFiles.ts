@@ -89,7 +89,6 @@ export function useMdxFiles(options: UseMdxFilesOptions): UseMdxFilesResult {
   const treeQuery = useFsTreeQuery({
     base,
     depth,
-    vaultId: projectId,  // Fix: useFsTreeQuery expects vaultId, not projectId
     enabled: !!projectId
   })
 

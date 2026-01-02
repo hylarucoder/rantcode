@@ -11,7 +11,7 @@ import {
 import { useFsTreeQuery, fetchFile } from '@/features/docs'
 import { FILE_TREE_DEPTH } from '@/features/docs/constants'
 import type { FsTreeNode, DocMeta } from '@/types'
-import { useActiveVaultId } from '@/app/hooks/useActiveVault'
+import { useVault } from '@/app/providers'
 import type { FsBase } from '@shared/constants'
 import { FS_BASE_KEYS } from '@shared/constants'
 
@@ -41,14 +41,14 @@ export default function DocCommandPalette({
 }: {
   onDocChange: (doc: DocMeta | null) => void
 }) {
-  const vaultId = useActiveVaultId()
+  const { vaultId } = useVault()
   const [open, setOpen] = useState(false)
-  const docsTree = useFsTreeQuery({ base: '.rantnote', depth: FILE_TREE_DEPTH, projectId, enabled: !!projectId })
+  const docsTree = useFsTreeQuery({ base: '.rantnote', depth: FILE_TREE_DEPTH, vaultId, enabled: !!vaultId })
   const repoTree = useFsTreeQuery({
     base: 'projectRoot',
     depth: FILE_TREE_DEPTH,
-    projectId,
-    enabled: !!projectId && !!docsTree.isError
+    vaultId,
+    enabled: !!vaultId && !!docsTree.isError
   })
 
   useEffect(() => {
@@ -77,9 +77,9 @@ export default function DocCommandPalette({
   }, [docsFiles, repoFiles])
 
   const handleSelect = async (path: string, base: FsBase) => {
-    if (!projectId) return
+    if (!vaultId) return
     try {
-      const file = await fetchFile({ base, path, projectId })
+      const file = await fetchFile({ base, path, vaultId })
       const doc: DocMeta = {
         path: file.path,
         content: file.content,

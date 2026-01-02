@@ -4,8 +4,17 @@
  * 使用 Zod-first 模式：Schema 定义在 @shared/schemas/agents.ts
  */
 
-import type { Runner } from './runners'
 import { getPrompt } from './prompts'
+import {
+  agentCapabilitySchema,
+  presetAgentIdSchema,
+  agentConfigSchema,
+  agentUIConfigSchema,
+  type AgentCapability,
+  type PresetAgentId,
+  type AgentConfig,
+  type AgentUIConfig
+} from './schemas/agents'
 
 export {
   agentCapabilitySchema,
@@ -16,7 +25,7 @@ export {
   type PresetAgentId,
   type AgentConfig,
   type AgentUIConfig
-} from './schemas/agents'
+}
 
 /** 预设 Agent 列表 */
 export const PRESET_AGENTS: AgentConfig[] = [

@@ -33,4 +33,4 @@ export type FsBase = (typeof FS_BASE_KEYS)[keyof typeof FS_BASE_KEYS]
 /**
  * Default base key when none is specified
  */
-export const DEFAULT_FS_BASE = FS_BASE_KEYS.VAULT_ROOT as const
+export const DEFAULT_FS_BASE = FS_BASE_KEYS.VAULT_ROOT
