@@ -45,29 +45,29 @@ export type KanbanProjectState = {
 
 export interface KanbanStoreState {
   projects: Record<string, KanbanProjectState>
-  ensure: (projectId: string, initializer?: () => Partial<KanbanProjectState>) => void
-  setLoading: (projectId: string, loading: boolean) => void
+  ensure: (vaultId: string, initializer?: () => Partial<KanbanProjectState>) => void
+  setLoading: (vaultId: string, loading: boolean) => void
   // 从外部加载结果合并进 store：更新 tasksById，并尽量保留 orderByStatus（内存顺序）
-  applyLoadedTasks: (projectId: string, loaded: Task[], opts?: { replaceOrder?: boolean }) => void
+  applyLoadedTasks: (vaultId: string, loaded: Task[], opts?: { replaceOrder?: boolean }) => void
   // 乐观更新：仅更新实体的 status，并调整 orderByStatus（插到该列末尾）
-  applyTaskStatusLocal: (projectId: string, taskId: string, newStatus: TaskStatus) => void
+  applyTaskStatusLocal: (vaultId: string, taskId: string, newStatus: TaskStatus) => void
   // 列内排序
   moveWithinStatus: (
-    projectId: string,
+    vaultId: string,
     status: TaskStatus,
     activeId: string,
     overId: string
   ) => void
   // 跨列移动：插到目标列（overId 前，若 overId 不存在则末尾）
   moveToStatus: (
-    projectId: string,
+    vaultId: string,
     activeId: string,
     targetStatus: TaskStatus,
     overId?: string | null
   ) => void
-  setActiveId: (projectId: string, id: string | null) => void
-  setLastOverId: (projectId: string, id: string | null) => void
-  reset: (projectId: string) => void
+  setActiveId: (vaultId: string, id: string | null) => void
+  setLastOverId: (vaultId: string, id: string | null) => void
+  reset: (vaultId: string) => void
 }
 
 export const defaultKanbanProjectState = (): KanbanProjectState => ({
@@ -86,39 +86,39 @@ export const useProjectKanbanStore = create<KanbanStoreState>()(
   subscribeWithSelector(
     immer((set) => ({
       projects: {},
-      ensure: (projectId, initializer) => {
+      ensure: (vaultId, initializer) => {
         // 先检查项目是否已存在，避免不必要的 set() 调用
-        const current = useProjectKanbanStore.getState().projects[projectId]
+        const current = useProjectKanbanStore.getState().projects[vaultId]
         if (current && !initializer) return
         set((state) => {
-          const existing = state.projects[projectId]
+          const existing = state.projects[vaultId]
           if (existing) {
             if (!initializer) return
             const patch = initializer() ?? {}
             Object.assign(existing, patch)
             return
           }
-          state.projects[projectId] = { ...defaultKanbanProjectState(), ...initializer?.() }
+          state.projects[vaultId] = { ...defaultKanbanProjectState(), ...initializer?.() }
         })
       },
-      setLoading: (projectId, loading) => {
+      setLoading: (vaultId, loading) => {
         // 检查是否需要更新，避免不必要的 set()
-        const ws = useProjectKanbanStore.getState().projects[projectId]
+        const ws = useProjectKanbanStore.getState().projects[vaultId]
         if (!ws || ws.loading === loading) return
         set((state) => {
-          const s = state.projects[projectId]
+          const s = state.projects[vaultId]
           if (!s) return
           s.loading = loading
         })
       },
-      applyLoadedTasks: (projectId, loaded, opts) => {
+      applyLoadedTasks: (vaultId, loaded, opts) => {
         // 如果加载的是空列表且当前已经是空状态，则跳过更新
-        const currentWs = useProjectKanbanStore.getState().projects[projectId]
+        const currentWs = useProjectKanbanStore.getState().projects[vaultId]
         if (loaded.length === 0 && currentWs && currentWs.tasks.length === 0) {
           return
         }
         set((state) => {
-          const ws = state.projects[projectId]
+          const ws = state.projects[vaultId]
           if (!ws) return
 
           const replaceOrder = opts?.replaceOrder ?? false
@@ -154,9 +154,9 @@ export const useProjectKanbanStore = create<KanbanStoreState>()(
           ws.tasks = flattenTasks(ws.tasksById, ws.orderByStatus)
         })
       },
-      applyTaskStatusLocal: (projectId, taskId, newStatus) =>
+      applyTaskStatusLocal: (vaultId, taskId, newStatus) =>
         set((state) => {
-          const ws = state.projects[projectId]
+          const ws = state.projects[vaultId]
           if (!ws) return
           const task = ws.tasksById[taskId]
           if (!task) return
@@ -172,9 +172,9 @@ export const useProjectKanbanStore = create<KanbanStoreState>()(
           ws.orderByStatus[newStatus].push(taskId)
           ws.tasks = flattenTasks(ws.tasksById, ws.orderByStatus)
         }),
-      moveWithinStatus: (projectId, status, activeId, overId) =>
+      moveWithinStatus: (vaultId, status, activeId, overId) =>
         set((state) => {
-          const ws = state.projects[projectId]
+          const ws = state.projects[vaultId]
           if (!ws) return
           const ids = ws.orderByStatus[status]
           const from = ids.indexOf(activeId)
@@ -184,9 +184,9 @@ export const useProjectKanbanStore = create<KanbanStoreState>()(
           ids.splice(to, 0, moved)
           ws.tasks = flattenTasks(ws.tasksById, ws.orderByStatus)
         }),
-      moveToStatus: (projectId, activeId, targetStatus, overId) =>
+      moveToStatus: (vaultId, activeId, targetStatus, overId) =>
         set((state) => {
-          const ws = state.projects[projectId]
+          const ws = state.projects[vaultId]
           if (!ws) return
           const task = ws.tasksById[activeId]
           if (!task) return
@@ -213,21 +213,21 @@ export const useProjectKanbanStore = create<KanbanStoreState>()(
 
           ws.tasks = flattenTasks(ws.tasksById, ws.orderByStatus)
         }),
-      setActiveId: (projectId, id) =>
+      setActiveId: (vaultId, id) =>
         set((state) => {
-          const ws = state.projects[projectId]
+          const ws = state.projects[vaultId]
           if (!ws) return
           ws.activeId = id
         }),
-      setLastOverId: (projectId, id) =>
+      setLastOverId: (vaultId, id) =>
         set((state) => {
-          const ws = state.projects[projectId]
+          const ws = state.projects[vaultId]
           if (!ws) return
           ws.lastOverId = id
         }),
-      reset: (projectId) =>
+      reset: (vaultId) =>
         set((state) => {
-          delete state.projects[projectId]
+          delete state.projects[vaultId]
         })
     }))
   )
@@ -236,23 +236,23 @@ export const useProjectKanbanStore = create<KanbanStoreState>()(
 /**
  * Helper selector to get tasks for a project with proper typing
  */
-export function selectProjectTasks(projectId: string | undefined): (state: KanbanStoreState) => Task[] {
+export function selectProjectTasks(vaultId: string | undefined): (state: KanbanStoreState) => Task[] {
   return (state) =>
-    projectId ? (state.projects[projectId]?.tasks ?? EMPTY_TASKS) : EMPTY_TASKS
+    vaultId ? (state.projects[vaultId]?.tasks ?? EMPTY_TASKS) : EMPTY_TASKS
 }
 
 /**
  * Helper selector to get loading state for a project
  */
-export function selectProjectLoading(projectId: string | undefined): (state: KanbanStoreState) => boolean {
+export function selectProjectLoading(vaultId: string | undefined): (state: KanbanStoreState) => boolean {
   return (state) =>
-    projectId ? (state.projects[projectId]?.loading ?? true) : true
+    vaultId ? (state.projects[vaultId]?.loading ?? true) : true
 }
 
 /**
  * Helper selector to get activeId for a project
  */
-export function selectProjectActiveId(projectId: string | undefined): (state: KanbanStoreState) => string | null {
+export function selectProjectActiveId(vaultId: string | undefined): (state: KanbanStoreState) => string | null {
   return (state) =>
-    projectId ? (state.projects[projectId]?.activeId ?? null) : null
+    vaultId ? (state.projects[vaultId]?.activeId ?? null) : null
 }

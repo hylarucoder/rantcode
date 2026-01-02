@@ -9,6 +9,8 @@ import { TopicPoolPanel } from '@/features/vault-topic-pool'
 import { ThumbnailPoolPanel } from '@/features/vault-thumbnail-pool'
 import { YouTubePanel } from '@/features/vault-youtube'
 import { SkillsPanel } from '@/features/vault-skills'
+import { AgentsPanel } from '@/features/vault-agents'
+import { McpPanel } from '@/features/vault-mcp'
 import { RightPanel } from '@/features/workspace/components/RightPanel'
 import { ActivityBar } from '@/features/workspace/components/ActivityBar'
 import { ProjectSettingsPanel } from '@/features/workspace/components/ProjectSettingsPanel'
@@ -200,6 +202,30 @@ export function WorkspaceLayout({
         <ActivityBar activeView={activeView} onViewChange={setActiveView} />
         <div className="flex-1 overflow-hidden">
           <SkillsPanel />
+        </div>
+      </div>
+    )
+  }
+
+  // Agents 视图是全屏的
+  if (activeView === 'agents') {
+    return (
+      <div className="flex h-full min-h-0">
+        <ActivityBar activeView={activeView} onViewChange={setActiveView} />
+        <div className="flex-1 overflow-hidden">
+          <AgentsPanel />
+        </div>
+      </div>
+    )
+  }
+
+  // MCP 视图是全屏的
+  if (activeView === 'mcp') {
+    return (
+      <div className="flex h-full min-h-0">
+        <ActivityBar activeView={activeView} onViewChange={setActiveView} />
+        <div className="flex-1 overflow-hidden">
+          <McpPanel />
         </div>
       </div>
     )

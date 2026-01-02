@@ -116,14 +116,14 @@ function TaskItem({ task, onNavigate, onInterrupt }: TaskItemProps) {
 export function RunningTasksIndicator() {
   const tasks = useRunningTasks()
   const navigate = useNavigate()
-  const setActiveProjectId = useAppStore((s) => s.setActiveProjectId)
+  const setActiveVaultId = useAppStore((s) => s.setActiveVaultId)
   const [open, setOpen] = useState(false)
 
   // 没有运行中的任务时不显示
   if (tasks.length === 0) return null
 
   const handleNavigateToTask = (task: RunningTask) => {
-    setActiveProjectId(task.vaultId)
+    setActiveVaultId(task.vaultId)
     void navigate(`/vault/${task.vaultId}`)
     setOpen(false)
   }

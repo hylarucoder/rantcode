@@ -3,7 +3,7 @@ import fs from 'node:fs/promises'
 import chokidar, { type FSWatcher } from 'chokidar'
 import type { WebContents } from 'electron'
 import type { DocsWatcherEvent } from '@shared/types/webui'
-import { resolveBaseDir } from './rpc'
+import { resolveBaseDir } from './services/vaults'
 import { notifyDocs } from './notifyBridge'
 import { loggerService } from './services/loggerService'
 import { FS_BASE_KEYS } from '@shared/constants'
@@ -246,7 +246,7 @@ async function createWatcher(key: VaultKey, vaultId: string): Promise<WatchEntry
   return entry
 }
 
-async function ensureWatcher(key: VaultKey, vaultId?: string): Promise<WatchEntry> {
+async function ensureWatcher(key: VaultKey, vaultId: string): Promise<WatchEntry> {
   const existing = watchers.get(key)
   if (existing) {
     // 取消 TTL 定时器（有新订阅进来了）

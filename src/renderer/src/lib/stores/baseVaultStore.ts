@@ -5,9 +5,10 @@
  * Each project's state is isolated by vaultId.
  */
 
-import { create } from 'zustand'
+import { create, type StateCreator } from 'zustand'
 import { subscribeWithSelector } from 'zustand/middleware'
 import { immer } from 'zustand/middleware/immer'
+import type { Draft } from 'immer'
 
 /**
  * Common state shape for all project-scoped stores
@@ -36,9 +37,7 @@ export interface CreateProjectStoreOptions<T> {
    * Additional state methods beyond the base ones
    */
   additionalState?: (
-    set: (
-      fn: (state: ProjectStoreState<T>) => void | Partial<ProjectStoreState<T>>
-    ) => void,
+    set: (fn: (state: Draft<ProjectStoreState<T>>) => void) => void,
     get: () => ProjectStoreState<T>
   ) => Omit<ProjectStoreState<T>, 'projects' | 'ensure' | 'reset'>
 }
@@ -70,44 +69,50 @@ export interface CreateProjectStoreOptions<T> {
  */
 export function createProjectStore<T extends object>(
   options: CreateProjectStoreOptions<T>
-): ReturnType<typeof create<ProjectStoreState<T>>> {
+) {
   const { name, defaultState, additionalState } = options
 
-  const baseState: ProjectStoreState<T> = {
-    projects: {},
+  const storeCreator: StateCreator<
+    ProjectStoreState<T>,
+    [['zustand/subscribeWithSelector', never], ['zustand/immer', never]],
+    []
+  > = (set, get) => {
+    const baseState: ProjectStoreState<T> = {
+      projects: {},
 
-    ensure: (vaultId, initializer) =>
-      set((state: ProjectStoreState<T>) => {
-        const current = state.projects[vaultId]
-        if (current) {
-          if (!initializer) return
-          const patch = initializer() ?? {}
-          Object.assign(current, patch)
-          return
-        }
-        state.projects[vaultId] = { ...defaultState(), ...initializer?.() }
-      }),
+      ensure: (vaultId, initializer) =>
+        set((state) => {
+          const current = state.projects[vaultId]
+          if (current) {
+            if (!initializer) return
+            const patch = initializer() ?? {}
+            Object.assign(current, patch)
+            return
+          }
+          state.projects[vaultId] = { ...defaultState(), ...initializer?.() } as Draft<T>
+        }),
 
-    reset: (vaultId) =>
-      set((state: ProjectStoreState<T>) => {
-        delete state.projects[vaultId]
-      })
+      reset: (vaultId) =>
+        set((state) => {
+          delete state.projects[vaultId]
+        })
+    }
+
+    const additional = additionalState ? additionalState(set, get) : {}
+
+    return {
+      ...baseState,
+      ...additional
+    }
   }
 
-  const additional = additionalState ? additionalState(set, get as () => ProjectStoreState<T>) : {}
-
   const store = create<ProjectStoreState<T>>()(
-    subscribeWithSelector(
-      immer<ProjectStoreState<T>>((_set) => ({
-        ...baseState,
-        ...additional
-      }))
-    )
+    subscribeWithSelector(immer(storeCreator))
   )
 
   // Set store name for debugging
   if (typeof window !== 'undefined') {
-    ;(store as { name: string }).name = name
+    ;(store as unknown as { name: string }).name = name
   }
 
   return store

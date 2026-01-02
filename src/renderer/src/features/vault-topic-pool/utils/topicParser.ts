@@ -17,7 +17,7 @@ interface TopicFrontmatter {
   sourceRef?: string
   confidence?: number | string
   competitorRefs?: string[]
-  projectId?: string
+  vaultId?: string
   thumbnailIds?: string[]
   tags?: string[]
   createdAt?: string
@@ -50,7 +50,7 @@ export function parseTopicMDX(id: string, content: string): Topic | null {
       sourceRef: frontmatter.sourceRef,
       confidence: frontmatter.confidence ? parseInt(String(frontmatter.confidence), 10) : undefined,
       competitorRefs: frontmatter.competitorRefs,
-      projectId: frontmatter.projectId,
+      vaultId: frontmatter.vaultId,
       thumbnailIds: frontmatter.thumbnailIds,
       tags: frontmatter.tags,
       createdAt: frontmatter.createdAt || new Date().toISOString(),
@@ -91,8 +91,8 @@ export function generateTopicMDX(topic: Partial<Topic> & { title: string }): str
   if (topic.confidence !== undefined) {
     lines.push(`confidence: ${topic.confidence}`)
   }
-  if (topic.projectId) {
-    lines.push(`projectId: "${escapeYamlString(topic.projectId)}"`)
+  if (topic.vaultId) {
+    lines.push(`vaultId: "${escapeYamlString(topic.vaultId)}"`)
   }
   if (topic.tags && topic.tags.length > 0) {
     const tagsJson = JSON.stringify(topic.tags)

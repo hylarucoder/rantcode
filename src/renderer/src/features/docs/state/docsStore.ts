@@ -8,25 +8,25 @@ import { FILE_TREE_DEPTH } from '../constants'
 
 const DEFAULT_PROJECT_KEY = '__default__'
 
-function normalizeProjectId(projectId?: string): string | undefined {
-  const trimmed = projectId?.trim()
+function normalizeProjectId(vaultId?: string): string | undefined {
+  const trimmed = vaultId?.trim()
   if (!trimmed || trimmed.length === 0) {
     return undefined
   }
   return trimmed
 }
 
-function toProjectKey(projectId?: string): string {
-  return normalizeProjectId(projectId) ?? DEFAULT_PROJECT_KEY
+function toProjectKey(vaultId?: string): string {
+  return normalizeProjectId(vaultId) ?? DEFAULT_PROJECT_KEY
 }
 
-function toDocKey(projectId: string | undefined, path?: string | null): string | null {
+function toDocKey(vaultId: string | undefined, path?: string | null): string | null {
   if (!path) return null
-  return `${toProjectKey(projectId)}::${path}`
+  return `${toProjectKey(vaultId)}::${path}`
 }
 
 interface DocumentEntry {
-  projectId?: string
+  vaultId?: string
   path: string
   content?: string
   updatedAt?: number
@@ -43,8 +43,8 @@ interface DocsWatcherState {
   files: Record<string, DocumentEntry>
   statuses: Record<string, ProjectStatus>
   handleEvent: (event: DocsWatcherEvent) => void
-  setInitialContent: (projectId: string | undefined, path: string, content?: string) => void
-  clearProject: (projectId: string | undefined) => void
+  setInitialContent: (vaultId: string | undefined, path: string, content?: string) => void
+  clearProject: (vaultId: string | undefined) => void
 }
 
 export const useDocsStore = create<DocsWatcherState>((set) => ({
@@ -52,7 +52,7 @@ export const useDocsStore = create<DocsWatcherState>((set) => ({
   statuses: {},
   handleEvent: (event) =>
     set((state) => {
-      const projectKey = toProjectKey(event.projectId)
+      const projectKey = toProjectKey(event.vaultId)
       if (event.kind === 'ready') {
         const prev = state.statuses[projectKey]
         return {
@@ -75,7 +75,7 @@ export const useDocsStore = create<DocsWatcherState>((set) => ({
         }
       }
 
-      const docKey = toDocKey(event.projectId, event.path)
+      const docKey = toDocKey(event.vaultId, event.path)
       if (!docKey) {
         return state
       }
@@ -116,7 +116,7 @@ export const useDocsStore = create<DocsWatcherState>((set) => ({
         files: {
           ...state.files,
           [docKey]: {
-            projectId: event.projectId,
+            vaultId: event.vaultId,
             path: event.path,
             content: nextContent,
             updatedAt: nextUpdatedAt
@@ -128,23 +128,23 @@ export const useDocsStore = create<DocsWatcherState>((set) => ({
         }
       }
     }),
-  setInitialContent: (projectId, path, content) =>
+  setInitialContent: (vaultId, path, content) =>
     set((state) => {
       if (typeof content !== 'string') {
         return state
       }
-      const docKey = toDocKey(projectId, path)
+      const docKey = toDocKey(vaultId, path)
       if (!docKey) {
         return state
       }
-      const projectKey = toProjectKey(projectId)
+      const projectKey = toProjectKey(vaultId)
       const prev = state.statuses[projectKey]
       return {
         ...state,
         files: {
           ...state.files,
           [docKey]: {
-            projectId,
+            vaultId,
             path,
             content,
             updatedAt: Date.now()
@@ -156,9 +156,9 @@ export const useDocsStore = create<DocsWatcherState>((set) => ({
         }
       }
     }),
-  clearProject: (projectId) =>
+  clearProject: (vaultId) =>
     set((state) => {
-      const projectKey = toProjectKey(projectId)
+      const projectKey = toProjectKey(vaultId)
       const hasFiles = Object.keys(state.files).some((key) => key.startsWith(`${projectKey}::`))
       if (!hasFiles && !state.statuses[projectKey]) {
         return state
@@ -179,7 +179,7 @@ export const useDocsStore = create<DocsWatcherState>((set) => ({
     })
 }))
 
-export function useDocsWatcher(projectId?: string): void {
+export function useDocsWatcher(vaultId?: string): void {
   // Use refs to avoid unnecessary re-renders when these functions change
   const handleEventRef = useRef(useDocsStore((state) => state.handleEvent))
   const clearProjectRef = useRef(useDocsStore((state) => state.clearProject))
@@ -189,7 +189,7 @@ export function useDocsWatcher(projectId?: string): void {
   clearProjectRef.current = useDocsStore((state) => state.clearProject)
 
   useEffect(() => {
-    if (!projectId) {
+    if (!vaultId) {
       return undefined
     }
 
@@ -206,21 +206,21 @@ export function useDocsWatcher(projectId?: string): void {
       return undefined
     }
 
-    const unsubscribe = docsApi.subscribe({ vaultId: projectId }, (event) => {
+    const unsubscribe = docsApi.subscribe({ vaultId: vaultId }, (event) => {
       handleEventRef.current(event)
     })
     return () => {
       unsubscribe?.()
-      clearProjectRef.current(projectId)
+      clearProjectRef.current(vaultId)
     }
-  }, [projectId]) // Only depend on projectId, not the functions
+  }, [vaultId]) // Only depend on vaultId, not the functions
 }
 
-export function useDocContent(projectId: string | undefined, path: string | undefined) {
+export function useDocContent(vaultId: string | undefined, path: string | undefined) {
   const selector = useMemo(() => {
-    const key = toDocKey(projectId, path ?? null)
+    const key = toDocKey(vaultId, path ?? null)
     return (state: DocsWatcherState) => (key ? state.files[key] : undefined)
-  }, [projectId, path])
+  }, [vaultId, path])
   return useDocsStore(selector)
 }
 
@@ -228,11 +228,11 @@ export function useDocContent(projectId: string | undefined, path: string | unde
  * Get the structureVersion for a project (used internally for auto-refresh).
  * structureVersion increments on ready/add/unlink events.
  */
-function useStructureVersion(projectId?: string): number {
+function useStructureVersion(vaultId?: string): number {
   const selector = useMemo(() => {
-    const key = toProjectKey(projectId)
+    const key = toProjectKey(vaultId)
     return (state: DocsWatcherState) => state.statuses[key]?.structureVersion ?? 0
-  }, [projectId])
+  }, [vaultId])
   return useDocsStore(selector)
 }
 
@@ -240,9 +240,9 @@ function useStructureVersion(projectId?: string): number {
  * 当 rantflow 目录结构发生变更（新增/删除/ready）时，自动触发 fs.tree 的失效。
  * 依赖 useDocsWatcher 订阅的事件更新 store 的 structureVersion。
  */
-export function useDocsTreeAutoRefetch(projectId?: string, depth: number = FILE_TREE_DEPTH): void {
+export function useDocsTreeAutoRefetch(vaultId?: string, depth: number = FILE_TREE_DEPTH): void {
   const qc = useQueryClient()
-  const structureVersion = useStructureVersion(projectId)
+  const structureVersion = useStructureVersion(vaultId)
   const isFirstRender = useRef(true)
 
   useEffect(() => {
@@ -252,10 +252,10 @@ export function useDocsTreeAutoRefetch(projectId?: string, depth: number = FILE_
       return
     }
 
-    if (!projectId) return
+    if (!vaultId) return
 
     const input = { base: FS_BASE_KEYS.RANTNOTE, depth }
     const treeQuery = orpc.fs.tree.queryOptions({ input })
     void qc.invalidateQueries({ queryKey: treeQuery.queryKey })
-  }, [projectId, depth, qc, structureVersion])
+  }, [vaultId, depth, qc, structureVersion])
 }

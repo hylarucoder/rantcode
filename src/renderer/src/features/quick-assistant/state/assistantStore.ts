@@ -29,7 +29,7 @@ interface QuickAssistantState {
   /** 切换面板状态 */
   toggle: () => void
   /** 设置当前项目 */
-  setSelectedProjectId: (projectId: string | null) => void
+  setSelectedProjectId: (vaultId: string | null) => void
   /** 设置面板宽度 */
   setPanelWidth: (width: number) => void
   /** 设置引用文件路径（打开面板时会自动填充到输入框） */
@@ -53,7 +53,7 @@ export const useQuickAssistantStore = create<QuickAssistantState>()(
       open: () => set({ isOpen: true }),
       close: () => set({ isOpen: false, referenceFilePath: null, initialPrompt: null }), // 关闭时清除引用和提示词
       toggle: () => set((state) => ({ isOpen: !state.isOpen })),
-      setSelectedProjectId: (projectId) => set({ selectedProjectId: projectId }),
+      setSelectedProjectId: (vaultId) => set({ selectedProjectId: vaultId }),
       setPanelWidth: (width) => set({ panelWidth: Math.max(320, Math.min(800, width)) }),
       setReferenceFilePath: (path) => set({ referenceFilePath: path }),
       clearReferenceFilePath: () => set({ referenceFilePath: null }),
@@ -68,7 +68,7 @@ export const useQuickAssistantStore = create<QuickAssistantState>()(
         selectedProjectId: state.selectedProjectId,
         panelWidth: state.panelWidth
         // isOpen、referenceFilePath 和 initialPrompt 不持久化
-      })
+      }) as unknown as QuickAssistantState
     }
   )
 )

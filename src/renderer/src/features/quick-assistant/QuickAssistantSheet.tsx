@@ -314,7 +314,7 @@ function QuickAssistantContent({
     setRunningTraceId(traceId)
     run({
       runner,
-      projectId: project.id,
+      vaultId: project.id,
       prompt: finalPrompt,
       traceId,
       contextId: runnerContextId
@@ -404,7 +404,7 @@ function QuickAssistantContent({
         return (
           <AgentMessageBubble
             msg={msg}
-            projectId={project.id}
+            vaultId={project.id}
             sessionId={activeSessionId ?? ''}
             timestamp={timestamp}
           />
@@ -415,7 +415,7 @@ function QuickAssistantContent({
           <UserMessageBubble
             key={msg.id}
             text={msg.content}
-            projectId={project.id}
+            vaultId={project.id}
             timestamp={timestamp}
           />
         )
@@ -424,7 +424,7 @@ function QuickAssistantContent({
         <AssistantMessageBubble
           key={msg.id}
           text={msg.content}
-          projectId={project.id}
+          vaultId={project.id}
           timestamp={timestamp}
         />
       )

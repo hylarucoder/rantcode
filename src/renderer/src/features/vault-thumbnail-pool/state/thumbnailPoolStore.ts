@@ -16,20 +16,20 @@ export type ThumbnailPoolProjectState = {
 
 export interface ThumbnailPoolStoreState {
   projects: Record<string, ThumbnailPoolProjectState>
-  ensure: (projectId: string, initializer?: () => Partial<ThumbnailPoolProjectState>) => void
-  setLoading: (projectId: string, loading: boolean) => void
+  ensure: (vaultId: string, initializer?: () => Partial<ThumbnailPoolProjectState>) => void
+  setLoading: (vaultId: string, loading: boolean) => void
   // 从外部加载结果合并进 store
-  applyLoadedThumbnails: (projectId: string, loaded: Thumbnail[]) => void
+  applyLoadedThumbnails: (vaultId: string, loaded: Thumbnail[]) => void
   // 添加缩略图
-  addThumbnail: (projectId: string, thumbnail: Thumbnail) => void
+  addThumbnail: (vaultId: string, thumbnail: Thumbnail) => void
   // 更新缩略图
-  updateThumbnail: (projectId: string, thumbnailId: string, updates: Partial<Thumbnail>) => void
+  updateThumbnail: (vaultId: string, thumbnailId: string, updates: Partial<Thumbnail>) => void
   // 删除缩略图
-  removeThumbnail: (projectId: string, thumbnailId: string) => void
+  removeThumbnail: (vaultId: string, thumbnailId: string) => void
   // 设置激活ID
-  setActiveId: (projectId: string, id: string | null) => void
+  setActiveId: (vaultId: string, id: string | null) => void
   // 重置
-  reset: (projectId: string) => void
+  reset: (vaultId: string) => void
 }
 
 export const defaultThumbnailPoolProjectState = (): ThumbnailPoolProjectState => ({
@@ -46,26 +46,26 @@ export const useThumbnailPoolStore = create<ThumbnailPoolStoreState>()(
   subscribeWithSelector(
     immer<ThumbnailPoolStoreState>((set) => ({
       projects: {},
-      ensure: (projectId, initializer) =>
+      ensure: (vaultId, initializer) =>
         set((state) => {
-          const current = state.projects[projectId]
+          const current = state.projects[vaultId]
           if (current) {
             if (!initializer) return
             const patch = initializer() ?? {}
             Object.assign(current, patch)
             return
           }
-          state.projects[projectId] = { ...defaultThumbnailPoolProjectState(), ...initializer?.() }
+          state.projects[vaultId] = { ...defaultThumbnailPoolProjectState(), ...initializer?.() }
         }),
-      setLoading: (projectId, loading) =>
+      setLoading: (vaultId, loading) =>
         set((state) => {
-          const ws = state.projects[projectId]
+          const ws = state.projects[vaultId]
           if (!ws) return
           ws.loading = loading
         }),
-      applyLoadedThumbnails: (projectId, loaded) =>
+      applyLoadedThumbnails: (vaultId, loaded) =>
         set((state) => {
-          const ws = state.projects[projectId]
+          const ws = state.projects[vaultId]
           if (!ws) return
 
           const loadedById: Record<string, Thumbnail> = {}
@@ -74,17 +74,17 @@ export const useThumbnailPoolStore = create<ThumbnailPoolStoreState>()(
           ws.thumbnailsById = loadedById
           ws.thumbnails = loaded
         }),
-      addThumbnail: (projectId, thumbnail) =>
+      addThumbnail: (vaultId, thumbnail) =>
         set((state) => {
-          const ws = state.projects[projectId]
+          const ws = state.projects[vaultId]
           if (!ws) return
 
           ws.thumbnailsById[thumbnail.id] = thumbnail
           ws.thumbnails.push(thumbnail)
         }),
-      updateThumbnail: (projectId, thumbnailId, updates) =>
+      updateThumbnail: (vaultId, thumbnailId, updates) =>
         set((state) => {
-          const ws = state.projects[projectId]
+          const ws = state.projects[vaultId]
           if (!ws) return
 
           const thumbnail = ws.thumbnailsById[thumbnailId]
@@ -98,23 +98,23 @@ export const useThumbnailPoolStore = create<ThumbnailPoolStoreState>()(
             ws.thumbnails[index] = thumbnail
           }
         }),
-      removeThumbnail: (projectId, thumbnailId) =>
+      removeThumbnail: (vaultId, thumbnailId) =>
         set((state) => {
-          const ws = state.projects[projectId]
+          const ws = state.projects[vaultId]
           if (!ws) return
 
           delete ws.thumbnailsById[thumbnailId]
           ws.thumbnails = ws.thumbnails.filter((t) => t.id !== thumbnailId)
         }),
-      setActiveId: (projectId, id) =>
+      setActiveId: (vaultId, id) =>
         set((state) => {
-          const ws = state.projects[projectId]
+          const ws = state.projects[vaultId]
           if (!ws) return
           ws.activeId = id
         }),
-      reset: (projectId) =>
+      reset: (vaultId) =>
         set((state) => {
-          delete state.projects[projectId]
+          delete state.projects[vaultId]
         })
     }))
   )

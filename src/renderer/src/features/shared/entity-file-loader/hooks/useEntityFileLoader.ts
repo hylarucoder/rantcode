@@ -11,18 +11,18 @@ import { FS_BASE_KEYS } from '@shared/constants'
 
 export interface EntityFileLoaderOptions<T> {
   /** 项目 ID */
-  projectId: string | undefined
+  vaultId: string | undefined
   /** 文件路径列表的 ref */
   filesRef: React.MutableRefObject<string[]>
   /** 解析文件内容的函数 */
   parseFile: (path: string, content: string) => T | null
   /** Store 操作：ensure */
-  ensure: (projectId: string) => void
+  ensure: (vaultId: string) => void
   /** Store 操作：setLoading */
-  setLoading: (projectId: string, loading: boolean) => void
+  setLoading: (vaultId: string, loading: boolean) => void
   /** Store 操作：applyLoaded */
   applyLoaded: (
-    projectId: string,
+    vaultId: string,
     items: T[],
     options?: { replaceOrder?: boolean }
   ) => void
@@ -47,7 +47,7 @@ export interface EntityFileLoaderResult {
  * @example
  * ```tsx
  * const { load, isLoading } = useEntityFileLoader({
- *   projectId,
+ *   vaultId,
  *   filesRef: topicFilesRef,
  *   parseFile: parseTopicMDX,
  *   ensure: ensureTopicPool,
@@ -59,7 +59,7 @@ export interface EntityFileLoaderResult {
  * ```
  */
 export function useEntityFileLoader<T>({
-  projectId,
+  vaultId,
   filesRef,
   parseFile,
   ensure: _ensure,
@@ -73,15 +73,15 @@ export function useEntityFileLoader<T>({
   const loadingKeyRef = useRef(0)
 
   const load = useCallback(async () => {
-    if (!projectId || isLoadingRef.current) return
+    if (!vaultId || isLoadingRef.current) return
 
     const logPrefix = `[${entityName}]`
     loadingKeyRef.current += 1
 
-    if (debug) console.log(`${logPrefix} Loading for project:`, projectId)
+    if (debug) console.log(`${logPrefix} Loading for project:`, vaultId)
 
     isLoadingRef.current = true
-    setLoading(projectId, true)
+    setLoading(vaultId, true)
 
     try {
       const items: T[] = []
@@ -119,15 +119,15 @@ export function useEntityFileLoader<T>({
 
       if (debug) console.log(`${logPrefix} Total loaded:`, items.length)
 
-      applyLoaded(projectId, items, { replaceOrder: false })
+      applyLoaded(vaultId, items, { replaceOrder: false })
     } catch (error) {
       console.error(`${logPrefix} Failed to load:`, error)
       toast.error(errorMessage)
     } finally {
       isLoadingRef.current = false
-      setLoading(projectId, false)
+      setLoading(vaultId, false)
     }
-  }, [projectId, filesRef, parseFile, setLoading, applyLoaded, errorMessage, debug, entityName])
+  }, [vaultId, filesRef, parseFile, setLoading, applyLoaded, errorMessage, debug, entityName])
 
   return {
     load,
@@ -141,7 +141,7 @@ export function useEntityFileLoader<T>({
  * @example
  * ```tsx
  * useEntityAutoLoad({
- *   projectId,
+ *   vaultId,
  *   filesKey,
  *   load,
  *   ensure,
@@ -152,18 +152,18 @@ export function useEntityFileLoader<T>({
  */
 export interface UseEntityAutoLoadOptions<T = unknown> {
   /** 项目 ID */
-  projectId: string | undefined
+  vaultId: string | undefined
   /** 文件列表的稳定 key */
   filesKey: string
   /** 加载函数 */
   load: () => Promise<void>
   /** Store 操作：ensure */
-  ensure: (projectId: string) => void
+  ensure: (vaultId: string) => void
   /** Store 操作：setLoading */
-  setLoading: (projectId: string, loading: boolean) => void
+  setLoading: (vaultId: string, loading: boolean) => void
   /** Store 操作：applyLoaded (用于清空) */
   applyLoaded: (
-    projectId: string,
+    vaultId: string,
     items: T[],
     options?: { replaceOrder?: boolean }
   ) => void
@@ -172,7 +172,7 @@ export interface UseEntityAutoLoadOptions<T = unknown> {
 }
 
 export function useEntityAutoLoad({
-  projectId,
+  vaultId,
   filesKey,
   load,
   ensure,
@@ -181,18 +181,18 @@ export function useEntityAutoLoad({
   debug = false
 }: UseEntityAutoLoadOptions): void {
   useEffect(() => {
-    if (!projectId) return
+    if (!vaultId) return
 
-    ensure(projectId)
+    ensure(vaultId)
 
     if (!filesKey) {
       if (debug) console.log('[useEntityAutoLoad] No files, clearing')
-      applyLoaded(projectId, [], { replaceOrder: false })
-      setLoading(projectId, false)
+      applyLoaded(vaultId, [], { replaceOrder: false })
+      setLoading(vaultId, false)
       return
     }
 
     if (debug) console.log('[useEntityAutoLoad] Files changed, loading')
     void load()
-  }, [projectId, filesKey, load, ensure, setLoading, applyLoaded, debug])
+  }, [vaultId, filesKey, load, ensure, setLoading, applyLoaded, debug])
 }

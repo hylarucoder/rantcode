@@ -10,7 +10,7 @@ import type { RunnerRunOptions } from '@shared/types/webui'
 import { notifyCodex } from '../../notifyBridge'
 import { findExecutable, RUNNER_CONFIGS } from '../detect'
 import type { Runner } from '@shared/runners'
-import { resolveVaultRoot } from '../../rpc'
+import { resolveVaultRoot } from '../../services/vaults'
 import { readClaudeTokens, type ClaudeTokens } from '../../settings/tokens'
 import { CLAUDE_VENDOR_CONFIGS } from '@shared/config/claudeVendors'
 import { PROCESS_KILL_TIMEOUT } from '@shared/config/constants'
@@ -297,7 +297,12 @@ export async function runClaudeCodeSDKStreaming(
       ? payload.traceId
       : randomUUID()
 
-  const repoRoot = await resolveVaultRoot(payload?.vaultId)
+  const vaultId = payload?.vaultId
+  if (!vaultId) {
+    throw new Error('vaultId is required to run Claude Code')
+  }
+
+  const repoRoot = await resolveVaultRoot(vaultId)
   const runner = payload.runner as Runner
 
   const abortController = new AbortController()

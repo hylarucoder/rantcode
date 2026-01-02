@@ -1,5 +1,4 @@
 import { BrowserWindow, dialog } from 'electron'
-import { execFile } from 'node:child_process'
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -14,18 +13,7 @@ type VaultRecord = VaultInfo
 
 const vaultStoreLog = loggerService.child('vaults.store')
 
-async function gitRoot(cwd: string): Promise<string | null> {
-  return new Promise((resolve) => {
-    execFile('git', ['rev-parse', '--show-toplevel'], { cwd }, (err, stdout) => {
-      if (err) {
-        resolve(null)
-        return
-      }
-      const out = stdout.toString().trim()
-      resolve(out || null)
-    })
-  })
-}
+
 
 function getVaultsStorePath(): string {
   return getProjectsStorePathFromPaths()
@@ -148,7 +136,7 @@ class VaultStore {
 
 const vaultStore = new VaultStore()
 
-async function resolveVaultById(id: string): Promise<VaultRecord | undefined> {
+export async function resolveVaultById(id: string): Promise<VaultRecord | undefined> {
   const vaults = await vaultStore.read()
   return vaults.find((v) => v.id === id)
 }

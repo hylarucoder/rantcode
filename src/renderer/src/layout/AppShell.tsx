@@ -39,7 +39,7 @@ export default function AppShell() {
   const { t } = useTranslation()
   const { vaultId: urlVaultId } = useParams<{ vaultId?: string }>()
   const activeVaultId = useAppStore((s) => s.activeVaultId)
-  const setActiveProjectId = useAppStore((s) => s.setActiveProjectId)
+  const setActiveVaultId = useAppStore((s) => s.setActiveVaultId)
   const { vaults: projects, removeVault, loading } = useVaults()
   const activeVault = projects.find((p) => p.id === (urlVaultId ?? activeVaultId)) ?? null
   const hasProjects = projects.length > 0
@@ -75,9 +75,9 @@ export default function AppShell() {
   // 同步 URL 参数到 app store
   useEffect(() => {
     if (urlVaultId && urlVaultId !== activeVaultId) {
-      setActiveProjectId(urlVaultId)
+      setActiveVaultId(urlVaultId)
     }
-  }, [urlVaultId, activeVaultId, setActiveProjectId])
+  }, [urlVaultId, activeVaultId, setActiveVaultId])
 
   // 同步 electron-store 的 theme 设置到本地状态
   useEffect(() => {
@@ -93,9 +93,9 @@ export default function AppShell() {
     if (loading) return
     if (urlVaultId && !projects.find((p) => p.id === urlVaultId)) {
       void navigate('/', { replace: true })
-      setActiveProjectId(null)
+      setActiveVaultId(null)
     }
-  }, [loading, urlVaultId, projects, navigate, setActiveProjectId])
+  }, [loading, urlVaultId, projects, navigate, setActiveVaultId])
 
   const activeLabel = useMemo(() => {
     if (activeVault) return activeVault.name || activeVault.repoPath
@@ -113,12 +113,12 @@ export default function AppShell() {
   }
 
   const handleSelectProject = (id: string) => {
-    setActiveProjectId(id)
+    setActiveVaultId(id)
     void navigate(`/vault/${id}`)
   }
 
   const handleManageProjects = () => {
-    setActiveProjectId(null)
+    setActiveVaultId(null)
     void navigate('/')
   }
 
@@ -129,7 +129,7 @@ export default function AppShell() {
     )
     if (!ok) return
     await removeVault(activeVault.id)
-    setActiveProjectId(null)
+    setActiveVaultId(null)
     void navigate('/')
   }
 

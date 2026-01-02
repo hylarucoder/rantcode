@@ -22,16 +22,16 @@ import { RUNNER_VALUES } from '@shared/runners'
 // 有效的 runner 值集合
 const VALID_RUNNERS = new Set<string>(RUNNER_VALUES)
 
-// 类型定义（与 oRPC schema 对齐）
+// 类型定义（与 oRPC schema 对齐，但 vaultId 必填，因为 withVaultContext 已注入）
 export type SessionOutput = z.infer<typeof sessionSchema>
 export type MessageOutput = z.infer<typeof messageSchema>
-export type CreateSessionInput = z.infer<typeof createSessionInputSchema>
-export type UpdateSessionInput = z.infer<typeof updateSessionInputSchema>
-export type DeleteSessionInput = z.infer<typeof deleteSessionInputSchema>
-export type AppendMessagesInput = z.infer<typeof appendMessagesInputSchema>
-export type UpdateMessageInput = z.infer<typeof updateMessageInputSchema>
-export type ListSessionsInput = z.infer<typeof listSessionsInputSchema>
-export type GetSessionInput = z.infer<typeof getSessionInputSchema>
+export type CreateSessionInput = z.infer<typeof createSessionInputSchema> & { vaultId: string }
+export type UpdateSessionInput = z.infer<typeof updateSessionInputSchema> & { vaultId: string }
+export type DeleteSessionInput = z.infer<typeof deleteSessionInputSchema> & { vaultId: string }
+export type AppendMessagesInput = z.infer<typeof appendMessagesInputSchema> & { vaultId: string }
+export type UpdateMessageInput = z.infer<typeof updateMessageInputSchema> & { vaultId: string }
+export type ListSessionsInput = z.infer<typeof listSessionsInputSchema> & { vaultId: string }
+export type GetSessionInput = z.infer<typeof getSessionInputSchema> & { vaultId: string }
 
 // 日志结果类型
 export interface LogsResult {

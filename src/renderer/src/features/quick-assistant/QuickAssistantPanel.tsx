@@ -393,7 +393,7 @@ function QuickAssistantContent({
     setRunningTraceId(traceId)
     run({
       runner,
-      projectId: project.id,
+      vaultId: project.id,
       prompt: finalPrompt,
       traceId,
       contextId: runnerContextId
@@ -473,8 +473,8 @@ function QuickAssistantContent({
   }, [subscribe, activeSessionId, chat, playSfx, t])
 
   // 使用 ref 存储稳定的值，避免 renderBubble 依赖项过多导致频繁重建
-  const projectIdRef = useRef(project.id)
-  projectIdRef.current = project.id
+  const vaultIdRef = useRef(project.id)
+  vaultIdRef.current = project.id
   const sessionIdRef = useRef(activeSessionId ?? '')
   sessionIdRef.current = activeSessionId ?? ''
 
@@ -489,7 +489,7 @@ function QuickAssistantContent({
         return (
           <AgentMessageBubble
             msg={msg}
-            projectId={projectIdRef.current}
+            vaultId={vaultIdRef.current}
             sessionId={sessionIdRef.current}
             timestamp={timestamp}
           />
@@ -499,7 +499,7 @@ function QuickAssistantContent({
         return (
           <UserMessageBubble
             text={msg.content}
-            projectId={projectIdRef.current}
+            vaultId={vaultIdRef.current}
             timestamp={timestamp}
           />
         )
@@ -507,7 +507,7 @@ function QuickAssistantContent({
       return (
         <AssistantMessageBubble
           text={msg.content}
-          projectId={projectIdRef.current}
+          vaultId={vaultIdRef.current}
           timestamp={timestamp}
         />
       )

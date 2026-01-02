@@ -41,24 +41,22 @@ const STATUS_FILTERS: Array<{ value: ThumbnailStatus | 'all'; label: string }> =
 
 export function ThumbnailPoolPanel(_props: ThumbnailPoolPanelProps) {
   const vaultId = useActiveVaultId()
-  // Alias for compatibility with existing internal code
-  const projectId = vaultId
   // 缩略图 store
   const ensureThumbnailPool = useThumbnailPoolStore((s) => s.ensure)
   const setThumbnailPoolLoading = useThumbnailPoolStore((s) => s.setLoading)
   const applyLoadedThumbnails = useThumbnailPoolStore((s) => s.applyLoadedThumbnails)
 
   const thumbnails = useThumbnailPoolStore((s) =>
-    projectId ? (s.projects[projectId]?.thumbnails ?? EMPTY_THUMBNAILS) : EMPTY_THUMBNAILS
+    vaultId ? (s.projects[vaultId]?.thumbnails ?? EMPTY_THUMBNAILS) : EMPTY_THUMBNAILS
   )
   const loading = useThumbnailPoolStore((s) =>
-    projectId ? (s.projects[projectId]?.loading ?? true) : true
+    vaultId ? (s.projects[vaultId]?.loading ?? true) : true
   )
 
   // 选题 store (用于获取选题列表)
   const ensureTopicPool = useTopicPoolStore((s) => s.ensure)
   const topics = useTopicPoolStore((s) =>
-    projectId ? (s.projects[projectId]?.topics ?? EMPTY_TOPICS) : EMPTY_TOPICS
+    vaultId ? (s.projects[vaultId]?.topics ?? EMPTY_TOPICS) : EMPTY_TOPICS
   )
 
   const _lastProjectIdRef = useRef<string | null>(null)
@@ -66,12 +64,12 @@ export function ThumbnailPoolPanel(_props: ThumbnailPoolPanelProps) {
   // 使用共享 hook 获取 thumbnail 文件
   const { filesKey: thumbnailFilesKey, filesRef: thumbnailFilesRef } = useMdxFiles({
     dirName: 'thumbnail',
-    projectId
+    vaultId
   })
 
   // 使用共享 hook 加载缩略图数据
   const { load: loadThumbnails } = useEntityFileLoader({
-    projectId,
+    vaultId,
     filesRef: thumbnailFilesRef,
     parseFile: parseThumbnailMDX,
     ensure: ensureThumbnailPool,
@@ -84,7 +82,7 @@ export function ThumbnailPoolPanel(_props: ThumbnailPoolPanelProps) {
 
   // 自动加载：文件列表变化时重新加载
   useEntityAutoLoad({
-    projectId,
+    vaultId,
     filesKey: thumbnailFilesKey,
     load: loadThumbnails,
     ensure: ensureThumbnailPool,
@@ -95,10 +93,10 @@ export function ThumbnailPoolPanel(_props: ThumbnailPoolPanelProps) {
 
   // 初始化 topic pool（用于获取选题列表）
   useEffect(() => {
-    if (projectId) {
-      ensureTopicPool(projectId)
+    if (vaultId) {
+      ensureTopicPool(vaultId)
     }
-  }, [projectId, ensureTopicPool])
+  }, [vaultId, ensureTopicPool])
 
   // 筛选状态
   const [statusFilter, setStatusFilter] = useState<ThumbnailStatus | 'all'>('all')
@@ -126,7 +124,7 @@ export function ThumbnailPoolPanel(_props: ThumbnailPoolPanelProps) {
   // 处理上传
   const handleUpload = useCallback(
     async (files: File[], topicId: string) => {
-      if (!projectId) return
+      if (!vaultId) return
 
       try {
         const imagesPath = 'thumbnail/images'
@@ -172,7 +170,7 @@ export function ThumbnailPoolPanel(_props: ThumbnailPoolPanelProps) {
         toast.error('上传缩略图失败')
       }
     },
-    [projectId, loadThumbnails]
+    [vaultId, loadThumbnails]
   )
 
   // 处理预览

@@ -32,7 +32,7 @@ import { columns, priorityConfig } from '../types'
 interface NewTaskDialogProps {
   open?: boolean  // 外部控制的打开状态（可选，用于支持快捷键）
   onOpenChange?: (open: boolean) => void  // 状态变化回调
-  projectId: string
+  vaultId: string
   onCreateTask: (params: {
     prompt: string
     status: TaskStatus

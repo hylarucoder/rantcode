@@ -64,8 +64,6 @@ function isTopicStatus(v: unknown): v is TopicStatus {
 
 export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
   const vaultId = useActiveVaultId()
-  // Alias for compatibility with existing internal code
-  const projectId = vaultId
   // Store 状态
   const ensureTopicPool = useTopicPoolStore((s) => s.ensure)
   const setTopicPoolLoading = useTopicPoolStore((s) => s.setLoading)
@@ -80,26 +78,26 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
   const setTopicPoolLastOverId = useTopicPoolStore((s) => s.setLastOverId)
 
   const topics = useTopicPoolStore((s) =>
-    projectId ? (s.projects[projectId]?.topics ?? EMPTY_TOPICS) : EMPTY_TOPICS
+    vaultId ? (s.projects[vaultId]?.topics ?? EMPTY_TOPICS) : EMPTY_TOPICS
   )
   const loading = useTopicPoolStore((s) =>
-    projectId ? (s.projects[projectId]?.loading ?? true) : true
+    vaultId ? (s.projects[vaultId]?.loading ?? true) : true
   )
   const activeId = useTopicPoolStore((s) =>
-    projectId ? (s.projects[projectId]?.activeId ?? null) : null
+    vaultId ? (s.projects[vaultId]?.activeId ?? null) : null
   )
 
-  const _lastProjectIdRef = useRef<string | null>(null)
+  const _lastVaultIdRef = useRef<string | null>(null)
 
   // 使用共享 hook 获取 topic 文件
   const { filesKey: topicFilesKey, filesRef: topicFilesRef } = useMdxFiles({
     dirName: 'topic',
-    projectId
+    vaultId: vaultId
   })
 
   // 使用共享 hook 加载选题数据
   const { load: loadTopics } = useEntityFileLoader({
-    projectId,
+    vaultId,
     filesRef: topicFilesRef,
     parseFile: parseTopicMDX,
     ensure: ensureTopicPool,
@@ -112,7 +110,7 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
 
   // 自动加载：文件列表变化时重新加载
   useEntityAutoLoad({
-    projectId,
+    vaultId,
     filesKey: topicFilesKey,
     load: loadTopics,
     ensure: ensureTopicPool,
@@ -152,17 +150,17 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
   const handleDragStart = useCallback(
     (event: DragStartEvent) => {
       const { active } = event
-      setTopicPoolActiveId(projectId, active.id as string)
+      setTopicPoolActiveId(vaultId, active.id as string)
     },
-    [projectId, setTopicPoolActiveId]
+    [vaultId, setTopicPoolActiveId]
   )
 
   // 处理拖拽结束
   const handleDragEnd = useCallback(
     async (event: DragEndEvent) => {
       const { active, over } = event
-      setTopicPoolActiveId(projectId, null)
-      setTopicPoolLastOverId(projectId, null)
+      setTopicPoolActiveId(vaultId, null)
+      setTopicPoolLastOverId(vaultId, null)
 
       if (!over) return
 
@@ -183,7 +181,7 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
         }
 
         // 乐观更新
-        applyTopicStatusLocal(projectId, activeId, targetStatus)
+        applyTopicStatusLocal(vaultId, activeId, targetStatus)
 
         // 持久化到文件
         try {
@@ -216,7 +214,7 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
           console.error('Failed to update topic status:', error)
           toast.error('更新状态失败')
           // 回滚状态
-          applyTopicStatusLocal(projectId, activeId, activeTopic.status)
+          applyTopicStatusLocal(vaultId, activeId, activeTopic.status)
         }
         return
       }
@@ -229,7 +227,7 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
 
       // 同列内排序
       if (activeTopic.status === overTopic.status) {
-        moveWithinStatus(projectId, activeTopic.status, activeId, overId)
+        moveWithinStatus(vaultId, activeTopic.status, activeId, overId)
       } else {
         // 跨列移动
         if (!canTransitionTo(activeTopic.status, overTopic.status)) {
@@ -238,7 +236,7 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
         }
 
         // 乐观更新
-        moveToStatus(projectId, activeId, overTopic.status, overId)
+        moveToStatus(vaultId, activeId, overTopic.status, overId)
 
         // 持久化到文件
         try {
@@ -271,12 +269,12 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
           console.error('Failed to update topic status:', error)
           toast.error('更新状态失败')
           // 回滚状态
-          moveToStatus(projectId, activeId, activeTopic.status, activeId)
+          moveToStatus(vaultId, activeId, activeTopic.status, activeId)
         }
       }
     },
     [
-      projectId,
+      vaultId,
       topics,
       setTopicPoolActiveId,
       setTopicPoolLastOverId,
@@ -291,10 +289,10 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
     (event: DragOverEvent) => {
       const { over } = event
       if (over) {
-        setTopicPoolLastOverId(projectId, over.id as string)
+        setTopicPoolLastOverId(vaultId, over.id as string)
       }
     },
-    [projectId, setTopicPoolLastOverId]
+    [vaultId, setTopicPoolLastOverId]
   )
 
   // 处理新建选题
@@ -306,7 +304,7 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
       sourceType: 'inbox' | 'transcript' | 'manual' | 'ai-suggested'
       tags: string[]
     }) => {
-      if (!projectId) return
+      if (!vaultId) return
 
       try {
         // 生成唯一 ID
@@ -332,7 +330,7 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
 
         console.log('[TopicPool] Creating topic:', {
           topicId,
-          projectId
+          vaultId
         })
         console.log('[TopicPool] Generated MDX content:')
         console.log(content)
@@ -347,7 +345,7 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
         console.log('[TopicPool] Write result:', result)
 
         // 写入成功后才做乐观更新，避免写入失败时UI不一致
-        addTopicLocal(projectId, tempTopic)
+        addTopicLocal(vaultId, tempTopic)
         toast.success('选题已创建')
       } catch (error) {
         console.error('[TopicPool] Failed to create topic:', error)
@@ -356,13 +354,13 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
         void loadTopics()
       }
     },
-    [projectId, loadTopics, addTopicLocal]
+    [vaultId, loadTopics, addTopicLocal]
   )
 
   // 处理保存编辑
   const handleSaveEdit = useCallback(
     async (topicId: string, updates: Partial<Topic>) => {
-      if (!projectId) return
+      if (!vaultId) return
 
       try {
         // 读取现有文件
@@ -394,7 +392,7 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
         })
 
         // 写入成功后更新 store
-        updateTopicLocal(projectId, topicId, updatedTopic)
+        updateTopicLocal(vaultId, topicId, updatedTopic)
         toast.success('选题已更新')
       } catch (error) {
         console.error('Failed to update topic:', error)
@@ -403,13 +401,13 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
         void loadTopics()
       }
     },
-    [projectId, loadTopics, updateTopicLocal]
+    [vaultId, loadTopics, updateTopicLocal]
   )
 
   // 处理删除选题
   const handleDeleteTopic = useCallback(
     async (topic: Topic) => {
-      if (!projectId) return
+      if (!vaultId) return
 
       try {
         await orpc.fs.remove.call({
@@ -418,7 +416,7 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
         })
 
         // 删除成功后才做乐观更新
-        removeTopicLocal(projectId, topic.id)
+        removeTopicLocal(vaultId, topic.id)
         toast.success('选题已删除')
       } catch (error) {
         console.error('Failed to delete topic:', error)
@@ -427,7 +425,7 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
         void loadTopics()
       }
     },
-    [projectId, loadTopics, removeTopicLocal]
+    [vaultId, loadTopics, removeTopicLocal]
   )
 
   // 处理状态变化（通过菜单）
@@ -439,7 +437,7 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
       }
 
       // 乐观更新
-      applyTopicStatusLocal(projectId, topic.id, newStatus)
+      applyTopicStatusLocal(vaultId, topic.id, newStatus)
 
       // 持久化到文件
       try {
@@ -472,10 +470,10 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
         console.error('Failed to update topic status:', error)
         toast.error('更新状态失败')
         // 回滚状态
-        applyTopicStatusLocal(projectId, topic.id, topic.status)
+        applyTopicStatusLocal(vaultId, topic.id, topic.status)
       }
     },
-    [projectId, applyTopicStatusLocal]
+    [vaultId, applyTopicStatusLocal]
   )
 
   // 获取当前拖拽的选题

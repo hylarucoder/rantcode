@@ -1,5 +1,4 @@
 export { DashboardPanel, DashboardEmpty } from './components/DashboardPanel'
-export type { DashboardPanelProps } from './components/DashboardPanel'
 
 export { CreatorStatsCard } from './components/CreatorStatsCard'
 export { ActiveProjectsCard } from './components/ActiveProjectsCard'

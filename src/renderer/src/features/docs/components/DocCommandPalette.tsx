@@ -45,7 +45,7 @@ export default function DocCommandPalette({
   const [open, setOpen] = useState(false)
   const docsTree = useFsTreeQuery({ base: '.rantnote', depth: FILE_TREE_DEPTH, vaultId, enabled: !!vaultId })
   const repoTree = useFsTreeQuery({
-    base: 'projectRoot',
+    base: FS_BASE_KEYS.VAULT_ROOT,
     depth: FILE_TREE_DEPTH,
     vaultId,
     enabled: !!vaultId && !!docsTree.isError

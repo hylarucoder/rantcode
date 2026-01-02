@@ -7,13 +7,13 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFsTreeQuery } from '@/features/docs/api/hooks'
 import { FS_BASE_KEYS } from '@shared/constants'
-import type { FsBase, FsTreeNode } from '@/shared/orpc/schemas'
+import type { FsBase, FsTreeNode } from '@shared/orpc/schemas'
 
 export interface UseMdxFilesOptions {
   /** 要查找的目录名，如 'topic', 'thumbnail', 'task' */
   dirName: string
   /** 项目 ID */
-  projectId: string | undefined
+  vaultId: string | undefined
   /** 文件树深度，默认 2 */
   depth?: number
   /** 基础目录，默认 FS_BASE_KEYS.RANTNOTE */
@@ -72,14 +72,14 @@ function collectFiles(node: FsTreeNode, extension: string): string[] {
  * ```tsx
  * const { files, filesKey, filesRef, isLoading } = useMdxFiles({
  *   dirName: 'topic',
- *   projectId,
+ *   vaultId,
  * })
  * ```
  */
 export function useMdxFiles(options: UseMdxFilesOptions): UseMdxFilesResult {
   const {
     dirName,
-    projectId,
+    vaultId,
     depth = 2,
     base = FS_BASE_KEYS.RANTNOTE,
     fileExtension = '.mdx'
@@ -89,7 +89,7 @@ export function useMdxFiles(options: UseMdxFilesOptions): UseMdxFilesResult {
   const treeQuery = useFsTreeQuery({
     base,
     depth,
-    enabled: !!projectId
+    enabled: !!vaultId
   })
 
   // 从目录树中提取文件
@@ -107,9 +107,9 @@ export function useMdxFiles(options: UseMdxFilesOptions): UseMdxFilesResult {
 
   // 生成稳定的文件列表 key，避免引用抖动
   const filesKey = useMemo(() => {
-    if (!projectId) return ''
+    if (!vaultId) return ''
     return files.slice().sort().join('\n')
-  }, [projectId, files])
+  }, [vaultId, files])
 
   // 使用 ref 保存最新值，避免闭包陷阱
   const filesRef = useRef<string[]>([])

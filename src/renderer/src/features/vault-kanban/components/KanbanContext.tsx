@@ -5,7 +5,7 @@
  */
 
 import { createContext, useContext, type ReactNode } from 'react'
-import type { Task, TaskStatus } from './types'
+import type { Task, TaskStatus } from '@shared/schemas/task'
 
 export interface KanbanContextValue {
   /** 打开文件 */

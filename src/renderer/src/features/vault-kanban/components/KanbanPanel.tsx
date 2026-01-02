@@ -40,7 +40,7 @@ import { fetchFile } from '@/features/docs/api/fs'
 import { useDocsWatcher, useDocsTreeAutoRefetch } from '@/features/docs/state/docsStore'
 import { orpc } from '@/lib/orpcQuery'
 import { toast } from 'sonner'
-import type { FsTreeNode } from '@/shared/orpc/schemas'
+import type { FsTreeNode } from '@shared/orpc/schemas'
 import { useQuickAssistantStore } from '@/features/quick-assistant'
 import { getLogger } from '@/lib/logger'
 import { EMPTY_TASKS, useProjectKanbanStore, selectProjectTasks, selectProjectLoading, selectProjectActiveId } from '../state/kanbanStore'
@@ -126,8 +126,6 @@ function isTaskStatus(v: unknown): v is TaskStatus {
 
 export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
   const vaultId = useActiveVaultId()
-  // Alias for compatibility with existing internal code
-  const projectId = vaultId
   const { t } = useTranslation()
   const log = useMemo(() => getLogger('workspace.kanban'), [])
 
@@ -140,10 +138,10 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
   const setKanbanActiveId = useProjectKanbanStore((s) => s.setActiveId)
   const setKanbanLastOverId = useProjectKanbanStore((s) => s.setLastOverId)
 
-  const tasks = useProjectKanbanStore(selectProjectTasks(projectId))
+  const tasks = useProjectKanbanStore(selectProjectTasks(vaultId))
   // 控制任务加载状态（用于整体 loading 展示 & 刷新按钮动画）
-  const loading = useProjectKanbanStore(selectProjectLoading(projectId))
-  const activeId = useProjectKanbanStore(selectProjectActiveId(projectId))
+  const loading = useProjectKanbanStore(selectProjectLoading(vaultId))
+  const activeId = useProjectKanbanStore(selectProjectActiveId(vaultId))
 
   const spinnerTokenRef = useRef(0)
   const lastProjectIdRef = useRef<string | null>(null)
@@ -181,9 +179,9 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
   const { setInitialPrompt, setSelectedProjectId, open: openQuickAssistant } = useQuickAssistantStore()
 
   // 监听文档变化（修复文件修改不更新的问题）
-  useDocsWatcher(projectId)
+  useDocsWatcher(vaultId)
   // 文件变化时自动刷新文件树（task 目录深度为 2）
-  useDocsTreeAutoRefetch(projectId, 2)
+  useDocsTreeAutoRefetch(vaultId, 2)
 
   // 点击标题打开文档
   const _handleTitleClick = useCallback((task: Task) => {
@@ -214,7 +212,7 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
   const taskTreeQuery = useFsTreeQuery({
     base: FS_BASE_KEYS.RANTNOTE,
     depth: 2,
-    enabled: !!projectId
+    enabled: !!vaultId
   })
 
   // 从目录树中提取 task 文件
@@ -245,14 +243,14 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
   }, [taskTreeQuery.data])
 
   const taskFilesKey = useMemo(() => {
-    if (!projectId) return ''
+    if (!vaultId) return ''
     // 用稳定 key 避免 taskTreeQuery.data 引用抖动导致 effect 死循环
     return taskFiles
       .map((f) => f.path)
       .slice()
       .sort()
       .join('\n')
-  }, [projectId, taskFiles])
+  }, [vaultId, taskFiles])
 
   useEffect(() => {
     taskFilesRef.current = taskFiles
@@ -264,18 +262,18 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
       const showSpinner = options?.showSpinner ?? false
       const token = showSpinner ? (spinnerTokenRef.current += 1) : spinnerTokenRef.current
 
-      log.debug('loadTasks-start', { showSpinner, token, projectId })
-      if (showSpinner && projectId) setKanbanLoading(projectId, true)
+      log.debug('loadTasks-start', { showSpinner, token, vaultId })
+      if (showSpinner && vaultId) setKanbanLoading(vaultId, true)
 
       try {
         const files = taskFilesRef.current
-        if (!projectId || files.length === 0) {
-          log.debug('loadTasks-empty', { projectId, filesLength: files.length })
-          if (projectId) {
-            applyLoadedTasks(projectId, [], { replaceOrder: true })
-            setKanbanLoading(projectId, false)
+        if (!vaultId || files.length === 0) {
+          log.debug('loadTasks-empty', { vaultId, filesLength: files.length })
+          if (vaultId) {
+            applyLoadedTasks(vaultId, [], { replaceOrder: true })
+            setKanbanLoading(vaultId, false)
           }
-          lastProjectIdRef.current = projectId || null
+          lastProjectIdRef.current = vaultId || null
           return
         }
 
@@ -316,7 +314,7 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
           } else {
             failedCount += 1
             log.error('task-file-load-failed', r.reason instanceof Error ? r.reason : undefined, {
-              projectId,
+              vaultId,
               filePath: file?.path
             })
           }
@@ -326,27 +324,27 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
           toast.error(`有 ${failedCount} 个任务文件加载失败/超时`)
         }
 
-        const shouldReplace = lastProjectIdRef.current !== projectId
-        lastProjectIdRef.current = projectId
-        applyLoadedTasks(projectId, loadedTasks, { replaceOrder: shouldReplace })
+        const shouldReplace = lastProjectIdRef.current !== vaultId
+        lastProjectIdRef.current = vaultId
+        applyLoadedTasks(vaultId, loadedTasks, { replaceOrder: shouldReplace })
       } finally {
         log.debug('loadTasks-finally', {
           showSpinner,
           currentToken: spinnerTokenRef.current,
           expectedToken: token,
-          projectId
+          vaultId
         })
         if (showSpinner && spinnerTokenRef.current === token) {
-          if (projectId) setKanbanLoading(projectId, false)
+          if (vaultId) setKanbanLoading(vaultId, false)
         }
       }
     },
-    [projectId, log, setKanbanLoading, applyLoadedTasks]
+    [vaultId, log, setKanbanLoading, applyLoadedTasks]
   )
 
   // 刷新看板：先 invalidate 文件树 query，然后重新加载任务
   const handleRefresh = useCallback(async () => {
-    if (!projectId) return
+    if (!vaultId) return
 
     // Invalidate 文件树 query，触发重新获取
     await queryClient.invalidateQueries({
@@ -358,21 +356,21 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
     setTimeout(() => {
       void loadTasks({ showSpinner: true })
     }, 100)
-  }, [projectId, queryClient, taskTreeQuery.queryKey, loadTasks])
+  }, [vaultId, queryClient, taskTreeQuery.queryKey, loadTasks])
 
   // 首次/文件列表变化时加载任务列表
   useEffect(() => {
-    if (!projectId) return
-    ensureKanban(projectId)
+    if (!vaultId) return
+    ensureKanban(vaultId)
     if (!taskFilesKey) {
       log.debug('useEffect-noTaskFiles')
       // 检查当前状态，避免不必要的 state 更新（否则会与 @dnd-kit sortable refs 产生无限循环）
-      const currentState = useProjectKanbanStore.getState().projects[projectId]
+      const currentState = useProjectKanbanStore.getState().projects[vaultId]
       if (!currentState || currentState.tasks.length > 0 || currentState.loading) {
-        applyLoadedTasks(projectId, [], { replaceOrder: true })
-        setKanbanLoading(projectId, false)
+        applyLoadedTasks(vaultId, [], { replaceOrder: true })
+        setKanbanLoading(vaultId, false)
       }
-      lastProjectIdRef.current = projectId
+      lastProjectIdRef.current = vaultId
       return
     }
     // 只有"第一次真正有任务时"才展示 spinner；后续文件列表变化/自动刷新走静默
@@ -380,7 +378,7 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
     const currentTaskFiles = taskFilesRef.current
     log.debug('useEffect-loadTasks', { showSpinner, taskFilesLength: currentTaskFiles.length })
     void loadTasks({ showSpinner })
-  }, [projectId, taskFilesKey, loadTasks, ensureKanban, applyLoadedTasks, setKanbanLoading, log])
+  }, [vaultId, taskFilesKey, loadTasks, ensureKanban, applyLoadedTasks, setKanbanLoading, log])
 
   // 按状态分组任务
   const _tasksByStatus = useMemo(() => {
@@ -391,7 +389,7 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
       } else {
         // 理论上不会发生（TaskStatus 已约束），但要防止 frontmatter 非法值导致 UI 崩溃
         log.warn('task-status-invalid', {
-          projectId,
+          vaultId,
           taskId: t.id,
           status: t.status
         })
@@ -399,7 +397,7 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
       }
     }
     return acc
-  }, [tasks, log, projectId])
+  }, [tasks, log, vaultId])
 
   // 筛选后的任务
   const filteredTasks = useMemo(() => {
@@ -443,11 +441,11 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
   // 更新任务状态
   const updateTaskStatus = useCallback(
     async (task: Task, newStatus: TaskStatus) => {
-      if (!projectId) return
+      if (!vaultId) return
       if (task.status === newStatus) return
 
       // 乐观更新
-      applyTaskStatusLocal(projectId, task.id, newStatus)
+      applyTaskStatusLocal(vaultId, task.id, newStatus)
 
       try {
         const { content } = await fetchFile({
@@ -477,23 +475,23 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
         )
       } catch (err) {
         // 回滚
-        applyTaskStatusLocal(projectId, task.id, task.status)
+        applyTaskStatusLocal(vaultId, task.id, task.status)
         toast.error(t('workspace.kanban.updateFailed'))
         log.error('task-status-update-failed', err instanceof Error ? err : undefined, {
-          projectId,
+          vaultId,
           filePath: task.filePath,
           fromStatus: task.status,
           toStatus: newStatus
         })
       }
     },
-    [projectId, applyTaskStatusLocal, t, log]
+    [vaultId, applyTaskStatusLocal, t, log]
   )
 
   // 拖拽处理
   const handleDragStart = useCallback((event: DragStartEvent) => {
     const id = event.active.id as string
-    if (projectId) setKanbanActiveId(projectId, id)
+    if (vaultId) setKanbanActiveId(vaultId, id)
   }, [])
 
   const handleDragOver = useCallback((event: DragOverEvent) => {
@@ -506,20 +504,20 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
     if (activeId === overId) return
 
     // 不在 dragover 阶段更新 tasks（避免频繁 setState 造成“状态不停刷新/抖动”）
-    if (projectId) setKanbanLastOverId(projectId, overId)
+    if (vaultId) setKanbanLastOverId(vaultId, overId)
   }, [])
 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
       const { active, over } = event
-      if (projectId) setKanbanActiveId(projectId, null)
+      if (vaultId) setKanbanActiveId(vaultId, null)
 
       const activeId = active.id as string
       const overId =
         (over?.id as string | undefined) ??
-        (projectId ? useProjectKanbanStore.getState().projects[projectId]?.lastOverId : null) ??
+        (vaultId ? useProjectKanbanStore.getState().projects[vaultId]?.lastOverId : null) ??
         null
-      if (projectId) setKanbanLastOverId(projectId, null)
+      if (vaultId) setKanbanLastOverId(vaultId, null)
 
       if (!overId || overId === activeId) return
 
@@ -540,12 +538,12 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
       }
 
       // 先更新 UI 的排序/归属（一次性）
-      if (!projectId) return
+      if (!vaultId) return
       if (activeTask.status === targetStatus) {
         if (!overTask) return
-        moveWithinStatus(projectId, targetStatus, activeId, overId)
+        moveWithinStatus(vaultId, targetStatus, activeId, overId)
       } else {
-        moveToStatus(projectId, activeId, targetStatus, overTask ? overId : null)
+        moveToStatus(vaultId, activeId, targetStatus, overTask ? overId : null)
       }
 
       // 再持久化 status（只在跨列时）
@@ -554,7 +552,7 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
       }
     },
     [
-      projectId,
+      vaultId,
       setKanbanActiveId,
       setKanbanLastOverId,
       moveWithinStatus,
@@ -566,9 +564,9 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
   // 在编辑器中打开文件
   const openInEditor = useCallback(
     (filePath: string) => {
-      log.debug('open-in-editor', { projectId, filePath })
+      log.debug('open-in-editor', { vaultId, filePath })
     },
-    [projectId, log]
+    [vaultId, log]
   )
 
   // 创建新任务
@@ -581,27 +579,27 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
         prompt: params.prompt
       })
 
-      setSelectedProjectId(projectId)
+      setSelectedProjectId(vaultId)
       setInitialPrompt(fullPrompt)
       openQuickAssistant()
     },
-    [projectId, setSelectedProjectId, setInitialPrompt, openQuickAssistant]
+    [vaultId, setSelectedProjectId, setInitialPrompt, openQuickAssistant]
   )
 
   // 检查任务完成状态
   const _handleCheckTaskStatus = useCallback(
     (filePath: string) => {
-      setSelectedProjectId(projectId)
+      setSelectedProjectId(vaultId)
       setInitialPrompt(getTaskCheckStatusPrompt({ filePath }))
       openQuickAssistant()
     },
-    [projectId, setSelectedProjectId, setInitialPrompt, openQuickAssistant]
+    [vaultId, setSelectedProjectId, setInitialPrompt, openQuickAssistant]
   )
 
   // 删除任务
   const handleDeleteTask = useCallback(
     async (task: Task) => {
-      if (!projectId) return
+      if (!vaultId) return
 
       try {
         await orpc.fs.remove.call({
@@ -616,7 +614,7 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
         toast.error('删除任务失败')
       }
     },
-    [projectId, handleRefresh]
+    [vaultId, handleRefresh]
   )
 
   return (
@@ -631,7 +629,7 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
         </div>
         <div className="flex items-center gap-2">
           <NewTaskDialog
-            projectId={projectId}
+            vaultId={vaultId}
             onCreateTask={handleCreateTask}
             t={t}
             open={newTaskDialogOpen}
@@ -771,7 +769,7 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
         onClose={() => setDrawerOpen(false)}
         filePath={selectedTask?.filePath}
         title={selectedTask?.title}
-        projectId={projectId}
+        vaultId={vaultId}
         inset={{ top: 40 }}
       />
     </div>

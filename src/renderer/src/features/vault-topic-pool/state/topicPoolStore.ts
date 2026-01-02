@@ -45,35 +45,35 @@ export type TopicPoolProjectState = {
 
 export interface TopicPoolStoreState {
   projects: Record<string, TopicPoolProjectState>
-  ensure: (projectId: string, initializer?: () => Partial<TopicPoolProjectState>) => void
-  setLoading: (projectId: string, loading: boolean) => void
+  ensure: (vaultId: string, initializer?: () => Partial<TopicPoolProjectState>) => void
+  setLoading: (vaultId: string, loading: boolean) => void
   // 从外部加载结果合并进 store
-  applyLoadedTopics: (projectId: string, loaded: Topic[], opts?: { replaceOrder?: boolean }) => void
+  applyLoadedTopics: (vaultId: string, loaded: Topic[], opts?: { replaceOrder?: boolean }) => void
   // 乐观更新：仅更新实体的 status，并调整 orderByStatus
-  applyTopicStatusLocal: (projectId: string, topicId: string, newStatus: TopicStatus) => void
+  applyTopicStatusLocal: (vaultId: string, topicId: string, newStatus: TopicStatus) => void
   // 乐观更新：添加新选题
-  addTopicLocal: (projectId: string, topic: Topic) => void
+  addTopicLocal: (vaultId: string, topic: Topic) => void
   // 乐观更新：更新选题
-  updateTopicLocal: (projectId: string, topicId: string, updates: Partial<Topic>) => void
+  updateTopicLocal: (vaultId: string, topicId: string, updates: Partial<Topic>) => void
   // 移除选题
-  removeTopicLocal: (projectId: string, topicId: string) => void
+  removeTopicLocal: (vaultId: string, topicId: string) => void
   // 列内排序
   moveWithinStatus: (
-    projectId: string,
+    vaultId: string,
     status: TopicStatus,
     activeId: string,
     overId: string
   ) => void
   // 跨列移动
   moveToStatus: (
-    projectId: string,
+    vaultId: string,
     activeId: string,
     targetStatus: TopicStatus,
     overId?: string | null
   ) => void
-  setActiveId: (projectId: string, id: string | null) => void
-  setLastOverId: (projectId: string, id: string | null) => void
-  reset: (projectId: string) => void
+  setActiveId: (vaultId: string, id: string | null) => void
+  setLastOverId: (vaultId: string, id: string | null) => void
+  reset: (vaultId: string) => void
 }
 
 export const defaultTopicPoolProjectState = (): TopicPoolProjectState => ({
@@ -92,30 +92,30 @@ export const useTopicPoolStore = create<TopicPoolStoreState>()(
   subscribeWithSelector(
     immer<TopicPoolStoreState>((set) => ({
       projects: {},
-      ensure: (projectId, initializer) =>
+      ensure: (vaultId, initializer) =>
         set((state) => {
-          const current = state.projects[projectId]
+          const current = state.projects[vaultId]
           if (current) {
             if (!initializer) return
             const patch = initializer() ?? {}
             Object.assign(current, patch)
             return
           }
-          state.projects[projectId] = { ...defaultTopicPoolProjectState(), ...initializer?.() }
+          state.projects[vaultId] = { ...defaultTopicPoolProjectState(), ...initializer?.() }
         }),
-      setLoading: (projectId, loading) =>
+      setLoading: (vaultId, loading) =>
         set((state) => {
-          const ws = state.projects[projectId]
+          const ws = state.projects[vaultId]
           if (!ws) return
           ws.loading = loading
         }),
-      applyLoadedTopics: (projectId, loaded, opts) =>
+      applyLoadedTopics: (vaultId, loaded, opts) =>
         set((state) => {
-          const ws = state.projects[projectId]
+          const ws = state.projects[vaultId]
           if (!ws) return
 
           console.log('[TopicPoolStore] applyLoadedTopics:', {
-            projectId,
+            vaultId,
             loadedCount: loaded.length,
             loaded: loaded.map(t => ({ id: t.id, title: t.title, status: t.status })),
             replaceOrder: opts?.replaceOrder
@@ -155,9 +155,9 @@ export const useTopicPoolStore = create<TopicPoolStoreState>()(
             orderByStatus: ws.orderByStatus
           })
         }),
-      applyTopicStatusLocal: (projectId, topicId, newStatus) =>
+      applyTopicStatusLocal: (vaultId, topicId, newStatus) =>
         set((state) => {
-          const ws = state.projects[projectId]
+          const ws = state.projects[vaultId]
           if (!ws) return
           const topic = ws.topicsById[topicId]
           if (!topic) return
@@ -173,9 +173,9 @@ export const useTopicPoolStore = create<TopicPoolStoreState>()(
           ws.orderByStatus[newStatus].push(topicId)
           ws.topics = flattenTopics(ws.topicsById, ws.orderByStatus)
         }),
-      addTopicLocal: (projectId, topic) =>
+      addTopicLocal: (vaultId, topic) =>
         set((state) => {
-          const ws = state.projects[projectId]
+          const ws = state.projects[vaultId]
           if (!ws) return
           ws.topicsById[topic.id] = topic
           const ids = ws.orderByStatus[topic.status]
@@ -184,9 +184,9 @@ export const useTopicPoolStore = create<TopicPoolStoreState>()(
           }
           ws.topics = flattenTopics(ws.topicsById, ws.orderByStatus)
         }),
-      updateTopicLocal: (projectId, topicId, updates) =>
+      updateTopicLocal: (vaultId, topicId, updates) =>
         set((state) => {
-          const ws = state.projects[projectId]
+          const ws = state.projects[vaultId]
           if (!ws) return
           const topic = ws.topicsById[topicId]
           if (!topic) return
@@ -213,9 +213,9 @@ export const useTopicPoolStore = create<TopicPoolStoreState>()(
 
           ws.topics = flattenTopics(ws.topicsById, ws.orderByStatus)
         }),
-      removeTopicLocal: (projectId, topicId) =>
+      removeTopicLocal: (vaultId, topicId) =>
         set((state) => {
-          const ws = state.projects[projectId]
+          const ws = state.projects[vaultId]
           if (!ws) return
           delete ws.topicsById[topicId]
           for (const status of TOPIC_STATUSES) {
@@ -225,9 +225,9 @@ export const useTopicPoolStore = create<TopicPoolStoreState>()(
           }
           ws.topics = flattenTopics(ws.topicsById, ws.orderByStatus)
         }),
-      moveWithinStatus: (projectId, status, activeId, overId) =>
+      moveWithinStatus: (vaultId, status, activeId, overId) =>
         set((state) => {
-          const ws = state.projects[projectId]
+          const ws = state.projects[vaultId]
           if (!ws) return
           const ids = ws.orderByStatus[status]
           const from = ids.indexOf(activeId)
@@ -237,9 +237,9 @@ export const useTopicPoolStore = create<TopicPoolStoreState>()(
           ids.splice(to, 0, moved)
           ws.topics = flattenTopics(ws.topicsById, ws.orderByStatus)
         }),
-      moveToStatus: (projectId, activeId, targetStatus, overId) =>
+      moveToStatus: (vaultId, activeId, targetStatus, overId) =>
         set((state) => {
-          const ws = state.projects[projectId]
+          const ws = state.projects[vaultId]
           if (!ws) return
           const topic = ws.topicsById[activeId]
           if (!topic) return
@@ -266,21 +266,21 @@ export const useTopicPoolStore = create<TopicPoolStoreState>()(
 
           ws.topics = flattenTopics(ws.topicsById, ws.orderByStatus)
         }),
-      setActiveId: (projectId, id) =>
+      setActiveId: (vaultId, id) =>
         set((state) => {
-          const ws = state.projects[projectId]
+          const ws = state.projects[vaultId]
           if (!ws) return
           ws.activeId = id
         }),
-      setLastOverId: (projectId, id) =>
+      setLastOverId: (vaultId, id) =>
         set((state) => {
-          const ws = state.projects[projectId]
+          const ws = state.projects[vaultId]
           if (!ws) return
           ws.lastOverId = id
         }),
-      reset: (projectId) =>
+      reset: (vaultId) =>
         set((state) => {
-          delete state.projects[projectId]
+          delete state.projects[vaultId]
         })
     }))
   )

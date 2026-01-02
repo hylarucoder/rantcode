@@ -35,8 +35,6 @@ interface GitPanelProps {
 
 export function GitPanel(_props: GitPanelProps) {
   const vaultId = useActiveVaultId()
-  // Alias for compatibility with existing internal code
-  const projectId = vaultId
   const { t } = useTranslation()
 
   // 从 store 获取持久化状态
@@ -58,21 +56,21 @@ export function GitPanel(_props: GitPanelProps) {
   const { setInitialPrompt, setSelectedProjectId, open: openQuickAssistant } = useQuickAssistantStore()
 
   // 事件驱动的自动刷新（Runner 完成 + docs 变化时触发，带防抖）
-  useGitAutoRefresh(projectId)
+  useGitAutoRefresh(vaultId)
 
   const {
     data: status,
     isLoading: statusLoading,
     refetch: refetchStatus
   } = useQuery({
-    ...orpc.git.status.queryOptions({ input: { projectId } }),
+    ...orpc.git.status.queryOptions({ input: { vaultId } }),
     refetchOnWindowFocus: true
   })
 
   const { data: diff, isLoading: diffLoading } = useQuery({
     ...orpc.git.diff.queryOptions({
       input: {
-        projectId,
+        vaultId,
         path: selectedFile ?? undefined
       }
     }),
@@ -102,10 +100,10 @@ export function GitPanel(_props: GitPanelProps) {
 
   // 打开聊天面板进行 commit
   const handleCommit = useCallback(() => {
-    setSelectedProjectId(projectId)
+    setSelectedProjectId(vaultId)
     setInitialPrompt('commit ')
     openQuickAssistant()
-  }, [projectId, setSelectedProjectId, setInitialPrompt, openQuickAssistant])
+  }, [vaultId, setSelectedProjectId, setInitialPrompt, openQuickAssistant])
 
   const handleToggleStaged = useCallback(() => {
     setStagedExpanded(!stagedExpanded)

@@ -6,6 +6,7 @@ export function useFsTreeQuery(opts: {
   base?: FsBase
   depth?: number
   enabled?: boolean
+  vaultId?: string
 }) {
   const { enabled = true, ...rest } = opts || {}
   const options = orpc.fs.tree.queryOptions({ input: rest })
@@ -16,6 +17,7 @@ export function useFsFileQuery(opts: {
   base?: FsBase
   path: string
   enabled?: boolean
+  vaultId?: string
 }) {
   const { enabled = true, ...rest } = opts || {}
   const options = orpc.fs.read.queryOptions({ input: rest })

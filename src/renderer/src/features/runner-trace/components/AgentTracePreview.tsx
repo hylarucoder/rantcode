@@ -4,10 +4,10 @@ import { fetchFile } from '@/features/docs'
 import { parseAgentTrace, type TraceSession } from '@/lib/logParsers'
 import { useAutoScrollBottom } from '@/shared/hooks/useAutoScroll'
 import { TraceEventItem } from './TraceEventItem'
+import { FS_BASE_KEYS } from '@shared/constants'
 
 export default function AgentTracePreview() {
   const vaultId = useActiveVaultId()
-  const projectId = vaultId
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [sessions, setSessions] = useState<TraceSession[]>([])
@@ -15,11 +15,11 @@ export default function AgentTracePreview() {
   const [stickToBottom, setStickToBottom] = useState(true)
 
   async function load() {
-    if (!projectId) return
+    if (!vaultId) return
     setLoading(true)
     setError(null)
     try {
-      const file = await fetchFile({ base: 'repo', path: 'conversation.log', projectId })
+      const file = await fetchFile({ base: FS_BASE_KEYS.VAULT_ROOT, path: 'conversation.log', vaultId })
       const parsed = parseAgentTrace(file.content || '')
       setSessions(parsed)
     } catch (err) {
@@ -33,7 +33,7 @@ export default function AgentTracePreview() {
 
   useEffect(() => {
     void load()
-  }, [projectId])
+  }, [vaultId])
 
   useEffect(() => {
     const el = scrollRef.current

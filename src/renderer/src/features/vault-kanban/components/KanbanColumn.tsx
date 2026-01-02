@@ -8,7 +8,7 @@ import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useDroppable } from '@dnd-kit/core'
 import { motion } from 'motion/react'
 import { cn } from '@/lib/utils'
-import { type Task } from './types'
+import { type Task } from '@shared/schemas/task'
 import { TASK_COLUMNS } from './constants'
 import { SortableTaskCard } from './TaskCard'
 

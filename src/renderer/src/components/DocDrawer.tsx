@@ -27,7 +27,7 @@ export interface DocDrawerProps {
   /** 初始标题（可选，默认从路径提取） */
   title?: string
   /** 项目 ID */
-  projectId: string
+  vaultId: string
   /** 文件基础目录，默认 '.rantnote' */
   base?: FsBase
   /** 抽屉宽度，默认 720px */
@@ -50,7 +50,7 @@ export function DocDrawer({
   onClose,
   filePath,
   title,
-  projectId,
+  vaultId,
   base = DEFAULT_FS_BASE,
   width = 720,
   side = 'left',
@@ -107,7 +107,7 @@ export function DocDrawer({
         const { content: fileContent } = await fetchFile({
           base,
           path: docPath,
-          projectId
+          vaultId
         })
 
         // 渲染 Markdown（去除 frontmatter）
@@ -126,7 +126,7 @@ export function DocDrawer({
         setLoading(false)
       }
     },
-    [base, projectId, themeMode, currentPath, currentTitle, extractToc]
+    [base, vaultId, themeMode, currentPath, currentTitle, extractToc]
   )
 
   // 返回上一个文档

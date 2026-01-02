@@ -14,7 +14,7 @@ import type { RunnerEvent, DocsWatcherEvent } from '@shared/types/webui'
  * - 默认等待 800ms 无新事件后才执行刷新
  * - 最长等待 3 秒强制刷新（避免连续操作时长时间不刷新）
  */
-export function useGitAutoRefresh(projectId: string, enabled = true) {
+export function useGitAutoRefresh(vaultId: string, enabled = true) {
   const queryClient = useQueryClient()
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const maxWaitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -25,7 +25,7 @@ export function useGitAutoRefresh(projectId: string, enabled = true) {
 
   // 执行刷新
   const doRefresh = useCallback(() => {
-    if (!projectId) return
+    if (!vaultId) return
 
     // 清理定时器
     if (debounceTimerRef.current) {
@@ -39,9 +39,9 @@ export function useGitAutoRefresh(projectId: string, enabled = true) {
     pendingRef.current = false
 
     // 使 git status 查询失效，触发重新获取
-    const statusQuery = orpc.git.status.queryOptions({ input: { projectId } })
+    const statusQuery = orpc.git.status.queryOptions({ input: { vaultId } })
     void queryClient.invalidateQueries({ queryKey: statusQuery.queryKey })
-  }, [projectId, queryClient])
+  }, [vaultId, queryClient])
 
   // 触发防抖刷新
   const scheduleRefresh = useCallback(() => {
@@ -64,7 +64,7 @@ export function useGitAutoRefresh(projectId: string, enabled = true) {
 
   // 订阅 Runner 事件
   useEffect(() => {
-    if (!enabled || !projectId) return undefined
+    if (!enabled || !vaultId) return undefined
 
     const win = window as unknown as {
       api?: { runners?: { subscribe?: (h: (e: RunnerEvent) => void) => () => void } }
@@ -82,11 +82,11 @@ export function useGitAutoRefresh(projectId: string, enabled = true) {
     return () => {
       unsubscribe?.()
     }
-  }, [enabled, projectId, scheduleRefresh])
+  }, [enabled, vaultId, scheduleRefresh])
 
   // 订阅 Docs 文件变化事件
   useEffect(() => {
-    if (!enabled || !projectId) return undefined
+    if (!enabled || !vaultId) return undefined
 
     type DocsSubscribe = (
       opts: { vaultId?: string },
@@ -101,7 +101,7 @@ export function useGitAutoRefresh(projectId: string, enabled = true) {
 
     if (!docsApi?.subscribe) return undefined
 
-    const unsubscribe = docsApi.subscribe({ vaultId: projectId }, (event) => {
+    const unsubscribe = docsApi.subscribe({ vaultId: vaultId }, (event) => {
       // 文件变化时刷新
       if (event.kind === 'file') {
         scheduleRefresh()
@@ -111,7 +111,7 @@ export function useGitAutoRefresh(projectId: string, enabled = true) {
     return () => {
       unsubscribe?.()
     }
-  }, [enabled, projectId, scheduleRefresh])
+  }, [enabled, vaultId, scheduleRefresh])
 
   // 清理定时器
   useEffect(() => {

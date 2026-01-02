@@ -11,10 +11,15 @@ import { ServerPeer } from '@orpc/standard-server-peer'
 import type { EncodedMessage } from '@orpc/standard-server-peer'
 // Optionally import the shared contract for alignment (types only)
 import { contract as rantnoteContract } from '@shared/orpc/contract'
-import { SystemService, FsService, VaultService, GitService, setActiveVault, getActiveVault } from './rpc'
+import { SystemService } from './services/system'
+import { FsService } from './services/fs'
+import { VaultService, setActiveVault, getActiveVault } from './services/vaults'
+import { GitService } from './services/git'
 import { vaultContextManager } from './services/vaultContext'
 import { YouTubeService } from './services/youtube'
 import { skillsService } from './services/skills'
+import { agentsService } from './services/agents'
+import { mcpService } from './services/mcp'
 import { dbSessionService } from './db/services/sessionService'
 import { addDocsSubscriber, removeDocsSubscriber } from './docsWatcher'
 import { registerNotifyPort, unregisterNotifyPort } from './notifyBridge'
@@ -74,7 +79,9 @@ import {
   youtubeValidateUrlResultSchema,
   youtubeFetchInfoInputSchema,
   youtubeFetchInfoResultSchema,
-  skillsListSchema
+  skillsListSchema,
+  agentsListSchema,
+  mcpServersListSchema
 } from '@shared/orpc/schemas'
 import { updateService } from './updater'
 import { spawn } from 'node:child_process'
@@ -177,19 +184,20 @@ export function setupOrpcBridge(): void {
   /** 包装 vault 感知的处理函数，自动注入活跃 vaultId */
   function withVaultContext<I extends { vaultId?: string }, T>(
     label: string,
-    fn: (input: I) => Promise<T>
+    fn: (input: I & { vaultId: string }) => Promise<T>
   ): (ctx: { input: I }) => Promise<T> {
     return async ({ input }) => {
       // 如果未提供 vaultId，从活跃 vault 上下文获取
-      if (!input.vaultId) {
-        const activeVaultId = vaultContextManager.getActiveVaultOrThrow()
-        input = { ...input, vaultId: activeVaultId } as I
+      let vaultId = input.vaultId
+      if (!vaultId) {
+        vaultId = vaultContextManager.getActiveVaultOrThrow()
       }
+      const enrichedInput = { ...input, vaultId } as I & { vaultId: string }
 
       try {
-        return await fn(input)
+        return await fn(enrichedInput)
       } catch (err: unknown) {
-        broadcastError(label, err, input)
+        broadcastError(label, err, enrichedInput)
         throw err
       }
     }
@@ -343,13 +351,20 @@ export function setupOrpcBridge(): void {
       setActive: os
         .input(z.object({ vaultId: z.string() }))
         .output(z.object({ ok: z.boolean() }))
-        .handler(withInputErrorHandler('vaults.setActive', (input) => {
+        .handler(withInputErrorHandler('vaults.setActive', async (input) => {
           setActiveVault(input.vaultId)
+          // Update agents service with project directory
+          const vaults = await vaults.list()
+          const vault = vaults.find(v => v.id === input.vaultId)
+          if (vault) {
+            agentsService.setProjectDir(vault.repoPath)
+            mcpService.setProjectDir(vault.repoPath)
+          }
           return { ok: true }
         })),
       getActive: os
         .output(z.object({ vaultId: z.string().nullable() }))
-        .handler(withErrorHandler('vaults.getActive', () => {
+        .handler(withErrorHandler('vaults.getActive', async () => {
           return { vaultId: getActiveVault() }
         })),
       pickRepoPath: os
@@ -628,6 +643,16 @@ export function setupOrpcBridge(): void {
       list: os
         .output(skillsListSchema)
         .handler(async () => skillsService.list())
+    },
+    agents: {
+      list: os
+        .output(agentsListSchema)
+        .handler(async () => agentsService.list())
+    },
+    mcp: {
+      list: os
+        .output(mcpServersListSchema)
+        .handler(async () => mcpService.list())
     }
   })
 
