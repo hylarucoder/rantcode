@@ -4,13 +4,16 @@
  * Panel for viewing Claude Code skills from ~/.claude/skills/
  */
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Sparkles, ChevronRight } from 'lucide-react'
+import { Sparkles, ChevronRight, Loader2 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
 import { orpc } from '@/lib/orpcQuery'
+import { renderMarkdownToHtml, stripFrontmatter } from '@/lib/markdown'
+import { MarkdownContent } from '@/components/MarkdownContent'
+import { useThemeMode } from '@/shared/hooks/use-theme-mode'
 import type { SkillInfo } from '@shared/orpc/schemas'
 
 function SkillCard({
@@ -49,8 +52,25 @@ function SkillCard({
 }
 
 function SkillPreview({ skill }: { skill: SkillInfo }) {
-  // Remove frontmatter for display
-  const contentWithoutFrontmatter = skill.content.replace(/^---\s*\n[\s\S]*?\n---\s*\n/, '')
+  const themeMode = useThemeMode()
+  const [renderedHtml, setRenderedHtml] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    setLoading(true)
+    // Remove frontmatter and render markdown
+    const contentWithoutFrontmatter = stripFrontmatter(skill.content)
+    renderMarkdownToHtml(contentWithoutFrontmatter, themeMode)
+      .then((html) => {
+        setRenderedHtml(html)
+      })
+      .catch(() => {
+        setRenderedHtml(null)
+      })
+      .finally(() => {
+        setLoading(false)
+      })
+  }, [skill.content, themeMode])
 
   return (
     <div className="flex h-full flex-col">
@@ -69,9 +89,20 @@ function SkillPreview({ skill }: { skill: SkillInfo }) {
         )}
       </div>
       <ScrollArea className="flex-1 p-6">
-        <pre className="whitespace-pre-wrap text-sm text-foreground/90">
-          {contentWithoutFrontmatter}
-        </pre>
+        {loading ? (
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          </div>
+        ) : renderedHtml ? (
+          <MarkdownContent
+            html={renderedHtml}
+            className="prose prose-sm dark:prose-invert max-w-none [&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
+          />
+        ) : (
+          <pre className="whitespace-pre-wrap text-sm text-foreground/90">
+            {stripFrontmatter(skill.content)}
+          </pre>
+        )}
       </ScrollArea>
     </div>
   )

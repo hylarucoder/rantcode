@@ -4,14 +4,17 @@
  * Panel for managing custom subagents from .claude/agents/ and ~/.claude/agents/
  */
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Bot, ChevronRight, Folder, Home } from 'lucide-react'
+import { Bot, ChevronRight, Folder, Home, Loader2 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { orpc } from '@/lib/orpcQuery'
+import { renderMarkdownToHtml } from '@/lib/markdown'
+import { MarkdownContent } from '@/components/MarkdownContent'
+import { useThemeMode } from '@/shared/hooks/use-theme-mode'
 import type { AgentInfo } from '@shared/orpc/schemas'
 
 function AgentCard({
@@ -60,6 +63,24 @@ function AgentCard({
 }
 
 function AgentPreview({ agent }: { agent: AgentInfo }) {
+  const themeMode = useThemeMode()
+  const [renderedHtml, setRenderedHtml] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    setLoading(true)
+    renderMarkdownToHtml(agent.systemPrompt, themeMode)
+      .then((html) => {
+        setRenderedHtml(html)
+      })
+      .catch(() => {
+        setRenderedHtml(null)
+      })
+      .finally(() => {
+        setLoading(false)
+      })
+  }, [agent.systemPrompt, themeMode])
+
   return (
     <div className="flex h-full flex-col">
       <div className="border-b border-border/50 px-6 py-4">
@@ -121,9 +142,20 @@ function AgentPreview({ agent }: { agent: AgentInfo }) {
       <ScrollArea className="flex-1 p-6">
         <div className="mb-4">
           <h3 className="mb-2 text-sm font-medium">System Prompt</h3>
-          <pre className="whitespace-pre-wrap text-sm text-foreground/90">
-            {agent.systemPrompt}
-          </pre>
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : renderedHtml ? (
+            <MarkdownContent
+              html={renderedHtml}
+              className="prose prose-sm dark:prose-invert max-w-none [&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
+            />
+          ) : (
+            <pre className="whitespace-pre-wrap text-sm text-foreground/90">
+              {agent.systemPrompt}
+            </pre>
+          )}
         </div>
       </ScrollArea>
     </div>
