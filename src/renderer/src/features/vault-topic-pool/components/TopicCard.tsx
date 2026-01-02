@@ -2,7 +2,6 @@
  * 可排序的选题卡片组件
  */
 
-import { memo } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 
@@ -31,7 +30,7 @@ export interface TopicCardProps {
   onChat?: (topic: Topic) => void
 }
 
-export const SortableTopicCard = memo(function SortableTopicCard({
+export function SortableTopicCard({
   topic,
   isDragging,
   isOverlay,
@@ -222,7 +221,7 @@ export const SortableTopicCard = memo(function SortableTopicCard({
       </div>
     </Card>
   )
-})
+}
 
 /**
  * 选题卡片预览（用于 DragOverlay）

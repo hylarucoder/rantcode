@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import type { ThemeMode } from '@/types/theme'
 import { useThemeMode } from '@/shared/hooks/use-theme-mode'
 import { renderMermaidIn } from '@/lib/mermaidRuntime'
@@ -26,7 +26,7 @@ export interface MarkdownContentProps {
  requestAnimationFrame 确保 * - 使用 mermaid 在 DOM 渲染后执行
  * - 支持外部传入 ref（用于需要共享容器引用的场景）
  */
-export const MarkdownContent = memo(function MarkdownContent({
+export function MarkdownContent({
   html,
   className,
   onLinkClick,
@@ -67,7 +67,7 @@ export const MarkdownContent = memo(function MarkdownContent({
       onClick={onLinkClick}
     />
   )
-})
+}
 
 export interface MarkdownContentWithRefProps extends Omit<MarkdownContentProps, 'html'> {
   /** 渲染后的 HTML 字符串 */
@@ -80,7 +80,7 @@ export interface MarkdownContentWithRefProps extends Omit<MarkdownContentProps, 
  * 使用外部 ref 的 Markdown 渲染组件
  * 适用于需要将容器 ref 暴露给父组件的场景（如滚动控制）
  */
-export const MarkdownContentWithRef = memo(function MarkdownContentWithRef({
+export function MarkdownContentWithRef({
   html,
   className,
   onLinkClick,
@@ -113,4 +113,4 @@ export const MarkdownContentWithRef = memo(function MarkdownContentWithRef({
   }, [html, themeMode, containerRef])
 
   return <div ref={containerRef} className={cn('markdown-body', className)} onClick={onLinkClick} />
-})
+}

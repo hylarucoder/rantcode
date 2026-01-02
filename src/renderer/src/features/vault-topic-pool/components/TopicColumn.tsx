@@ -2,7 +2,6 @@
  * 可放置的选题池列组件
  */
 
-import { memo, useMemo } from 'react'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useDroppable } from '@dnd-kit/core'
 import { motion } from 'motion/react'
@@ -24,7 +23,7 @@ interface TopicColumnProps {
 
 type TopicColumnId = 'idea' | 'validated' | 'scheduled' | 'in-progress' | 'published'
 
-export const TopicColumn = memo(function TopicColumn({
+export function TopicColumn({
   columnId,
   topics,
   activeId,
@@ -34,7 +33,7 @@ export const TopicColumn = memo(function TopicColumn({
   onManageThumbnails,
   onChat
 }: TopicColumnProps) {
-  const topicIds = useMemo(() => topics.map((t) => t.id), [topics])
+  const topicIds = topics.map((t) => t.id)
 
   // 使列本身成为可放置目标（必须在条件语句之前）
   const { setNodeRef: setDroppableRef, isOver } = useDroppable({

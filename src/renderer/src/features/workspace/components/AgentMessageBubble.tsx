@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState, useMemo } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Copy, Check } from 'lucide-react'
 import { Claude } from '@lobehub/icons'
 import { cn } from '@/lib/utils'
@@ -20,7 +20,7 @@ interface AgentMessageBubbleProps {
   timestamp?: number
 }
 
-export const AgentMessageBubble = memo(function AgentMessageBubble({
+export function AgentMessageBubble({
   msg,
   vaultId,
   sessionId,
@@ -269,4 +269,4 @@ export const AgentMessageBubble = memo(function AgentMessageBubble({
       </div>
     </div>
   )
-})
+}

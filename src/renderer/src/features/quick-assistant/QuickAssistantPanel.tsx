@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback, useRef } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { MessageSquare, FolderOpen, Plus, GripVertical, X } from 'lucide-react'
@@ -114,17 +114,14 @@ export function QuickAssistantPanel() {
   const startX = useRef(0)
   const startWidth = useRef(panelWidth)
 
-  const handleMouseDown = useCallback(
-    (e: React.MouseEvent) => {
-      e.preventDefault()
-      isDragging.current = true
-      startX.current = e.clientX
-      startWidth.current = panelWidth
-      document.body.style.cursor = 'col-resize'
-      document.body.style.userSelect = 'none'
-    },
-    [panelWidth]
-  )
+  const handleMouseDown = (e: React.MouseEvent) => {
+    e.preventDefault()
+    isDragging.current = true
+    startX.current = e.clientX
+    startWidth.current = panelWidth
+    document.body.style.cursor = 'col-resize'
+    document.body.style.userSelect = 'none'
+  }
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
@@ -154,10 +151,7 @@ export function QuickAssistantPanel() {
   }, [setPanelWidth])
 
   // 当前选中的项目
-  const selectedProject = useMemo(
-    () => projects.find((p) => p.id === selectedProjectId) ?? null,
-    [projects, selectedProjectId]
-  )
+  const selectedProject = projects.find((p) => p.id === selectedProjectId) ?? null
 
   // 如果没有选中项目但有项目列表，自动选择第一个
   useEffect(() => {
@@ -321,10 +315,7 @@ function QuickAssistantContent({
     }
   }, [initialPrompt, loaded, onInitialPromptConsumed])
 
-  const activeSession = useMemo(
-    () => sessions.find((s) => s.id === activeSessionId) ?? sessions[0],
-    [sessions, activeSessionId]
-  )
+  const activeSession = sessions.find((s) => s.id === activeSessionId) ?? sessions[0]
   const messages = activeSession?.messages ?? []
 
   const { run, subscribe, cancel } = useAgentRunner()
@@ -499,41 +490,37 @@ function QuickAssistantContent({
   sessionIdRef.current = activeSessionId ?? ''
 
   // 渲染消息气泡
-  // 气泡组件已用 memo 包装，不需要任何依赖项
-  const renderBubble = useCallback(
-    (msg: Message) => {
-      const timestamp = getMessageTimestamp(msg)
-      const isUser = msg.role === 'user'
-      const isAgent = msg.role === 'assistant' && !!msg.traceId
-      if (isAgent) {
-        return (
-          <AgentMessageBubble
-            msg={msg}
-            vaultId={vaultIdRef.current}
-            sessionId={sessionIdRef.current}
-            timestamp={timestamp}
-          />
-        )
-      }
-      if (isUser) {
-        return (
-          <UserMessageBubble
-            text={msg.content}
-            vaultId={vaultIdRef.current}
-            timestamp={timestamp}
-          />
-        )
-      }
+  const renderBubble = (msg: Message) => {
+    const timestamp = getMessageTimestamp(msg)
+    const isUser = msg.role === 'user'
+    const isAgent = msg.role === 'assistant' && !!msg.traceId
+    if (isAgent) {
       return (
-        <AssistantMessageBubble
+        <AgentMessageBubble
+          msg={msg}
+          vaultId={vaultIdRef.current}
+          sessionId={sessionIdRef.current}
+          timestamp={timestamp}
+        />
+      )
+    }
+    if (isUser) {
+      return (
+        <UserMessageBubble
           text={msg.content}
           vaultId={vaultIdRef.current}
           timestamp={timestamp}
         />
       )
-    },
-    []
-  )
+    }
+    return (
+      <AssistantMessageBubble
+        text={msg.content}
+        vaultId={vaultIdRef.current}
+        timestamp={timestamp}
+      />
+    )
+  }
 
   return (
     <div className="flex h-full flex-col">

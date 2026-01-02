@@ -4,7 +4,7 @@
  * 显示选题看板，支持拖拽排序和状态更新。
  */
 
-import { useState, useMemo, useCallback, useRef } from 'react'
+import { useState, useRef } from 'react'
 import {
   DndContext,
   DragOverlay,
@@ -141,7 +141,7 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
   )
 
   // 按状态分组
-  const topicsByStatus = useMemo(() => {
+  const topicsByStatus = (() => {
     const groups = createEmptyTopicsByStatus()
     for (const topic of topics) {
       if (isTopicStatus(topic.status)) {
@@ -149,20 +149,16 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
       }
     }
     return groups
-  }, [topics])
+  })()
 
   // 处理拖拽开始
-  const handleDragStart = useCallback(
-    (event: DragStartEvent) => {
-      const { active } = event
-      setTopicPoolActiveId(vaultId, active.id as string)
-    },
-    [vaultId, setTopicPoolActiveId]
-  )
+  const handleDragStart = (event: DragStartEvent) => {
+    const { active } = event
+    setTopicPoolActiveId(vaultId, active.id as string)
+  }
 
   // 处理拖拽结束
-  const handleDragEnd = useCallback(
-    async (event: DragEndEvent) => {
+  const handleDragEnd = async (event: DragEndEvent) => {
       const { active, over } = event
       setTopicPoolActiveId(vaultId, null)
       setTopicPoolLastOverId(vaultId, null)
@@ -277,32 +273,19 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
           moveToStatus(vaultId, activeId, activeTopic.status, activeId)
         }
       }
-    },
-    [
-      vaultId,
-      topics,
-      setTopicPoolActiveId,
-      setTopicPoolLastOverId,
-      applyTopicStatusLocal,
-      moveWithinStatus,
-      moveToStatus
-    ]
-  )
+    }
+  }
 
   // 处理拖拽悬停
-  const handleDragOver = useCallback(
-    (event: DragOverEvent) => {
-      const { over } = event
-      if (over) {
-        setTopicPoolLastOverId(vaultId, over.id as string)
-      }
-    },
-    [vaultId, setTopicPoolLastOverId]
-  )
+  const handleDragOver = (event: DragOverEvent) => {
+    const { over } = event
+    if (over) {
+      setTopicPoolLastOverId(vaultId, over.id as string)
+    }
+  }
 
   // 处理新建选题
-  const handleCreateTopic = useCallback(
-    async (data: {
+  const handleCreateTopic = async (data: {
       title: string
       description: string
       status: TopicStatus
@@ -358,13 +341,11 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
         // 失败时重新加载以确保数据一致性
         void loadTopics()
       }
-    },
-    [vaultId, loadTopics, addTopicLocal]
-  )
+    }
+  }
 
   // 处理保存编辑
-  const handleSaveEdit = useCallback(
-    async (topicId: string, updates: Partial<Topic>) => {
+  const handleSaveEdit = async (topicId: string, updates: Partial<Topic>) => {
       if (!vaultId) return
 
       try {
@@ -405,13 +386,11 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
         // 失败时重新加载以确保数据一致性
         void loadTopics()
       }
-    },
-    [vaultId, loadTopics, updateTopicLocal]
-  )
+    }
+  }
 
   // 处理删除选题
-  const handleDeleteTopic = useCallback(
-    async (topic: Topic) => {
+  const handleDeleteTopic = async (topic: Topic) => {
       if (!vaultId) return
 
       try {
@@ -429,13 +408,11 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
         // 失败时重新加载以确保数据一致性
         void loadTopics()
       }
-    },
-    [vaultId, loadTopics, removeTopicLocal]
-  )
+    }
+  }
 
   // 处理状态变化（通过菜单）
-  const handleStatusChange = useCallback(
-    async (topic: Topic, newStatus: TopicStatus) => {
+  const handleStatusChange = async (topic: Topic, newStatus: TopicStatus) => {
       if (!canTransitionTo(topic.status, newStatus)) {
         toast.error(`无法从 "${topic.status}" 转换到 "${newStatus}"`)
         return
@@ -477,13 +454,11 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
         // 回滚状态
         applyTopicStatusLocal(vaultId, topic.id, topic.status)
       }
-    },
-    [vaultId, applyTopicStatusLocal]
-  )
+    }
+  }
 
   // 处理选题点击 - 打开聊天助手
-  const handleChatWithTopic = useCallback(
-    (topic: Topic) => {
+  const handleChatWithTopic = (topic: Topic) => {
       console.log('[TopicPool] Chat with topic, setting vaultId:', vaultId)
       const prompt = getTopicAnalysisPrompt({
         title: topic.title,
@@ -497,45 +472,32 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
       setSelectedProjectId(vaultId)
       setInitialPrompt(prompt)
       openQuickAssistant()
-    },
-    [vaultId, setSelectedProjectId, setInitialPrompt, openQuickAssistant]
-  )
+    }
+  }
 
   // 稳定的回调函数引用（用于传递给 TopicColumn，避免不必要的重新渲染）
-  const handleEditTopic = useCallback(
-    (topic: Topic) => {
-      setEditingTopic(topic)
-      setEditDialogOpen(true)
-    },
-    [setEditingTopic, setEditDialogOpen]
-  )
+  const handleEditTopic = (topic: Topic) => {
+    setEditingTopic(topic)
+    setEditDialogOpen(true)
+  }
 
-  const handleDeleteTopicCallback = useCallback(
-    (topic: Topic) => {
-      void handleDeleteTopic(topic)
-    },
-    [handleDeleteTopic]
-  )
+  const handleDeleteTopicCallback = (topic: Topic) => {
+    void handleDeleteTopic(topic)
+  }
 
-  const handleStatusChangeCallback = useCallback(
-    (topic: Topic, status: TopicStatus) => {
-      void handleStatusChange(topic, status)
-    },
-    [handleStatusChange]
-  )
+  const handleStatusChangeCallback = (topic: Topic, status: TopicStatus) => {
+    void handleStatusChange(topic, status)
+  }
 
-  const handleChatCallback = useCallback(
-    (topic: Topic) => {
-      void handleChatWithTopic(topic)
-    },
-    [handleChatWithTopic]
-  )
+  const handleChatCallback = (topic: Topic) => {
+    void handleChatWithTopic(topic)
+  }
 
   // 获取当前拖拽的选题
-  const activeTopic = useMemo(() => {
+  const activeTopic = (() => {
     if (!activeId) return null
     return topics.find((t) => t.id === activeId) || null
-  }, [activeId, topics])
+  })()
 
   return (
     <div className="flex h-full flex-col">
