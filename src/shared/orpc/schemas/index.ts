@@ -150,3 +150,11 @@ export {
   type McpConfig,
   type McpServersList
 } from './mcp'
+
+// Commands
+export {
+  commandInfoSchema,
+  commandsListSchema,
+  type CommandInfo,
+  type CommandsList
+} from './commands'

@@ -48,7 +48,8 @@ import {
   youtubeFetchInfoResultSchema,
   skillsListSchema,
   agentsListSchema,
-  mcpServersListSchema
+  mcpServersListSchema,
+  commandsListSchema
 } from './schemas'
 
 // Shared type-only oRPC contract for full inference on client and server.
@@ -187,6 +188,10 @@ export const contract = oc.router({
   mcp: {
     /** 获取所有 MCP 服务器 */
     list: oc.output(mcpServersListSchema)
+  },
+  commands: {
+    /** 获取所有自定义 commands */
+    list: oc.output(commandsListSchema)
   }
 }) satisfies AnyContractRouter
 

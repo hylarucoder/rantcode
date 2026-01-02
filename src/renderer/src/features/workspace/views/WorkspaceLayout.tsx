@@ -11,6 +11,7 @@ import { YouTubePanel } from '@/features/vault-youtube'
 import { SkillsPanel } from '@/features/vault-skills'
 import { AgentsPanel } from '@/features/vault-agents'
 import { McpPanel } from '@/features/vault-mcp'
+import { CommandsPanel } from '@/features/vault-commands'
 import { RightPanel } from '@/features/workspace/components/RightPanel'
 import { ActivityBar } from '@/features/workspace/components/ActivityBar'
 import { ProjectSettingsPanel } from '@/features/workspace/components/ProjectSettingsPanel'
@@ -226,6 +227,18 @@ export function WorkspaceLayout({
         <ActivityBar activeView={activeView} onViewChange={setActiveView} />
         <div className="flex-1 overflow-hidden">
           <McpPanel />
+        </div>
+      </div>
+    )
+  }
+
+  // Commands 视图是全屏的
+  if (activeView === 'commands') {
+    return (
+      <div className="flex h-full min-h-0">
+        <ActivityBar activeView={activeView} onViewChange={setActiveView} />
+        <div className="flex-1 overflow-hidden">
+          <CommandsPanel />
         </div>
       </div>
     )

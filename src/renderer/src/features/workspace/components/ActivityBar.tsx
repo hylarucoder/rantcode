@@ -1,4 +1,4 @@
-import { FileText, Settings, GitBranch, KanbanSquare, LayoutDashboard, MessageSquare, Lightbulb, Image, Youtube, Sparkles, Bot, Plug } from 'lucide-react'
+import { FileText, Settings, GitBranch, KanbanSquare, LayoutDashboard, MessageSquare, Lightbulb, Image, Youtube, Sparkles, Bot, Plug, Terminal } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { ActivityView } from '@/features/workspace/types'
 
@@ -18,6 +18,7 @@ const activities: { id: ActivityView; icon: typeof FileText; label: string }[] =
   { id: 'skills', icon: Sparkles, label: 'Skills' },
   { id: 'agents', icon: Bot, label: 'Agents' },
   { id: 'mcp', icon: Plug, label: 'MCP' },
+  { id: 'commands', icon: Terminal, label: 'Commands' },
   { id: 'git', icon: GitBranch, label: 'Git' },
   { id: 'settings', icon: Settings, label: '设置' }
 ]

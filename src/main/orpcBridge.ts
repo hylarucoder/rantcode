@@ -20,6 +20,7 @@ import { YouTubeService } from './services/youtube'
 import { skillsService } from './services/skills'
 import { agentsService } from './services/agents'
 import { mcpService } from './services/mcp'
+import { commandsService } from './services/commands'
 import { dbSessionService } from './db/services/sessionService'
 import { addDocsSubscriber, removeDocsSubscriber } from './docsWatcher'
 import { registerNotifyPort, unregisterNotifyPort } from './notifyBridge'
@@ -81,7 +82,8 @@ import {
   youtubeFetchInfoResultSchema,
   skillsListSchema,
   agentsListSchema,
-  mcpServersListSchema
+  mcpServersListSchema,
+  commandsListSchema
 } from '@shared/orpc/schemas'
 import { updateService } from './updater'
 import { spawn } from 'node:child_process'
@@ -359,6 +361,7 @@ export function setupOrpcBridge(): void {
           if (vault) {
             agentsService.setProjectDir(vault.repoPath)
             mcpService.setProjectDir(vault.repoPath)
+            commandsService.setProjectDir(vault.repoPath)
           }
           return { ok: true }
         })),
@@ -653,6 +656,11 @@ export function setupOrpcBridge(): void {
       list: os
         .output(mcpServersListSchema)
         .handler(async () => mcpService.list())
+    },
+    commands: {
+      list: os
+        .output(commandsListSchema)
+        .handler(async () => commandsService.list())
     }
   })
 
