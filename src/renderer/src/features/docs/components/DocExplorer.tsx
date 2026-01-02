@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ListTree, PanelsTopLeft, MessageSquare, FileText, Copy, ExternalLink } from 'lucide-react'
+import { ListTree, PanelsTopLeft, MessageSquare, FileText, Copy, ExternalLink, List, ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import {
   Tree,
@@ -82,6 +83,9 @@ export default function DocExplorer({
   const setInitialDocContent = useDocsStore((state) => state.setInitialContent)
   const liveDocEntry = useDocContent(vaultId, doc?.path)
 
+  // 使用整个 vault 作为文件树根目录
+  const docsTree = useFsTreeQuery({ base: FS_BASE_KEYS.VAULT_ROOT, depth: FILE_TREE_DEPTH, vaultId, enabled: !!vaultId })
+
   function resetInitialDocFlag() {
     initialDocOpenedRef.current = false
   }
@@ -107,8 +111,6 @@ export default function DocExplorer({
     return walk(node)
   }, [])
 
-  // 仅使用 .rantnote 目录，不再回退到 repo
-  const docsTree = useFsTreeQuery({ base: '.rantnote', depth: FILE_TREE_DEPTH, vaultId, enabled: !!vaultId })
   // 基于 docs watcher 自动触发文件树失效/刷新
   useDocsTreeAutoRefetch(vaultId, FILE_TREE_DEPTH)
 
@@ -220,7 +222,7 @@ export default function DocExplorer({
     if (!vaultId) return
     if (docsTree.isSuccess && docsTree.data) {
       const node = docsTree.data as FsTreeNode
-      treeBaseRef.current = FS_BASE_KEYS.RANTNOTE
+      treeBaseRef.current = FS_BASE_KEYS.VAULT_ROOT
       setRoot(node)
       console.log('[DOCPANEL] 文件树加载成功, 设置根节点:', {
         name: node.name,
@@ -233,7 +235,7 @@ export default function DocExplorer({
         console.log('[DOCPANEL] 查找首个文件:', { firstPath })
         if (firstPath) {
           initialDocOpenedRef.current = true
-          void openPath(firstPath, '.rantnote')
+          void openPath(firstPath, FS_BASE_KEYS.VAULT_ROOT)
         } else {
           console.warn('[DOCPANEL] 未找到任何文件!')
         }
@@ -243,7 +245,7 @@ export default function DocExplorer({
     // 发生错误时，仅提示一次，不再回退
     if (docsTree.isError) {
       const msg =
-        docsTree.error instanceof Error ? docsTree.error.message : 'Failed to load .rantnote'
+        docsTree.error instanceof Error ? docsTree.error.message : 'Failed to load files'
       console.error('[DOCPANEL] 文件树加载失败:', msg)
       toast.error(msg)
     }
@@ -304,7 +306,7 @@ export default function DocExplorer({
   }, [rendering, renderedHtml, doc?.path, toc.length])
 
   const decoratedRoot = useMemo(
-    () => (root ? { ...root, name: FS_BASE_KEYS.RANTNOTE as string } : null),
+    () => root,
     [root]
   )
 
@@ -324,7 +326,7 @@ export default function DocExplorer({
       if (onChatWithFile) {
         onChatWithFile(filePath)
       } else {
-        toast.info(`@${FS_BASE_KEYS.RANTNOTE}/${filePath}`, { description: '可以在聊天输入框中引用此文件' })
+        toast.info(`${filePath}`, { description: '可以在聊天输入框中引用此文件' })
       }
     },
     [onChatWithFile]
@@ -346,10 +348,6 @@ export default function DocExplorer({
         <ContextMenuItem onClick={() => void handleCopyPath(filePath)}>
           <Copy className="h-4 w-4" />
           复制路径
-        </ContextMenuItem>
-        <ContextMenuItem onClick={() => void handleCopyPath(`@${FS_BASE_KEYS.RANTNOTE}/${filePath}`)}>
-          <ExternalLink className="h-4 w-4" />
-          复制引用
         </ContextMenuItem>
       </ContextMenuContent>
     ),

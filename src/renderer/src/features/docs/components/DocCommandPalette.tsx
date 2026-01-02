@@ -43,12 +43,12 @@ export default function DocCommandPalette({
 }) {
   const { vaultId } = useVault()
   const [open, setOpen] = useState(false)
-  const docsTree = useFsTreeQuery({ base: '.rantnote', depth: FILE_TREE_DEPTH, vaultId, enabled: !!vaultId })
-  const repoTree = useFsTreeQuery({
+  // 直接使用整个 vault 根目录
+  const vaultTree = useFsTreeQuery({
     base: FS_BASE_KEYS.VAULT_ROOT,
     depth: FILE_TREE_DEPTH,
     vaultId,
-    enabled: !!vaultId && !!docsTree.isError
+    enabled: !!vaultId
   })
 
   useEffect(() => {
@@ -62,19 +62,15 @@ export default function DocCommandPalette({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
-  const docsRoot = (docsTree.data as FsTreeNode | null) || null
-  const repoRoot = (repoTree.data as FsTreeNode | null) || null
-  const docsFiles = useMemo(() => flattenTree(docsRoot), [docsRoot])
-  const repoFiles = useMemo(() => flattenTree(repoRoot), [repoRoot])
+  const vaultRoot = (vaultTree.data as FsTreeNode | null) || null
+  const vaultFiles = useMemo(() => flattenTree(vaultRoot), [vaultRoot])
 
-  const loading = !!docsTree.isLoading || (!!docsTree.isError && !!repoTree.isLoading)
+  const loading = !!vaultTree.isLoading
   const groups = useMemo((): FileGroup[] => {
-    if (docsFiles.length > 0)
-      return [{ label: FS_BASE_KEYS.RANTNOTE, files: docsFiles, base: FS_BASE_KEYS.RANTNOTE }]
-    if (repoFiles.length > 0)
-      return [{ label: FS_BASE_KEYS.VAULT_ROOT, files: repoFiles, base: FS_BASE_KEYS.VAULT_ROOT }]
+    if (vaultFiles.length > 0)
+      return [{ label: '项目文件', files: vaultFiles, base: FS_BASE_KEYS.VAULT_ROOT }]
     return []
-  }, [docsFiles, repoFiles])
+  }, [vaultFiles])
 
   const handleSelect = async (path: string, base: FsBase) => {
     if (!vaultId) return
