@@ -241,6 +241,35 @@ ${params.prompt}
 }
 
 /**
+ * UI 提示词：选题分析
+ * 参数：{ title, description, tags, sourceType, confidence, status }
+ */
+function analyzeTopicPrompt(params: {
+  title: string
+  description?: string
+  tags?: string[]
+  sourceType?: string
+  confidence?: number
+  status?: string
+}): string {
+  let prompt = `# 选题分析
+
+## 当前选题
+
+**标题**: ${params.title}
+${params.description ? `**描述**: ${params.description}\n` : ''}${params.sourceType ? `**来源**: ${params.sourceType}\n` : ''}${params.confidence ? `**置信度**: ${params.confidence}%\n` : ''}${params.status ? `**状态**: ${params.status}\n` : ''}${params.tags && params.tags.length > 0 ? `**标签**: ${params.tags.join(', ')}\n` : ''}
+
+## 请帮我分析这个选题：
+
+1. **选题评估**: 分析这个选题的可行性和价值
+2. **内容建议**: 针对这个选题给出具体的内容创作建议
+3. **优化方向**: 提出可以改进的建议
+4. **后续行动**: 给出具体的执行步骤`
+
+  return prompt
+}
+
+/**
  * UI 提示词：检查任务状态
  * 参数：{ filePath }
  */
@@ -311,6 +340,20 @@ export function getTaskCreatePrompt(params: {
  */
 export function getTaskCheckStatusPrompt(params: { filePath: string }): string {
   return checkTaskStatusPrompt(params)
+}
+
+/**
+ * 获取选题分析提示词（参数化）
+ */
+export function getTopicAnalysisPrompt(params: {
+  title: string
+  description?: string
+  tags?: string[]
+  sourceType?: string
+  confidence?: number
+  status?: string
+}): string {
+  return analyzeTopicPrompt(params)
 }
 
 // ============== 提示词库初始化 ==============

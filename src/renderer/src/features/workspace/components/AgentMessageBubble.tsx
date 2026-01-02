@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState, useMemo } from 'react'
 import { Copy, Check } from 'lucide-react'
 import { Claude } from '@lobehub/icons'
 import { cn } from '@/lib/utils'
@@ -69,22 +69,31 @@ export const AgentMessageBubble = memo(function AgentMessageBubble({
     }
   }, [logTab, isRunning, loadedLogs.length, msg.traceId, loadLogs])
 
+  // 防抖渲染 markdown，避免流式输出时频繁渲染
+  // running 状态时延迟 300ms，其他状态立即渲染
   useEffect(() => {
     if (!trimmedOutput) {
+      setRenderedHtml(null)
       return
     }
     let cancelled = false
-    renderMarkdownToHtml(trimmedOutput, themeMode)
-      .then((html) => {
-        if (!cancelled) setRenderedHtml(html)
-      })
-      .catch(() => {
-        if (!cancelled) setRenderedHtml(null)
-      })
+    const delay = isRunning ? 300 : 0
+
+    const timerId = setTimeout(() => {
+      renderMarkdownToHtml(trimmedOutput, themeMode)
+        .then((html) => {
+          if (!cancelled) setRenderedHtml(html)
+        })
+        .catch(() => {
+          if (!cancelled) setRenderedHtml(null)
+        })
+    }, delay)
+
     return () => {
       cancelled = true
+      clearTimeout(timerId)
     }
-  }, [trimmedOutput, themeMode])
+  }, [trimmedOutput, themeMode, isRunning])
 
   useEffect(() => {
     if (!msg.startedAt) {
@@ -124,9 +133,9 @@ export const AgentMessageBubble = memo(function AgentMessageBubble({
 
   return (
     <div className="flex justify-start group">
-      <div className="flex flex-col items-start gap-0.5 max-w-[80%]">
-        <div className="flex items-center gap-1.5">
-          <div className="rounded-xl border border-border/70 bg-card px-3 py-1.5 text-sm text-card-foreground">
+      <div className="flex flex-col items-start gap-0.5 min-w-0 w-full">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <div className="rounded-xl border border-border/70 bg-card px-3 py-1.5 text-sm text-card-foreground min-w-0">
             <div className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {isClaudeRunner && <Claude className="h-3 w-3 text-primary" />}
               <span>{runnerLabel}</span>
@@ -215,6 +224,10 @@ export const AgentMessageBubble = memo(function AgentMessageBubble({
                     <span className="text-[11px] text-muted-foreground">No exec logs.</span>
                   )}
                 </div>
+              ) : isRunning ? (
+                <div className="text-[11px] text-muted-foreground">
+                  运行中暂不解析会话日志，可切换到执行日志查看。
+                </div>
               ) : (
                 <ExecAgentTrace logs={displayLogs} />
               )}
@@ -224,6 +237,7 @@ export const AgentMessageBubble = memo(function AgentMessageBubble({
                 html={displayHtml}
                 themeMode={themeMode}
                 className="mt-2 max-h-96 overflow-auto text-xs"
+                flexMode={true}
               />
             )}
             {!displayHtml && trimmedOutput && (

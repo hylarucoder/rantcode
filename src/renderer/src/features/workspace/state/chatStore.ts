@@ -32,9 +32,9 @@ function processRunnerEvent(ws: ChatProjectState, event: RunnerEvent): boolean {
       event.traceId,
       (_session, message) => {
         const updatedMsg = applyEventToMessage(message, event)
-        Object.assign(message, updatedMsg)
         return {
           shouldUpdateIndex: true,
+          nextMessage: updatedMsg,
           isContextEvent: event.type === 'context',
           contextId: event.type === 'context' ? event.contextId : undefined
         }
@@ -56,8 +56,7 @@ function processRunnerEvent(ws: ChatProjectState, event: RunnerEvent): boolean {
       event.traceId,
       (_session, message) => {
         const updatedMsg = applyEventToMessage(message, event)
-        Object.assign(message, updatedMsg)
-        return { shouldUpdateIndex: true }
+        return { shouldUpdateIndex: true, nextMessage: updatedMsg }
       },
       { workspace: ws }
     )
@@ -65,13 +64,13 @@ function processRunnerEvent(ws: ChatProjectState, event: RunnerEvent): boolean {
   }
 
   const updatedMsg = applyEventToMessage(msg, event)
-  Object.assign(msg, updatedMsg)
+  session.messages[traceRef.messageIndex] = updatedMsg
   // 如果是上下文标识事件，同时写回会话级 runnerContexts，便于下次 resume
-  if (event.type === 'context' && event.contextId && msg.runner) {
+  if (event.type === 'context' && event.contextId && updatedMsg.runner) {
     if (!session.runnerContexts) {
       session.runnerContexts = {}
     }
-    session.runnerContexts[msg.runner] = event.contextId
+    session.runnerContexts[updatedMsg.runner] = event.contextId
   }
   return true
 }

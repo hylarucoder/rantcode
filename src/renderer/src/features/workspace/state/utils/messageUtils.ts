@@ -29,7 +29,12 @@ export function updateMessageByTraceId(
     session: Session,
     message: Message,
     messageIndex: number
-  ) => { shouldUpdateIndex: boolean; isContextEvent?: boolean; contextId?: string },
+  ) => {
+    shouldUpdateIndex: boolean
+    nextMessage?: Message
+    isContextEvent?: boolean
+    contextId?: string
+  },
   options?: {
     workspace?: { traceIndex: Record<string, { sessionId: string; messageIndex: number }> }
   }
@@ -39,13 +44,20 @@ export function updateMessageByTraceId(
     if (messageIndex !== -1) {
       const message = session.messages[messageIndex]
       const result = updateFn(session, message, messageIndex)
+      const nextMessage = result.nextMessage
+
+      if (nextMessage) {
+        session.messages[messageIndex] = nextMessage
+      }
+
+      const targetMessage = nextMessage ?? message
 
       // 如果是上下文标识事件，更新会话级别的 runnerContexts
-      if (result.isContextEvent && result.contextId && message.runner) {
+      if (result.isContextEvent && result.contextId && targetMessage.runner) {
         if (!session.runnerContexts) {
           session.runnerContexts = {}
         }
-        session.runnerContexts[message.runner] = result.contextId
+        session.runnerContexts[targetMessage.runner] = result.contextId
       }
 
       // 更新索引

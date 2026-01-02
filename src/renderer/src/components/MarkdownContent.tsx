@@ -13,6 +13,8 @@ export interface MarkdownContentProps {
   onLinkClick?: (e: React.MouseEvent<HTMLDivElement>) => void
   /** 主题模式，默认自动从上下文获取 */
   themeMode?: ThemeMode
+  /** 是否使用 flex 友好的样式（适用于 flex 容器中的 markdown） */
+  flexMode?: boolean
 }
 
 /**
@@ -28,7 +30,8 @@ export const MarkdownContent = memo(function MarkdownContent({
   html,
   className,
   onLinkClick,
-  themeMode: themeModeProp
+  themeMode: themeModeProp,
+  flexMode = false
 }: MarkdownContentProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   // 用 ref 跟踪已渲染的 html 和 theme，避免 StrictMode 双重运行导致的覆盖问题
@@ -57,7 +60,13 @@ export const MarkdownContent = memo(function MarkdownContent({
     return () => cancelAnimationFrame(frameId)
   }, [html, themeMode])
 
-  return <div ref={containerRef} className={cn('markdown-body', className)} onClick={onLinkClick} />
+  return (
+    <div
+      ref={containerRef}
+      className={cn(flexMode ? 'markdown-body-flex' : 'markdown-body', className)}
+      onClick={onLinkClick}
+    />
+  )
 })
 
 export interface MarkdownContentWithRefProps extends Omit<MarkdownContentProps, 'html'> {

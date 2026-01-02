@@ -28,6 +28,7 @@ export interface TopicCardProps {
   onDelete: (topic: Topic) => void
   onStatusChange: (topic: Topic, newStatus: TopicStatus) => void
   onManageThumbnails?: (topic: Topic) => void
+  onChat?: (topic: Topic) => void
 }
 
 export const SortableTopicCard = memo(function SortableTopicCard({
@@ -37,7 +38,8 @@ export const SortableTopicCard = memo(function SortableTopicCard({
   onEdit,
   onDelete,
   onStatusChange,
-  onManageThumbnails
+  onManageThumbnails,
+  onChat
 }: TopicCardProps) {
   const {
     attributes,
@@ -76,18 +78,18 @@ export const SortableTopicCard = memo(function SortableTopicCard({
       ref={setNodeRef}
       style={style}
       {...attributes}
-      {...listeners}
       className={cn(
         'group rounded-lg border-border/50 bg-card p-3 shadow-sm',
         'hover:border-border hover:shadow-md',
         'select-none',
-        'cursor-grab touch-none active:cursor-grabbing',
         isDragging && 'ring-2 ring-primary/50 shadow-lg',
         isOverlay && 'shadow-2xl cursor-grabbing border-primary/50'
       )}
+      onClick={() => onChat?.(topic)}
     >
       <div className="flex items-start gap-2">
         <div
+          {...listeners}
           className={cn(
             'mt-0.5 shrink-0 cursor-grab touch-none',
             'text-muted-foreground/50 opacity-0 transition-opacity group-hover:opacity-100',
@@ -233,6 +235,7 @@ export function TopicCardOverlay({ topic }: { topic: Topic }) {
       onEdit={() => { }}
       onDelete={() => { }}
       onStatusChange={() => { }}
+      onChat={() => { }}
     />
   )
 }

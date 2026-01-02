@@ -1,0 +1,677 @@
+---
+title: PARA 内容创作工作流 PRD
+status: draft
+owner: AI
+priority: P1
+---
+
+# PARA 内容创作工作流 PRD
+
+> 基于 PARA 方法论，为视频/文章创作者打造的完整创作工作流
+
+## 1. 背景与目标
+
+### 1.1 背景
+
+Rantnote 定位为**内容创作者的智能工作台**，目标用户是视频创作者（YouTube、B站）和技术写作者。
+
+目前已实现的核心功能：
+- **选题池（Topic Pool）**：管理选题的状态流转（idea → validated → scheduled → in-progress → published → archived）
+- **缩略图池（Thumbnail Pool）**：管理视频封面设计方案
+- **任务看板（Kanban）**：从 `rantflow/task/` 驱动的开发任务视图
+
+已定义但**未落地**的 PARA 结构（见 [workspace-structure.mdx](./012-workspace-structure.mdx)）：
+```
+workspace/
+├── 000-Inbox/        # 灵感暂存区
+├── 001-Project/      # 进行中的创作项目（系列视频/文章）
+├── 002-Area/         # 持续维护的领域知识
+├── 003-Resource/     # 外部素材采集库
+├── 004-Archives/     # 已完成归档
+└── 009-Daily/        # 日记
+```
+
+**现状问题**：
+1. PARA 仅作为目录规范存在，无实质性工作流支持
+2. 选题池与 PARA Project 概念重叠但未整合
+3. 缺少「灵感 → 选题 → 项目」的完整链路
+
+### 1.2 目标
+
+**核心价值主张**：打通「灵感捕获 → 选题验证 → 内容制作 → 发布归档」的完整创作闭环
+
+1. **Inbox 工作流**：快速捕获灵感，高效分流处理
+2. **选题整合**：将现有 Topic Pool 与 PARA 深度整合
+3. **项目管理**：以「创作项目」（系列视频/文章）为单位管理
+4. **素材关联**：Resource → Topic → Project 的素材引用追踪
+5. **创作看板**：可视化的创作进度管理
+
+---
+
+## 2. 创作工作流全景
+
+### 2.1 完整创作生命周期
+
+```
+┌──────────────────────────────────────────────────────────────────────────────────┐
+│                          内容创作生命周期                                          │
+├──────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                    │
+│   采集              捕获              验证              制作              归档     │
+│   ────────────────────────────────────────────────────────────────────────────    │
+│                                                                                    │
+│   ┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐   │
+│   │ Resource │ ─► │  Inbox   │ ─► │  Topic   │ ─► │ Project  │ ─► │ Archive  │   │
+│   │          │    │          │    │  (选题)   │    │ (创作项目)│    │          │   │
+│   │ • 视频转录│    │ • 灵感    │    │          │    │          │    │ • 已发布  │   │
+│   │ • 文章采集│    │ • 想法    │    │  idea    │    │ planning │    │ • 数据记录│   │
+│   │ • 素材收藏│    │ • 评论截图│    │    ↓     │    │    ↓     │    │ • 复盘笔记│   │
+│   │          │    │          │    │validated │    │in-progress│    │          │   │
+│   └──────────┘    └──────────┘    │    ↓     │    │    ↓     │    └──────────┘   │
+│        │                          │scheduled │    │ review   │                    │
+│        │                          │    ↓     │    │    ↓     │                    │
+│        │                          │in-progress│───┘ published│────────────────┐   │
+│        │                          │    ↓     │         ↓     │                │   │
+│        │                          │published │    ┌─ archived │                │   │
+│        │                          │    ↓     │    │          │                │   │
+│        │                          │ archived │────┘          │                │   │
+│        │                          └──────────┘               └────────────────┘   │
+│        │                                ▲                                          │
+│        └────────── 素材提取选题 ─────────┘                                          │
+│                                                                                    │
+└──────────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 2.2 PARA 类型与创作概念映射
+
+| PARA 类型 | 创作语义 | 对应功能 | 典型内容 |
+|-----------|----------|----------|----------|
+| **Inbox** | 灵感暂存 | 快速捕获 | 突发想法、评论截图、临时草稿 |
+| **Resource** | 素材库 | 采集系统 | 视频转录、文章摘录、参考资料 |
+| **Topic** | 选题库 | 选题池 | 验证中/待排期的视频选题 |
+| **Project** | 创作项目 | 项目管理 | 系列视频、专栏文章 |
+| **Area** | 领域积累 | 知识库 | 剪辑技巧、Prompt 模板 |
+| **Archive** | 已发布 | 归档检索 | 已发布内容、历史项目 |
+
+### 2.3 关键流转节点
+
+| 流转 | 触发条件 | 自动化程度 |
+|------|----------|------------|
+| Resource → Inbox | 从素材中发现灵感 | 手动提取 |
+| Inbox → Topic | 灵感值得做成选题 | 一键分流 |
+| Topic → Project | 选题验证通过，开始制作 | 一键创建项目 |
+| Project → Archive | 项目发布完成 | 自动提示归档 |
+| Topic (validated) → Topic (scheduled) | 排入制作计划 | 手动/拖拽 |
+
+---
+
+## 3. 功能设计
+
+### 3.1 创作工作台（Creator Dashboard）
+
+**改造现有 Dashboard**，整合 PARA 工作流：
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                           🎬 创作工作台                                          │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                   │
+│  ┌─────────────────────────────────────────────────────────────────────────────┐ │
+│  │ 📥 Inbox (5)                                           [+ Quick Capture]    │ │
+│  ├─────────────────────────────────────────────────────────────────────────────┤ │
+│  │ 💡 做个 AI 编程工具年度盘点                                      3h ago    │ │
+│  │ 📝 Cursor vs Windsurf 对比思路                                   1d ago    │ │
+│  │ 📷 [截图] 评论区问题：如何选择 AI 工具                           2d ago    │ │
+│  │                                              [→ 转选题] [→ 素材] [删除]    │ │
+│  └─────────────────────────────────────────────────────────────────────────────┘ │
+│                                                                                   │
+│  ┌──────────────────────────────────────────┐ ┌───────────────────────────────┐ │
+│  │ 🎯 选题看板                              │ │ 📊 本周数据                    │ │
+│  ├──────────────────────────────────────────┤ ├───────────────────────────────┤ │
+│  │ ┌─────────┐ ┌─────────┐ ┌─────────┐    │ │ 灵感捕获:  8                  │ │
+│  │ │  Idea   │ │Validated│ │Scheduled│    │ │ 选题验证:  3                  │ │
+│  │ │   (12)  │ │   (4)   │ │   (2)   │    │ │ 内容发布:  1                  │ │
+│  │ ├─────────┤ ├─────────┤ ├─────────┤    │ │                               │ │
+│  │ │ • 选题1 │ │ • 选题A │ │ • 选题X │    │ │ 📈 本月发布                   │ │
+│  │ │ • 选题2 │ │ • 选题B │ │ • 选题Y │    │ │ ══════════════ 4/8           │ │
+│  │ │ • 选题3 │ │         │ │         │    │ │                               │ │
+│  │ │ ...     │ │         │ │         │    │ │ 🔥 热门选题推荐               │ │
+│  │ └─────────┘ └─────────┘ └─────────┘    │ │ • AI 年度盘点 (热度 95)       │ │
+│  └──────────────────────────────────────────┘ └───────────────────────────────┘ │
+│                                                                                   │
+│  ┌─────────────────────────────────────────────────────────────────────────────┐ │
+│  │ 🚧 进行中的项目 (2)                                    [+ 新建项目]         │ │
+│  ├─────────────────────────────────────────────────────────────────────────────┤ │
+│  │ 📁 P001-AI编程工具系列                        进度: 2/5                     │ │
+│  │    ├─ 01-Cursor 入门      ✅ published                                      │ │
+│  │    ├─ 02-Windsurf 入门    ✅ published                                      │ │
+│  │    ├─ 03-Codex 深度测评   🔄 in-progress    ← 当前                          │ │
+│  │    ├─ 04-工具对比         ⏳ scheduled                                       │ │
+│  │    └─ 05-最佳实践         💡 idea                                           │ │
+│  │                                                                               │ │
+│  │ 📁 P002-效率工具年度盘点                       进度: 0/1                     │ │
+│  │    └─ 单集视频            📝 planning                                       │ │
+│  └─────────────────────────────────────────────────────────────────────────────┘ │
+│                                                                                   │
+└─────────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+### 3.2 Inbox 工作流
+
+#### 3.2.1 Quick Capture（快速捕获）
+
+**触发方式**：
+- 工作台 [+ Quick Capture] 按钮
+- 全局快捷键 `Cmd+Shift+I`
+- 从其他视图中「保存到 Inbox」
+
+**捕获类型**：
+```yaml
+# 文本灵感
+type: idea
+content: "做个 AI 工具年度盘点，对比 Cursor、Windsurf、Codex"
+
+# 截图灵感
+type: screenshot
+image: _assets/inbox/2024-12-27-screenshot.png
+note: "评论区问题：如何选择 AI 编程工具"
+
+# 链接收藏
+type: link
+url: https://example.com/article
+title: "AI 工具效率测评"
+```
+
+**自动生成 frontmatter**：
+```yaml
+---
+type: inbox
+subtype: idea | screenshot | link | audio
+created: 2024-12-27T16:00:00
+status: unprocessed
+---
+```
+
+#### 3.2.2 分流操作（Triage）
+
+从 Inbox 分流到其他区域：
+
+| 目标 | 操作 | 自动行为 |
+|------|------|----------|
+| **→ 选题** | 点击「转选题」 | 移动到选题池，状态设为 `idea` |
+| **→ 素材** | 点击「转素材」 | 移动到 `003-Resource/Manual/` |
+| **→ 领域** | 右键「移动到 Area」 | 选择目标 Area 子目录 |
+| **→ 删除** | 点击「删除」 | 确认后删除 |
+
+**批量分流**：
+- 多选模式：选中多条后统一分流
+- 周期整理：每周弹窗提醒清理 Inbox
+
+---
+
+### 3.3 选题池（Topic Pool）增强
+
+#### 3.3.1 与 PARA 整合
+
+现有选题池已实现状态管理，增强如下：
+
+**素材关联**：
+```yaml
+---
+title: AI 工具年度盘点
+status: validated
+priority: high
+source: inbox  # 来源追踪
+source_path: 000-Inbox/2024-12-27-ai-tools.md
+related_resources:  # 关联素材
+  - 003-Resource/Youtube/transcripts/cursor-review.md
+  - 003-Resource/Manual/ai-tools-comparison.md
+---
+```
+
+**转换为项目**：
+- 当选题状态为 `in-progress` 时，弹出「创建项目」选项
+- 可选择：独立视频 / 加入现有系列 / 创建新系列
+
+#### 3.3.2 选题验证助手
+
+**AI 辅助验证**（基于 [选题方法论](../overview/004-topic-selection.mdx)）：
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│ 🎯 选题验证: AI 工具年度盘点                                        │
+├─────────────────────────────────────────────────────────────────────┤
+│                                                                       │
+│ ✅ 你能说 (3/3)                                                      │
+│    ├─ ✓ 有独特见解：实际使用过 Cursor、Windsurf、Codex              │
+│    ├─ ✓ 有素材支撑：3 篇相关笔记                                     │
+│    └─ ✓ 能写 3+ 分论点                                              │
+│                                                                       │
+│ ⚠️ 别人想听 (2/3)                                                    │
+│    ├─ ✓ 解决问题：帮助用户选择 AI 工具                              │
+│    ├─ ✓ 搜索热度：关键词月搜索量 50k+                                │
+│    └─ ✗ 竞争分析：已有 12 个同类视频                                 │
+│                                                                       │
+│ ✅ 平台会推 (2/2)                                                    │
+│    ├─ ✓ 符合平台调性：技术内容                                       │
+│    └─ ✓ 时效性：年末盘点                                             │
+│                                                                       │
+│ 综合评分: 85/100                                   [通过验证] [放弃]  │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+### 3.4 创作项目管理（Project）
+
+#### 3.4.1 项目结构
+
+**两种项目类型**：
+
+```
+# 系列项目
+001-Project/
+└── P001-AI编程工具系列/
+    ├── _project.md          # 项目说明
+    ├── 01-Cursor入门/
+    │   ├── topic.md         # 选题 spec
+    │   ├── outline.md       # 大纲
+    │   ├── script.md        # 脚本
+    │   └── _assets/         # 素材
+    ├── 02-Windsurf入门/
+    └── 03-工具对比/
+
+# 独立项目
+001-Project/
+└── P002-效率工具年度盘点/
+    ├── topic.md
+    ├── outline.md
+    ├── script.md
+    └── _assets/
+```
+
+#### 3.4.2 项目进度追踪
+
+**子项状态聚合**：
+```
+P001-AI编程工具系列
+├─ idea:        2
+├─ validated:   0
+├─ scheduled:   1
+├─ in-progress: 1
+├─ published:   2
+└─ 总进度: 40% (2/5)
+```
+
+**项目 frontmatter**：
+```yaml
+---
+type: project
+title: AI 编程工具系列
+status: in-progress
+created: 2024-12-01
+target_date: 2025-01-15
+items:
+  - path: 01-Cursor入门
+    status: published
+  - path: 02-Windsurf入门
+    status: published
+  - path: 03-工具对比
+    status: in-progress
+---
+```
+
+#### 3.4.3 项目归档
+
+当项目所有子项都为 `published` 时：
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│ 🎉 项目完成！                                               │
+├─────────────────────────────────────────────────────────────┤
+│ P001-AI编程工具系列 已全部发布                              │
+│                                                               │
+│ 发布统计:                                                    │
+│ • 5 个视频                                                   │
+│ • 总播放量: 125,000                                          │
+│ • 平均完播率: 42%                                            │
+│                                                               │
+│ [归档到 Archives]  [保持在 Projects]  [填写复盘]             │
+└─────────────────────────────────────────────────────────────┘
+```
+
+---
+
+### 3.5 素材库（Resource）增强
+
+#### 3.5.1 素材来源管理
+
+```
+003-Resource/
+├── Youtube/           # YouTube 视频转录
+│   ├── transcripts/
+│   └── analysis/
+├── Twitter/           # Twitter/X 监控
+├── RSS/               # RSS 订阅
+├── Readwise/          # Readwise 同步
+├── Podcast/           # 播客转录（新增）
+└── Manual/            # 手动收藏
+```
+
+#### 3.5.2 素材状态追踪
+
+```yaml
+---
+type: resource
+source: youtube
+source_id: xxx
+status: raw | analyzed | used
+used_by:  # 被哪些选题/项目引用
+  - topics/ai-tools-review.md
+  - projects/P001-AI编程工具系列/03-工具对比
+---
+```
+
+#### 3.5.3 从素材提取选题
+
+**AI 辅助**：分析 transcript，输出可做的选题点
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│ 📝 素材分析: cursor-intro.transcript                        │
+├─────────────────────────────────────────────────────────────┤
+│ 💡 可提取的选题点:                                          │
+│                                                               │
+│ 1. Cursor 的 AI 自动补全原理                                │
+│    适合: 技术深度向                                          │
+│    [创建选题]                                                │
+│                                                               │
+│ 2. Cursor vs GitHub Copilot 对比                            │
+│    适合: 工具对比类                                          │
+│    [创建选题]                                                │
+│                                                               │
+│ 3. Cursor 最佳实践：10 个效率技巧                           │
+│    适合: 实用教程类                                          │
+│    [创建选题]                                                │
+│                                                               │
+└─────────────────────────────────────────────────────────────┘
+```
+
+---
+
+### 3.6 创作看板（Creator Kanban）
+
+#### 3.6.1 多维度视图
+
+**选题看板**（默认）：
+```
+| Idea | Validated | Scheduled | In-Progress | Published |
+|------|-----------|-----------|-------------|-----------|
+| 选题1 | 选题A     | 选题X     | 选题M       | 选题P     |
+| 选题2 | 选题B     | 选题Y     |             | 选题Q     |
+```
+
+**项目看板**：
+```
+| Planning | In-Progress | Review | Archived |
+|----------|-------------|--------|----------|
+| P003     | P001        |        | P000     |
+|          | P002        |        |          |
+```
+
+**混合时间轴**：
+```
+| 本周 | 下周 | 本月 | 待定 |
+|------|------|------|------|
+| 选题X| 选题Y| 选题Z| 选题W|
+| 项目1|      |      |      |
+```
+
+#### 3.6.2 看板操作
+
+- **拖拽**：改变状态
+- **双击**：打开详情
+- **右键**：归档 / 删除 / 移动到项目
+- **筛选**：按来源、标签、优先级
+
+---
+
+## 4. 数据模型
+
+### 4.1 类型定义
+
+```typescript
+// PARA 类型
+type PARAType = 'inbox' | 'topic' | 'project' | 'area' | 'resource' | 'archive' | 'daily';
+
+// Inbox 项
+interface InboxItem {
+  id: string;
+  path: string;
+  title: string;
+  subtype: 'idea' | 'screenshot' | 'link' | 'audio';
+  content?: string;
+  createdAt: Date;
+  status: 'unprocessed' | 'processed';
+}
+
+// 选题项（整合现有 Topic）
+interface TopicItem {
+  id: string;
+  path: string;
+  title: string;
+  status: 'idea' | 'validated' | 'scheduled' | 'in-progress' | 'published' | 'archived';
+  priority: 'high' | 'medium' | 'low';
+  source: 'inbox' | 'transcript' | 'manual' | 'ai-suggested';
+  sourcePath?: string;
+  relatedResources: string[];
+  projectId?: string;  // 关联的项目
+  thumbnails: ThumbnailItem[];
+  createdAt: Date;
+  targetDate?: Date;
+}
+
+// 项目项
+interface ProjectItem {
+  id: string;
+  path: string;
+  title: string;
+  type: 'series' | 'standalone';
+  status: 'planning' | 'in-progress' | 'review' | 'done' | 'archived';
+  items: ProjectSubItem[];
+  progress: number;  // 0-100
+  createdAt: Date;
+  targetDate?: Date;
+}
+
+interface ProjectSubItem {
+  path: string;
+  title: string;
+  topicId?: string;  // 关联的选题
+  status: 'idea' | 'validated' | 'scheduled' | 'in-progress' | 'published';
+}
+
+// 素材项
+interface ResourceItem {
+  id: string;
+  path: string;
+  title: string;
+  source: 'youtube' | 'twitter' | 'rss' | 'readwise' | 'podcast' | 'manual';
+  sourceId?: string;
+  sourceUrl?: string;
+  status: 'raw' | 'analyzed' | 'used';
+  usedBy: string[];  // 引用此素材的选题/项目路径
+  capturedAt: Date;
+  tags: string[];
+}
+```
+
+### 4.2 关系图
+
+```
+                    ┌─────────────┐
+                    │   Inbox     │
+                    └──────┬──────┘
+                           │
+          ┌────────────────┼────────────────┐
+          ▼                ▼                ▼
+    ┌──────────┐    ┌──────────┐    ┌──────────┐
+    │ Resource │◄───│  Topic   │───►│   Area   │
+    └────┬─────┘    └────┬─────┘    └──────────┘
+         │               │
+         │    ┌──────────┘
+         ▼    ▼
+    ┌──────────┐
+    │ Project  │
+    └────┬─────┘
+         │
+         ▼
+    ┌──────────┐
+    │ Archive  │
+    └──────────┘
+```
+
+---
+
+## 5. 技术实现
+
+### 5.1 RPC Service 扩展
+
+```typescript
+// src/main/rpc/para.ts
+export const PARAService = {
+  // Inbox 操作
+  listInbox: procedure.query(...),
+  quickCapture: procedure.mutation(...),
+  triageToTopic: procedure.mutation(...),
+  triageToResource: procedure.mutation(...),
+  
+  // 项目管理
+  listProjects: procedure.query(...),
+  createProject: procedure.mutation(...),
+  archiveProject: procedure.mutation(...),
+  getProjectProgress: procedure.query(...),
+  
+  // 素材分析
+  analyzeResource: procedure.mutation(...),  // AI 分析素材
+  extractTopics: procedure.query(...),       // 从素材提取选题建议
+  
+  // 统计数据
+  getCreatorStats: procedure.query(...),     // 创作数据统计
+};
+```
+
+### 5.2 前端模块结构
+
+```
+src/renderer/src/features/
+├── vault-dashboard/          # 增强：整合 PARA 视图
+│   ├── components/
+│   │   ├── InboxSection.tsx      # Inbox 区块
+│   │   ├── TopicKanbanMini.tsx   # 选题看板缩略图
+│   │   ├── ProjectSection.tsx    # 项目进度
+│   │   └── CreatorStats.tsx      # 创作数据
+│   └── ...
+│
+├── vault-topic-pool/         # 增强：素材关联、项目关联
+│   └── ...
+│
+├── vault-project/            # 新增：项目管理
+│   ├── components/
+│   │   ├── ProjectList.tsx
+│   │   ├── ProjectDetail.tsx
+│   │   ├── ProjectProgress.tsx
+│   │   └── ArchiveDialog.tsx
+│   ├── state/
+│   │   └── projectStore.ts
+│   └── index.ts
+│
+└── vault-inbox/              # 新增：Inbox 工作流
+    ├── components/
+    │   ├── InboxList.tsx
+    │   ├── QuickCapture.tsx
+    │   ├── TriageDialog.tsx
+    │   └── BatchTriage.tsx
+    ├── state/
+    │   └── inboxStore.ts
+    └── index.ts
+```
+
+---
+
+## 6. 实现优先级
+
+### Phase 1：Inbox 工作流（P0）- 1周
+
+- [ ] Quick Capture 快速捕获（弹窗 + 快捷键）
+- [ ] Inbox 列表展示（在 Dashboard 中）
+- [ ] 一键分流到选题/素材
+
+### Phase 2：项目管理（P0）- 1周
+
+- [ ] 创建项目（系列/独立）
+- [ ] 项目进度追踪
+- [ ] 项目归档流程
+- [ ] 选题 → 项目关联
+
+### Phase 3：Dashboard 整合（P1）- 1周
+
+- [ ] 创作工作台 UI 改造
+- [ ] 选题看板缩略图
+- [ ] 创作数据统计
+
+### Phase 4：素材增强（P2）- 2周
+
+- [ ] 素材状态追踪（raw → analyzed → used）
+- [ ] AI 素材分析（提取选题点）
+- [ ] 素材-选题-项目关联可视化
+
+### Phase 5：体验优化（P2）
+
+- [ ] 选题验证助手
+- [ ] 批量 Inbox 整理
+- [ ] 全局快捷键优化
+
+---
+
+## 7. 成功指标
+
+| 指标 | 目标 | 衡量方式 |
+|------|------|----------|
+| **Inbox 清理率** | 周清理 80%+ | Inbox 项的处理比例 |
+| **选题转化率** | 30%+ idea 转 validated | 状态流转统计 |
+| **项目完成率** | 60%+ 项目按期完成 | 项目归档统计 |
+| **素材利用率** | 50%+ 素材被引用 | usedBy 关联统计 |
+| **创作效率感知** | 用户满意度 ≥ 4/5 | 用户反馈 |
+
+---
+
+## 8. 开放问题
+
+1. **与现有 Topic Pool 的过渡**
+   - Q: 现有 Topic Pool 是否保留独立入口？
+   - A: 保留，但 Dashboard 的选题看板优先级更高
+
+2. **项目与选题的关系**
+   - Q: 一个选题只能属于一个项目？
+   - A: 是，但项目内的子项可以关联多个素材
+
+3. **AI 功能的实现方式**
+   - Q: 素材分析用本地 AI 还是远程 API？
+   - A: 先走现有 Runner（Claude Code 等），后续可接入本地模型
+
+4. **与 rantflow/task 的关系**
+   - Q: 开发任务与创作项目如何区分？
+   - A: rantflow/task 面向 Rantnote 自身开发，PARA Projects 面向用户创作
+
+---
+
+## 9. 相关文档
+
+- [Workspace 结构设计](./012-workspace-structure.mdx)
+- [核心概念](../overview/001-concepts.mdx)
+- [创作者痛点](../overview/003-creator-painpoints.mdx)
+- [选题方法论](../overview/004-topic-selection.mdx)
+

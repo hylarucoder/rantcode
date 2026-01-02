@@ -35,6 +35,8 @@ import { EditTopicDialog } from './EditTopicDialog'
 import { parseTopicMDX, generateTopicMDX } from '../utils/topicParser'
 import { useMdxFiles, useEntityFileLoader, useEntityAutoLoad } from '@/features/shared/entity-file-loader'
 import { useActiveVaultId } from '@/app/hooks/useActiveVault'
+import { useQuickAssistantStore } from '@/features/quick-assistant'
+import { getTopicAnalysisPrompt } from '@shared/prompts'
 
 export interface TopicPoolPanelProps {
   onManageThumbnails?: (topic: Topic) => void
@@ -64,6 +66,9 @@ function isTopicStatus(v: unknown): v is TopicStatus {
 
 export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
   const vaultId = useActiveVaultId()
+
+  // 全局聊天 store
+  const { setInitialPrompt, setSelectedProjectId, open: openQuickAssistant } = useQuickAssistantStore()
   // Store 状态
   const ensureTopicPool = useTopicPoolStore((s) => s.ensure)
   const setTopicPoolLoading = useTopicPoolStore((s) => s.setLoading)
@@ -476,6 +481,56 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
     [vaultId, applyTopicStatusLocal]
   )
 
+  // 处理选题点击 - 打开聊天助手
+  const handleChatWithTopic = useCallback(
+    (topic: Topic) => {
+      console.log('[TopicPool] Chat with topic, setting vaultId:', vaultId)
+      const prompt = getTopicAnalysisPrompt({
+        title: topic.title,
+        description: topic.description,
+        tags: topic.tags,
+        sourceType: topic.sourceType,
+        confidence: topic.confidence,
+        status: topic.status
+      })
+
+      setSelectedProjectId(vaultId)
+      setInitialPrompt(prompt)
+      openQuickAssistant()
+    },
+    [vaultId, setSelectedProjectId, setInitialPrompt, openQuickAssistant]
+  )
+
+  // 稳定的回调函数引用（用于传递给 TopicColumn，避免不必要的重新渲染）
+  const handleEditTopic = useCallback(
+    (topic: Topic) => {
+      setEditingTopic(topic)
+      setEditDialogOpen(true)
+    },
+    [setEditingTopic, setEditDialogOpen]
+  )
+
+  const handleDeleteTopicCallback = useCallback(
+    (topic: Topic) => {
+      void handleDeleteTopic(topic)
+    },
+    [handleDeleteTopic]
+  )
+
+  const handleStatusChangeCallback = useCallback(
+    (topic: Topic, status: TopicStatus) => {
+      void handleStatusChange(topic, status)
+    },
+    [handleStatusChange]
+  )
+
+  const handleChatCallback = useCallback(
+    (topic: Topic) => {
+      void handleChatWithTopic(topic)
+    },
+    [handleChatWithTopic]
+  )
+
   // 获取当前拖拽的选题
   const activeTopic = useMemo(() => {
     if (!activeId) return null
@@ -517,13 +572,11 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
               columnId={col.id}
               topics={topicsByStatus[col.id]}
               activeId={activeId}
-              onEdit={(topic) => {
-                setEditingTopic(topic)
-                setEditDialogOpen(true)
-              }}
-              onDelete={(topic) => void handleDeleteTopic(topic)}
-              onStatusChange={(topic, status) => void handleStatusChange(topic, status)}
+              onEdit={handleEditTopic}
+              onDelete={handleDeleteTopicCallback}
+              onStatusChange={handleStatusChangeCallback}
               onManageThumbnails={onManageThumbnails}
+              onChat={handleChatCallback}
             />
           ))}
         </div>

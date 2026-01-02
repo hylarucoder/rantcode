@@ -109,6 +109,19 @@
   @apply prose prose-sm max-w-none dark:prose-invert;
 }
 
+/* Markdown in flex containers - 约束 prose 的宽度行为 */
+.markdown-body-flex {
+  @apply prose prose-sm max-w-none dark:prose-invert;
+  min-width: 0;
+  width: 100%;
+}
+
+/* 强制覆盖 prose Typography 插件的默认 width 约束 */
+.markdown-body-flex > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
 /* Mermaid SVG 自适应宽度 */
 .markdown-body svg {
   max-width: 100%;

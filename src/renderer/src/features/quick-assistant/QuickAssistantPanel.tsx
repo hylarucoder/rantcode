@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { MessageSquare, FolderOpen, Plus, GripVertical } from 'lucide-react'
+import { MessageSquare, FolderOpen, Plus, GripVertical, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select'
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator
+} from '@/components/ui/dropdown-menu'
 import { MessageList } from '@/features/workspace/components/MessageList'
 import { Composer } from '@/features/workspace/components/Composer'
 import { AgentMessageBubble } from '@/features/workspace/components/AgentMessageBubble'
@@ -187,20 +187,13 @@ export function QuickAssistantPanel() {
           <GripVertical className="h-4 w-4 text-muted-foreground/30" />
         </div>
         {/* Header */}
-        <div className="flex items-center justify-between border-b px-4 py-3">
+        <div className="flex items-center justify-between border-b px-3 py-2">
           <div className="flex items-center gap-2">
-            <MessageSquare className="h-5 w-5" />
-            <span className="font-medium">{t('globalChat.title', '对话')}</span>
+            <MessageSquare className="h-4 w-4 text-muted-foreground" />
+            <span className="text-sm font-medium">{t('globalChat.title', '对话')}</span>
           </div>
           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={close}>
-            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
+            <X className="h-4 w-4" />
           </Button>
         </div>
         {/* Empty state */}
@@ -236,7 +229,7 @@ export function QuickAssistantPanel() {
       >
         <GripVertical className="h-4 w-4 text-muted-foreground/30 opacity-0 hover:opacity-100" />
       </div>
-      <VaultProvider vaultId={selectedProject.id}>
+      <VaultProvider key={selectedProject.id} vaultId={selectedProject.id}>
         <QuickAssistantContent
           project={selectedProject}
           onClose={close}
@@ -391,6 +384,7 @@ function QuickAssistantContent({
 
     const runnerContextId = activeSession?.runnerContexts?.[runner]
     setRunningTraceId(traceId)
+    console.log('[QuickAssistant] Running with vaultId:', project.id, 'repoPath:', project.repoPath)
     run({
       runner,
       vaultId: project.id,
@@ -417,12 +411,14 @@ function QuickAssistantContent({
   }
 
   // Subscribe to Runner events
+  // 使用 RAF 节流，将多个事件批量处理，减少重渲染
   useEffect(() => {
     const queueRef = { current: [] as RunnerEvent[] }
     const pendingSync = { current: new Map<string, string>() }
-    let scheduled = false
+    let rafId: number | null = null
+
     const flush = () => {
-      scheduled = false
+      rafId = null
       const batch = queueRef.current
       if (batch.length === 0) return
       chat.applyRunnerEventsBatch(batch)
@@ -434,7 +430,29 @@ function QuickAssistantContent({
       }
       pendingSync.current.clear()
     }
+
+    const scheduleFlush = (immediate = false) => {
+      if (immediate) {
+        // 关键事件立即处理
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId)
+          rafId = null
+        }
+        flush()
+      } else if (rafId === null) {
+        // 普通事件用 RAF 节流
+        rafId = requestAnimationFrame(flush)
+      }
+    }
+
     const unsubscribe = subscribe((event: RunnerEvent) => {
+      // 只打印关键事件，减少日志噪音
+      if (event.type !== 'log' && event.type !== 'text') {
+        console.log('[QuickAssistant] Received event:', event.type, 'traceId:', event.traceId)
+      }
+
+      const isImportantEvent = event.type === 'exit' || event.type === 'error' || event.type === 'start'
+
       if (event.type === 'exit') {
         const ok = (event.code ?? 1) === 0
         const timeDisplay =
@@ -459,14 +477,16 @@ function QuickAssistantContent({
           pendingSync.current.set(event.traceId, activeSessionId)
         }
       }
+
       queueRef.current.push(event)
-      if (!scheduled) {
-        scheduled = true
-        queueMicrotask(flush)
-      }
+      scheduleFlush(isImportantEvent)
     })
+
     return () => {
       unsubscribe()
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId)
+      }
       queueRef.current = []
       pendingSync.current.clear()
     }
@@ -517,54 +537,59 @@ function QuickAssistantContent({
 
   return (
     <div className="flex h-full flex-col">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b px-4 py-3">
+      {/* Header - Compact with session dropdown */}
+      <div className="flex items-center justify-between border-b px-3 py-2">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0">
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-48">
+            {sessions.map((s) => (
+              <DropdownMenuItem
+                key={s.id}
+                onClick={() => chat.setActiveSessionId(s.id)}
+                className={cn(s.id === activeSessionId && "bg-accent")}
+              >
+                <div className="flex items-center gap-2 flex-1 min-w-0">
+                  <div className={cn(
+                    "h-2 w-2 rounded-full shrink-0",
+                    s.id === activeSessionId ? "bg-primary" : "bg-muted-foreground/30"
+                  )} />
+                  <span className="truncate">{s.title}</span>
+                </div>
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => void handleNewSession()}>
+              <Plus className="h-4 w-4 mr-2" />
+              {t('globalChat.newSession', '新建会话')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <MessageSquare className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <div className="flex min-w-0 flex-col">
-            <span className="text-sm font-medium">{t('globalChat.title', '对话')}</span>
-            <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
-              <FolderOpen className="h-3 w-3" />
-              <span className="truncate">{project.name || project.repoPath}</span>
-            </div>
-          </div>
+          <span className="text-sm font-medium truncate">{t('globalChat.title', '对话')}</span>
         </div>
-        <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={onClose}>
-          <span className="sr-only">Close</span>
-          <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M6 18L18 6M6 6l12 12"
-            />
-          </svg>
-        </Button>
-      </div>
 
-      {/* Session Selector */}
-      <div className="flex items-center gap-2 border-b px-4 py-2">
-        <Select value={activeSessionId ?? ''} onValueChange={(id) => chat.setActiveSessionId(id)}>
-          <SelectTrigger className="h-7 flex-1 text-xs">
-            <SelectValue placeholder={t('globalChat.selectSession', '选择会话')} />
-          </SelectTrigger>
-          <SelectContent>
-            {sessions.map((s) => (
-              <SelectItem key={s.id} value={s.id}>
-                {s.title}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Button
-          variant="outline"
-          size="icon"
-          className="h-7 w-7 shrink-0"
-          onClick={() => void handleNewSession()}
-          title={t('globalChat.newSession', '新建会话')}
-        >
-          <Plus className="h-3.5 w-3.5" />
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 shrink-0"
+            onClick={() => void handleNewSession()}
+            title={t('globalChat.newSession', '新建会话')}
+          >
+            <Plus className="h-4 w-4" />
+          </Button>
+          <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={onClose}>
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
 
       {/* Messages */}

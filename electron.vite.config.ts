@@ -34,6 +34,10 @@ export default defineConfig({
         '@shared': sharedSrc
       }
     },
-    plugins: [react(), tailwindcss()]
+    plugins: [react({
+      babel: {
+        plugins: ['babel-plugin-react-compiler'],
+      },
+    }), tailwindcss()]
   }
 })

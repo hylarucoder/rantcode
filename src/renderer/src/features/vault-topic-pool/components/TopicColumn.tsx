@@ -5,7 +5,7 @@
 import { memo, useMemo } from 'react'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useDroppable } from '@dnd-kit/core'
-import { motion, AnimatePresence } from 'motion/react'
+import { motion } from 'motion/react'
 import { cn } from '@/lib/utils'
 import type { Topic } from '@/features/workspace/types'
 import { TOPIC_COLUMNS } from './constants'
@@ -19,6 +19,7 @@ interface TopicColumnProps {
   onDelete: (topic: Topic) => void
   onStatusChange: (topic: Topic, newStatus: TopicStatus) => void
   onManageThumbnails?: (topic: Topic) => void
+  onChat?: (topic: Topic) => void
 }
 
 type TopicColumnId = 'idea' | 'validated' | 'scheduled' | 'in-progress' | 'published'
@@ -30,7 +31,8 @@ export const TopicColumn = memo(function TopicColumn({
   onEdit,
   onDelete,
   onStatusChange,
-  onManageThumbnails
+  onManageThumbnails,
+  onChat
 }: TopicColumnProps) {
   const topicIds = useMemo(() => topics.map((t) => t.id), [topics])
 
@@ -75,26 +77,18 @@ export const TopicColumn = memo(function TopicColumn({
             isOver && activeId && 'bg-primary/5'
           )}
         >
-          <AnimatePresence mode="sync">
-            {topics.map((topic) => (
-              <motion.div
-                key={topic.id}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.15 }}
-              >
-                <SortableTopicCard
-                  topic={topic}
-                  isDragging={activeId === topic.id}
-                  onEdit={onEdit}
-                  onDelete={onDelete}
-                  onStatusChange={onStatusChange}
-                  onManageThumbnails={onManageThumbnails}
-                />
-              </motion.div>
-            ))}
-          </AnimatePresence>
+          {topics.map((topic) => (
+            <SortableTopicCard
+              key={topic.id}
+              topic={topic}
+              isDragging={activeId === topic.id}
+              onEdit={onEdit}
+              onDelete={onDelete}
+              onStatusChange={onStatusChange}
+              onManageThumbnails={onManageThumbnails}
+              onChat={onChat}
+            />
+          ))}
 
           {/* Empty column placeholder */}
           {topics.length === 0 && (

@@ -97,6 +97,18 @@ export default function AppShell() {
     }
   }, [loading, urlVaultId, projects, navigate, setActiveVaultId])
 
+  // 启动时自动恢复上次打开的 vault
+  useEffect(() => {
+    if (loading) return
+    // 如果已经在某个 vault 页面，不需要跳转
+    if (urlVaultId) return
+
+    // 如果有持久化的 activeVaultId，并且该 vault 存在于项目中，自动跳转
+    if (activeVaultId && projects.find((p) => p.id === activeVaultId)) {
+      void navigate(`/vault/${activeVaultId}`, { replace: true })
+    }
+  }, [loading, urlVaultId, activeVaultId, projects, navigate])
+
   const activeLabel = useMemo(() => {
     if (activeVault) return activeVault.name || activeVault.repoPath
     if (!hasProjects) return t('layout.noProjects')

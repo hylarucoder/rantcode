@@ -28,24 +28,22 @@ function SkillCard({
   return (
     <Card
       className={cn(
-        'cursor-pointer p-4 transition-all hover:bg-accent/50',
+        'cursor-pointer p-3 transition-all hover:bg-accent/50',
         isSelected && 'border-primary bg-accent'
       )}
       onClick={onClick}
     >
-      <div className="flex items-start gap-3">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-          <Sparkles className="h-4 w-4 text-primary" />
+      <div className="flex items-start gap-2">
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+          <Sparkles className="h-3.5 w-3.5 text-primary" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <h3 className="truncate text-sm font-medium">{skill.name}</h3>
-            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-          </div>
-          <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+          <h3 className="truncate text-sm font-medium">{skill.name}</h3>
+          <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
             {skill.description || 'No description'}
           </p>
         </div>
+        <ChevronRight className="h-4 w-4 shrink-0 self-center text-muted-foreground" />
       </div>
     </Card>
   )
@@ -121,8 +119,8 @@ export function SkillsPanel() {
   return (
     <div className="flex h-full overflow-hidden bg-gradient-to-br from-background via-background to-muted/20">
       {/* Left: Skills list */}
-      <div className="flex w-80 shrink-0 flex-col border-r border-border/50">
-        <div className="flex h-14 items-center gap-3 border-b border-border/50 px-6 bg-background/30 backdrop-blur-sm">
+      <div className="flex shrink-0 flex-col border-r border-border/50 w-[280px]">
+        <div className="flex h-14 items-center gap-3 border-b border-border/50 px-4 bg-background/30 backdrop-blur-sm">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
             <Sparkles className="h-4 w-4 text-primary" />
           </div>
@@ -132,7 +130,7 @@ export function SkillsPanel() {
           </div>
         </div>
 
-        <ScrollArea className="flex-1 p-4">
+        <ScrollArea className="flex-1 p-3">
           {isLoading ? (
             <div className="flex items-center justify-center py-8">
               <Sparkles className="h-6 w-6 animate-pulse text-muted-foreground" />
