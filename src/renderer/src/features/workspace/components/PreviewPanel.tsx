@@ -3,6 +3,9 @@ import { ListTree } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { MarkdownContentWithRef } from '@/components/MarkdownContent'
 import { resolveRelativePath } from '@/features/workspace/utils/pathResolver'
+import type { FsBase } from '@shared/constants'
+import { FS_BASE_KEYS } from '@shared/constants'
+import { rewriteDocImageSources } from '@/features/docs/utils/docAssets'
 import type { PreviewTocItem } from '@/features/preview'
 
 export default function PreviewPanel({
@@ -14,7 +17,9 @@ export default function PreviewPanel({
   tocOpen,
   onToggleToc,
   onTocClick,
-  onNavigate
+  onNavigate,
+  vaultId,
+  base
 }: {
   docPath?: string | null
   html?: string | null
@@ -26,7 +31,17 @@ export default function PreviewPanel({
   onTocClick: (index: number) => void
   /** 导航到其他文档的回调，传入解析后的路径 */
   onNavigate?: (path: string) => void
+  vaultId?: string
+  base?: FsBase
 }) {
+  const resolvedBase = base ?? FS_BASE_KEYS.VAULT_ROOT
+  const handleAfterRender = useCallback(
+    (container: HTMLDivElement) => {
+      rewriteDocImageSources(container, { docPath, vaultId, base: resolvedBase })
+    },
+    [docPath, vaultId, resolvedBase]
+  )
+
   // 处理链接点击
   const handleLinkClick = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
@@ -94,6 +109,8 @@ export default function PreviewPanel({
                   html={html}
                   containerRef={previewRef}
                   onLinkClick={handleLinkClick}
+                  onAfterRender={handleAfterRender}
+                  renderKey={docPath ?? ''}
                   className="[&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
                 />
               )}

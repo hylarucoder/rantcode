@@ -15,6 +15,10 @@ export interface MarkdownContentProps {
   themeMode?: ThemeMode
   /** 是否使用 flex 友好的样式（适用于 flex 容器中的 markdown） */
   flexMode?: boolean
+  /** 渲染后的 DOM 处理（例如重写图片地址） */
+  onAfterRender?: (container: HTMLDivElement) => void
+  /** 强制触发重新渲染的 key（用于内容不变但上下文变化） */
+  renderKey?: string
 }
 
 /**
@@ -31,34 +35,42 @@ export function MarkdownContent({
   className,
   onLinkClick,
   themeMode: themeModeProp,
-  flexMode = false
+  flexMode = false,
+  onAfterRender,
+  renderKey
 }: MarkdownContentProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   // 用 ref 跟踪已渲染的 html 和 theme，避免 StrictMode 双重运行导致的覆盖问题
-  const renderedRef = useRef<{ html: string; theme: ThemeMode } | null>(null)
+  const renderedRef = useRef<{ html: string; theme: ThemeMode; key: string } | null>(null)
   // Hook 必须无条件调用，然后用条件选择值
   const themeModeFromHook = useThemeMode()
   const themeMode = themeModeProp ?? themeModeFromHook
+  const resolvedKey = renderKey ?? ''
 
   useEffect(() => {
     if (!containerRef.current) return
     const container = containerRef.current
 
     // 如果内容和主题都没变，跳过 DOM 更新以保留已渲染的 mermaid SVG
-    if (renderedRef.current?.html === html && renderedRef.current?.theme === themeMode) {
+    if (
+      renderedRef.current?.html === html &&
+      renderedRef.current?.theme === themeMode &&
+      renderedRef.current?.key === resolvedKey
+    ) {
       return
     }
 
     // 更新 DOM
     container.innerHTML = html
-    renderedRef.current = { html, theme: themeMode }
+    renderedRef.current = { html, theme: themeMode, key: resolvedKey }
+    onAfterRender?.(container)
 
     // 等待下一帧，确保 DOM 已完全渲染后再调用 mermaid
     const frameId = requestAnimationFrame(() => {
       void renderMermaidIn(container, themeMode).catch(() => {})
     })
     return () => cancelAnimationFrame(frameId)
-  }, [html, themeMode])
+  }, [html, themeMode, onAfterRender, resolvedKey])
 
   return (
     <div
@@ -85,32 +97,40 @@ export function MarkdownContentWithRef({
   className,
   onLinkClick,
   containerRef,
-  themeMode: themeModeProp
+  themeMode: themeModeProp,
+  onAfterRender,
+  renderKey
 }: MarkdownContentWithRefProps) {
-  const renderedRef = useRef<{ html: string; theme: ThemeMode } | null>(null)
+  const renderedRef = useRef<{ html: string; theme: ThemeMode; key: string } | null>(null)
   // Hook 必须无条件调用，然后用条件选择值
   const themeModeFromHook = useThemeMode()
   const themeMode = themeModeProp ?? themeModeFromHook
+  const resolvedKey = renderKey ?? ''
 
   useEffect(() => {
     const container = containerRef.current
     if (!container) return
 
     // 如果内容和主题都没变，跳过 DOM 更新以保留已渲染的 mermaid SVG
-    if (renderedRef.current?.html === html && renderedRef.current?.theme === themeMode) {
+    if (
+      renderedRef.current?.html === html &&
+      renderedRef.current?.theme === themeMode &&
+      renderedRef.current?.key === resolvedKey
+    ) {
       return
     }
 
     // 更新 DOM
     container.innerHTML = html
-    renderedRef.current = { html, theme: themeMode }
+    renderedRef.current = { html, theme: themeMode, key: resolvedKey }
+    onAfterRender?.(container)
 
     // 等待下一帧，确保 DOM 已完全渲染后再调用 mermaid
     const frameId = requestAnimationFrame(() => {
       void renderMermaidIn(container, themeMode).catch(() => {})
     })
     return () => cancelAnimationFrame(frameId)
-  }, [html, themeMode, containerRef])
+  }, [html, themeMode, containerRef, onAfterRender, resolvedKey])
 
   return <div ref={containerRef} className={cn('markdown-body', className)} onClick={onLinkClick} />
 }

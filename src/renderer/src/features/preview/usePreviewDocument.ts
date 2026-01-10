@@ -54,7 +54,12 @@ export function usePreviewDocument(options?: UsePreviewDocumentOptions) {
     }
     // Skip markdown rendering for images
     if (doc.mimeType?.startsWith('image/')) {
-      setHtml(null)
+      const escapeAttr = (value: string) =>
+        value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+      const altText = doc.title ?? doc.path ?? ''
+      const safeAlt = escapeAttr(altText)
+      const safeSrc = escapeAttr(doc.content)
+      setHtml(`<p><img src="${safeSrc}" alt="${safeAlt}" /></p>`)
       setRendering(false)
       setToc([])
       return
@@ -76,7 +81,7 @@ export function usePreviewDocument(options?: UsePreviewDocumentOptions) {
     return () => {
       cancelled = true
     }
-  }, [doc?.content, doc?.mimeType, themeMode])
+  }, [doc?.content, doc?.mimeType, doc?.path, doc?.title, themeMode])
 
   useEffect(() => {
     if (!html || rendering || !previewRef.current) {

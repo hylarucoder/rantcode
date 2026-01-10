@@ -192,13 +192,33 @@ if (!gotTheLock) {
     protocol.handle('local-file', async (request) => {
       try {
         const url = new URL(request.url)
-        // pathname: /{vaultId}/{base}/{path...}
-        const parts = url.pathname.slice(1).split('/')
-        if (parts.length < 3) {
+        const hostnameVaultId = url.hostname
+        // pathname: /{base}/{path...}
+        const parts = url.pathname
+          .slice(1)
+          .split('/')
+          .filter((part) => part.length > 0)
+        let vaultId = hostnameVaultId
+        let base: string | undefined
+        let rest: string[] = []
+        if (vaultId) {
+          if (parts.length < 2) {
+            lifeLog.warn('local-file: invalid path', { url: request.url })
+            return new Response('Invalid path', { status: 400 })
+          }
+          ;[base, ...rest] = parts
+        } else {
+          // Legacy format: local-file:///{vaultId}/{base}/{relativePath}
+          if (parts.length < 3) {
+            lifeLog.warn('local-file: invalid path', { url: request.url })
+            return new Response('Invalid path', { status: 400 })
+          }
+          ;[vaultId, base, ...rest] = parts
+        }
+        if (!vaultId || !base) {
           lifeLog.warn('local-file: invalid path', { url: request.url })
           return new Response('Invalid path', { status: 400 })
         }
-        const [vaultId, base, ...rest] = parts
         // Decode each segment separately
         const relativePath = rest.map(decodeURIComponent).join('/')
         const baseDir = await resolveBaseDir(base as FsBase, vaultId)

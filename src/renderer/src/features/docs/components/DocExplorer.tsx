@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ListTree, PanelsTopLeft, MessageSquare, FileText, Copy, ExternalLink, List, ChevronRight } from 'lucide-react'
+import {
+  ListTree,
+  PanelsTopLeft,
+  MessageSquare,
+  FileText,
+  Copy,
+  ExternalLink,
+  List,
+  ChevronRight
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -30,18 +39,13 @@ import { FILE_TREE_DEPTH } from '../constants'
 import type { FsTreeNode, DocMeta } from '@/types'
 import type { FsBase } from '@shared/constants'
 import { FS_BASE_KEYS, DEFAULT_FS_BASE } from '@shared/constants'
+import { buildLocalFileUrl, rewriteDocImageSources } from '@/features/docs/utils/docAssets'
 
 const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.ico', '.bmp'])
 
 function isImagePath(filePath: string): boolean {
   const ext = filePath.slice(filePath.lastIndexOf('.')).toLowerCase()
   return IMAGE_EXTENSIONS.has(ext)
-}
-
-function buildLocalFileUrl(vaultId: string, base: FsBase, relativePath: string): string {
-  // Encode each path segment separately to preserve /
-  const encodedPath = relativePath.split('/').map(encodeURIComponent).join('/')
-  return `local-file://${vaultId}/${base}/${encodedPath}`
 }
 
 interface ExplorerProps {
@@ -74,6 +78,7 @@ export default function DocExplorer({
   } = usePreviewDocument()
   const initialDocOpenedRef = useRef(false)
   const treeBaseRef = useRef<FsBase>(DEFAULT_FS_BASE)
+  const docBaseRef = useRef<FsBase>(DEFAULT_FS_BASE)
   const { vaultId } = useVault()
 
   // [DOCPANEL-LOG] 项目 ID 获取
@@ -84,7 +89,12 @@ export default function DocExplorer({
   const liveDocEntry = useDocContent(vaultId, doc?.path)
 
   // 使用整个 vault 作为文件树根目录
-  const docsTree = useFsTreeQuery({ base: FS_BASE_KEYS.VAULT_ROOT, depth: FILE_TREE_DEPTH, vaultId, enabled: !!vaultId })
+  const docsTree = useFsTreeQuery({
+    base: FS_BASE_KEYS.VAULT_ROOT,
+    depth: FILE_TREE_DEPTH,
+    vaultId,
+    enabled: !!vaultId
+  })
 
   function resetInitialDocFlag() {
     initialDocOpenedRef.current = false
@@ -130,6 +140,7 @@ export default function DocExplorer({
       console.log('[DOCPANEL] 打开文件:', { path: p, base, vaultId })
       setSelectedPath(p)
       const effectiveBase = base ?? treeBaseRef.current
+      docBaseRef.current = effectiveBase
 
       // For images, use local-file protocol URL directly
       if (isImagePath(p)) {
@@ -244,8 +255,7 @@ export default function DocExplorer({
     }
     // 发生错误时，仅提示一次，不再回退
     if (docsTree.isError) {
-      const msg =
-        docsTree.error instanceof Error ? docsTree.error.message : 'Failed to load files'
+      const msg = docsTree.error instanceof Error ? docsTree.error.message : 'Failed to load files'
       console.error('[DOCPANEL] 文件树加载失败:', msg)
       toast.error(msg)
     }
@@ -302,13 +312,18 @@ export default function DocExplorer({
         htmlLength: renderedHtml.length,
         tocCount: toc.length
       })
-    }
-  }, [rendering, renderedHtml, doc?.path, toc.length])
 
-  const decoratedRoot = useMemo(
-    () => root,
-    [root]
-  )
+      if (previewRef.current && vaultId) {
+        rewriteDocImageSources(previewRef.current, {
+          docPath: doc.path,
+          vaultId,
+          base: docBaseRef.current
+        })
+      }
+    }
+  }, [rendering, renderedHtml, doc?.path, toc.length, vaultId])
+
+  const decoratedRoot = useMemo(() => root, [root])
 
   // 复制文件路径
   const handleCopyPath = useCallback(async (filePath: string) => {

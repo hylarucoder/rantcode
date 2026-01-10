@@ -50,6 +50,25 @@ describe('usePreviewDocument', () => {
     expect(onDocPathChange).not.toHaveBeenCalled()
   })
 
+  it('renders image html for image docs', async () => {
+    const { result } = renderHook(() => usePreviewDocument())
+    const doc: DocMeta = {
+      path: 'assets/demo.png',
+      content: 'local-file://vault-id/vaultRoot/assets/demo.png',
+      mimeType: 'image/png'
+    }
+
+    await act(async () => {
+      result.current.onDocChange(doc)
+    })
+
+    await waitFor(() => {
+      expect(result.current.html).toContain('<img')
+      expect(result.current.rendering).toBe(false)
+    })
+    expect(renderMarkdownToHtml).not.toHaveBeenCalled()
+  })
+
   it('scrolls heading when onTocClick is triggered', () => {
     const { result } = renderHook(() => usePreviewDocument())
     const heading = document.createElement('h1')

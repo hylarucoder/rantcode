@@ -10,6 +10,7 @@ import { MarkdownContent } from '@/components/MarkdownContent'
 import { useThemeMode } from '@/shared/hooks/use-theme-mode'
 import type { FsBase } from '@shared/constants'
 import { DEFAULT_FS_BASE } from '@shared/constants'
+import { rewriteDocImageSources } from '@/features/docs/utils/docAssets'
 
 interface TocItem {
   text: string
@@ -65,6 +66,12 @@ export function DocDrawer({
   const [tocOpen, setTocOpen] = useState(false)
   const contentRef = useRef<HTMLDivElement>(null)
   const themeMode = useThemeMode()
+  const handleAfterRender = useCallback(
+    (container: HTMLDivElement) => {
+      rewriteDocImageSources(container, { docPath: currentPath, vaultId, base })
+    },
+    [currentPath, vaultId, base]
+  )
 
   // 从路径提取标题
   const extractTitle = (path: string): string => {
@@ -307,6 +314,8 @@ export function DocDrawer({
                     <MarkdownContent
                       html={htmlContent}
                       onLinkClick={handleContentClick}
+                      onAfterRender={handleAfterRender}
+                      renderKey={currentPath}
                       className="prose prose-sm dark:prose-invert max-w-none [&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
                     />
                   )}
