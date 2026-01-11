@@ -67,3 +67,11 @@ createRoot(document.getElementById('root')!).render(
     </QueryClientProvider>
   </React.StrictMode>
 )
+
+// Remove loading indicator after React mounts
+requestAnimationFrame(() => {
+  const loader = document.getElementById('app-loader')
+  if (loader) {
+    loader.remove()
+  }
+})

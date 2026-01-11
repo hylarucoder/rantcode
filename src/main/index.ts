@@ -29,7 +29,9 @@ import { updateService } from './updater'
  * GUI apps don't inherit the shell's PATH, which prevents finding node/codex/claude-code commands.
  */
 function fixPath(): void {
+  const t0 = Date.now()
   if (process.platform === 'win32') {
+    console.log(`[perf] fixPath skipped (win32)`)
     return
   }
 
@@ -37,11 +39,15 @@ function fixPath(): void {
     // Get user's default shell
     const shell = process.env.SHELL || '/bin/zsh'
     // Run shell and get PATH environment variable
-    const pathOutput = execSync(`${shell} -ilc 'echo $PATH'`, {
+    const t1 = Date.now()
+    // Use -lc (login, non-interactive) instead of -ilc to skip loading interactive shell plugins
+    // This significantly speeds up startup by avoiding oh-my-zsh, nvm hooks, etc.
+    const pathOutput = execSync(`${shell} -lc 'echo $PATH'`, {
       encoding: 'utf8',
       timeout: SHELL_COMMAND_TIMEOUT_MS,
       env: { ...process.env, DISABLE_AUTO_UPDATE: 'true' }
     }).trim()
+    console.log(`[perf] fixPath shell exec: ${Date.now() - t1}ms`)
 
     if (pathOutput) {
       // Remove potential ANSI escape sequences
@@ -61,7 +67,9 @@ function fixPath(): void {
       process.env.PATH
     ].filter(Boolean)
     process.env.PATH = fallbackPaths.join(':')
+    console.log(`[perf] fixPath fallback used`)
   }
+  console.log(`[perf] fixPath total: ${Date.now() - t0}ms`)
 }
 
 fixPath()
@@ -89,6 +97,7 @@ function getEarlyConfigRoot(): string {
  * Read settings early (before app.ready) to configure platform-level behavior.
  */
 function readEarlySettings(): GeneralSettings {
+  const t0 = Date.now()
   try {
     const configRoot = getEarlyConfigRoot()
 
@@ -100,6 +109,7 @@ function readEarlySettings(): GeneralSettings {
       const general = parsed?.general
       const result = generalSettingsSchema.safeParse(general)
       if (result.success) {
+        console.log(`[perf] readEarlySettings (settings.json): ${Date.now() - t0}ms`)
         return result.data
       }
     } catch {
@@ -111,6 +121,7 @@ function readEarlySettings(): GeneralSettings {
     const raw = fs.readFileSync(legacy, 'utf8')
     const result = generalSettingsSchema.safeParse(JSON.parse(raw))
     if (result.success) {
+      console.log(`[perf] readEarlySettings (legacy): ${Date.now() - t0}ms`)
       return result.data
     }
   } catch {
@@ -118,6 +129,7 @@ function readEarlySettings(): GeneralSettings {
   }
 
   // Defaults from schema
+  console.log(`[perf] readEarlySettings (defaults): ${Date.now() - t0}ms`)
   return generalSettingsSchema.parse({})
 }
 
@@ -196,21 +208,26 @@ if (!gotTheLock) {
 
   void app.whenReady().then(async function () {
     const t0 = Date.now()
+    console.log(`[perf] app.whenReady() callback start`)
     lifeLog.info('app-ready')
     // Set app user model id for Windows to match electron-builder appId
     electronApp.setAppUserModelId('com.electron.app')
 
     // Initialize SQLite database
     try {
+      const tDb = Date.now()
       await initDatabase()
+      console.log(`[perf] initDatabase: ${Date.now() - tDb}ms`)
       lifeLog.info('database-initialized')
     } catch (err) {
       lifeLog.error('database initialization failed', { error: (err as Error).message })
     }
 
     // Setup RPC bridge between renderer and main process (synchronous, must be first)
+    const tIpc = Date.now()
     setupLoggingIPC()
     setupOrpcBridge()
+    console.log(`[perf] IPC setup: ${Date.now() - tIpc}ms`)
 
     // Register local-file protocol handler
     // URL format: local-file://{vaultId}/{base}/{relativePath}
@@ -270,10 +287,13 @@ if (!gotTheLock) {
     })
 
     // Create window immediately (synchronous critical path)
+    const tWin = Date.now()
     windowService.createMainWindow()
+    console.log(`[perf] createMainWindow: ${Date.now() - tWin}ms`)
     lifeLog.info('main-window-created')
 
     const dt = Date.now() - t0
+    console.log(`[perf] total app.whenReady to window: ${dt}ms`)
     lifeLog.info(`initial window ready in ${humanizeDuration(dt)}`)
 
     // Background initialization (after window is visible)

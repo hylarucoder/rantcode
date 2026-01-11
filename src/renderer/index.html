@@ -1,16 +1,66 @@
 <!doctype html>
-<html>
+<html class="dark">
   <head>
     <meta charset="UTF-8" />
-    <title>Electron</title>
+    <title>Rantnote</title>
     <!-- https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP -->
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data: blob:"
     />
+    <style>
+      /* Inline critical styles for instant dark background - prevents white flash */
+      html, body, #root {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+      }
+      html.dark body {
+        background-color: #09090b; /* zinc-950 */
+      }
+      html:not(.dark) body {
+        background-color: #ffffff;
+      }
+      /* Simple loading indicator */
+      #app-loader {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+      }
+      html.dark #app-loader {
+        background-color: #09090b;
+      }
+      html:not(.dark) #app-loader {
+        background-color: #ffffff;
+      }
+      .loader-spinner {
+        width: 24px;
+        height: 24px;
+        border: 2px solid transparent;
+        border-top-color: #71717a; /* zinc-500 */
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+    </style>
+    <script>
+      // Sync theme before any paint to avoid flash
+      (function() {
+        var ls = localStorage.getItem('theme');
+        var dark = ls !== 'light';
+        document.documentElement.classList.toggle('dark', dark);
+      })();
+    </script>
   </head>
 
   <body>
+    <div id="app-loader"><div class="loader-spinner"></div></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
