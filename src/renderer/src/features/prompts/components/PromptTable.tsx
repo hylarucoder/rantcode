@@ -19,7 +19,7 @@ import {
   TableHeader,
   TableRow
 } from '@/components/ui/table'
-import { usePromptsStore } from '@/features/prompts/hooks/usePromptsStore'
+import { usePromptsStore } from '@renderer/store'
 import type { PromptType, PromptUseCase } from '@shared/prompts'
 
 import { PromptEditorDialog } from './PromptEditorDialog'

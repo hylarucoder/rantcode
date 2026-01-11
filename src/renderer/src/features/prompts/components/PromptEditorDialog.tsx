@@ -24,7 +24,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
-import { usePromptsStore } from '@/features/prompts/hooks/usePromptsStore'
+import { usePromptsStore } from '@renderer/store'
 import { toast } from 'sonner'
 import type { PromptType, PromptUseCase } from '@shared/prompts'
 

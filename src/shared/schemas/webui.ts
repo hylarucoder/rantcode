@@ -127,6 +127,15 @@ export const runnerEventClaudeMessageSchema = z.object({
 })
 
 /**
+ * Runner Event Trace Schema - carries parsed TraceSession data
+ */
+export const runnerEventTraceSchema = z.object({
+  type: z.literal('trace'),
+  traceId: z.string(),
+  sessions: z.array(z.any()) // TraceSession[] - using any to avoid circular deps with shared/types/trace
+})
+
+/**
  * Runner Event Schema (Discriminated Union)
  */
 export const runnerEventSchema = z.discriminatedUnion('type', [
@@ -136,7 +145,8 @@ export const runnerEventSchema = z.discriminatedUnion('type', [
   runnerEventContextSchema,
   runnerEventErrorSchema,
   runnerEventTextSchema,
-  runnerEventClaudeMessageSchema
+  runnerEventClaudeMessageSchema,
+  runnerEventTraceSchema
 ])
 
 export type RunnerEvent = z.infer<typeof runnerEventSchema>

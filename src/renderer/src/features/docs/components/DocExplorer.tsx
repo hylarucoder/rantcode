@@ -32,7 +32,7 @@ import {
   useDocsStore,
   useDocsTreeAutoRefetch,
   useDocsWatcher
-} from '../state/docsStore'
+} from '@renderer/store'
 
 const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.ico', '.bmp'])
 

@@ -51,10 +51,11 @@ export const claudeVendorTestResultSchema = z.object({
   command: z.string().optional()
 })
 
-// Run Claude Code once with a prompt
+// Run Claude Code SDK once with a prompt
 export const claudeVendorRunInputSchema = z.object({
   config: claudeVendorConfigSchema,
-  prompt: z.string().min(1)
+  prompt: z.string().min(1),
+  token: z.string().optional()
 })
 
 // ============================================================================
@@ -69,3 +70,9 @@ export type ClaudeVendorConfig = z.infer<typeof claudeVendorConfigSchema>
 
 /** Claude Code Vendors 目录 */
 export type ClaudeVendorsCatalog = z.infer<typeof claudeVendorsCatalogSchema>
+
+/** Claude Code Test Result */
+export type ClaudeVendorTestResult = z.infer<typeof claudeVendorTestResultSchema>
+
+/** Claude Code SDK Run Input */
+export type ClaudeVendorRunInput = z.infer<typeof claudeVendorRunInputSchema>

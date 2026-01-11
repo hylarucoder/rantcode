@@ -1,3 +1,2 @@
-export { useAppStore } from './appStore'
-export { useVaultStore, useVaultBridge } from './vaultStore'
-export type { VaultStoreState } from './vaultStore'
+// Re-export from centralized store for backwards compatibility
+export { useAppStore, useVaultStore, useVaultBridge, type VaultStoreState } from '@renderer/store'

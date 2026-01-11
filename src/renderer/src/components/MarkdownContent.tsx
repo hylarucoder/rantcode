@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { ThemeMode } from '@/types/theme'
-import { useThemeMode } from '@/shared/hooks/use-theme-mode'
+import { useThemeMode } from '@/hooks/use-theme-mode'
 import { renderMermaidIn } from '@/lib/mermaidRuntime'
 import { cn } from '@/lib/utils'
 

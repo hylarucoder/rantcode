@@ -11,6 +11,7 @@ import type { EncodedMessage } from '@orpc/standard-server-peer'
 import { z } from 'zod'
 
 import { PROCESS_KILL_TIMEOUT, SLOW_ORPC_THRESHOLD_MS } from '@shared/config/constants'
+import type { VendorKey } from '@shared/config/claudeVendors'
 import { IPC_ORPC_CONNECT, IPC_ORPC_ERROR, IPC_ORPC_NOTIFY_CONNECT } from '@shared/constants/ipc'
 import { contract as rantnoteContract } from '@shared/orpc/contract'
 import {
@@ -19,10 +20,9 @@ import {
   agentsListSchema,
   catalogSchema,
   claudeTokensSchema,
-  claudeVendorConfigSchema,
   claudeVendorRunInputSchema,
-  claudeVendorsCatalogSchema,
   claudeVendorTestResultSchema,
+  claudeVendorsCatalogSchema,
   codexRunnerConfigSchema,
   codexRunnerTestResultSchema,
   commandsListSchema,
@@ -68,10 +68,11 @@ import {
 } from '@shared/orpc/schemas'
 import type { MessagePortMainWithStart } from '@shared/types/electron'
 import { getErrorMessage } from '@shared/utils/errorLike'
+import type { Runner } from '@shared/runners'
 
 import { dbSessionService } from './db/services/sessionService'
 import { registerNotifyPort, unregisterNotifyPort } from './notifyBridge'
-import { runClaudeOnce, testClaudeVendor } from './runners/claudecode-sdk'
+import { runClaudeCodeSDKTest } from './runners/claudecode-sdk'
 import { cancelCodex, runCodex } from './runners/codex'
 import { detectAll } from './runners/detect'
 import { agentsService } from './services/agents'
@@ -84,7 +85,7 @@ import { mcpService } from './services/mcp'
 import { skillsService } from './services/skills'
 import { SystemService } from './services/system'
 import { vaultContextManager } from './services/vaultContext'
-import { getActiveVault, setActiveVault, VaultService } from './services/vaults'
+import { getActiveVault, resolveVaultRoot, setActiveVault, VaultService } from './services/vaults'
 import { YouTubeService } from './services/youtube'
 import { readGeneralSettings, writeGeneralSettings } from './settings/general'
 import { createJsonStore } from './settings/jsonStore'
@@ -241,6 +242,14 @@ export function setupOrpcBridge(): void {
   const vendorsStore = createJsonStore<ClaudeVendorsCatalog>('vendors.json', {
     schema: claudeVendorsCatalogSchema
   })
+
+  const VENDOR_RUNNER_MAP: Record<VendorKey, Runner> = {
+    anthropic: 'claude-code',
+    kimi: 'claude-code-kimi',
+    glm: 'claude-code-glm',
+    minimax: 'claude-code-minimax',
+    custom: 'claude-code'
+  }
 
   // Agents (Codex) store
   type RunnersCatalog = z.infer<typeof runnersCatalogSchema>
@@ -408,17 +417,27 @@ export function setupOrpcBridge(): void {
             return input
           })
         ),
-      testClaudeCode: os
-        .input(claudeVendorConfigSchema)
-        .output(claudeVendorTestResultSchema)
-        .handler(
-          withInputErrorHandler('vendors.testClaudeCode', async (input) => testClaudeVendor(input))
-        ),
       runClaudePrompt: os
         .input(claudeVendorRunInputSchema)
         .output(claudeVendorTestResultSchema)
         .handler(
-          withInputErrorHandler('vendors.runClaudePrompt', async (input) => runClaudeOnce(input))
+          withInputErrorHandler('vendors.runClaudePrompt', async (input) => {
+            const activeVaultId = getActiveVault()
+            if (!activeVaultId) {
+              return { ok: false, error: 'No active vault' }
+            }
+
+            const repoRoot = await resolveVaultRoot(activeVaultId)
+            const runner = VENDOR_RUNNER_MAP[input.config.vendorKey] ?? 'claude-code'
+
+            return runClaudeCodeSDKTest({
+              runner,
+              repoRoot,
+              prompt: input.prompt,
+              modelOverride: input.config.modelPrimary,
+              tokenOverride: input.token
+            })
+          })
         )
     },
     // Runner 配置和执行（底层 AI 执行器）
@@ -663,6 +682,16 @@ export function setupOrpcBridge(): void {
       list: os
         .output(commandsListSchema)
         .handler(async () => commandsService.list())
+    },
+    trace: {
+      readParsed: os
+        .input(z.object({ path: z.string(), base: z.string().optional(), vaultId: z.string().optional() }))
+        .output(z.array(z.any()))
+        .handler(withVaultContext('trace.readParsed', async (input) => {
+          const { parseAgentTrace } = await import('./lib/logParsers')
+          const file = await fsSvc.read({ path: input.path, base: input.base as 'vaultRoot' | '.rantnote' | '' | undefined, vaultId: input.vaultId })
+          return parseAgentTrace(file.content || '')
+        }))
     }
   })
 

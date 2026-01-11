@@ -17,8 +17,8 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
-import { useActiveProjects } from '@/features/vault-dashboard/hooks/useActiveProjects'
-import { useVaultUI } from '@/features/workspace/hooks/useVaultUI'
+import { useActiveProjects } from '@/hooks/useActiveProjects'
+import { useVaultUI } from '@/hooks/useVaultUI'
 
 interface ActiveProjectsCardProps {
   refreshKey?: number

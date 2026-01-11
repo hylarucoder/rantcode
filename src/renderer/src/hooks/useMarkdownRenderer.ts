@@ -7,7 +7,7 @@
 
 import { useState, useEffect } from 'react'
 import { renderMarkdownToHtml, stripFrontmatter } from '@/lib/markdown'
-import { useThemeMode } from '@/shared/hooks/use-theme-mode'
+import { useThemeMode } from '@/hooks/use-theme-mode'
 
 export interface UseMarkdownRendererOptions {
   /** If true, strip YAML frontmatter before rendering */

@@ -9,7 +9,7 @@ import { useEffect } from 'react'
 import { BarChart3, CheckCircle, Clock, Inbox, Lightbulb, TrendingUp } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
-import { useCreatorStats } from '@/features/vault-dashboard/hooks/useCreatorStats'
+import { useCreatorStats } from '@/hooks/useCreatorStats'
 
 interface CreatorStatsCardProps {
   refreshKey?: number

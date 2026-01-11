@@ -15,7 +15,6 @@ import {
   okResponseSchema,
   catalogSchema,
   claudeVendorsCatalogSchema,
-  claudeVendorConfigSchema,
   claudeVendorTestResultSchema,
   claudeVendorRunInputSchema,
   generalSettingsSchema,
@@ -49,7 +48,8 @@ import {
   skillsListSchema,
   agentsListSchema,
   mcpServersListSchema,
-  commandsListSchema
+  commandsListSchema,
+  traceReadInputSchema
 } from './schemas'
 
 // Shared type-only oRPC contract for full inference on client and server.
@@ -81,7 +81,6 @@ export const contract = oc.router({
   vendors: {
     getClaudeCode: oc.output(claudeVendorsCatalogSchema),
     setClaudeCode: oc.input(claudeVendorsCatalogSchema).output(claudeVendorsCatalogSchema),
-    testClaudeCode: oc.input(claudeVendorConfigSchema).output(claudeVendorTestResultSchema),
     runClaudePrompt: oc.input(claudeVendorRunInputSchema).output(claudeVendorTestResultSchema)
   },
   // Runner 配置和执行（底层 AI 执行器）
@@ -192,6 +191,10 @@ export const contract = oc.router({
   commands: {
     /** 获取所有自定义 commands */
     list: oc.output(commandsListSchema)
+  },
+  trace: {
+    /** 读取并解析 trace 文件，返回结构化的 TraceSession[] */
+    readParsed: oc.input(traceReadInputSchema).output(z.array(z.any()))
   }
 }) satisfies AnyContractRouter
 

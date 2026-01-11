@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { WorkspaceLayout } from '@/features/workspace/views/WorkspaceLayout'
 import { usePreviewDocument } from '@/features/preview'
-import { useVaultUI } from '@/features/workspace/hooks/useVaultUI'
+import { useVaultUI } from '@/hooks/useVaultUI'
 import { useVault } from '@/app/providers'
 
 /**

@@ -93,7 +93,9 @@ export {
   claudeVendorRunInputSchema,
   type Catalog,
   type ClaudeVendorConfig,
-  type ClaudeVendorsCatalog
+  type ClaudeVendorsCatalog,
+  type ClaudeVendorTestResult,
+  type ClaudeVendorRunInput
 } from './provider'
 
 // Runner
@@ -158,3 +160,6 @@ export {
   type CommandInfo,
   type CommandsList
 } from './commands'
+
+// Trace
+export { traceReadInputSchema, type TraceReadInput } from './trace'

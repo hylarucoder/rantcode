@@ -24,9 +24,9 @@ import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { orpc } from '@/lib/orpcQuery'
 import { useQuickAssistantStore } from '@/features/quick-assistant'
-import { useVaultUI } from '@/features/workspace/hooks/useVaultUI'
-import { useGitAutoRefresh } from '../hooks/useGitAutoRefresh'
-import { useActiveVaultId } from '@/app/hooks/useActiveVault'
+import { useVaultUI } from '@/hooks/useVaultUI'
+import { useGitAutoRefresh } from '@/hooks/useGitAutoRefresh'
+import { useActiveVaultId } from '@/hooks/useActiveVault'
 
 import { GitFileList, DiffView } from './index'
 

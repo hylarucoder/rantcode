@@ -3,8 +3,8 @@ import { fetchFile } from '@/features/docs/api/fs'
 import { FS_BASE_KEYS } from '@shared/constants'
 import type { DocMeta } from '@/types'
 import PreviewPanel from '@/features/workspace/components/PreviewPanel'
-import { useVaultUI } from '@/features/workspace/hooks/useVaultUI'
-import { usePreviewRefManager } from '@/features/workspace/hooks/usePreviewRefManager'
+import { useVaultUI } from '@/hooks/useVaultUI'
+import { usePreviewRefManager } from '@/hooks/usePreviewRefManager'
 
 export function RightPanel({
   vaultId,

@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 import { QuickAssistantContent } from './components/QuickAssistantContent'
-import { useQuickAssistantStore } from './state/assistantStore'
+import { useQuickAssistantStore } from '@renderer/store'
 
 const MIN_PANEL_WIDTH = 320
 const MAX_PANEL_WIDTH = 800

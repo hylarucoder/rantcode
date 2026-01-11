@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Claude } from '@lobehub/icons'
-import { useThemeMode } from '@/shared/hooks/use-theme-mode'
+import { useThemeMode } from '@/hooks/use-theme-mode'
 import { renderMarkdownToHtml } from '@/lib/markdown'
 import { MarkdownContent } from '@/components/MarkdownContent'
 import { ExecAgentTrace } from '@/features/runner-trace'
 import { CopyButton } from '@/components/ui/copy-button'
 import type { Message, LogEntry } from '@/features/workspace/types'
 import { RUNNER_UI_LIST } from '@shared/runners'
-import { useMessageLogs } from '../hooks/useMessageLogs'
+import { useMessageLogs } from '@/hooks/useMessageLogs'
 import { MessageTimestamp } from './MessageTimestamp'
 
 interface AgentMessageBubbleProps {

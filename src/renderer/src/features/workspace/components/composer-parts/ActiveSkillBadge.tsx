@@ -1,6 +1,6 @@
 import { Badge } from '@/components/ui/badge'
 import { Sparkles, Terminal, X } from 'lucide-react'
-import type { SlashCommand } from '../../hooks/useSlashCommands'
+import type { SlashCommand } from '@/hooks/useSlashCommands'
 
 interface ActiveSkillBadgeProps {
     skill: SlashCommand

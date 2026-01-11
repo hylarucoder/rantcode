@@ -2,9 +2,5 @@
 export {
   runClaudeCodeSDKStreaming,
   cancelClaudeCodeSDK,
-  testClaudeCodeSDK,
-  // 供应商配置测试函数（用于设置页面）
-  testClaudeVendor,
-  runClaudeOnce
+  runClaudeCodeSDKTest
 } from './runner'
-export type { ClaudeRunInput, ClaudeRunResult } from './runner'

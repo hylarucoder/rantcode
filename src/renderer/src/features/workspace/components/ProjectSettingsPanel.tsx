@@ -2,7 +2,7 @@ import { Settings, FolderOpen, GitBranch, Clock, Trash2, ExternalLink, Copy } fr
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
-import { useActiveVault } from '@/app/hooks'
+import { useActiveVault } from '@/hooks'
 import { useVaults } from '@/app/providers'
 
 export function ProjectSettingsPanel() {

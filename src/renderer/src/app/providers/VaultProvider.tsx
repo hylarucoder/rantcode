@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect } from 'react'
-import { useAppStore } from '@/app/state/appStore'
+import { useAppStore } from '@renderer/store'
 import { orpc } from '@/lib/orpcQuery'
 
 export const VaultContext = createContext<{ vaultId: string } | undefined>(undefined)

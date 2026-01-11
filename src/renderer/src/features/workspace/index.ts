@@ -13,18 +13,18 @@ export { AssistantMessageBubble } from './components/AssistantMessageBubble'
 export { UserMessageBubble } from './components/UserMessageBubble'
 export { ProjectSettingsPanel } from './components/ProjectSettingsPanel'
 
-export * from './hooks/useAgentRunner'
-export { useVaultChat, EMPTY_SESSIONS } from './hooks/useVaultChat'
-export * from './hooks/useVaultUI'
+export { useAgentRunner } from '@/hooks/useAgentRunner'
+export { useVaultChat, EMPTY_SESSIONS } from '@/hooks/useVaultChat'
+export { useVaultUI, useTimeDisplayMode } from '@/hooks/useVaultUI'
 
 // UI-only store for chat state
-export { useChatUIStore, EMPTY_CHAT_UI_STATE } from './state/chatUIStore'
-export * from './state/uiStore'
+export { useChatUIStore, EMPTY_CHAT_UI_STATE } from '@renderer/store'
+export * from '@renderer/store/uiStore'
 export * from './state/utils/messageUtils'
 
 // Query hooks
 export * from './api/sessionsQuery'
-export { useSessionEventStream, appendDeltaToMessage } from './api/useSessionEventStream'
+export { useSessionEventStream, appendDeltaToMessage } from '@/hooks/useSessionEventStream'
 
 export * from './types'
 

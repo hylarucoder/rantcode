@@ -21,8 +21,8 @@ import { useTopicPoolStore, selectProjectTopics } from '@/features/vault-topic-p
 import type { Thumbnail, ThumbnailStatus } from '@/features/workspace/types'
 import { ThumbnailGrid } from './ThumbnailGrid'
 import { UploadDialog } from './UploadDialog'
-import { useActiveVaultId } from '@/app/hooks/useActiveVault'
-import { useThumbnailsQuery, useUploadThumbnailMutation } from '../hooks'
+import { useActiveVaultId } from '@/hooks/useActiveVault'
+import { useThumbnailsQuery, useUploadThumbnailMutation } from '@/hooks'
 
 export interface ThumbnailPoolPanelProps {
   // No vaultId prop needed - auto-consumed from Context

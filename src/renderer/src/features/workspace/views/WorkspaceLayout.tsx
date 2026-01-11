@@ -23,8 +23,8 @@ import { fetchFile } from '@/features/docs/api/fs'
 import type { DocMeta } from '@/types'
 import { useQuickAssistantStore } from '@/features/quick-assistant'
 import { FS_BASE_KEYS } from '@shared/constants'
-import { useVaultUI } from '@/features/workspace/hooks/useVaultUI'
-import { useActiveVaultId } from '@/app/hooks'
+import { useVaultUI } from '@/hooks/useVaultUI'
+import { useActiveVaultId } from '@/hooks'
 
 /**
  * WorkspaceLayout - 项目工作区布局

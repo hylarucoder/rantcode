@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { Textarea } from '@/components/ui/textarea'
 import { FS_BASE_KEYS } from '@shared/constants'
 import type { RunnerRunOptions } from '@shared/types/webui'
-import { useSlashCommands, type SlashCommand } from '../hooks/useSlashCommands'
-import { useMenuState } from '../hooks/useMenuState'
-import { useFilePaths, MAX_SUGGESTIONS } from '../hooks/useFilePaths'
+import { useSlashCommands, type SlashCommand } from '@/hooks/useSlashCommands'
+import { useMenuState } from '@/hooks/useMenuState'
+import { useFilePaths, MAX_SUGGESTIONS } from '@/hooks/useFilePaths'
 import { fuzzySearch } from '@/lib/fuzzySearch'
 import {
   MentionMenu,

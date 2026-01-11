@@ -17,14 +17,13 @@ import {
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import {
-  parseAgentTrace,
-  type TraceSession,
-  type TraceEvent,
-  type ToolCallData,
-  type TodoItem
-} from '@/lib/logParsers'
-import { useRunnerLogStore } from '../state/runnerLogStore'
+import type {
+  TraceSession,
+  TraceEvent,
+  ToolCallData,
+  TodoItem
+} from '@shared/types/trace'
+import { useRunnerLogStore, useRunnerTraceStore } from '@renderer/store'
 import { humanizeDuration } from '@shared/utils/humanize'
 
 function CollapsibleText({ text, lines = 80 }: { text: string; lines?: number }) {
@@ -332,11 +331,16 @@ function TraceEventItem({ ev }: { ev: TraceEvent }) {
 }
 
 export default function AgentTraceTimeline() {
+  // 使用从 main 解析好的 trace 数据
+  const sessions = useRunnerTraceStore((state) => state.sessions)
+  const clearTrace = useRunnerTraceStore((state) => state.clear)
+  // 仅用于下载原始日志
   const runnerLogs = useRunnerLogStore((state) => state.entries)
   const clearLogs = useRunnerLogStore((state) => state.clear)
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const [stickToBottom, setStickToBottom] = useState(true)
 
+  // 拼接原始日志用于下载
   const joined = useMemo(() => {
     if (!Array.isArray(runnerLogs) || runnerLogs.length === 0) return ''
     let out = ''
@@ -351,24 +355,8 @@ export default function AgentTraceTimeline() {
     return out
   }, [runnerLogs])
 
-  const { sessions, error } = useMemo(() => {
-    if (!joined) {
-      return { sessions: [] as TraceSession[], error: null as string | null }
-    }
-    try {
-      const parsed = parseAgentTrace(joined)
-      return { sessions: parsed, error: null as string | null }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err)
-      return {
-        sessions: [] as TraceSession[],
-        error: msg || 'Failed to parse agent trace'
-      }
-    }
-  }, [joined])
-
   const totalEvents = useMemo(
-    () => sessions.reduce((acc, s) => acc + s.events.length, 0),
+    () => sessions.reduce((acc: number, s: TraceSession) => acc + s.events.length, 0),
     [sessions]
   )
 
@@ -411,7 +399,7 @@ export default function AgentTraceTimeline() {
           <span className="text-xs">{totalEvents} events</span>
         </div>
         <div className="ml-auto inline-flex items-center gap-2">
-          <Button size="sm" variant="secondary" onClick={() => clearLogs()}>
+          <Button size="sm" variant="secondary" onClick={() => { clearLogs(); clearTrace() }}>
             Clear
           </Button>
           <a
@@ -433,22 +421,19 @@ export default function AgentTraceTimeline() {
         </div>
       </div>
 
-      {error && (
-        <Card className="border-red-500/40 bg-red-50/30 p-2 text-sm text-red-700">{error}</Card>
-      )}
 
       <div ref={scrollRef} className="relative flex-1 overflow-auto pr-1">
-        {sessions.map((s, idx) => (
+        {sessions.map((s: TraceSession, idx: number) => (
           <div key={idx} className="mb-6">
             <div className="mb-1 text-xs text-muted-foreground">
               Session {idx + 1} — {s.meta.model || 'model'} — {s.meta.contextId || 'id'}
             </div>
-            {s.events.map((ev, i) => (
+            {s.events.map((ev: TraceEvent, i: number) => (
               <TraceEventItem key={`${s.meta.contextId ?? idx}-${i}`} ev={ev} />
             ))}
           </div>
         ))}
-        {sessions.length === 0 && !error && (
+        {sessions.length === 0 && (
           <div className="text-sm text-muted-foreground">No events parsed.</div>
         )}
 

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
-import { useSfx } from '@/shared/hooks/useSfx'
+import { useSfx } from '@/hooks/useSfx'
 import type { SfxKey } from '@/sound/soundManager'
 
 import { readAsDataURL } from '../lib'

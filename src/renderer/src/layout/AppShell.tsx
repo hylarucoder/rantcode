@@ -24,7 +24,7 @@ import {
 import { useVaults } from '@/app/providers'
 import { useAppStore } from '@/app/state'
 import { setRootDarkWithNoTransition } from '@/lib/theme'
-import { useSfx } from '@/shared/hooks/useSfx'
+import { useSfx } from '@/hooks/useSfx'
 import {
   useGeneralSettingsQuery,
   useSetGeneralSettingsMutation

@@ -12,5 +12,5 @@ export {
   useUpdateThumbnailMutation,
   useDeleteThumbnailMutation,
   thumbnailKeys
-} from './hooks'
+} from '@/hooks'
 

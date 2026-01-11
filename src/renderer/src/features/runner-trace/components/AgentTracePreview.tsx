@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { useActiveVaultId } from '@/app/hooks/useActiveVault'
-import { fetchFile } from '@/features/docs'
-import { parseAgentTrace, type TraceSession } from '@/lib/logParsers'
-import { useAutoScrollBottom } from '@/shared/hooks/useAutoScroll'
+import { useActiveVaultId } from '@/hooks/useActiveVault'
+import type { TraceSession } from '@shared/types/trace'
+import { useAutoScrollBottom } from '@/hooks/useAutoScroll'
 import { FS_BASE_KEYS } from '@shared/constants'
+import { orpc } from '@/lib/orpcQuery'
 
 import { TraceEventItem } from './TraceEventItem'
 
@@ -24,8 +24,12 @@ export default function AgentTracePreview() {
       setLoading(true)
       setError(null)
       try {
-        const file = await fetchFile({ base: FS_BASE_KEYS.VAULT_ROOT, path: 'conversation.log', vaultId })
-        const parsed = parseAgentTrace(file.content || '')
+        // 调用 main 进程解析好的 trace 数据
+        const parsed = await (orpc.trace.readParsed as { call: (o: { base?: string; path: string; vaultId?: string }) => Promise<TraceSession[]> }).call({
+          base: FS_BASE_KEYS.VAULT_ROOT,
+          path: 'conversation.log',
+          vaultId
+        })
         setSessions(parsed)
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err)

@@ -27,7 +27,7 @@ import {
     DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
-import { useAllProjects } from '../hooks/useAllProjects'
+import { useAllProjects } from '@/hooks/useAllProjects'
 import type { ActiveProject } from '@/features/vault-dashboard/types/para'
 
 type ProjectStatus = 'all' | 'in-progress' | 'planning' | 'review' | 'done'

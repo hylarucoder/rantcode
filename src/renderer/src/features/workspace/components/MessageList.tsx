@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { useAutoScrollBottom } from '@/shared/hooks/useAutoScroll'
+import { useAutoScrollBottom } from '@/hooks/useAutoScroll'
 import type { Message as BaseMessage } from '@/features/workspace/types'
 
 /**

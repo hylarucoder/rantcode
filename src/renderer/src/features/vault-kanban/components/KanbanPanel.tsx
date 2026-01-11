@@ -11,11 +11,11 @@ import { FileText } from 'lucide-react'
 
 import type { Task } from '@shared/schemas/task'
 
-import { useActiveVaultId } from '@/app/hooks/useActiveVault'
+import { useActiveVaultId } from '@/hooks/useActiveVault'
 import { DocDrawer } from '@/components/DocDrawer'
-import { useDocsTreeAutoRefetch, useDocsWatcher } from '@/features/docs/state/docsStore'
+import { useDocsTreeAutoRefetch, useDocsWatcher } from '@renderer/store'
 
-import { useKanbanDnd, useKanbanFilters, useKanbanTasks } from '../hooks'
+import { useKanbanDnd, useKanbanFilters, useKanbanTasks } from '@/hooks'
 import { KanbanBoard } from './KanbanBoard'
 import { KanbanEmptyState } from './KanbanEmptyState'
 import { KanbanFilterBar } from './KanbanFilterBar'

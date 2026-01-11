@@ -19,10 +19,6 @@ export function useSetClaudeVendorsMutation() {
   return useMutation(orpc.vendors.setClaudeCode.mutationOptions())
 }
 
-export function useTestClaudeVendorMutation() {
-  return useMutation(orpc.vendors.testClaudeCode.mutationOptions())
-}
-
 export function useRunClaudePromptMutation() {
   return useMutation(orpc.vendors.runClaudePrompt.mutationOptions())
 }

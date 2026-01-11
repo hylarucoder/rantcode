@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { parseAgentTrace, type TraceSession } from '@/lib/logParsers'
-import { useAutoScrollBottom } from '@/shared/hooks/useAutoScroll'
+import type { TraceSession } from '@shared/types/trace'
+import { useAutoScrollBottom } from '@/hooks/useAutoScroll'
 import { cn } from '@/lib/utils'
 import { TraceEventItem } from './TraceEventItem'
+import { useRunnerTraceStore } from '@renderer/store'
 
 interface ExecLogEntry {
   id: string
@@ -25,29 +26,11 @@ export default function ExecAgentTrace({ logs }: { logs: ExecLogEntry[] }) {
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const [stickToBottom, setStickToBottom] = useState(true)
 
-  // Join logs stream into a single text in arrival order
-  const joined = useMemo(() => {
-    if (!Array.isArray(logs) || logs.length === 0) return ''
-    let out = ''
-    for (const entry of logs) {
-      const chunk = String(entry.text ?? '')
-      // Ensure line break boundaries when chunks are partial lines
-      if (out && !out.endsWith('\n') && !chunk.startsWith('\n')) out += '\n'
-      out += chunk
-    }
-    return out
-  }, [logs])
-
-  const sessions = useMemo(() => {
-    try {
-      return parseAgentTrace(joined || '')
-    } catch {
-      return []
-    }
-  }, [joined])
+  // 使用从 main 解析好的 trace 数据
+  const sessions = useRunnerTraceStore((state) => state.sessions)
 
   const totalEvents = useMemo(
-    () => sessions.reduce((acc, s) => acc + s.events.length, 0),
+    () => sessions.reduce((acc: number, s: TraceSession) => acc + s.events.length, 0),
     [sessions]
   )
 
@@ -68,7 +51,7 @@ export default function ExecAgentTrace({ logs }: { logs: ExecLogEntry[] }) {
 
   return (
     <div ref={scrollRef} className="max-h-64 overflow-auto">
-      {sessions.map((s, idx) => (
+      {sessions.map((s: TraceSession, idx: number) => (
         <SessionTraceBlock key={idx} session={s} index={idx} />
       ))}
       {sessions.length === 0 && (
@@ -93,3 +76,4 @@ export default function ExecAgentTrace({ logs }: { logs: ExecLogEntry[] }) {
     </div>
   )
 }
+

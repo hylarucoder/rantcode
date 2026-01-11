@@ -2,7 +2,7 @@
 export * from './components'
 
 // Hooks
-export * from './hooks'
+export * from '@/hooks'
 
 // API hooks
 export * from './api/hooks'

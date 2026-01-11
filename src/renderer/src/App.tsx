@@ -3,7 +3,7 @@ import AppShell from '@/layout/AppShell'
 import { Toaster } from '@/components/ui/sonner'
 import { VaultsProvider } from '@/app/providers'
 import { useRunnerLogSubscription } from '@/features/runner-trace'
-import { useLanguageSync } from '@/shared/hooks/useLanguageSync'
+import { useLanguageSync } from '@/hooks/useLanguageSync'
 import { SettingsPage, VaultsPage, VaultPage, PromptsPage } from '@/pages'
 import NotFound from '@/components/NotFound'
 

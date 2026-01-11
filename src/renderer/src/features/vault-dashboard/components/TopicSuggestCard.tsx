@@ -10,7 +10,7 @@ import { Lightbulb, Plus, Sparkles, Star, Wand2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { useTopicSuggestions } from '@/features/vault-dashboard/hooks/useTopicSuggestions'
+import { useTopicSuggestions } from '@/hooks/useTopicSuggestions'
 import { cn } from '@/lib/utils'
 
 export function TopicSuggestCard() {

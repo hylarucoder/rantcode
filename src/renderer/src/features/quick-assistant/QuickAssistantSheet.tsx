@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 
 import { QuickAssistantContent } from './components/QuickAssistantContent'
-import { useQuickAssistantStore } from './state/assistantStore'
+import { useQuickAssistantStore } from '@renderer/store'
 
 /**
  * QuickAssistantSheet - 全局对话面板

@@ -5,7 +5,6 @@ export { SortableTopicCard, TopicCardOverlay } from './components/TopicCard'
 export { NewTopicDialog } from './components/NewTopicDialog'
 export { EditTopicDialog } from './components/EditTopicDialog'
 
-export { useTopicPoolStore, selectProjectTopics } from './state/topicPoolStore'
-export { EMPTY_TOPICS } from './state/topicPoolStore'
+export { useTopicPoolStore, selectProjectTopics, EMPTY_TOPICS } from '@renderer/store'
 
 export { parseTopicMDX, generateTopicMDX } from './utils/topicParser'

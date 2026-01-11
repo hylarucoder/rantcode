@@ -4,7 +4,7 @@ import { Loader2, Square, ExternalLink } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { useRunningTasks, type RunningTask } from '@/shared/hooks/useRunningTasks'
+import { useRunningTasks, type RunningTask } from '@/hooks/useRunningTasks'
 import { useAppStore } from '@/app/state'
 
 /** 格式化运行时长 */

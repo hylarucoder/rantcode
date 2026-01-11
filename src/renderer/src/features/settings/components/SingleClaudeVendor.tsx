@@ -26,7 +26,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { SettingsCardHeader } from './SettingsCardHeader'
 import { SecretInput } from './SecretInput'
 import { TestOutputPanel } from './TestOutputPanel'
-import { useVendorConfig, useVendorTest } from '../hooks'
+import { useVendorConfig, useVendorTest } from '@/hooks'
 import {
   ClaudeVendorConfig,
   VENDOR_COLORS,
@@ -71,7 +71,6 @@ export default function SingleClaudeVendor({
     binForSave,
     canPersist,
     tokenValue,
-    tokenKey,
     onTestComplete: (ok) => {
       updateField('lastTestAt', Date.now())
       updateField('lastTestOk', ok)
@@ -325,6 +324,7 @@ export default function SingleClaudeVendor({
             testOutput={testOutput}
             testError={testError}
           />
+
         </UIForm>
       </CardContent>
     </Card>

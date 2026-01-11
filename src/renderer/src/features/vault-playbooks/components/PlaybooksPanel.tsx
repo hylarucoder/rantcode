@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import { PLAYBOOKS, type PlaybookDefinition } from '@shared/playbooks'
 import { useQuickAssistantStore } from '@/features/quick-assistant'
-import { useActiveVaultId } from '@/app/hooks'
+import { useActiveVaultId } from '@/hooks'
 import { MasterDetailPanel } from '@/components/layout/MasterDetailPanel'
 
 // ─────────────────────────────────────────────────────────────────────────────
