@@ -1,8 +1,9 @@
 import path from 'node:path'
 import fs from 'node:fs/promises'
 import { constants as fsConstants } from 'node:fs'
-import { spawn } from 'node:child_process'
-import type { Runner } from '../../shared/runners'
+import type { Runner } from '@shared/runners'
+import { CLAUDE_VENDOR_CONFIGS } from '@shared/config/claudeVendors'
+
 
 export type { Runner }
 
@@ -17,6 +18,11 @@ interface RunnerConfig {
 
 const isWin = process.platform === 'win32'
 
+// Shared binary configuration for all claude-code variants
+const CLAUDE_CODE_BINARIES = isWin
+  ? ['claude-code.exe', 'claude.exe', 'claude-code', 'claude']
+  : ['claude-code', 'claude']
+
 const RUNNER_CONFIGS: Record<Runner, RunnerConfig> = {
   codex: {
     binaries: isWin
@@ -25,41 +31,33 @@ const RUNNER_CONFIGS: Record<Runner, RunnerConfig> = {
     envOverride: 'CODEX_BIN',
     displayName: 'Codex'
   },
-  // 所有 claude-code 相关 runner 都使用 Agent SDK 模式
+  // All claude-code related runners use Agent SDK mode
   'claude-code': {
-    binaries: isWin
-      ? ['claude-code.exe', 'claude.exe', 'claude-code', 'claude']
-      : ['claude-code', 'claude'],
+    binaries: CLAUDE_CODE_BINARIES,
     envOverride: 'CLAUDE_CODE_BIN',
     displayName: 'Claude Code',
     tokenEnvKey: 'official'
   },
   'claude-code-glm': {
-    binaries: isWin
-      ? ['claude-code.exe', 'claude.exe', 'claude-code', 'claude']
-      : ['claude-code', 'claude'],
+    binaries: CLAUDE_CODE_BINARIES,
     envOverride: 'CLAUDE_CODE_BIN',
     displayName: 'Claude Code (GLM)',
-    baseUrl: 'https://open.bigmodel.cn/api/anthropic',
-    tokenEnvKey: 'glm'
+    baseUrl: CLAUDE_VENDOR_CONFIGS.glm.baseUrl,
+    tokenEnvKey: CLAUDE_VENDOR_CONFIGS.glm.tokenEnvKey
   },
   'claude-code-kimi': {
-    binaries: isWin
-      ? ['claude-code.exe', 'claude.exe', 'claude-code', 'claude']
-      : ['claude-code', 'claude'],
+    binaries: CLAUDE_CODE_BINARIES,
     envOverride: 'CLAUDE_CODE_BIN',
     displayName: 'Claude Code (Kimi)',
-    baseUrl: 'https://api.moonshot.cn/anthropic',
-    tokenEnvKey: 'kimi'
+    baseUrl: CLAUDE_VENDOR_CONFIGS.kimi.baseUrl,
+    tokenEnvKey: CLAUDE_VENDOR_CONFIGS.kimi.tokenEnvKey
   },
   'claude-code-minimax': {
-    binaries: isWin
-      ? ['claude-code.exe', 'claude.exe', 'claude-code', 'claude']
-      : ['claude-code', 'claude'],
+    binaries: CLAUDE_CODE_BINARIES,
     envOverride: 'CLAUDE_CODE_BIN',
-    displayName: 'Claude Code (MiniMax)',
-    baseUrl: 'https://api.minimax.chat/v1/text/chatcompletion_v2',
-    tokenEnvKey: 'minmax'
+    displayName: 'Claude Code (Minimax)',
+    baseUrl: CLAUDE_VENDOR_CONFIGS.minimax.baseUrl,
+    tokenEnvKey: CLAUDE_VENDOR_CONFIGS.minimax.tokenEnvKey
   },
   'kimi-cli': {
     binaries: isWin
@@ -71,10 +69,6 @@ const RUNNER_CONFIGS: Record<Runner, RunnerConfig> = {
 }
 
 export { RUNNER_CONFIGS }
-
-// 兼容性导出
-/** @deprecated 使用 RUNNER_CONFIGS 代替 */
-export const AGENT_CONFIGS = RUNNER_CONFIGS
 
 export interface DetectResult {
   name: Runner
@@ -170,49 +164,10 @@ async function resolveRealExecutable(candidate: string): Promise<string> {
   return candidate
 }
 
-async function getVersion(executablePath: string): Promise<string | undefined> {
-  const tryArgsList: string[][] = [['--version'], ['version'], ['-v']]
-  for (const args of tryArgsList) {
-    const out = await trySpawnForVersion(executablePath, args)
-    if (out) return out
-  }
-  return undefined
-}
+import { getVersionWithFallback } from './utils/spawnUtils'
 
-async function trySpawnForVersion(bin: string, args: string[]): Promise<string | undefined> {
-  try {
-    const child = spawn(bin, args, {
-      stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...process.env, NO_COLOR: '1' }
-    })
-    let out = ''
-    let errOut = ''
-    child.stdout.setEncoding('utf8')
-    child.stderr.setEncoding('utf8')
-    child.stdout.on('data', (d) => (out += String(d)))
-    child.stderr.on('data', (d) => (errOut += String(d)))
-    const result: string | undefined = await new Promise((resolve) => {
-      const timer = setTimeout(() => {
-        try {
-          child.kill()
-        } catch {}
-        const text = (out || errOut || '').trim()
-        resolve(text || undefined)
-      }, 1500)
-      child.on('close', () => {
-        clearTimeout(timer)
-        const text = (out || errOut || '').trim()
-        resolve(text || undefined)
-      })
-      child.on('error', () => {
-        clearTimeout(timer)
-        resolve(undefined)
-      })
-    })
-    return result
-  } catch {
-    return undefined
-  }
+async function getVersion(executablePath: string): Promise<string | undefined> {
+  return getVersionWithFallback(executablePath)
 }
 
 export async function detect(runner: Runner): Promise<DetectResult> {

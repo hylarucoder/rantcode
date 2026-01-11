@@ -58,7 +58,7 @@ owner: human
 
 - **工具**：Playwright（可针对 web renderer）、或 Spectron/Playwright + Electron。
 - **场景**：
-  1. 启动 renderer，加载 demo workspace（使用 fixture 项目）。
+  1. 启动 renderer，加载 demo workspace（使用 fixture Vault）。
   2. 在 SpecExplorer 中点选文件，确认右侧预览更新并记住 tab 状态。
   3. 发送一次 mock Codex 请求（或模拟对话输入），验证 messages/右侧日志展示。
   4. 刷新应用（或关闭重开）后，之前的 `rightTab`、`selectedDocPath` 状态仍保持。

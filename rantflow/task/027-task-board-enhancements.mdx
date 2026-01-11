@@ -69,15 +69,15 @@ owner: AI
 ## 技术实现说明
 
 ### 核心组件
-- **KanbanPanel**: 主要看板组件，位于 `src/renderer/src/features/workspace/components/KanbanPanel.tsx`
+- **KanbanPanel**: 主要看板组件，位于 `src/renderer/src/features/workspace-kanban/components/KanbanPanel.tsx`
 - **DocDrawer**: 文档预览抽屉，用于查看任务详情
-- **全局聊天集成**: 通过 `useGlobalChatStore` 创建新任务
+- **快速助手集成**: 通过 `useQuickAssistantStore` 创建新任务
 
 ### 新建任务流程
 1. 用户点击"新建任务"按钮，打开对话框
 2. 填写任务描述、选择状态、优先级、负责人
 3. 点击"发送到聊天"，自动构建详细提示词
-4. 打开全局聊天窗口，AI 根据提示词创建任务文档
+4. 打开快速助手窗口，AI 根据提示词创建任务文档
 5. 文件系统监听器检测到新文件，自动刷新看板
 
 ### 文件监听机制

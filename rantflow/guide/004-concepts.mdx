@@ -4,30 +4,103 @@ status: completed
 owner: human
 ---
 
-# 核心概念
+# 核心概念快速参考
 
-## Runner vs Agent
+> 完整术语定义详见 [术语标准](/rantflow/spec/001-terminology.mdx)。
+
+## 产品概念（面向内容创作者）
+
+### Topic vs Thumbnail
+
+| 概念 | 描述 | 状态 |
+|------|------|------|
+| **Topic** | 选题，管理"做什么"的决策 | idea/validated/scheduled/in-progress/published/archived |
+| **Thumbnail** | 缩略图，管理视频封面设计 | draft/candidate/selected/archived |
+
+### Prompt 类型与场景
+
+| 类型 | 场景 |
+|------|------|
+| **youtube** | 视频制作 |
+| **personal** | 个人写作 |
+| **copywriting** | 文案撰写 |
+| **video-making** | 视频制作 |
+| **generate-idea** | 选题生成 |
+| **general** | 通用辅助 |
+
+### ActivityView 视图说明
+
+| 视图 | 主要用途 | 分类 |
+|------|----------|------|
+| `dashboard` | 创作总览、选题推荐 | 核心功能 |
+| `kanban` | 任务进度管理 | 核心功能 |
+| `prompts` | 提示词模板库 | 核心功能 |
+| `topic-pool` | 选题管理 | 核心功能 |
+| `thumbnail-pool` | 封面设计 | 核心功能 |
+| `docs` | rantflow/ 文档查看 | 辅助工具 |
+| `git` | 版本控制与代码审查 | 辅助工具 |
+| `settings` | 配置管理 | 系统设置 |
+
+### 选题状态流转
+
+```
+idea → validated → scheduled → in-progress → published → archived
+ 想法    已验证      已排期     制作中      已发布     已归档
+```
+
+### 缩略图状态流转
+
+```
+draft → candidate → selected
+ 草稿    候选中      已选用
+```
+
+### Vault 结构（PARA 方法）
+
+```
+Vault/
+├── 000-Inbox/        # 灵感收集
+├── 001-Projects/     # 进行中的项目
+├── 002-Areas/        # 持续关注的领域
+├── 003-Resources/    # 参考资料
+└── 004-Archives/     # 已完成的项目
+```
+
+---
+
+## 技术实现概念（面向开发者）
+
+> **本节内容仅面向开发者**，技术实现详见相关设计文档。
+
+### Runner vs Agent
 
 | 概念 | 描述 |
 |------|------|
-| **Runner** | 技术层 - CLI 执行器 (codex, claude-code-glm, claude-code-kimi 等) |
-| **Agent** | 业务层 - 用户可配置的助手，包含系统提示词 (analyst, architect, developer, tester, general) |
+| **Runner** | 底层 CLI 执行器 (codex, claude-code, claude-code-glm, claude-code-kimi 等) |
+| **Agent** | 业务层助手，包含系统提示词 (analyst, architect, developer, tester, general) |
 
-## Session vs Message
+### Session vs Message
 
 | 概念 | 描述 |
 |------|------|
-| **Session** | 聊天线程，包含 `runnerContexts` map 用于 per-runner 上下文持久化 |
+| **Session** | 对话线程，包含 `runnerContexts` map 用于 per-runner 上下文持久化 |
 | **Message** | 单条消息，包含 `traceId` 链接到 RunnerEvent 流 |
 
-## 核心实体
+### traceId vs contextId
 
-详见 [核心实体规范](/rantflow/spec/003-core-entities.mdx)：
-- Session, Message, Runner
-- traceId, contextId
+| 概念 | 描述 |
+|------|------|
+| **traceId** | 单次执行的追踪标识 |
+| **contextId** | Runner CLI 上下文标识，用于跨执行续写 |
 
-## oRPC 契约
+## 相关文档
 
-详见 [oRPC 契约规范](/rantflow/spec/008-orpc-contract.mdx)：
-- 所有 API 端点定义
-- 输入输出 schema
+### 产品文档
+- [产品概念](/rantflow/overview/001-concepts.mdx) - 完整的产品心智模型
+- [使用场景](/rantflow/overview/002-use-cases.mdx) - 典型用户场景
+- [术语标准](/rantflow/spec/001-terminology.mdx) - 统一术语定义
+
+### 技术文档
+- [核心实体规范](/rantflow/spec/005-core-entities.mdx) - Session, Message, Runner 详细规范
+- [Agent 与 Runner 设计](/rantflow/design/001-agents-design.mdx) - 技术架构设计
+- [oRPC 契约规范](/rantflow/spec/010-orpc-contract.mdx) - API 端点定义

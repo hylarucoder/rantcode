@@ -1,0 +1,421 @@
+---
+title: 术语标准
+status: completed
+owner: human
+---
+
+# 术语标准
+
+> 本文档定义 rantnote 项目的统一术语标准，是所有文档和代码的术语来源。
+
+---
+
+## 概述
+
+rantnote 的术语分为两个层次：
+
+| 层次 | 说明 | 受众 |
+|------|------|------|
+| **产品概念** | 面向内容创作者的应用层概念 | 所有用户 |
+| **技术概念** | 面向开发者的实现层概念 | 仅开发者 |
+
+**设计理念**：rantnote 是一个**内容创作工具**，底层使用 AI 编程助手作为实现细节。用户只需要了解产品概念即可使用，技术概念仅供开发者参考。
+
+---
+
+## 一、产品概念
+
+### 1.1 Vault / 内容库
+
+用户的内容创作空间，通常对应一个 Obsidian 笔记库或文档目录。
+
+| 属性 | 类型 | 说明 |
+|------|------|------|
+| `id` | `string` | 唯一标识 |
+| `name` | `string` | 内容库名称 |
+| `repoPath` | `string` | 本地路径 |
+
+**典型结构**（PARA 方法）：
+```
+Vault/
+├── 000-Inbox/        # 灵感收集
+├── 001-Projects/     # 进行中的项目
+├── 002-Areas/        # 持续关注的领域
+├── 003-Resources/    # 参考资料
+└── 004-Archives/     # 已完成的项目
+```
+
+**用途**：存储选题、脚本、素材等创作资产。
+
+> **注意**：数据库中字段名为 `project_id`（历史遗留），代码中使用 `vaultId`
+
+### 1.2 Workspace / 工作区
+
+创作工作区的 UI 容器，包含多个活动视图。
+
+**包含内容**：
+- 文档浏览
+- 选题/任务管理
+- 提示词管理
+- Git 版本控制
+
+### 1.3 Topic / 选题
+
+创作工作流中的核心概念，代表一个视频/文章的选题。
+
+| 属性 | 类型 | 说明 |
+|------|------|------|
+| `id` | `string` | 唯一标识 |
+| `title` | `string` | 选题标题 |
+| `status` | `TopicStatus` | 选题状态 |
+| `description` | `string` | 选题描述 |
+| `sourceType` | `TopicSource` | 选题来源 |
+| `thumbnailIds` | `string[]` | 关联的缩略图 ID 列表 |
+
+**TopicStatus**: `'idea' \| 'validated' \| 'scheduled' \| 'in-progress' \| 'published' \| 'archived'`
+
+**TopicSource**: `'inbox' \| 'transcript' \| 'manual' \| 'ai-suggested'`
+
+**状态流转**：
+```
+idea → validated → scheduled → in-progress → published → archived
+ 想法    已验证      已排期     制作中      已发布     已归档
+```
+
+### 1.4 Thumbnail / 缩略图
+
+视频封面的设计方案。
+
+| 属性 | 类型 | 说明 |
+|------|------|------|
+| `id` | `string` | 唯一标识 |
+| `title` | `string` | 标题 |
+| `status` | `ThumbnailStatus` | 缩略图状态 |
+| `imagePath` | `string` | 图片路径 |
+| `topicId` | `string` | 关联的选题 ID |
+
+**ThumbnailStatus**: `'draft' \| 'candidate' \| 'selected' \| 'archived'`
+
+**状态流转**：
+```
+draft → candidate → selected
+ 草稿    候选中      已选用
+```
+
+### 1.5 Prompt / 提示词模板
+
+可复用的 AI 提示词模板，用于辅助创作。
+
+| 属性 | 类型 | 说明 |
+|------|------|------|
+| `id` | `string` | 唯一标识 |
+| `purpose` | `string` | 提示词目的/标题 |
+| `type` | `PromptType` | 类型/平台 |
+| `useCase` | `PromptUseCase` | 应用场景 |
+| `content` | `string` | 提示词内容 |
+
+**PromptType**: `'youtube' \| 'personal'`
+
+- `youtube`: YouTube 视频创作
+- `personal`: 个人笔记/写作
+
+**PromptUseCase**: `'copywriting' \| 'video-making' \| 'generate-idea' \| 'general'`
+
+- `copywriting`: 文案撰写
+- `video-making`: 视频制作
+- `generate-idea`: 选题生成
+- `general`: 通用辅助
+
+### 1.6 ActivityView / 活动视图
+
+Workspace 中的不同功能视图。
+
+| 视图 | 说明 | 主要用途 |
+|------|------|----------|
+| `dashboard` | 仪表盘 | 创作总览、选题推荐 |
+| `kanban` | 任务看板 | 任务进度追踪 |
+| `prompts` | 提示词管理 | 提示词模板库 |
+| `topic-pool` | 选题池 | 选题管理与筛选 |
+| `thumbnail-pool` | 缩略图池 | 封面设计与选择 |
+| `docs` | 文档浏览 | rantflow/ 文档查看 |
+| `git` | Git 变更 | 版本控制与代码审查 |
+| `settings` | 设置 | 配置管理 |
+
+### 1.7 Task / 任务
+
+从 `rantflow/task/` 文档中提取的任务项，驱动看板视图。
+
+| 属性 | 类型 | 说明 |
+|------|------|------|
+| `path` | `string` | 文档路径 |
+| `title` | `string` | 任务标题 |
+| `status` | `string` | 任务状态 |
+| `owner` | `string` | 负责人 |
+| `priority` | `string` | 优先级 |
+| `due` | `string` | 截止日期 |
+
+### 1.8 Document / 文档
+
+`rantflow/` 目录下的 Markdown 文档。
+
+| 分类 | 说明 |
+|------|------|
+| `overview/` | 产品概念、方法论（选题、素材分析） |
+| `design/` | 设计文档、RFC |
+| `spec/` | 技术实现规范 |
+| `task/` | 任务文档 |
+
+### 1.9 File / 文件
+
+文件系统中的文件，用于浏览和编辑。
+
+---
+
+## 二、技术概念
+
+> **本节内容仅面向开发者，普通用户无需了解。**
+
+### 2.1 Runner / 执行器
+
+底层 CLI 工具，负责实际调用 AI 助手。
+
+**类型定义**：
+```ts
+type Runner =
+  | 'codex'              // OpenAI Codex CLI
+  | 'claude-code'        // Claude Code（官方）
+  | 'claude-code-glm'    // Claude Code + GLM
+  | 'claude-code-kimi'   // Claude Code + Kimi
+  | 'claude-code-minimax'// Claude Code + MiniMax
+  | 'kimi-cli'           // Kimi CLI
+```
+
+**职责**：
+- 接收 prompt
+- 执行代码任务
+- 产生事件流（`RunnerEvent`）
+- 管理上下文（`contextId`）
+
+### 2.2 Agent / 助手
+
+业务层概念，定义角色职责和 System Prompt。
+
+| 预设 Agent | 说明 |
+|-----------|------|
+| `general` | 通用助手 |
+| `analyst` | 需求分析 Agent |
+| `architect` | 架构 Agent |
+| `developer` | 开发 Agent |
+| `tester` | 测试 Agent |
+
+**关系**：Agent 通过 Runner 执行任务。
+
+### 2.3 Session / 会话
+
+对话线程，用于组织多轮 AI 交互。
+
+| 属性 | 类型 | 说明 |
+|------|------|------|
+| `id` | `string` | 唯一标识 |
+| `title` | `string` | 会话标题 |
+| `messages` | `Message[]` | 消息列表 |
+| `runnerContexts` | `RunnerContextMap` | 各 Runner 的上下文标识映射 |
+
+### 2.4 traceId / 追踪标识
+
+一次执行的唯一标识，用于关联 `RunnerEvent` 流。
+
+| 特性 | 说明 |
+|------|------|
+| 格式 | UUID 字符串 |
+| 作用域 | 单次执行 |
+| 关联 | `Message.traceId` → `RunnerEvent.traceId` |
+
+### 2.5 contextId / 上下文标识
+
+Runner CLI 的会话上下文标识，用于上下文续写。
+
+| 特性 | 说明 |
+|------|------|
+| 来源 | Runner 返回的 `context` 事件 |
+| 存储 | `Session.runnerContexts[runner]` |
+| 用途 | 切换回 Runner 时恢复对话上下文 |
+
+### 2.6 RunnerEvent / 执行事件
+
+Runner 执行过程中产生的事件流。
+
+```ts
+type RunnerEvent =
+  | { type: 'start'; traceId: string; command: string[]; cwd: string }
+  | { type: 'log'; traceId: string; stream: 'stdout' | 'stderr'; data: string }
+  | { type: 'exit'; traceId: string; code: number | null; signal: string | null; durationMs: number }
+  | { type: 'context'; traceId: string; contextId: string }
+  | { type: 'error'; traceId: string; message: string }
+  | { type: 'text'; traceId: string; text: string; delta?: boolean }
+  | { type: 'claude_message'; traceId: string; messageType: string; content?: string; raw: unknown }
+```
+
+---
+
+## 三、概念关系图
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                         Vault                                │
+│                                                              │
+│  创作工作流                                                  │
+│  ├── Topic (选题) ── Thumbnail (缩略图)                    │
+│  ├── Task (任务)                                            │
+│  ├── Prompt (提示词模板)                                    │
+│  └── Document (rantflow/ 文档)                              │
+│                                                              │
+│  文件系统                                                    │
+│  └── File                                                  │
+│                                                              │
+│  活动视图 (ActivityView)                                     │
+│  ├── dashboard (仪表盘)                                     │
+│  ├── kanban (看板)                                          │
+│  ├── prompts (提示词管理)                                    │
+│  ├── topic-pool (选题池)                                    │
+│  ├── thumbnail-pool (缩略图池)                              │
+│  ├── docs (文档浏览)  ← 辅助工具                            │
+│  ├── git (版本控制)    ← 辅助工具                            │
+│  └── settings (设置)                                        │
+└─────────────────────────────────────────────────────────────┘
+              ↓ (底层实现)
+┌─────────────────────────────────────────────────────────────┐
+│                   技术实现层                                  │
+│                                                              │
+│  Runner: codex, claude-code-glm, claude-code-kimi, ...      │
+│  Agent: general, analyst, architect, developer, tester      │
+│  Session: 对话线程                                          │
+│  traceId: 执行追踪                                           │
+│  RunnerEvent: 执行事件                                      │
+│                                                              │
+└─────────────────────────────────────────────────────────────┘
+```
+
+**层级关系**：
+```
+产品层（用户可见）：
+  - 创作工作流: Vault, Topic, Thumbnail, Prompt
+  - 文档驱动: Task, Document, File
+  - 活动视图: ActivityView (8个视图)
+
+技术层（实现细节）：
+  - Runner, Agent, Session, traceId, RunnerEvent
+```
+
+---
+
+## 四、命名约定
+
+### 4.1 大小写规则
+
+| 类型 | 约定 | 示例 |
+|------|------|------|
+| 接口/类型 | `PascalCase` | `TopicStatus`, `ThumbnailStatus` |
+| 变量/属性 | `camelCase` | `thumbnailIds`, `sourceType` |
+| 常量/枚举 | `SCREAMING_SNAKE_CASE` | `MAX_LOG_SIZE` |
+| 数据库字段 | `snake_case` | `thumbnail_ids`, `source_type` |
+
+### 4.2 ID 命名
+
+| 概念 | ID 字段名 | 说明 |
+|------|-----------|------|
+| Vault | `vaultId` | 内容库 ID（数据库中为 `project_id`） |
+| Topic | `topicId` | 选题 ID |
+| Thumbnail | `thumbnailId` | 缩略图 ID |
+| 执行追踪 | `traceId` | 追踪 ID |
+| CLI 上下文 | `contextId` | 上下文 ID |
+
+### 4.3 集合命名
+
+| 概念 | 单数 | 复数 | 映射 |
+|------|------|------|------|
+| Topic | `topic` | `topics` | - |
+| Thumbnail | `thumbnail` | `thumbnails` | - |
+| Prompt | `prompt` | `prompts` | - |
+| Task | `task` | `tasks` | - |
+| Runner 上下文 | - | - | `runnerContexts: Record<Runner, contextId>` |
+
+### 4.4 已弃用术语
+
+| 旧术语 | 新术语/处理 | 说明 |
+|--------|-------------|------|
+| `Project` | `Vault` | 内容库实体 |
+| `projectId` | `vaultId` | 内容库 ID（数据库字段仍为 `project_id`） |
+| `View` | `ActivityView` | 活动视图类型 |
+
+---
+
+## 五、快速参考
+
+### 5.1 Topic vs Thumbnail
+
+| 概念 | 描述 | 状态 |
+|------|------|------|
+| **Topic** | 选题，管理"做什么"的决策 | idea/validated/scheduled/in-progress/published/archived |
+| **Thumbnail** | 缩略图，管理视频封面设计 | draft/candidate/selected/archived |
+
+### 5.2 选题状态流转
+
+```
+idea → validated → scheduled → in-progress → published → archived
+ 想法    已验证      已排期     制作中      已发布     已归档
+```
+
+### 5.3 Prompt 类型与场景
+
+| 类型 | 场景 |
+|------|------|
+| **youtube** | 视频制作 |
+| **personal** | 个人写作 |
+| **copywriting** | 文案撰写 |
+| **video-making** | 视频制作 |
+| **generate-idea** | 选题生成 |
+| **general** | 通用辅助 |
+
+### 5.4 ActivityView 视图说明
+
+| 视图 | 主要用途 | 分类 |
+|------|----------|------|
+| `dashboard` | 创作总览、选题推荐 | 核心功能 |
+| `kanban` | 任务进度管理 | 核心功能 |
+| `prompts` | 提示词模板库 | 核心功能 |
+| `topic-pool` | 选题管理 | 核心功能 |
+| `thumbnail-pool` | 封面设计 | 核心功能 |
+| `docs` | rantflow/ 文档查看 | 辅助工具 |
+| `git` | 版本控制与代码审查 | 辅助工具 |
+| `settings` | 配置管理 | 系统设置 |
+
+---
+
+## 六、相关文档
+
+| 文档 | 说明 |
+|------|------|
+| [创作者工作流规范](/rantflow/spec/015-creator-workflow.mdx) | Topic/Thumbnail/Task 详细规范 |
+| [创作者 UI 规范](/rantflow/spec/012-creator-ui.mdx) | Prompt 管理 UI 规范 |
+| [产品概念](/rantflow/overview/001-concepts.mdx) | 产品心智模型 |
+| [使用场景](/rantflow/overview/002-use-cases.mdx) | 用户使用场景 |
+| [核心概念快速参考](/rantflow/guide/004-concepts.mdx) | 快速查找概念 |
+
+> **技术实现文档**（面向开发者）：
+> - [核心实体规范](/rantflow/spec/003-core-entities.mdx) - Runner/Session/Message 详细规范
+> - [Agent 与 Runner 设计](/rantflow/design/001-agents-design.mdx) - 分层架构设计
+> - [统一领域概念](/rantflow/task/028-unify-domain-concepts.mdx) - 术语重命名历史记录
+
+---
+
+## 七、变更日志
+
+| 日期 | 变更 |
+|------|------|
+| 2024-12-29 | **重大重构**：重新定位产品为"内容创作工具"，技术层概念不暴露给用户 |
+| 2024-12-29 | 新增创作工作流核心概念：Topic, Thumbnail, Prompt |
+| 2024-12-29 | Vault 重新定义为"内容库/Obsidian 笔记库" |
+| 2024-12-29 | ActivityView 视图保留并重新定位（docs/git 作为辅助工具） |
+| 2024-12-29 | Session/Message 移至技术层，不作为用户可见概念 |
+| 2024-12-29 | Runner/Agent 移至技术层，作为实现细节 |

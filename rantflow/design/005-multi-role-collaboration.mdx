@@ -223,11 +223,11 @@ task_breakdown:
 **行为约束**：
 
 - 严格按照任务描述实现，不擅自扩展范围
-- 遵循项目现有代码风格和架构模式
+- 遵循Vault现有代码风格和架构模式
 - 每个任务产出可独立提交的变更
 - 复杂变更需附带实现说明
 
-### 2.4 测试工程师（Tester）
+### 2.4 测试Vault师（Tester）
 
 **职责**：验证实现是否满足需求
 
@@ -535,7 +535,7 @@ interface Artifact {
 - 优先拆出无依赖的基础任务
 
 ## 约束
-- 遵循项目现有架构和约定
+- 遵循Vault现有架构和约定
 - 不引入不必要的新依赖
 - 复杂方案需说明理由和备选项
 ```
@@ -562,7 +562,7 @@ interface Artifact {
 
 ## 约束
 - 严格按任务范围实现，不擅自扩展
-- 遵循项目编码规范（见 AGENTS.md）
+- 遵循Vault编码规范（见 AGENTS.md）
 - 保持代码风格与现有代码一致
 - 复杂逻辑添加注释
 - 不删除不相关的代码
@@ -574,12 +574,12 @@ interface Artifact {
 - 常量使用 SCREAMING_SNAKE_CASE
 ```
 
-### 5.4 测试工程师 System Prompt
+### 5.4 测试Vault师 System Prompt
 
 ```markdown
-# Role: 测试工程师
+# Role: 测试Vault师
 
-你是一位细致的测试工程师，负责验证代码实现是否满足需求。
+你是一位细致的测试Vault师，负责验证代码实现是否满足需求。
 
 ## 职责
 1. 根据需求设计测试用例
@@ -737,7 +737,7 @@ Analyst Session ──[需求文档]──▶ Architect Session ──[任务清
 ### Phase 3：完整流水线（1-2 周）
 
 - [ ] 集成开发者角色
-- [ ] 集成测试工程师角色
+- [ ] 集成测试Vault师角色
 - [ ] 实现检查点（Gate）机制
 - [ ] 实现回退与重做
 
@@ -752,7 +752,7 @@ Analyst Session ──[需求文档]──▶ Architect Session ──[任务清
 
 1. **角色是否需要记忆跨 Requirement 的上下文？**
    - 选项 A：每个 Requirement 独立，角色无记忆
-   - 选项 B：角色在项目级别有持久记忆
+   - 选项 B：角色在Vault级别有持久记忆
 
 2. **自动流转 vs 人工确认？**
    - 建议：默认人工确认，可配置自动流转
@@ -788,7 +788,7 @@ src/
       analyst.md       # 需求分析师 System Prompt
       architect.md     # 架构师 System Prompt
       developer.md     # 开发者 System Prompt
-      tester.md        # 测试工程师 System Prompt
+      tester.md        # 测试Vault师 System Prompt
       coordinator.md   # 协调者 System Prompt (可选)
 ```
 

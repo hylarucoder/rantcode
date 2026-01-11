@@ -41,7 +41,7 @@ export type SessionsNamespace = {
   }
   update: {
     call: (input: {
-      projectId: string
+      vaultId: string
       sessionId: string
       title?: string
       runnerContexts?: RunnerContextMap

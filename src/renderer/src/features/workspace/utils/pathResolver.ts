@@ -31,4 +31,3 @@ export function resolveRelativePath(basePath: string, relativePath: string): str
 
   return resolvedParts.join('/')
 }
-

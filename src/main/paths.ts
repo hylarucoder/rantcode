@@ -1,30 +1,30 @@
 /**
  * 统一的配置路径管理
  *
- * 所有配置文件统一存放在 ~/.rantcode/ 目录下
- * 开发环境使用 ~/.rantcode-dev/ 避免污染正式数据
+ * 所有配置文件统一存放在 ~/.rantnote/ 目录下
+ * 开发环境使用 ~/.rantnote-dev/ 避免污染正式数据
  */
 import * as path from 'node:path'
 import * as os from 'node:os'
 import { app } from 'electron'
 
 /**
- * 获取 rantcode 配置根目录
+ * 获取 rantnote 配置根目录
  *
- * - 生产环境: ~/.rantcode/
- * - 开发环境: ~/.rantcode-dev/
+ * - 生产环境: ~/.rantnote/
+ * - 开发环境: ~/.rantnote-dev/
  */
 export function getConfigRoot(): string {
   const home = os.homedir()
   const isDev = !app.isPackaged || process.env.NODE_ENV !== 'production'
-  return path.join(home, isDev ? '.rantcode-dev' : '.rantcode')
+  return path.join(home, isDev ? '.rantnote-dev' : '.rantnote')
 }
 
 /**
  * 获取数据库文件路径
  */
 export function getDbPath(): string {
-  return path.join(getConfigRoot(), 'rantcode.db')
+  return path.join(getConfigRoot(), 'rantnote.db')
 }
 
 /**

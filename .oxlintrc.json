@@ -1,0 +1,31 @@
+{
+  "plugins": ["jsx-a11y", "react", "typescript", "import", "react-hooks", "unicorn", "oxc", "vitest", "node", "promise", "react-perf"],
+  "settings": {
+    "typescript": {
+      "ignoreTsconfigErrors": true
+    }
+  },
+  "rules": {
+    "react/button-has-type": "error",
+    "react-hooks/exhaustive-deps": "warn",
+    "react-hooks/rules-of-hooks": "error",
+    "react/no-array-index-key": "warn",
+    "react/no-unescaped-entities": "error",
+    "typescript/no-any": "warn",
+    "typescript/no-unsafe-assignment": "error",
+    "typescript/no-unsafe-member-access": "error",
+    "typescript/no-unsafe-call": "error",
+    "typescript/no-unsafe-return": "error",
+    "typescript/no-explicit-any": "warn",
+    "typescript/no-unused-vars": "error",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "import/order": "warn",
+    "import/no-duplicates": "error",
+    "import/no-unused-modules": "warn",
+    "no-debugger": "error",
+    "eqeqeq": "error",
+    "no-var": "error",
+    "prefer-const": "error"
+  }
+}

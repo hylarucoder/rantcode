@@ -18,7 +18,7 @@ function getInitialLanguage(): SupportedLng {
   return supportedLngs.includes(lang as SupportedLng) ? (lang as SupportedLng) : 'zh-CN'
 }
 
-i18n.use(initReactI18next).init({
+void i18n.use(initReactI18next).init({
   resources: {
     'zh-CN': { translation: zhCN },
     'en-US': { translation: enUS }

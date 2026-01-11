@@ -2,8 +2,11 @@ import { app, crashReporter, ipcMain } from 'electron'
 import { join } from 'path'
 import { promises as fs } from 'fs'
 import winston from 'winston'
-import 'winston-daily-rotate-file'
+import DailyRotateFile from 'winston-daily-rotate-file'
 import { getLogsPath } from './paths'
+import { getErrorMessage } from '@shared/utils/errorLike'
+import { z } from 'zod'
+import { IPC_LOG_TO_MAIN } from '@shared/constants/ipc'
 
 type LogLevel = 'error' | 'warn' | 'info' | 'http' | 'verbose' | 'debug' | 'silly'
 
@@ -14,6 +17,14 @@ export type LogPayload = {
   context?: Record<string, unknown>
   stack?: string
 }
+
+const logPayloadSchema = z.object({
+  level: z.enum(['error', 'warn', 'info', 'http', 'verbose', 'debug', 'silly']),
+  module: z.string().optional(),
+  message: z.string(),
+  context: z.record(z.string(), z.unknown()).optional(),
+  stack: z.string().optional()
+})
 
 let logger: winston.Logger | null = null
 
@@ -33,7 +44,9 @@ function getCrashExtra(): Record<string, string> | undefined {
 function buildLogger(): winston.Logger {
   const userLogs = getLogsPath()
   // ensure dir
-  fs.mkdir(userLogs, { recursive: true }).catch(() => {})
+  fs.mkdir(userLogs, { recursive: true }).catch((err: unknown) => {
+    console.error('Failed to create logs directory:', getErrorMessage(err))
+  })
 
   const { combine, timestamp, printf, colorize, splat, errors, json, metadata } = winston.format
 
@@ -53,35 +66,29 @@ function buildLogger(): winston.Logger {
 
   const fileFormat = combine(timestamp(), errors({ stack: true }), splat(), json())
 
-  const DailyRotate = (
-    winston.transports as unknown as {
-      DailyRotateFile: new (...args: unknown[]) => winston.transport
-    }
-  ).DailyRotateFile
-
   const transports: winston.transport[] = [
-    new DailyRotate({
+    new DailyRotateFile({
       filename: join(userLogs, 'app-%DATE%.log'),
       datePattern: 'YYYY-MM-DD',
       maxFiles: '14d',
       maxSize: '10m',
       zippedArchive: true,
-      level: process.env.RANTCODE_FILE_LOG_LEVEL || 'info',
+      level: process.env.RANTNOTE_FILE_LOG_LEVEL || 'info',
       format: fileFormat
     })
   ]
 
-  if (process.env.NODE_ENV !== 'production' || process.env.RANTCODE_CONSOLE_LOG === '1') {
+  if (process.env.NODE_ENV !== 'production' || process.env.RANTNOTE_CONSOLE_LOG === '1') {
     transports.push(
       new winston.transports.Console({
-        level: process.env.RANTCODE_CONSOLE_LOG_LEVEL || 'debug',
+        level: process.env.RANTNOTE_CONSOLE_LOG_LEVEL || 'debug',
         format: consoleFormat
       })
     )
   }
 
   return winston.createLogger({
-    level: (process.env.RANTCODE_LOG_LEVEL as LogLevel) || 'info',
+    level: (process.env.RANTNOTE_LOG_LEVEL as LogLevel) || 'info',
     defaultMeta: {
       pid: process.pid,
       process: 'main',
@@ -100,21 +107,19 @@ export function getLogger(): winston.Logger {
 
 export function setupLoggingIPC(): void {
   const log = getLogger()
-  ipcMain.on('log:to-main', (_evt, payload: LogPayload) => {
-    try {
-      const { level, module, message, context, stack } = payload || ({} as LogPayload)
-      const meta = {
-        module,
-        context,
-        crashExtra: getCrashExtra()
-      }
-      if (stack) {
-        log.log(level || 'info', message, { ...meta, stack })
-      } else {
-        log.log(level || 'info', message, meta)
-      }
-    } catch (e) {
-      console.error('[log:to-main] failed', e)
+  ipcMain.on(IPC_LOG_TO_MAIN, (_evt, payload: unknown) => {
+    const result = logPayloadSchema.safeParse(payload)
+    if (!result.success) return
+    const { level, module, message, context, stack } = result.data
+    const meta = {
+      module,
+      context,
+      crashExtra: getCrashExtra()
+    }
+    if (stack) {
+      log.log(level || 'info', message, { ...meta, stack })
+    } else {
+      log.log(level || 'info', message, meta)
     }
   })
 }

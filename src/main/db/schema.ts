@@ -3,13 +3,13 @@ import { sqliteTable, text, integer, index } from 'drizzle-orm/sqlite-core'
 /**
  * Sessions 表 - 会话
  *
- * 每个会话属于一个项目，包含多条消息
+ * 每个会话属于一个vault，包含多条消息
  */
 export const sessions = sqliteTable(
   'sessions',
   {
     id: text('id').primaryKey(),
-    projectId: text('project_id').notNull(),
+    vaultId: text('project_id').notNull(),
     title: text('title').notNull(),
     /** 各 runner 的 CLI 上下文标识映射，JSON 字符串 */
     runnerContexts: text('runner_contexts'),
@@ -18,7 +18,7 @@ export const sessions = sqliteTable(
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull()
   },
-  (table) => [index('sessions_project_idx').on(table.projectId)]
+  (table) => [index('sessions_vault_idx').on(table.vaultId)]
 )
 
 /**

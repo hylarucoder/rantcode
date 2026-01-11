@@ -1,0 +1,275 @@
+# Workspace 笔记架构设计规格
+
+> 本文档定义了 Rantnote 支持的 Workspace（用户笔记库）的标准架构，基于 PARA 方法论扩展，针对视频创作者优化。
+
+## 概述
+
+Rantnote 打开用户现有的 Obsidian 笔记库作为 Workspace。为了让 AI 能够理解和辅助创作流程，我们定义了一套**推荐的目录结构规范**。
+
+> [!NOTE]
+> 这是**推荐规范**，不是强制要求。Rantnote 会尽量适配用户现有结构，但遵循此规范可获得最佳体验。
+
+---
+
+## 目录结构
+
+### 标准 PARA + 扩展结构
+
+```
+workspace/
+├── 000-Inbox/              # 🧠 想法暂存区
+│   ├── Capture/            # 快速捕捉
+│   └── *.md                # 临时笔记、灵感
+│
+├── 001-Vault/            # 🚧 进行中的Vault
+│   ├── P001-Vault名/        # Vault编号 + 名称
+│   │   ├── 01-子项一/      # 可选：子项（如系列视频的单集）
+│   │   └── 02-子项二/
+│   └── P002-独立Vault/       # 也可以没有子项
+│
+├── 002-Area/               # 🔄 持续维护的领域
+│   ├── 01-清单/
+│   ├── 02-FCPX/
+│   └── ...
+│
+├── 003-Resource/           # 📥 外部素材采集库
+│   ├── Youtube/
+│   │   ├── transcripts/    # YouTube 转录文件
+│   │   └── analysis/       # 分析笔记（可选）
+│   ├── Twitter/            # Twitter 监控产出
+│   ├── RSS/                # RSS 订阅内容
+│   ├── Readwise/           # Readwise 同步
+│   └── Manual/             # 手动收藏
+│
+├── 004-Archives/           # 📦 已完成归档
+│   └── Vault归档/
+│
+├── 009-Daily/              # 📅 日记
+│   └── YYYY-MM-DD.md
+│
+├── _assets/                # 📎 附件（图片、PDF 等）
+└── _templates/             # 📝 模板
+```
+
+---
+
+## 目录职责定义
+
+### 000-Inbox：想法暂存区
+
+| 属性         | 说明                               |
+| ------------ | ---------------------------------- |
+| **内容来源** | 用户的脑子（灵感、想法、临时草稿） |
+| **生命周期** | 临时 → 定期整理分流                |
+| **处理频率** | 建议每日/每周整理                  |
+
+**典型内容**：
+
+- 突发灵感："可以做个 AI 工具对比视频"
+- 临时草稿：会议笔记、电话记录
+- 脑暴画布：Excalidraw、Canvas
+
+**分流规则**：
+| 内容类型 | 去向 |
+|----------|------|
+| 可立项的选题 | → `001-Vault/` |
+| 领域知识/技巧 | → `002-Area/` |
+| 参考资料 | → `003-Resource/` |
+| 无价值/过时 | 删除 |
+
+---
+
+### 001-Vault：进行中的Vault
+
+| 属性         | 说明                         |
+| ------------ | ---------------------------- |
+| **定义**     | 有明确目标和截止时间的工作   |
+| **命名规范** | `P{编号}-{名称}`             |
+| **生命周期** | 进行中 → 完成后移到 Archives |
+
+**Vault编号规则**：
+
+```
+P001-xxx   # 第 1 个Vault
+P002-xxx   # 第 2 个Vault
+P010-xxx   # 第 10 个Vault（按需使用更多位数）
+```
+
+**两级结构**：Vault可以包含子项（最多一层）
+
+```
+001-Vault/
+├── P001-AI编程系列/          # 系列Vault
+│   ├── _project.md           # Vault/系列说明（可选）
+│   ├── 01-入门基础/          # 子项 1
+│   ├── 02-进阶技巧/          # 子项 2
+│   └── 03-实战案例/          # 子项 3
+│
+├── P002-效率工具测评/
+│   ├── 01-Notion/
+│   └── 02-Obsidian/
+│
+└── P003-年终总结/            # 独立Vault（没有子项）
+    └── script.md
+```
+
+**子项命名规则**：
+
+- 格式：`{编号}-{名称}`
+- 编号使用纯数字，不带前缀
+- 子项不能再嵌套（最多两级深度）
+
+**Vault状态**（通过 frontmatter 标记）：
+
+```yaml
+---
+type: project
+status: planning | in-progress | review | done
+---
+```
+
+---
+
+### 002-Area：持续维护的领域
+
+| 属性     | 说明                   |
+| -------- | ---------------------- |
+| **定义** | 需要长期维护的责任领域 |
+| **特点** | 没有截止时间，持续迭代 |
+
+**典型内容**：
+
+- 技能领域：FCPX 剪辑技巧、Prompt Vault
+- 工作流程：发布清单、写作规范
+- 个人管理：健康、财务
+
+---
+
+### 003-Resource：外部素材采集库
+
+| 属性         | 说明                           |
+| ------------ | ------------------------------ |
+| **内容来源** | 外部世界（采集脚本、手动收藏） |
+| **组织方式** | 按来源分类                     |
+| **生命周期** | 长期保存，按需查阅             |
+
+**子目录结构**：
+
+```
+003-Resource/
+├── Youtube/
+│   ├── transcripts/        # 采集脚本输出
+│   │   └── {video_id}.md   # 文件命名：视频 ID
+│   └── analysis/           # 手动分析笔记（可选）
+│       └── {video_id}-analysis.md
+│
+├── Twitter/                # Twitter 监控
+│   └── {date}-{topic}.md   # 按日期+话题组织
+│
+├── Readwise/               # Readwise 同步（自动）
+└── Manual/                 # 手动收藏的参考资料
+```
+
+**采集文件 frontmatter 规范**：
+
+```yaml
+---
+type: transcript | tweet | article
+source: youtube | twitter | rss | manual
+source_url: https://...
+source_id: video_id 或 tweet_id
+captured_at: 2024-12-27T16:00:00
+status: raw | analyzed | used
+tags: [ai, coding, tutorial]
+---
+```
+
+---
+
+### 004-Archives：已完成归档
+
+| 属性         | 说明                   |
+| ------------ | ---------------------- |
+| **定义**     | 已完成的Vault，不再活跃 |
+| **保留价值** | 未来参考、案例复盘     |
+
+---
+
+### 009-Daily：日记
+
+| 属性         | 说明               |
+| ------------ | ------------------ |
+| **命名规范** | `YYYY-MM-DD.md`    |
+| **内容**     | 每日记录、工作日志 |
+
+---
+
+## Frontmatter 规范
+
+所有笔记建议使用 frontmatter 标记元信息，便于 Rantnote 智能识别：
+
+### 通用字段
+
+```yaml
+---
+type: inbox | project | area | resource | daily
+created: 2024-12-27
+updated: 2024-12-27
+tags: []
+---
+```
+
+### 选题/Vault专用字段
+
+```yaml
+---
+type: project
+status: idea | planning | in-progress | review | done
+priority: high | medium | low
+due: 2024-12-31
+---
+```
+
+### 采集素材专用字段
+
+```yaml
+---
+type: transcript
+source: youtube
+source_url: https://youtube.com/watch?v=xxx
+source_id: xxx
+captured_at: 2024-12-27T16:00:00
+status: raw | analyzed | used
+---
+```
+
+---
+
+## Rantnote 识别逻辑
+
+Rantnote 打开 Workspace 时，会按以下规则识别结构：
+
+1. **目录名匹配**：优先识别 `000-Inbox`、`001-Vault` 等标准命名
+2. **回退匹配**：识别 `Inbox`、`Vaults`、`Resources` 等常见变体
+3. **Frontmatter 优先**：如果文件有 frontmatter，以其为准
+4. **智能推断**：根据文件内容和位置推断类型
+
+---
+
+## 创作流程映射
+
+```
+┌─────────────┐     ┌─────────────┐     ┌─────────────┐     ┌─────────────┐
+│   采集      │     │   选题      │     │   创作      │     │   归档      │
+│ 003-Resource│ ──► │ 000-Inbox   │ ──► │ 001-Vault │ ──► │ 004-Archives│
+│             │     │             │     │             │     │             │
+│ • 脚本采集   │     │ • AI 推荐   │     │ • 大纲      │     │ • 已发布    │
+│ • 手动收藏   │     │ • 手动筛选   │     │ • 脚本      │     │ • 复盘笔记   │
+└─────────────┘     └─────────────┘     └─────────────┘     └─────────────┘
+```
+
+---
+
+## 相关文档
+
+- [创作者痛点分析](file:///overview/003-creator-painpoints.mdx)

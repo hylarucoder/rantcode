@@ -1,0 +1,296 @@
+# 创作者 UI 功能规格
+
+> 本规格定义了针对创作者工作流的 UI 增强方案，包括现有视图的改进和新增 Dashboard 视图。
+
+## 概述
+
+### 设计目标
+
+1. 解决创作者的核心痛点：**选题困难、灵感枯竭**
+2. 简化创作流程：**采集 → 选题 → 创作 → 发布**
+3. 适配用户现有的 Obsidian PKM 结构（PARA）
+
+### 方案概要
+
+采用 **方案 A + C** 的组合策略：
+
+| 方案       | 内容                                 |
+| ---------- | ------------------------------------ |
+| **方案 A** | 增强现有视图（SpecExplorer、Kanban） |
+| **方案 C** | 新增 Dashboard 视图作为创作者入口    |
+
+---
+
+## 方案 A：增强现有视图
+
+### A1. SpecExplorer 增强
+
+**目标**：让文件浏览器理解 PARA 结构，提供更好的导航体验。
+
+#### 功能需求
+
+| 功能         | 说明                                            | 优先级 |
+| ------------ | ----------------------------------------------- | ------ |
+| **目录识别** | 自动识别 PARA 目录（000-Inbox, 001-Project 等） | P0     |
+| **图标标识** | 不同类型目录显示不同图标                        | P1     |
+| **快捷导航** | 提供 PARA 快捷入口（不用展开整个树）            | P2     |
+| **素材统计** | 显示各目录下的文件数量                          | P2     |
+
+#### 目录图标映射
+
+```typescript
+const PARA_ICONS = {
+  Inbox: '📥', // 或 InboxIcon
+  Project: '🚧', // 或 FolderKanbanIcon
+  Area: '🔄', // 或 FolderCogIcon
+  Resource: '📚', // 或 LibraryIcon
+  Archives: '📦', // 或 ArchiveIcon
+  Daily: '📅' // 或 CalendarIcon
+}
+```
+
+#### 识别规则
+
+```typescript
+function detectParaType(dirName: string): ParaType | null {
+  // 优先匹配数字前缀
+  if (/^0*0-?inbox/i.test(dirName)) return 'inbox'
+  if (/^0*1-?project/i.test(dirName)) return 'project'
+  if (/^0*2-?area/i.test(dirName)) return 'area'
+  if (/^0*3-?resource/i.test(dirName)) return 'resource'
+  if (/^0*4-?archive/i.test(dirName)) return 'archive'
+  if (/^0*9-?daily/i.test(dirName)) return 'daily'
+
+  // 回退匹配关键词
+  if (/inbox/i.test(dirName)) return 'inbox'
+  if (/project/i.test(dirName)) return 'project'
+  // ...
+
+  return null
+}
+```
+
+---
+
+### A2. Kanban 扩展
+
+**目标**：让看板能读取 `001-Project/` 下的项目，而不仅仅是 `rantflow/task/`。
+
+#### 功能需求
+
+| 功能           | 说明                                   | 优先级 |
+| -------------- | -------------------------------------- | ------ |
+| **多目录支持** | 可配置从 `001-Project/` 读取项目       | P1     |
+| **项目卡片**   | 显示项目进度、状态、优先级             | P1     |
+| **选题池列**   | 增加「Inbox/选题」列，显示待筛选的想法 | P2     |
+
+#### 数据源配置
+
+```typescript
+interface KanbanConfig {
+  sources: {
+    type: 'rantflow-task' | 'para-project' | 'custom'
+    path: string
+    enabled: boolean
+  }[]
+}
+
+// 默认配置
+const defaultConfig: KanbanConfig = {
+  sources: [
+    { type: 'rantflow-task', path: 'rantflow/task', enabled: true },
+    { type: 'para-project', path: '001-Project', enabled: false }
+  ]
+}
+```
+
+---
+
+### A3. QuickAssistant AI 增强
+
+**目标**：在快速助手中增加「选题推荐」能力。
+
+#### 功能需求
+
+| 功能             | 说明                          | 优先级 |
+| ---------------- | ----------------------------- | ------ |
+| **选题推荐命令** | `/topics` 从素材库推荐选题    | P1     |
+| **素材分析**     | 分析 transcript，提取可选题点 | P1     |
+| **大纲生成**     | 选中选题后，生成视频大纲      | P2     |
+
+#### Prompt 模板
+
+```typescript
+const TOPIC_RECOMMEND_PROMPT = `
+基于用户的素材库，推荐 5 个视频选题：
+
+## 素材概况
+- Inbox 笔记: {inboxCount} 篇
+- Resource 素材: {resourceCount} 篇
+- 最近采集: {recentTranscripts}
+
+## 用户偏好
+- 视频类型: 教程类视频，软件工具流程
+- 目标受众: 开发者/技术爱好者
+
+请按以下格式推荐：
+1. 选题标题
+   - 来源素材
+   - 预估热度
+   - 制作难度
+`
+```
+
+---
+
+## 方案 C：新增 Dashboard 视图
+
+### 整体布局
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│  ActivityBar  │              Dashboard                       │
+│               │                                              │
+│  [🏠] ← 新增  │  ┌─────────────┬─────────────────────────┐   │
+│  [📄]         │  │ 💡 选题推荐  │  📊 创作统计            │   │
+│  [📋]         │  │             │                         │   │
+│  [⚙️]         │  │ • 选题 1    │  本周发布: 2            │   │
+│               │  │ • 选题 2    │  进行中: 3              │   │
+│               │  │ • 选题 3    │  待处理素材: 12         │   │
+│               │  ├─────────────┼─────────────────────────┤   │
+│               │  │ 📥 最近采集  │  🚧 进行中项目          │   │
+│               │  │             │                         │   │
+│               │  │ • trans1.md │  • P101-xxx (80%)       │   │
+│               │  │ • trans2.md │  • P102-xxx (20%)       │   │
+│               │  └─────────────┴─────────────────────────┘   │
+└─────────────────────────────────────────────────────────────┘
+```
+
+### Dashboard 组件
+
+#### C1. 选题推荐卡片 (TopicSuggestCard)
+
+| 属性         | 说明                     |
+| ------------ | ------------------------ |
+| **数据来源** | AI 分析 Inbox + Resource |
+| **刷新策略** | 首次加载 + 手动刷新      |
+| **交互**     | 点击选题 → 创建 Project  |
+
+```typescript
+interface TopicSuggestion {
+  title: string
+  description: string
+  sourcePaths: string[] // 来源素材路径
+  confidence: number // AI 推荐置信度 0-1
+  tags: string[]
+}
+```
+
+#### C2. 创作统计卡片 (CreatorStatsCard)
+
+| 统计项     | 数据来源                            |
+| ---------- | ----------------------------------- |
+| 本周发布   | Archives 中 updated 在本周的项目    |
+| 进行中     | Project 中 status=in-progress       |
+| 待处理素材 | Resource 中 status=raw 的文件数     |
+| 选题池     | Inbox 中带 #topic-idea 标签的笔记数 |
+
+#### C3. 最近采集卡片 (RecentCollectionCard)
+
+| 属性         | 说明                               |
+| ------------ | ---------------------------------- |
+| **数据来源** | Resource 目录，按 captured_at 排序 |
+| **显示数量** | 最近 5 条                          |
+| **交互**     | 点击 → 打开预览                    |
+
+#### C4. 进行中项目卡片 (ActiveProjectsCard)
+
+| 属性         | 说明                             |
+| ------------ | -------------------------------- |
+| **数据来源** | Project 目录，status=in-progress |
+| **显示内容** | 项目名、进度百分比、优先级       |
+| **交互**     | 点击 → 跳转到项目                |
+
+---
+
+## ActivityBar 更新
+
+新增 Dashboard 入口：
+
+```typescript
+const views = [
+  { id: 'dashboard', icon: LayoutDashboardIcon, label: '工作台' }, // 新增
+  { id: 'docs', icon: FileTextIcon, label: '文档' },
+  { id: 'kanban', icon: KanbanIcon, label: '看板' },
+  { id: 'git', icon: GitBranchIcon, label: 'Git' },
+  { id: 'settings', icon: SettingsIcon, label: '设置' }
+]
+```
+
+---
+
+## 数据流
+
+```mermaid
+graph LR
+    subgraph Workspace
+        Inbox[000-Inbox]
+        Project[001-Project]
+        Resource[003-Resource]
+    end
+
+    subgraph Dashboard
+        TopicCard[选题推荐]
+        StatsCard[创作统计]
+        RecentCard[最近采集]
+        ActiveCard[进行中项目]
+    end
+
+    subgraph AI
+        TopicAI[选题分析]
+    end
+
+    Inbox --> StatsCard
+    Inbox --> TopicAI
+    Resource --> RecentCard
+    Resource --> TopicAI
+    Project --> ActiveCard
+    Project --> StatsCard
+    TopicAI --> TopicCard
+```
+
+---
+
+## 优先级排序
+
+### P0 - 必须实现
+
+| 功能                 | 工作量 |
+| -------------------- | ------ |
+| Dashboard 视图框架   | 2d     |
+| ActivityBar 新增入口 | 0.5d   |
+| 创作统计卡片         | 1d     |
+| 进行中项目卡片       | 1d     |
+
+### P1 - 重要
+
+| 功能                   | 工作量 |
+| ---------------------- | ------ |
+| 最近采集卡片           | 1d     |
+| SpecExplorer PARA 识别 | 1d     |
+| 选题推荐卡片 (基础版)  | 2d     |
+
+### P2 - 可选
+
+| 功能                  | 工作量 |
+| --------------------- | ------ |
+| Kanban 多目录支持     | 2d     |
+| QuickAssistant 选题命令 | 1d     |
+| SpecExplorer 快捷导航 | 1d     |
+
+---
+
+## 相关文档
+
+- [Workspace 笔记架构设计](file:///design/012-workspace-structure.mdx)
+- [创作者痛点分析](file:///overview/003-creator-painpoints.mdx)

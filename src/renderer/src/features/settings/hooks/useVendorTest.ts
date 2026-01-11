@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
 import { useRunClaudePromptMutation } from '../api/hooks'
 import { ClaudeVendorConfig, TokenKey, ENV_KEY_NAMES } from '../lib/vendorConfig'
+import { getPrompt } from '@shared/prompts'
 
 interface UseVendorTestOptions {
   config: ClaudeVendorConfig
@@ -53,15 +55,23 @@ export function useVendorTest({
           ...config,
           binPath: binForSave,
           promptMode: 'arg',
-          envVars: { ...(config.envVars || {}), [envKey]: tokenValue }
+          envVars: { ...config.envVars, [envKey]: tokenValue }
         },
-        prompt: '你是什么大模型'
+        prompt: getPrompt('test.vendor')
       })) as { ok: boolean; error?: string; output?: string; command?: string }
 
       setTestOutput(res.output || '')
       setTestError(res.ok ? null : res.error || null)
       setTestCommand(res.command || null)
       onTestComplete?.(!!res.ok)
+
+      if (!res.ok) {
+        toast.error(res.error || '连接测试失败')
+      }
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : '连接测试失败'
+      toast.error(errorMessage)
+      setTestError(errorMessage)
     } finally {
       setTesting(false)
     }
@@ -85,4 +95,3 @@ export function useVendorTest({
     clearTestResults
   }
 }
-

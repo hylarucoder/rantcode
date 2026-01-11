@@ -10,10 +10,20 @@ const sharedSrc = resolve(__dirname, 'src/shared')
 
 export default defineConfig({
   main: {
-    plugins: [externalizeDepsPlugin()]
+    plugins: [externalizeDepsPlugin()],
+    resolve: {
+      alias: {
+        '@shared': sharedSrc
+      }
+    }
   },
   preload: {
-    plugins: [externalizeDepsPlugin()]
+    plugins: [externalizeDepsPlugin()],
+    resolve: {
+      alias: {
+        '@shared': sharedSrc
+      }
+    }
   },
   renderer: {
     publicDir: resolve(__dirname, 'src/renderer/public'),
@@ -24,6 +34,10 @@ export default defineConfig({
         '@shared': sharedSrc
       }
     },
-    plugins: [react(), tailwindcss()]
+    plugins: [react({
+      babel: {
+        plugins: ['babel-plugin-react-compiler'],
+      },
+    }), tailwindcss()]
   }
 })

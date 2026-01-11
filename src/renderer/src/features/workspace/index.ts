@@ -1,8 +1,5 @@
 export { WorkspaceLayout } from './views/WorkspaceLayout'
-export { default as ProjectPage } from './views/ProjectPage'
-export { default as SessionsView } from './views/SessionsView'
-// 保留 WorkspacePage 别名以兼容
-export { default as WorkspacePage } from './views/ProjectPage'
+export { default as BrowseView } from './views/BrowseView'
 
 export { SessionList } from './components/SessionList'
 export { MessageList } from './components/MessageList'
@@ -14,12 +11,20 @@ export { default as PreviewPanel } from './components/PreviewPanel'
 export { AgentMessageBubble } from './components/AgentMessageBubble'
 export { AssistantMessageBubble } from './components/AssistantMessageBubble'
 export { UserMessageBubble } from './components/UserMessageBubble'
-export { GitPanel } from './components/GitPanel'
+export { ProjectSettingsPanel } from './components/ProjectSettingsPanel'
 
 export * from './hooks/useAgentRunner'
-export * from './state/chatStore'
+export { useVaultChat, EMPTY_SESSIONS } from './hooks/useVaultChat'
+export * from './hooks/useVaultUI'
+
+// UI-only store for chat state
+export { useChatUIStore, EMPTY_CHAT_UI_STATE } from './state/chatUIStore'
 export * from './state/uiStore'
-export * from './hooks/useProjectChat'
-export * from './hooks/useProjectUI'
 export * from './state/utils/messageUtils'
+
+// Query hooks
+export * from './api/sessionsQuery'
+export { useSessionEventStream, appendDeltaToMessage } from './api/useSessionEventStream'
+
 export * from './types'
+

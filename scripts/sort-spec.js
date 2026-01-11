@@ -2,7 +2,7 @@ const fs = require('fs')
 const path = require('path')
 
 const dir = 'rantflow/spec'
-const files = fs.readdirSync(dir).filter(f => f.endsWith('.mdx') && f !== 'README.mdx')
+const files = fs.readdirSync(dir).filter((f) => f.endsWith('.mdx') && f !== 'README.mdx')
 
 // 按文件名字母顺序排序
 files.sort((a, b) => a.localeCompare(b, 'en'))

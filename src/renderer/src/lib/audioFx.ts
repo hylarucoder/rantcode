@@ -18,19 +18,19 @@ const DEFAULT_CFG: AudioFxConfig = {
   end: { enabled: false }
 }
 
-const LS_KEY = 'rantcode.audioFx'
+const LS_KEY = 'rantnote.audioFx'
 
 export function loadAudioFx(): AudioFxConfig {
   try {
     const raw = localStorage.getItem(LS_KEY)
     if (!raw) return { ...DEFAULT_CFG }
-    const parsed = JSON.parse(raw)
+    const parsed = JSON.parse(raw) as Partial<AudioFxConfig>
     return {
       ...DEFAULT_CFG,
-      ...(parsed || {}),
-      start: { ...DEFAULT_CFG.start, ...(parsed?.start || {}) },
-      end: { ...DEFAULT_CFG.end, ...(parsed?.end || {}) }
-    } as AudioFxConfig
+      ...parsed,
+      start: { ...DEFAULT_CFG.start, ...(parsed?.start ?? {}) },
+      end: { ...DEFAULT_CFG.end, ...(parsed?.end ?? {}) }
+    }
   } catch {
     return { ...DEFAULT_CFG }
   }

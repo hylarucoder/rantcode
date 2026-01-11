@@ -4,9 +4,9 @@ status: draft
 owner: human
 ---
 
-# rantcode 架构概览（草稿）
+# rantnote 架构概览（草稿）
 
-> 本文给出当前 rantcode 桌面应用的整体架构视图，并用 Mermaid 图示说明主进程 / preload / 渲染层 / agents 之间的关系，以及与本地仓库和文档驱动工作流的交互方式。
+> 本文给出当前 rantnote 桌面应用的整体架构视图，并用 Mermaid 图示说明主进程 / preload / 渲染层 / agents 之间的关系，以及与本地Vault和文档驱动工作流的交互方式。
 
 ## 1. 顶层架构图
 
@@ -21,7 +21,7 @@ flowchart LR
         RUNNERS["runners/*\nRunner 执行器（codex/claudecode）"]
         DOCS["docsWatcher\n监控 rantflow/ 变更"]
         SETTINGS["settings/*\n通用设置与 tokens"]
-        SERVICES["services/*\n日志/Git/项目服务"]
+        SERVICES["services/*\n日志/Git/Vault服务"]
       end
 
       subgraph Preload["Preload Script"]
@@ -29,7 +29,7 @@ flowchart LR
         ORPC_CLIENT["orpc 客户端"]
         RUNNERS_BRIDGE["runnersBridge\n执行器桥"]
         DOCS_BRIDGE["docsBridge\n文档桥"]
-        PROJECTS_BRIDGE["projectsBridge\n项目桥"]
+        PROJECTS_BRIDGE["projectsBridge\nVault桥"]
         LOGGER_BRIDGE["loggerBridge\n日志桥"]
         UPDATER_BRIDGE["updaterBridge\n更新桥"]
         EXPOSE["window.api\n安全 API 暴露"]
@@ -41,8 +41,8 @@ flowchart LR
         RQ["React Query\n数据获取与缓存"]
 
         subgraph Views["Feature Views"]
-          PROJECTS["ProjectsPage\n项目列表页"]
-          WORKSPACE["ProjectPage + SessionsView\n项目工作区"]
+          PROJECTS["VaultsPage\nVault列表页"]
+          WORKSPACE["VaultPage + SessionsView\nVault工作区"]
           SETTINGS["SettingsPage\n设置页面"]
           LOGS["LogsPage\n执行日志视图"]
         end
@@ -58,19 +58,19 @@ flowchart LR
         subgraph APIHooks["API Hooks 系统"]
           WORKSPACE_HOOKS["features/workspace/hooks/*\n会话管理 hooks"]
           SETTINGS_HOOKS["features/settings/api/*\n设置管理 hooks"]
-          PROJECTS_HOOKS["features/projects/api/hooks.ts\n项目管理 hooks"]
-          SPEC_HOOKS["features/spec/api/*\n文件系统 hooks"]
+          VAULTS_HOOKS["features/vaults/api/hooks.ts\nVault管理 hooks"]
+          SPEC_HOOKS["features/docs/api/*\n文件系统 hooks"]
         end
 
         subgraph State["前端状态"]
           CHAT_STORE["features/workspace/state/chatStore.ts\nZustand 聊天状态"]
-          KANBAN_STORE["features/workspace/state/kanbanStore.ts\n看板状态"]
-          PROJECTS_STORE["features/projects/state/projects.ts\n项目状态管理"]
+          KANBAN_STORE["features/vault-kanban/state/kanbanStore.ts\n看板状态"]
+          VAULTS_STORE["features/vaults/state/vaults.ts\nVault状态管理"]
         end
       end
     end
 
-    Repo["本地项目仓库\n代码 + rantflow/"]
+    Repo["本地VaultVault\n代码 + rantflow/"]
     RunnerCLI["Codex / Claude Code CLI"]
   end
 
@@ -94,10 +94,10 @@ flowchart LR
 
 - **Main Process (`src/main/`)**
   - 负责应用生命周期管理、窗口创建（`windowService`）、单实例锁以及崩溃上报（`crashReporter`）。
-  - 通过 `orpcBridge` 暴露系统、文件、项目、settings 等 RPC 能力给渲染层。
+  - 通过 `orpcBridge` 暴露系统、文件、Vault、settings 等 RPC 能力给渲染层。
   - `runners/codex/runner.ts` 与 `runners/claudecode-sdk/runner.ts` 封装了对本地 CLI 的调用与事件流（`RunnerEvent`）。
   - `docsWatcher.ts` 监控工作区的 `rantflow/` 目录变更，并经由 notify 通道推送到前端。
-  - `services/*` 提供日志、Git、项目、文件系统等服务。
+  - `services/*` 提供日志、Git、Vault、文件系统等服务。
 
 - **Preload (`src/preload/`)**
   - 初始化 orpc 客户端与通知订阅。
@@ -106,21 +106,21 @@ flowchart LR
 
 - **Renderer (`src/renderer/`)**
   - `App.tsx` 作为入口，挂载路由、全局样式、通知 (`sonner`)、React Query 等。
-  - `features/projects`：项目列表视图，包含项目管理 hooks (`features/projects/api/hooks.ts`) 和状态管理。
-  - `features/workspace`：项目工作区，内部包含：
-    - `views/ProjectPage.tsx`：项目容器组件，提供项目级别上下文和错误处理。
+  - `features/projects`：Vault列表视图，包含Vault管理 hooks (`features/vaults/api/hooks.ts`) 和状态管理。
+  - `features/workspace`：Vault工作区，内部包含：
+    - `views/VaultPage.tsx`：Vault容器组件，提供Vault级别上下文和错误处理。
     - `views/SessionsView.tsx`：核心会话与聊天功能。
     - `views/WorkspaceLayout.tsx`：布局管理器，支持多视图切换。
     - `components/`：包含 `GitPanel`、`DocDrawer`、`Composer`、`KanbanPanel` 等 UI 组件。
     - `state/chatStore.ts`：使用 Zustand 管理聊天消息和状态。
     - `state/kanbanStore.ts`：使用 Zustand 管理看板状态。
-    - `hooks/`：包含 `useProjectChat`、`useAgentRunner`、`useGitAutoRefresh` 等 hooks。
+    - `hooks/`：包含 `useVaultChat`、`useRunnerRunner`、`useGitAutoRefresh` 等 hooks。
   - `features/settings`：设置管理，包含专门的 API hooks。
-  - `features/spec`：文档浏览器 / Diff 视图，对 `rantflow/` 和 Git diff 做 UI 呈现。
-  - `features/logs`：解析执行日志，以 Session/事件流形式展示 Runner 的执行记录，包含 AgentTrace 时间线视图。
+  - `features/docs`：文档浏览器 / Diff 视图，对 `rantflow/` 和 Git diff 做 UI 呈现。
+  - `features/logs`：解析执行日志，以 Session/事件流形式展示 Runner 的执行记录，包含 RunnerTrace 时间线视图。
 
 - **Shared (`src/shared/`)**
-  - `types/webui.ts`：前后端共享的领域模型，如 `ProjectInfo` / `TaskItem` / `SpecDocMeta` / `RunnerRunOptions` / `RunnerEvent` 等。
+  - `types/webui.ts`：前后端共享的领域模型，如 `VaultInfo` / `TaskItem` / `SpecDocMeta` / `RunnerRunOptions` / `RunnerEvent` 等。
   - 为 main / preload / renderer 提供统一的类型契约和 oRPC schema。
 
 ## 3. Workspace 视图内部交互
@@ -165,24 +165,24 @@ sequenceDiagram
   - 每个会话持有一个 `runnerContexts` 映射（`PartialRecord<Runner, string>`），存储各 Runner 的 contextId，支持同一会话切换不同 Runner 时保持各自上下文。
   - `chatStore` 负责在 workspace 维度下管理聊天状态。
 - **API Hooks 系统**：
-  - `features/workspace/hooks/*.ts` 提供了会话管理功能（`useProjectChatStore`、`useAgentRunner` 等）。
+  - `features/workspace/hooks/*.ts` 提供了会话管理功能（`useVaultChatStore`、`useRunnerRunner` 等）。
   - 这些 hooks 基于 React Query + Zustand，自动处理缓存、失效策略和与后端的同步。
 - **Runner 上下文绑定**：
   - 当 Runner 在某次执行期间发送 `type: 'context'` 事件时，store 会根据消息中的 `runner` 字段，将 `event.contextId` 写入对应 Session 的 `runnerContexts[runner]`；
   - 之后同一 Session 内使用该 Runner 发送新请求时，会从 `runnerContexts[runner]` 读取 contextId 作为 `RunnerRunOptions` 传给 Main→Runner，使 CLI 端能够做上下文续写。
   - 这支持在同一会话中切换不同 Runner，每个 Runner 保持独立的上下文。
 - **架构优势**：
-  - **关注点分离**：`ProjectPage` 处理项目级上下文，`SessionsView` 处理聊天逻辑，`WorkspaceLayout` 处理布局和多视图切换。
+  - **关注点分离**：`VaultPage` 处理Vault级上下文，`SessionsView` 处理聊天逻辑，`WorkspaceLayout` 处理布局和多视图切换。
   - **可扩展性**：通过布局系统可以轻松添加新的视图（如已实现的 Git 集成）。
   - **类型安全**：API Hooks 提供了完整的类型支持和自动补全。
 
 ## 4. 文档驱动与数据模型的映射
 
-结合 `rantflow/design/003-data-model.mdx` 中的数据模型，本项目当前实现大致对应关系如下：
+结合 `rantflow/design/003-data-model.mdx` 中的数据模型，本Vault当前实现大致对应关系如下：
 
-- `Project`（数据模型）
-  - 对应 main 侧的项目服务 + `ProjectInfo` 类型，渲染层通过 Projects 页面管理。
-  - `features/projects/api/hooks.ts` 提供了 API 集成。
+- `Vault`（数据模型）
+  - 对应 main 侧的Vault服务 + `VaultInfo` 类型，渲染层通过 Vaults 页面管理。
+  - `features/vaults/api/hooks.ts` 提供了 API 集成。
 - `DocRef`
   - 目前主要体现在 `FsTreeNode` / `FsFile` 以及前端 `docs` store 对 docs 路径的管理。
   - 后续可以在 main 侧显式维护 DocRef 表，以支持更精细的「某一节 spec / task」级引用。

@@ -1,11 +1,22 @@
 /**
  * Notify 通道类型定义
  *
- * 定义主进程 -> renderer 的推送消息类型约束，
- * 避免"魔法字符串"和 payload 结构漂移。
+ * 使用 Zod-first 模式：Schema 定义在 @shared/schemas/webui.ts
  */
 
-import type { DocsWatcherEvent, RunnerEvent } from './types/webui'
+import {
+  docsWatcherEventSchema,
+  runnerEventSchema,
+  type DocsWatcherEvent,
+  type RunnerEvent
+} from './schemas/webui'
+
+export {
+  docsWatcherEventSchema,
+  runnerEventSchema,
+  type DocsWatcherEvent,
+  type RunnerEvent
+}
 
 /**
  * 所有支持的 Notify topic

@@ -19,7 +19,7 @@ class LoggerServiceImpl {
     const wrap =
       (level: 'error' | 'warn' | 'info' | 'debug') =>
       (message: string, meta?: Record<string, unknown>) => {
-        log.log(level, message, { module: moduleName, ...(meta || {}) })
+        log.log(level, message, { module: moduleName, ...meta })
       }
     return {
       error: wrap('error'),

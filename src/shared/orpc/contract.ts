@@ -6,22 +6,23 @@ import {
   fsTreeNodeSchema,
   fsReadInputSchema,
   fsWriteInputSchema,
+  fsRemoveInputSchema,
   fsFileSchema,
-  projectInfoSchema,
-  createProjectInputSchema,
-  updateProjectInputSchema,
-  removeProjectInputSchema,
+  vaultInfoSchema,
+  createVaultInputSchema,
+  updateVaultInputSchema,
+  removeVaultInputSchema,
   okResponseSchema,
   catalogSchema,
   claudeVendorsCatalogSchema,
   claudeVendorConfigSchema,
   claudeVendorTestResultSchema,
   claudeVendorRunInputSchema,
-  agentsCatalogSchema,
-  codexAgentConfigSchema,
-  codexAgentTestResultSchema,
   generalSettingsSchema,
-  agentRunInputSchema,
+  runnerRunInputSchema,
+  runnersCatalogSchema,
+  codexRunnerConfigSchema,
+  codexRunnerTestResultSchema,
   gitStatusInputSchema,
   gitStatusSchema,
   gitDiffInputSchema,
@@ -38,7 +39,17 @@ import {
   logsResultSchema,
   appendLogInputSchema,
   updateStateSchema,
-  updateInfoSchema
+  updateInfoSchema,
+  youtubeDownloadInputSchema,
+  youtubeDownloadResultSchema,
+  youtubeValidateUrlInputSchema,
+  youtubeValidateUrlResultSchema,
+  youtubeFetchInfoInputSchema,
+  youtubeFetchInfoResultSchema,
+  skillsListSchema,
+  agentsListSchema,
+  mcpServersListSchema,
+  commandsListSchema
 } from './schemas'
 
 // Shared type-only oRPC contract for full inference on client and server.
@@ -51,13 +62,16 @@ export const contract = oc.router({
   fs: {
     tree: oc.input(fsTreeInputSchema).output(fsTreeNodeSchema),
     read: oc.input(fsReadInputSchema).output(fsFileSchema),
-    write: oc.input(fsWriteInputSchema).output(okResponseSchema)
+    write: oc.input(fsWriteInputSchema).output(okResponseSchema),
+    remove: oc.input(fsRemoveInputSchema).output(okResponseSchema)
   },
-  projects: {
-    list: oc.output(projectInfoSchema.array()),
-    add: oc.input(createProjectInputSchema).output(projectInfoSchema),
-    update: oc.input(updateProjectInputSchema).output(projectInfoSchema),
-    remove: oc.input(removeProjectInputSchema).output(okResponseSchema),
+  vaults: {
+    list: oc.output(vaultInfoSchema.array()),
+    add: oc.input(createVaultInputSchema).output(vaultInfoSchema),
+    update: oc.input(updateVaultInputSchema).output(vaultInfoSchema),
+    remove: oc.input(removeVaultInputSchema).output(okResponseSchema),
+    setActive: oc.input(z.object({ vaultId: z.string() })).output(z.object({ ok: z.boolean() })),
+    getActive: oc.output(z.object({ vaultId: z.string().nullable() })),
     pickRepoPath: oc.output(z.union([z.object({ path: z.string() }), z.null()]))
   },
   providers: {
@@ -73,12 +87,12 @@ export const contract = oc.router({
   // Runner 配置和执行（底层 AI 执行器）
   runners: {
     // 执行 runner
-    run: oc.input(agentRunInputSchema).output(z.object({ traceId: z.string() })),
+    run: oc.input(runnerRunInputSchema).output(z.object({ traceId: z.string() })),
     cancel: oc.input(z.object({ traceId: z.string() })).output(z.object({ ok: z.boolean() })),
     // 配置管理
-    get: oc.output(agentsCatalogSchema),
-    set: oc.input(agentsCatalogSchema).output(agentsCatalogSchema),
-    testCodex: oc.input(codexAgentConfigSchema).output(codexAgentTestResultSchema),
+    get: oc.output(runnersCatalogSchema),
+    set: oc.input(runnersCatalogSchema).output(runnersCatalogSchema),
+    testCodex: oc.input(codexRunnerConfigSchema).output(codexRunnerTestResultSchema),
     info: oc.output(
       z.object({
         codex: z.object({ executablePath: z.string().optional(), version: z.string().optional() }),
@@ -96,7 +110,7 @@ export const contract = oc.router({
         official: z.string().optional(),
         kimi: z.string().optional(),
         glm: z.string().optional(),
-        minmax: z.string().optional()
+        minimax: z.string().optional()
       })
     ),
     setClaudeTokens: oc
@@ -105,7 +119,7 @@ export const contract = oc.router({
           official: z.string().optional(),
           kimi: z.string().optional(),
           glm: z.string().optional(),
-          minmax: z.string().optional()
+          minimax: z.string().optional()
         })
       )
       .output(
@@ -113,7 +127,7 @@ export const contract = oc.router({
           official: z.string().optional(),
           kimi: z.string().optional(),
           glm: z.string().optional(),
-          minmax: z.string().optional()
+          minimax: z.string().optional()
         })
       )
   },
@@ -124,9 +138,9 @@ export const contract = oc.router({
   },
   docs: {
     subscribe: oc
-      .input(z.object({ projectId: z.string().optional() }))
+      .input(z.object({ vaultId: z.string().optional() }))
       .output(z.object({ ok: z.boolean(), error: z.string().optional() })),
-    unsubscribe: oc.input(z.object({ projectId: z.string().optional() })).output(z.void())
+    unsubscribe: oc.input(z.object({ vaultId: z.string().optional() })).output(z.void())
   },
   git: {
     status: oc.input(gitStatusInputSchema).output(gitStatusSchema),
@@ -154,7 +168,31 @@ export const contract = oc.router({
     downloadUpdate: oc.output(okResponseSchema),
     /** 退出并安装 */
     quitAndInstall: oc.output(okResponseSchema)
+  },
+  youtube: {
+    /** 下载 YouTube 视频内容（字幕、封面、元数据） */
+    download: oc.input(youtubeDownloadInputSchema).output(youtubeDownloadResultSchema),
+    /** 验证 YouTube URL */
+    validateUrl: oc.input(youtubeValidateUrlInputSchema).output(youtubeValidateUrlResultSchema),
+    /** 获取 YouTube 视频信息（标题、封面等） */
+    fetchInfo: oc.input(youtubeFetchInfoInputSchema).output(youtubeFetchInfoResultSchema)
+  },
+  skills: {
+    /** 获取所有 Claude Code skills */
+    list: oc.output(skillsListSchema)
+  },
+  agents: {
+    /** 获取所有自定义 agents */
+    list: oc.output(agentsListSchema)
+  },
+  mcp: {
+    /** 获取所有 MCP 服务器 */
+    list: oc.output(mcpServersListSchema)
+  },
+  commands: {
+    /** 获取所有自定义 commands */
+    list: oc.output(commandsListSchema)
   }
 }) satisfies AnyContractRouter
 
-export type RantcodeContract = typeof contract
+export type RantnoteContract = typeof contract

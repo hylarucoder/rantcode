@@ -89,7 +89,7 @@ export default function AudioFxSettings() {
               fieldPrefix="start"
               fileName={startName}
               canTest={canTestStart}
-              onPick={(file) => handlePick('start', file)}
+              onPick={(file) => void handlePick('start', file)}
               onTest={() => previewAudio(startSrc)}
               t={t}
             />
@@ -104,7 +104,7 @@ export default function AudioFxSettings() {
               fieldPrefix="end"
               fileName={endName}
               canTest={canTestEnd}
-              onPick={(file) => handlePick('end', file)}
+              onPick={(file) => void handlePick('end', file)}
               onTest={() => previewAudio(endSrc)}
               t={t}
             />
@@ -211,4 +211,3 @@ function SoundSlot({
     </div>
   )
 }
-

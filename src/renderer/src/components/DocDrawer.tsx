@@ -4,11 +4,13 @@ import { FileText, X, Loader2, ChevronLeft, ListTree } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { fetchFile } from '@/features/spec/api/fs'
+import { fetchFile } from '@/features/docs/api/fs'
 import { renderMarkdownToHtml, stripFrontmatter } from '@/lib/markdown'
-import { renderMermaidIn } from '@/lib/mermaidRuntime'
+import { MarkdownContent } from '@/components/MarkdownContent'
 import { useThemeMode } from '@/shared/hooks/use-theme-mode'
-import type { ThemeMode } from '@/types/theme'
+import type { FsBase } from '@shared/constants'
+import { DEFAULT_FS_BASE } from '@shared/constants'
+import { rewriteDocImageSources } from '@/features/docs/utils/docAssets'
 
 interface TocItem {
   text: string
@@ -26,9 +28,9 @@ export interface DocDrawerProps {
   /** 初始标题（可选，默认从路径提取） */
   title?: string
   /** 项目 ID */
-  projectId: string
-  /** 文件基础目录，默认 'rantflow' */
-  base?: 'rantflow' | 'repo'
+  vaultId: string
+  /** 文件基础目录，默认 '.rantnote' */
+  base?: FsBase
   /** 抽屉宽度，默认 720px */
   width?: number | string
   /** 从哪边滑入，默认 'left' */
@@ -41,49 +43,6 @@ export interface DocDrawerProps {
 }
 
 /**
- * Markdown 内容渲染组件
- * 支持 Mermaid 图表渲染，链接点击处理
- */
-function MarkdownContent({
-  html,
-  onLinkClick
-}: {
-  html: string
-  onLinkClick: (e: React.MouseEvent<HTMLDivElement>) => void
-}) {
-  const themeMode = useThemeMode()
-  const containerRef = useRef<HTMLDivElement>(null)
-  const renderedRef = useRef<{ html: string; theme: ThemeMode } | null>(null)
-
-  useEffect(() => {
-    const container = containerRef.current
-    if (!container) return
-
-    // 内容和主题都没变时，不重复写入 DOM，避免覆盖已渲染的 mermaid SVG
-    if (renderedRef.current?.html === html && renderedRef.current?.theme === themeMode) {
-      return
-    }
-
-    container.innerHTML = html
-    renderedRef.current = { html, theme: themeMode }
-
-    // 渲染 Mermaid 图表
-    const frameId = requestAnimationFrame(() => {
-      void renderMermaidIn(container, themeMode).catch(() => {})
-    })
-    return () => cancelAnimationFrame(frameId)
-  }, [html, themeMode])
-
-  return (
-    <div
-      ref={containerRef}
-      className="markdown-body prose prose-sm dark:prose-invert max-w-none [&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
-      onClick={onLinkClick}
-    />
-  )
-}
-
-/**
  * 通用文档预览抽屉组件
  * 支持 Markdown 渲染、Mermaid 图表、TOC 目录、内部链接跳转、外部链接新窗口打开
  */
@@ -92,8 +51,8 @@ export function DocDrawer({
   onClose,
   filePath,
   title,
-  projectId,
-  base = 'rantflow',
+  vaultId,
+  base = DEFAULT_FS_BASE,
   width = 720,
   side = 'left',
   inset
@@ -107,10 +66,16 @@ export function DocDrawer({
   const [tocOpen, setTocOpen] = useState(false)
   const contentRef = useRef<HTMLDivElement>(null)
   const themeMode = useThemeMode()
+  const handleAfterRender = useCallback(
+    (container: HTMLDivElement) => {
+      rewriteDocImageSources(container, { docPath: currentPath, vaultId, base })
+    },
+    [currentPath, vaultId, base]
+  )
 
   // 从路径提取标题
   const extractTitle = (path: string): string => {
-    return path.split('/').pop()?.replace(/\.mdx$/, '').replace(/-/g, ' ') || path
+    return path.split('/').pop()?.replace(/\.md$/, '').replace(/-/g, ' ') || path
   }
 
   // 提取 TOC
@@ -119,14 +84,14 @@ export function DocDrawer({
     const headings = Array.from(
       contentRef.current.querySelectorAll('h1, h2, h3') as NodeListOf<HTMLHeadingElement>
     )
-    const items: TocItem[] = headings
+    const tocEntries: TocItem[] = headings
       .map((el, index) => ({
         text: (el.textContent || '').trim(),
         level: Number(el.tagName.substring(1)) || 2,
         index
       }))
-      .filter((item) => item.text.length > 0)
-    setToc(items)
+      .filter((tocEntry) => tocEntry.text.length > 0)
+    setToc(tocEntries)
   }, [])
 
   // 加载文档内容的函数
@@ -149,7 +114,7 @@ export function DocDrawer({
         const { content: fileContent } = await fetchFile({
           base,
           path: docPath,
-          projectId
+          vaultId
         })
 
         // 渲染 Markdown（去除 frontmatter）
@@ -160,7 +125,7 @@ export function DocDrawer({
         requestAnimationFrame(() => {
           extractToc()
         })
-      } catch (err) {
+      } catch (err: unknown) {
         console.error('Failed to load document:', err)
         setHtmlContent('<p class="text-muted-foreground">加载文档失败</p>')
         setToc([])
@@ -168,7 +133,7 @@ export function DocDrawer({
         setLoading(false)
       }
     },
-    [base, projectId, themeMode, currentPath, currentTitle, extractToc]
+    [base, vaultId, themeMode, currentPath, currentTitle, extractToc]
   )
 
   // 返回上一个文档
@@ -211,8 +176,8 @@ export function DocDrawer({
         return
       }
 
-      // 处理相对路径的 .mdx 文件链接
-      if (href.endsWith('.mdx') && !href.startsWith('http://') && !href.startsWith('https://')) {
+      // 处理相对路径的 .md 文件链接
+      if (href.endsWith('.md') && !href.startsWith('http://') && !href.startsWith('https://')) {
         e.preventDefault()
         // 解析相对路径
         const basePath = currentPath.split('/').slice(0, -1).join('/')
@@ -346,7 +311,13 @@ export function DocDrawer({
                       <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                     </div>
                   ) : (
-                    <MarkdownContent html={htmlContent} onLinkClick={handleContentClick} />
+                    <MarkdownContent
+                      html={htmlContent}
+                      onLinkClick={handleContentClick}
+                      onAfterRender={handleAfterRender}
+                      renderKey={currentPath}
+                      className="prose prose-sm dark:prose-invert max-w-none [&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
+                    />
                   )}
                 </div>
               </ScrollArea>
@@ -367,22 +338,22 @@ export function DocDrawer({
                   >
                     <div className="mb-1.5 px-1.5 font-semibold text-muted-foreground">目录</div>
                     <div className="flex flex-col gap-0.5">
-                      {toc.map((item) => (
+                      {toc.map((tocEntry) => (
                         <button
-                          key={`${item.level}-${item.index}-${item.text}`}
+                          key={`${tocEntry.level}-${tocEntry.index}-${tocEntry.text}`}
                           type="button"
-                          onClick={() => handleTocClick(item.index)}
+                          onClick={() => handleTocClick(tocEntry.index)}
                           className={cn(
                             'w-full rounded px-1.5 py-1 text-left hover:bg-accent/50 transition-colors',
-                            item.level === 1
+                            tocEntry.level === 1
                               ? 'font-semibold'
-                              : item.level === 3
+                              : tocEntry.level === 3
                                 ? 'opacity-70'
                                 : '',
-                            item.level === 2 ? 'pl-4' : item.level === 3 ? 'pl-6' : ''
+                            tocEntry.level === 2 ? 'pl-4' : tocEntry.level === 3 ? 'pl-6' : ''
                           )}
                         >
-                          {item.text}
+                          {tocEntry.text}
                         </button>
                       ))}
                     </div>

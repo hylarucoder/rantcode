@@ -6,17 +6,24 @@ owner: human
 
 # Agent 与 Runner 设计文档
 
-> 本文档描述项目中 Agent（业务角色）与 Runner（底层执行器）的分层架构设计。
+> **⚠️ 技术实现文档**
+>
+> 本文档是**内部实现文档**，仅面向开发者。 rantnote 的产品概念（面向内容创作者）详见：
+> - [术语标准 - 产品概念](/rantflow/spec/001-terminology.mdx#一产品概念)
+> - [产品概念](/rantflow/overview/001-concepts.mdx)
+> - [使用场景](/rantflow/overview/002-use-cases.mdx)
+>
+> 本文档描述 Vault 中 Agent（业务角色）与 Runner（底层执行器）的分层架构设计。
 
 ## 1. 核心概念
 
 ### 1.1 概念分离
 
-项目采用 **Agent + Runner** 分离架构：
+Vault采用 **Agent + Runner** 分离架构：
 
 | 概念 | 层级 | 职责 | 示例 |
 |-----|-----|-----|-----|
-| **Agent** | 业务层 | 定义角色职责、System Prompt、能力边界 | 需求分析师、架构师、开发者、测试工程师 |
+| **Agent** | 业务层 | 定义角色职责、System Prompt、能力边界 | 需求分析师、架构师、开发者、测试Vault师 |
 | **Runner** | 技术层 | 实际调用 CLI 工具执行任务 | codex、claude-code、kimi-cli |
 
 **关系**：Agent 通过 Runner 执行任务。例如「开发 Agent」使用「Claude Code」Runner 来实现代码。
@@ -257,7 +264,7 @@ for await (const message of q) {
 | 官方 | （默认） | `ANTHROPIC_API_KEY` |
 | 智谱 GLM | `https://open.bigmodel.cn/api/anthropic` | `ZHIPU_API_KEY` |
 | Kimi | `https://api.moonshot.cn/anthropic` | `KIMI_API_KEY` |
-| MiniMax | `https://api.minimax.chat/v1/text/chatcompletion_v2` | `MINMAX_API_KEY` |
+| MiniMax | `https://api.minimaxi.com/anthropic` | `MINIMAX_API_KEY` |
 
 ### 6.3 Token 管理
 
@@ -301,7 +308,7 @@ interface ClaudeTokens {
 runner.run.input({
   prompt: string
   runner: Runner
-  projectId?: string
+  vaultId?: string
   traceId?: string
   contextId?: string  // 用于恢复会话
   extraArgs?: string[]
@@ -329,7 +336,9 @@ runner.info.output({
 })
 ```
 
-## 9. 术语表
+## 9. 术语说明
+
+本文档使用的术语定义详见 [术语标准](/rantflow/spec/001-terminology.mdx)。
 
 | 术语 | 说明 |
 |-----|-----|

@@ -1,6 +1,8 @@
 import { app } from 'electron'
+import type { UpdateChannel } from '@shared/types/update'
 
-export type UpdateChannel = 'stable' | 'nightly'
+export type { UpdateChannel }
+import { GITHUB_CONFIG } from '@shared/config/github'
 
 /**
  * 检测当前应用的更新渠道
@@ -19,11 +21,7 @@ export function detectChannel(): UpdateChannel {
  */
 export function getUpdateConfig(channel: UpdateChannel) {
   return {
-    provider: 'github' as const,
-    owner: 'hylarucoder',
-    repo: 'rantcode',
-    // nightly 使用 prerelease，stable 使用 release
+    ...GITHUB_CONFIG,
     releaseType: channel === 'nightly' ? ('prerelease' as const) : ('release' as const)
   }
 }
-

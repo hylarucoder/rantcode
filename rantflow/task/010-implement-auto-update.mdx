@@ -7,7 +7,7 @@ owner: human
 
 # 实现自动更新功能
 
-> 本文档记录 RantCode 应用的自动更新功能实现计划，支持从 GitHub Releases 自动检测并下载更新。
+> 本文档记录 RantNote 应用的自动更新功能实现计划，支持从 GitHub Releases 自动检测并下载更新。
 
 ## 概览
 
@@ -33,21 +33,21 @@ owner: human
 
 | 配置项 | Stable | Nightly |
 |--------|--------|---------|
-| appId | `io.hylarucoder.rantcode` | `io.hylarucoder.rantcode.nightly` |
-| productName | RantCode | RantCode Nightly |
+| appId | `io.hylarucoder.rantnote` | `io.hylarucoder.rantnote.nightly` |
+| productName | RantNote | RantNote Nightly |
 | releaseType | `release` | `prerelease` |
-| 更新缓存目录 | `rantcode-updater` | `rantcode-nightly-updater` |
+| 更新缓存目录 | `rantnote-updater` | `rantnote-nightly-updater` |
 
 ### 1.3 GitHub Release 结构
 
 ```
 GitHub Releases
 ├── v0.1.0 (release)           # Stable 版本
-│   ├── rantcode-0.1.0-arm64.dmg
-│   ├── rantcode-0.1.0-x64.dmg
+│   ├── rantnote-0.1.0-arm64.dmg
+│   ├── rantnote-0.1.0-x64.dmg
 │   └── latest-mac.yml
 ├── v0.1.1-nightly.20251203 (prerelease)  # Nightly 版本
-│   ├── rantcode-0.1.1-nightly.xxx-arm64.dmg
+│   ├── rantnote-0.1.1-nightly.xxx-arm64.dmg
 │   └── latest-mac.yml
 └── ...
 ```
@@ -65,8 +65,8 @@ GitHub Releases
 │     Stable Channel          │      Nightly Channel          │
 │   (releaseType: release)    │  (releaseType: prerelease)    │
 ├─────────────────────────────┼───────────────────────────────┤
-│  RantCode (Stable)          │  RantCode Nightly             │
-│  io.hylarucoder.rantcode    │  io.hylarucoder.rantcode.nightly
+│  RantNote (Stable)          │  RantNote Nightly             │
+│  io.hylarucoder.rantnote    │  io.hylarucoder.rantnote.nightly
 └─────────────────────────────┴───────────────────────────────┘
 ```
 
@@ -120,7 +120,7 @@ export function getUpdateConfig(channel: UpdateChannel) {
   return {
     provider: 'github' as const,
     owner: 'hylarucoder',
-    repo: 'rantcode',
+    repo: 'rantnote',
     releaseType: channel === 'nightly' ? 'prerelease' : 'release',
   }
 }
@@ -525,8 +525,8 @@ if (settings.updates.autoCheck) {
 ```yaml
 provider: github
 owner: hylarucoder
-repo: rantcode
-updaterCacheDirName: rantcode-updater
+repo: rantnote
+updaterCacheDirName: rantnote-updater
 ```
 
 ### 6.2 测试步骤

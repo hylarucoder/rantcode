@@ -4,116 +4,174 @@ status: completed
 owner: human
 ---
 
-# Rantcode 概念与信息结构概览
+# Rantnote 概念与信息结构概览
 
-> 这份文档是给"如何用 rantcode 管理/驱动代码助手（如 Codex、Claude Code 等）"做一个统一的心智模型，方便之后在设计和实现上对齐语义。
+> 这份文档是给"如何用 rantnote 管理内容创作工作流"做一个统一的心智模型，方便之后在设计和实现上对齐语义。
+>
+> **术语说明**：本文档定义产品层面的概念（面向内容创作者）。技术层面的术语（Runner、Agent、Session 等）详见 [术语标准](/rantflow/spec/001-terminology.mdx)。
 
 ## 1. 产品定位
 
-- 本地 Electron 应用，用来**围绕一个代码仓库管理 AI 开发工作流**。
-- 核心特点：
-  - **文档驱动开发（Doc‑Driven Development）**：
-    - 把 `rantflow/` 视为事实来源：overview/design/spec/task。
-    - 任何任务、需求、设计变更优先落在文档上，再驱动代码改动。
-  - **多模型代码助手中台**：
-    - 能接 OpenAI / Anthropic / 本地模型等不同 Provider。
-    - 上层工作流（会话、任务、Diff）尽量与具体模型解耦。
+**rantnote 是一个融入了 AI 编程助手作为底层实现的内容创作工具**。
 
-简单理解：这是一个“给 Codex / Claude Code 等代码助手用的工作台”，而不是一个单一模型的 UI。
+本地 Electron 应用，用于管理内容创作工作流，主要面向：
+- 视频创作者（YouTube、B站等）
+- 技术写作者
+- 使用 Obsidian 管理笔记的知识工作者
+
+**核心特点**：
+- **文档驱动创作（Doc‑Driven Creation）**：
+  - 以 `rantflow/` 为事实来源：overview/design/spec/task。
+  - 创作需求优先落在文档上，再驱动具体产出。
+- **创作工作台**：
+  - 选题管理（Topic）：从想法到发布的完整状态流转
+  - 缩略图设计（Thumbnail）：视频封面的方案管理
+  - 提示词模板（Prompt）：可复用的 AI 辅助工具
+  - 任务追踪（Task）：从文档驱动的看板视图
+- **底层技术支持**：
+  - 集成 AI 编程助手（Claude Code、Codex 等）作为实现细节
+  - 提供文档编辑、版本控制等辅助功能
+
+简单理解：这是一个"给内容创作者用的工作台"，底层使用 AI 编程助手来增强创作效率。
 
 ## 2. 主体对象（Domain Objects）
 
-### Project / 项目
+### Vault / 内容库
 
-- 映射到本地一个代码仓库：
-  - 字段：`id`, `name`, `repoPath`。
-  - 在首页（Projects 列表）里管理。
-- 打开一个 Project 后，进入该项目的 Workspace 视图。
+用户的内容创作空间，映射到本地一个目录（通常是 Obsidian 笔记库）。
 
-### Workspace / 工作区
+- 字段：`id`, `name`, `repoPath`。
+- 在首页（Vaults 列表）里管理。
+- 打开一个 Vault 后，进入该内容库的 Workspace 视图。
 
-- 绑定一个 Project，是“这个仓库 + 它的文档 + 它的会话”的容器。
-- 当前 Workspace 内包含：
-  - 会话列表（Sessions）
-  - 文件树 / 文档树（Files / Docs）
-  - 文件预览（Preview）
-  - 文档 Explorer（Spec Explorer）
-  - Diff 视图
-  - Work（任务盘）
+**典型结构**（PARA 方法）：
+```
+Vault/
+├── 000-Inbox/        # 灵感收集
+├── 001-Projects/     # 进行中的项目
+├── 002-Areas/        # 持续关注的领域
+├── 003-Resources/    # 参考资料
+└── 004-Archives/     # 已完成的项目
+```
 
-可以把 Workspace 当成“某个仓库的一整套 AI 助手工作环境”。
+**用途**：存储选题、脚本、素材等创作资产。
 
-### Session / 会话
+> **注意**：数据库中字段名为 `project_id`（历史遗留），代码中使用 `vaultId`
 
-- 针对当前 Project 的一条对话线程，通过 Runner 执行 AI 任务：
-  - 角色：`user` / `assistant`。
-  - 形式上类似 IDE 里的"对话面板"，上下文绑定到当前项目。
-- 多 Session 并存：
-  - 比如"Feature A 的讨论"、"Bug B 的排查"、"重构计划"等。
-- 上下文续写：
-  - 每个 Session 记录各 Runner 的 `contextId`，支持上下文续写。
-  - 例如：切换 Runner 后再切回，可以继续之前的对话上下文。
+### Workspace / 创作工作区
+
+绑定一个 Vault，是该内容库的完整创作工作环境。
+
+**包含内容**：
+- 文档浏览
+- 选题/任务管理
+- 提示词管理
+- Git 版本控制
+- 多个活动视图（ActivityView）
+
+可以把 Workspace 理解为"某个内容库的一整套创作环境"。
+
+### Topic / 选题
+
+创作工作流中的核心概念，代表一个视频/文章的选题。
+
+**状态流转**：
+```
+idea → validated → scheduled → in-progress → published → archived
+ 想法    已验证      已排期     制作中      已发布     已归档
+```
+
+**选题来源**：inbox（收件箱）、transcript（素材稿）、manual（手动创建）、ai-suggested（AI 推荐）
+
+### Thumbnail / 缩略图
+
+视频封面的设计方案。
+
+**状态流转**：
+```
+draft → candidate → selected
+ 草稿    候选中      已选用
+```
+
+### Prompt / 提示词模板
+
+可复用的 AI 提示词模板，用于辅助创作。
+
+**类型**：
+- `youtube`：YouTube 视频创作
+- `personal`：个人笔记/写作
+
+**应用场景**：文案撰写、视频制作、选题生成、通用辅助
 
 ### Docs / 文档
 
 - 在仓库中的 `rantflow/` 目录，按功能拆分：
-  - `overview/` – 项目总览、onboarding、概念解释（本文件所在位置）。
+  - `overview/` – 产品总览、onboarding、概念解释（本文件所在位置）。
   - `design/` – 设计文档 / RFC / 架构方案。
   - `spec/` – 行为规范、接口定义、交互细节。
   - `task/` – 任务/Issue 风格文档，驱动任务列表。
-- 文档是"期望世界"的描述，代码是"实际世界"，rantcode 负责在两者之间建立桥梁。
+- 文档是"期望世界"的描述，代码是"实际世界"，rantnote 负责在两者之间建立桥梁。
 
 ## 3. 主界面与视图
 
 ### ControllerShell（应用外壳）
 
 - 顶部标题栏：
-  - 左：项目选择下拉（替代传统“项目列表页面”）。
+  - 左：内容库选择下拉。
   - 右：主题开关（Light / Dark）。
   - 整条区域是自绘 titlebar，支持双击最大化窗口。
 - 主内容区域：
-  - 若选中项目 → 展示该项目的 Workspace。
-  - 若未选中项目 → 展示 Projects Landing（项目选择/新增）。
+  - 若选中内容库 → 展示该内容库的 Workspace。
+  - 若未选中内容库 → 展示 Vaults Landing（内容库选择/新增）。
+
+### ActivityView / 活动视图
+
+Workspace 中的不同功能视图，分为**核心功能**和**辅助工具**两类：
+
+#### 核心功能视图
+
+| 视图 | 说明 | 主要用途 |
+|------|------|----------|
+| `dashboard` | 仪表盘 | 创作总览、选题推荐 |
+| `kanban` | 任务看板 | 任务进度追踪 |
+| `prompts` | 提示词管理 | 提示词模板库 |
+| `topic-pool` | 选题池 | 选题管理与筛选 |
+| `thumbnail-pool` | 缩略图池 | 封面设计与选择 |
+
+#### 辅助工具视图
+
+| 视图 | 说明 | 主要用途 |
+|------|------|----------|
+| `docs` | 文档浏览 | rantflow/ 文档查看、脚本编辑 |
+| `git` | Git 变更 | 版本控制与代码审查 |
+| `settings` | 设置 | 配置管理 |
 
 ### Workspace（三列布局）
 
 当前 Workspace 主要是三列 Panel（可拖拽）：
 
-1. **左列：会话 + 文件树**
-   - 上半部分：Sessions 列表（会话卡片，可新建/切换）。
-   - 下半部分：Files / Docs 树（MagicUI file‑tree）。
-   - 垂直方向可拖拽调整 Sessions 与 Files 的高度。
+1. **左列：文件树**
+   - Files / Docs 树（MagicUI file‑tree）。
+   - 用于浏览和管理文件。
 
-2. **中列：对话区域**
-   - 展示当前 Session 的消息气泡（user / assistant）。
-   - 下方是输入框和发送按钮。
-   - 未来会把模型调用、上下文设置等控制放在这一列的附近。
+2. **中列：活动视图**
+   - 根据选择的 ActivityView 展示不同内容。
+   - Dashboard、Kanban、选题池、缩略图池、提示词管理等。
 
 3. **右列：文件预览**
    - 支持 Markdown 渲染 + 代码高亮（Shiki + Vitesse 主题）。
    - 顶部右侧有 TOC 图标，点击弹出浮动目录，快速跳转到文档各级标题。
-   - 预览区域支持滚动，和中列聊天区互不干扰。
 
-### Spec Explorer（文档浏览器）
-
-- 左：Docs / Repo 文件树。
-- 右：Markdown 预览 + TOC。
-- 主要用途：
-  - 浏览规格文档、设计文档。
-  - 将某个文档"送入"右侧 Workspace 预览或会话上下文。
-- **当前状态**：通过 DocDrawer 实现部分功能，完整 Spec Explorer 待开发。详见 `rantflow/spec/005-file-tree.mdx` 规范。
-
-### Diff View（变更视图）[已实现]
+### Diff View（变更视图）[辅助工具]
 
 - 根据后端 `git.diff` 接口展示当前仓库的变更：
   - 左列：按 group（路径 / 类型）分组的文件列表。
   - 右列：Diff 内容（统一 / 左右对比视图）。
 - 设计目的：
-  - 把"文档里的任务/规范"和"真正的代码修改"对齐。
-  - 给 AI 一个结构化的变更视图，便于生成 review / 总结。
+  - 作为辅助工具，用于版本控制和代码审查。
 - **当前状态**：GitPanel 组件已实现 diff 查看功能。
 
-### Work View（任务盘）
+### Kanban View（看板视图）[核心功能]
 
 - 从 `rantflow/task/` 文档中提取 TaskItem（带状态、owner、优先级等）。
 - 视图包含：
@@ -121,51 +179,61 @@ owner: human
   - 列表区：任务表格（Title, Status, Owner, Priority, Due）。
 - 设计目的：
   - 把"文档里的 TODO/任务"变成可操作的任务视图。
-  - 为 AI 和人类提供统一的"下一步工作清单"。
-- **当前状态**：KanbanPanel 组件已实现看板视图。详见 `rantflow/design/003-data-model.mdx` 数据模型设计。
+  - 为创作提供统一的"下一步工作清单"。
+- **当前状态**：KanbanPanel 组件已实现看板视图。
 
-## 4. Provider / Model 配置（Settings）
+## 4. 创作工作流
 
-### Provider（提供方）
+### 选题管理流程
 
-- 对应一个后端服务或 API：
-  - 如：OpenAI、Anthropic、Google、Ollama、本地代理等。
-  - 字段包含：`name`, `type`, `base_url`, `models[]` 等。
-- Settings 左侧列表展示所有 Provider，支持：
-  - 新增 / 删除 Provider。
-  - 重命名 Provider key。
+```
+收集灵感（Inbox）→ 验证选题（validated）→ 排期计划（scheduled）
+→ 制作内容（in-progress）→ 发布内容（published）→ 归档（archived）
+```
 
-### Model（模型）
+### 封面设计流程
 
-- 属于某个 Provider 的一个具体模型：
-  - 例如：`gpt-5.1`, `gpt-5.1-mini`, `claude-4.5-sonnet`, 本地 `qwen-coder` 等。
-  - 目前主要是元数据（名称、id），未来可以扩展温度、最大 token 等参数。
+```
+草稿设计（draft）→ 候选方案（candidate）→ 最终选用（selected）
+```
 
-### 设计方向
+### 文档驱动机制
 
-- 把 “Codex / Claude Code / 其他 coder 模型” 抽象为：
-  - Provider + Model + 能力标签（例如：code 优化、重构、解释、测试生成等）。
-- 在 Workspace / Session 层面：
-  - 可以选择“当前会话使用哪个模型/策略”。
-  - 也可以在 Work / Diff 等视图中，为特定操作绑定特定模型（例如：Diff Review 用一个更贵的模型）。
+- 任何任务、需求、设计变更优先落在文档上
+- 从 rantflow/task/ 驱动看板视图
+- 文档是"期望世界"的描述，实际产出是"实际世界"
 
-## 5. 未来设计讨论的锚点
+## 5. 技术实现说明
+
+> **本节内容仅面向开发者，普通用户无需了解。**
+
+rantnote 底层集成了 AI 编程助手作为实现细节：
+
+- **Runner（执行器）**：codex、claude-code、claude-code-glm 等
+- **Agent（助手）**：general、analyst、architect、developer、tester
+- **Session（会话）**：对话线程管理
+- **Message（消息）**：消息记录
+
+技术实现细节详见 [术语标准 - 技术概念](/rantflow/spec/001-terminology.mdx#二技术概念)。
+
+## 6. 未来设计讨论的锚点
 
 后续在讨论交互/设计时，可以以这几个问题为锚点继续细化：
 
-1. **会话与文档/任务的关系**
-   - 如何从 Spec / Task 文档一键“开一个会话”或“附加到当前会话上下文”？
-   - 如何在会话中引用/插入文档片段、Diff 片段？
+1. **选题与素材的关系**
+   - 如何从 Inbox 笔记中智能提取选题建议？
+   - 如何将 transcript 素材关联到选题？
 
-2. **多模型策略**
-   - 是否需要“策略级别”的抽象（例如：Review 策略、Refactor 策略），再映射到底层模型？
-   - 不同 Provider 的延迟/成本如何在 UI 上提示？
+2. **创作流程优化**
+   - 选题 → 大纲 → 脚本的自动化辅助
+   - 多格式输出：一份稿件 → 短视频/播客/图文
 
 3. **状态可见性**
-   - Task 状态（task docs）、Diff 状态（git）、Session 状态（进行中/归档）如何统一呈现？
-   - 是否需要一个 Dashboard 式的总览视图？
+   - Topic 状态、Thumbnail 状态、Task 状态如何统一呈现？
+   - Dashboard 总览视图设计
 
-4. **与本地工具链的协作**
-   - 例如：与编辑器、终端、测试运行的联动（这部分目前在“未来工作”）。
+4. **辅助工具集成**
+   - Git 版本控制如何更好地服务内容创作？
+   - 文档编辑器如何增强脚本写作体验？
 
 这份文档只定义名词和信息结构，不绑定具体的 UI 细节；后续可以在 `rantflow/design/` 里沉淀交互设计稿和更细致的流程说明。

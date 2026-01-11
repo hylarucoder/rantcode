@@ -24,12 +24,12 @@ export default function NotFound({ title, message, showBackButton = true }: NotF
         <p className="mb-6 text-sm text-muted-foreground">{message || t('notFound.message')}</p>
         <div className="flex items-center justify-center gap-3">
           {showBackButton && (
-            <Button variant="outline" onClick={() => navigate(-1)} className="gap-2">
+            <Button variant="outline" onClick={() => void navigate(-1)} className="gap-2">
               <ArrowLeft className="h-4 w-4" />
               {t('notFound.backToPrevious')}
             </Button>
           )}
-          <Button onClick={() => navigate('/')} className="gap-2">
+          <Button onClick={() => void navigate('/')} className="gap-2">
             <Home className="h-4 w-4" />
             {t('notFound.backToHome')}
           </Button>

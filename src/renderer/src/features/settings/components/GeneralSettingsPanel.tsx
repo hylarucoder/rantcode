@@ -10,10 +10,7 @@ import {
 } from '@/components/ui/select'
 import { Palette, Languages } from 'lucide-react'
 import { setRootDarkWithNoTransition } from '@/lib/theme'
-import {
-  useGeneralSettingsQuery,
-  useSetGeneralSettingsMutation
-} from '../api/generalHooks'
+import { useGeneralSettingsQuery, useSetGeneralSettingsMutation } from '../api/generalHooks'
 import { SettingsCardHeader } from './SettingsCardHeader'
 import { UpdateSection } from './UpdateSection'
 
@@ -132,4 +129,3 @@ function AppearanceAndLanguage() {
     </div>
   )
 }
-

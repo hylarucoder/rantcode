@@ -2,13 +2,13 @@ import { memo } from 'react'
 import { humanizeRelativeTime, formatAbsoluteTime } from '@shared/utils/humanize'
 import { cn } from '@/lib/utils'
 import { useSharedNow } from '@/shared/hooks/useSharedNow'
+import { useTimeDisplayMode } from '@/features/workspace/hooks/useVaultUI'
 
 export type TimeDisplayMode = 'relative' | 'absolute'
 
 interface MessageTimestampProps {
   timestamp?: number
-  mode?: TimeDisplayMode
-  onModeChange?: (mode: TimeDisplayMode) => void
+  vaultId: string
   className?: string
 }
 
@@ -17,20 +17,23 @@ interface MessageTimestampProps {
  * - 支持相对时间和绝对时间切换
  * - 点击可切换显示模式
  * - 相对时间使用共享定时器每分钟自动更新（避免每个组件独立创建定时器）
+ * - 从 uiStore 读取当前项目的显示模式
  */
 export const MessageTimestamp = memo(function MessageTimestamp({
   timestamp,
-  mode = 'relative',
-  onModeChange,
+  vaultId,
   className
 }: MessageTimestampProps) {
   // 使用共享的当前时间，所有 MessageTimestamp 组件共享同一个定时器
   const now = useSharedNow()
 
+  // 从 store 读取模式和设置函数（使用轻量级 hook）
+  const { timeDisplayMode: mode, setTimeDisplayMode } = useTimeDisplayMode(vaultId)
+
   if (!timestamp) return null
 
   const handleClick = () => {
-    onModeChange?.(mode === 'relative' ? 'absolute' : 'relative')
+    setTimeDisplayMode(vaultId, mode === 'relative' ? 'absolute' : 'relative')
   }
 
   const timeText =

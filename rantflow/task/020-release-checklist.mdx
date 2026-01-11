@@ -6,7 +6,7 @@ priority: P1
 
 # 发布前检查清单
 
-> 本文档记录 rantcode v1.0.0 发布前需要完成的工作项，按优先级和类别分组。
+> 本文档记录 rantnote v1.0.0 发布前需要完成的工作项，按优先级和类别分组。
 
 ## 概览
 
@@ -122,11 +122,11 @@ Git 状态显示 **22+ 个文件** 有修改或新增未提交：
 
 ```jsonc
 {
-  "name": "rantcode",
+  "name": "rantnote",
   "version": "0.0.1",
   "description": "Desktop app for managing AI coding agents like Claude Code and Codex",
   "author": "hylarucoder",
-  "homepage": "https://rantcode.hylarucoder.io"
+  "homepage": "https://rantnote.hylarucoder.io"
 }
 ```
 
@@ -136,14 +136,14 @@ Git 状态显示 **22+ 个文件** 有修改或新增未提交：
 
 | 配置文件 | App ID | 更新源 |
 |----------|--------|--------|
-| `electron-builder.stable.yml` | `io.hylarucoder.rantcode` | GitHub Releases (release) |
-| `electron-builder.nightly.yml` | `io.hylarucoder.rantcode.nightly` | GitHub Releases (prerelease) |
+| `electron-builder.stable.yml` | `io.hylarucoder.rantnote` | GitHub Releases (release) |
+| `electron-builder.nightly.yml` | `io.hylarucoder.rantnote.nightly` | GitHub Releases (prerelease) |
 
 | 配置项 | 当前值 | 状态 |
 |--------|--------|------|
 | `publish.provider` | `github` | ✅ 已配置 |
 | `publish.owner` | `hylarucoder` | ✅ 已配置 |
-| `publish.repo` | `rantcode` | ✅ 已配置 |
+| `publish.repo` | `rantnote` | ✅ 已配置 |
 | `mac.notarize` | `false` | ⚠️ 上架需设为 `true` |
 
 ### 3.3 应用图标
@@ -165,8 +165,8 @@ Git 状态显示 **22+ 个文件** 有修改或新增未提交：
 
 | 渠道 | App ID | 产品名 | 版本号格式 | 更新通道 |
 |------|--------|--------|------------|----------|
-| **Stable** | `io.hylarucoder.rantcode` | RantCode | `0.0.1` | stable |
-| **Nightly** | `io.hylarucoder.rantcode.nightly` | RantCode Nightly | `0.0.1-nightly.20251127.abc1234` | nightly |
+| **Stable** | `io.hylarucoder.rantnote` | RantNote | `0.0.1` | stable |
+| **Nightly** | `io.hylarucoder.rantnote.nightly` | RantNote Nightly | `0.0.1-nightly.20251127.abc1234` | nightly |
 
 ### 4.2 构建命令
 
@@ -302,6 +302,6 @@ pnpm build:stable
 - 数据模型：`rantflow/design/003-data-model.mdx`
 - 路由设计：`rantflow/design/008-routing.mdx`
 - 核心实体规范：`rantflow/spec/003-core-entities.mdx`
-- Agents 边界：`rantflow/spec/001-agents-boundary.mdx`
+- Agents 边界：`rantflow/spec/013-agents-boundary.mdx`
 - TTS 设计：`rantflow/spec/011-tts.mdx`
 

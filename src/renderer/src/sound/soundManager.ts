@@ -1,30 +1,36 @@
 // Minimal Web Audio-based sound manager for built-in UI SFX
 // Focused on: lazy AudioContext, master volume/mute, and a few synth presets.
 
+import { z } from 'zod'
+
 export type SfxKey = 'click' | 'success' | 'error' | 'notify'
 type OverrideSlot = { src: string; name?: string }
 
-type SfxState = {
-  enabled: boolean
-  masterVolume: number // 0..1
-  overrides?: Partial<Record<SfxKey, OverrideSlot>>
-}
+const sfxStateSchema = z.object({
+  enabled: z.boolean().default(true),
+  masterVolume: z.number().min(0).max(1).default(0.8),
+  overrides: z
+    .record(z.string(), z.object({ src: z.string(), name: z.string().optional() }))
+    .optional()
+})
 
-const LS_KEY = 'rantcode.sfx.v1'
+type SfxState = z.infer<typeof sfxStateSchema>
+
+const LS_KEY = 'rantnote.sfx.v1'
 
 function loadState(): SfxState {
   try {
     const raw = localStorage.getItem(LS_KEY)
     if (!raw) return { enabled: true, masterVolume: 0.8 }
-    const parsed = JSON.parse(raw)
-    return {
-      enabled: typeof parsed?.enabled === 'boolean' ? parsed.enabled : true,
-      masterVolume:
-        typeof parsed?.masterVolume === 'number' && !Number.isNaN(parsed.masterVolume)
-          ? Math.min(1, Math.max(0, parsed.masterVolume))
-          : 0.8,
-      overrides: parsed?.overrides || {}
-    }
+    const parsed = JSON.parse(raw) as unknown
+    const result = sfxStateSchema.partial().safeParse(parsed)
+    return result.success
+      ? {
+          enabled: result.data.enabled ?? true,
+          masterVolume: result.data.masterVolume ?? 0.8,
+          overrides: result.data.overrides
+        }
+      : { enabled: true, masterVolume: 0.8 }
   } catch {
     return { enabled: true, masterVolume: 0.8 }
   }
@@ -65,7 +71,7 @@ class SoundManager {
   }
 
   setOverride(key: SfxKey, slot: OverrideSlot | null) {
-    const overrides = { ...(this._state.overrides || {}) }
+    const overrides = { ...this._state.overrides }
     if (slot) overrides[key] = slot
     else delete overrides[key]
     this._state.overrides = overrides
@@ -79,9 +85,7 @@ class SoundManager {
   /** Ensure AudioContext and master gain exist. */
   private ensure() {
     if (!this._ctx) {
-      const Ctor = (window as unknown as { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext
-      this._ctx = new (window.AudioContext || Ctor!)()
+      this._ctx = new AudioContext()
     }
     if (!this._master) {
       this._master = this._ctx.createGain()

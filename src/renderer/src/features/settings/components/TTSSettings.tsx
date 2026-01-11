@@ -37,18 +37,18 @@ const DEFAULT_CFG: TTSConfig = {
 }
 
 function loadLocal(): TTSConfig {
-  const raw = localStorage.getItem('rantcode.tts')
+  const raw = localStorage.getItem('rantnote.tts')
   if (!raw) return DEFAULT_CFG
   try {
     const parsed = JSON.parse(raw)
-    return { ...DEFAULT_CFG, ...(parsed || {}) } as TTSConfig
+    return { ...DEFAULT_CFG, ...parsed } as TTSConfig
   } catch {
     return DEFAULT_CFG
   }
 }
 
 function saveLocal(cfg: TTSConfig): void {
-  localStorage.setItem('rantcode.tts', JSON.stringify(cfg))
+  localStorage.setItem('rantnote.tts', JSON.stringify(cfg))
 }
 
 const ENGINE_OPTIONS: { value: Engine; labelKey: string; icon: string; available: boolean }[] = [
@@ -246,4 +246,3 @@ export default function TTSSettings() {
     </Card>
   )
 }
-

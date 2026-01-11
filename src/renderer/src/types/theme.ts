@@ -1,1 +1,1 @@
-export type ThemeMode = 'light' | 'dark'
+export type ThemeMode = 'system' | 'light' | 'dark'

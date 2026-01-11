@@ -1,0 +1,114 @@
+import { useEffect, useMemo, useState } from 'react'
+import { File } from 'lucide-react'
+import {
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList
+} from '@/components/ui/command'
+import { useFsTreeQuery, fetchFile } from '@/features/docs'
+import { FILE_TREE_DEPTH } from '@/features/docs/constants'
+import type { FsTreeNode, DocMeta } from '@/types'
+import { useVault } from '@/app/providers'
+import type { FsBase } from '@shared/constants'
+import { FS_BASE_KEYS } from '@shared/constants'
+
+interface FileGroup {
+  label: FsBase
+  files: { path: string; name: string }[]
+  base: FsBase
+}
+
+function flattenTree(root: FsTreeNode | null): { path: string; name: string }[] {
+  if (!root) return []
+  const out: { path: string; name: string }[] = []
+  const walk = (node: FsTreeNode) => {
+    if (!node) return
+    if (!node.dir) {
+      const p = node.path || node.name
+      out.push({ path: p, name: node.name || p })
+    }
+    for (const child of node.children || []) walk(child)
+  }
+  walk(root)
+  return out
+}
+
+export default function DocCommandPalette({
+  onDocChange
+}: {
+  onDocChange: (doc: DocMeta | null) => void
+}) {
+  const { vaultId } = useVault()
+  const [open, setOpen] = useState(false)
+  // 直接使用整个 vault 根目录
+  const vaultTree = useFsTreeQuery({
+    base: FS_BASE_KEYS.VAULT_ROOT,
+    depth: FILE_TREE_DEPTH,
+    vaultId,
+    enabled: !!vaultId
+  })
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
+        e.preventDefault()
+        setOpen((v) => !v)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  const vaultRoot = (vaultTree.data as FsTreeNode | null) || null
+  const vaultFiles = useMemo(() => flattenTree(vaultRoot), [vaultRoot])
+
+  const loading = !!vaultTree.isLoading
+  const groups = useMemo((): FileGroup[] => {
+    if (vaultFiles.length > 0)
+      return [{ label: '项目文件', files: vaultFiles, base: FS_BASE_KEYS.VAULT_ROOT }]
+    return []
+  }, [vaultFiles])
+
+  const handleSelect = async (path: string, base: FsBase) => {
+    if (!vaultId) return
+    try {
+      const file = await fetchFile({ base, path, vaultId })
+      const doc: DocMeta = {
+        path: file.path,
+        content: file.content,
+        title: file.path.split('/').pop()
+      }
+      onDocChange(doc)
+      setOpen(false)
+    } catch {
+      // ignore
+    }
+  }
+
+  return (
+    <CommandDialog open={open} onOpenChange={setOpen}>
+      <CommandInput placeholder="搜索文档文件… (Cmd/Ctrl + K)" />
+      <CommandList>
+        {loading && <div className="p-2 text-xs text-muted-foreground">Loading…</div>}
+        {!loading && groups.length === 0 && <CommandEmpty>没有可用的文档文件</CommandEmpty>}
+        {groups.map((g) => (
+          <CommandGroup key={g.label} heading={g.label}>
+            {g.files.map((f) => (
+              <CommandItem
+                key={`${g.label}:${f.path}`}
+                onSelect={() => void handleSelect(f.path, g.base)}
+              >
+                <File className="h-4 w-4" />
+                <span className="truncate">{f.name}</span>
+                <span className="ml-2 truncate text-muted-foreground">{f.path}</span>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        ))}
+      </CommandList>
+    </CommandDialog>
+  )
+}

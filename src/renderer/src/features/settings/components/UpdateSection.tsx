@@ -22,7 +22,8 @@ export function UpdateSection() {
 
   // 检查更新
   const checkMutation = useMutation({
-    mutationFn: () => window.api.orpcCall(['updater', 'checkForUpdates'], undefined) as Promise<UpdateState>,
+    mutationFn: () =>
+      window.api.orpcCall(['updater', 'checkForUpdates'], undefined) as Promise<UpdateState>,
     onSuccess: (state) => {
       setLocalState(state)
       void queryClient.invalidateQueries({ queryKey: ['updater', 'getInfo'] })
@@ -31,7 +32,8 @@ export function UpdateSection() {
 
   // 下载更新
   const downloadMutation = useMutation({
-    mutationFn: () => window.api.orpcCall(['updater', 'downloadUpdate'], undefined) as Promise<{ ok: boolean }>,
+    mutationFn: () =>
+      window.api.orpcCall(['updater', 'downloadUpdate'], undefined) as Promise<{ ok: boolean }>,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['updater', 'getInfo'] })
     }
@@ -39,7 +41,8 @@ export function UpdateSection() {
 
   // 安装更新
   const installMutation = useMutation({
-    mutationFn: () => window.api.orpcCall(['updater', 'quitAndInstall'], undefined) as Promise<{ ok: boolean }>
+    mutationFn: () =>
+      window.api.orpcCall(['updater', 'quitAndInstall'], undefined) as Promise<{ ok: boolean }>
   })
 
   // 监听更新状态变化
@@ -116,7 +119,10 @@ export function UpdateSection() {
               <span className="text-muted-foreground">{t('settings.update.downloading')}</span>
               <span className="font-medium">{progress?.toFixed(0)}%</span>
             </div>
-            <Progress value={progress} className="h-2" />
+            <Progress
+              value={progress}
+              className="h-2 [&>div]:bg-gradient-to-r [&>div]:from-blue-500 [&>div]:to-emerald-500 [&>div]:animate-pulse"
+            />
           </div>
         )
       case 'downloaded':
@@ -174,9 +180,7 @@ export function UpdateSection() {
         {/* 版本信息 */}
         <div className="flex items-center justify-between">
           <div className="space-y-0.5">
-            <div className="text-sm font-medium">
-              {t('settings.update.currentVersion')}
-            </div>
+            <div className="text-sm font-medium">{t('settings.update.currentVersion')}</div>
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <span>v{updateInfo?.currentVersion}</span>
               <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-primary/10 text-primary">
@@ -208,4 +212,3 @@ export function UpdateSection() {
     </Card>
   )
 }
-

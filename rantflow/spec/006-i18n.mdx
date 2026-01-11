@@ -6,7 +6,7 @@ owner: human
 
 # 国际化（i18n）设计与接入说明
 
-本文档描述 Rantcode 的国际化（i18n）方案，支持中文（zh-CN）和英文（en-US）界面切换。
+本文档描述 Rantnote 的国际化（i18n）方案，支持中文（zh-CN）和英文（en-US）界面切换。
 
 ## 目标与范围
 
@@ -155,7 +155,7 @@ export function useLanguageSync() {
     },
     "remove": {
       "button": "移除",
-      "confirm": "确定从 rantcode 移除 {{name}} 吗？文件将保留在磁盘上。",
+      "confirm": "确定从 rantnote 移除 {{name}} 吗？文件将保留在磁盘上。",
       "success": "项目已移除"
     },
     "open": "打开",
@@ -187,7 +187,7 @@ export function useLanguageSync() {
 {
   "projects": {
     "remove": {
-      "confirm": "确定从 rantcode 移除 {{name}} 吗？文件将保留在磁盘上。"
+      "confirm": "确定从 rantnote 移除 {{name}} 吗？文件将保留在磁盘上。"
     }
   },
   "task": {
@@ -240,7 +240,7 @@ function MyComponent() {
 ```tsx
 // 简单插值
 t('projects.remove.confirm', { name: project.name })
-// => "确定从 rantcode 移除 My Project 吗？文件将保留在磁盘上。"
+// => "确定从 rantnote 移除 My Project 吗？文件将保留在磁盘上。"
 
 // 带变量
 t('task.duration', { seconds: 12.5 })

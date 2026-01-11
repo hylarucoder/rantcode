@@ -1,12 +1,10 @@
 import { Routes, Route } from 'react-router'
 import AppShell from '@/layout/AppShell'
 import { Toaster } from '@/components/ui/sonner'
-import { ProjectsProvider } from '@/app/providers'
-import { useRunnerLogSubscription } from '@/features/logs'
+import { VaultsProvider } from '@/app/providers'
+import { useRunnerLogSubscription } from '@/features/runner-trace'
 import { useLanguageSync } from '@/shared/hooks/useLanguageSync'
-import { SettingsPage } from '@/features/settings'
-import { ProjectsPage } from '@/features/projects'
-import { ProjectPage } from '@/features/workspace'
+import { SettingsPage, VaultsPage, VaultPage, PromptsPage } from '@/pages'
 import NotFound from '@/components/NotFound'
 
 export default function App() {
@@ -17,20 +15,22 @@ export default function App() {
   useLanguageSync()
 
   return (
-    <ProjectsProvider>
+    <VaultsProvider>
       <Routes>
         {/* 全局设置 */}
         <Route path="/settings/*" element={<SettingsPage />} />
+        {/* 提示词管理 */}
+        <Route path="/prompts" element={<PromptsPage />} />
 
         {/* 主应用 */}
         <Route element={<AppShell />}>
-          <Route index element={<ProjectsPage />} />
-          <Route path="project/:projectId" element={<ProjectPage />} />
+          <Route index element={<VaultsPage />} />
+          <Route path="vault/:vaultId" element={<VaultPage />} />
           {/* 全局 404 */}
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
       <Toaster richColors />
-    </ProjectsProvider>
+    </VaultsProvider>
   )
 }

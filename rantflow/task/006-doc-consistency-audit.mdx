@@ -234,7 +234,7 @@ updated: 2025-12-21
 #### 11. agents-boundary.mdx 中 runners.cancel 描述
 
 - **严重级别**：P2 Minor
-- **位置**：`rantflow/spec/001-agents-boundary.mdx:24`
+- **位置**：`rantflow/spec/013-agents-boundary.mdx:24`
 - **证据**：
   - 文档写：`cancel(traceId)`：取消指定 traceId 的执行任务
   - 代码（`src/shared/orpc/contract.ts:77`）：
@@ -300,7 +300,7 @@ updated: 2025-12-21
 - **位置**：`rantflow/spec/003-core-entities.mdx:58`
 - **证据**：
   - 文档写：`'backlog' | 'todo' | 'doing' | 'in-review' | 'done' | 'canceled'`
-  - 代码（`src/renderer/src/features/workspace/components/kanban/types.ts:8`）：
+  - 代码（`src/renderer/src/features/workspace-kanban/components/types.ts:8`）：
     ```typescript
     export type TaskStatus = 'backlog' | 'todo' | 'doing' | 'in-review' | 'done' | 'canceled'
     ```
@@ -315,7 +315,7 @@ updated: 2025-12-21
 - **位置**：`rantflow/spec/003-core-entities.mdx:66`
 - **证据**：
   - 文档写：`'P0' | 'P1' | 'P2'`
-  - 代码（`src/renderer/src/features/workspace/components/kanban/types.ts:9`）：
+  - 代码（`src/renderer/src/features/workspace-kanban/components/types.ts:9`）：
     ```typescript
     export type TaskPriority = 'P0' | 'P1' | 'P2'
     ```

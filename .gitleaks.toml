@@ -1,4 +1,4 @@
-title = "rantcode gitleaks config"
+title = "rantnote gitleaks config"
 
 # 扩展 gitleaks 内置默认规则
 [extend]

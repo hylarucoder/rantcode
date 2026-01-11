@@ -116,15 +116,15 @@ function TaskItem({ task, onNavigate, onInterrupt }: TaskItemProps) {
 export function RunningTasksIndicator() {
   const tasks = useRunningTasks()
   const navigate = useNavigate()
-  const setActiveProjectId = useAppStore((s) => s.setActiveProjectId)
+  const setActiveVaultId = useAppStore((s) => s.setActiveVaultId)
   const [open, setOpen] = useState(false)
 
   // 没有运行中的任务时不显示
   if (tasks.length === 0) return null
 
   const handleNavigateToTask = (task: RunningTask) => {
-    setActiveProjectId(task.projectId)
-    navigate(`/project/${task.projectId}`)
+    setActiveVaultId(task.vaultId)
+    void navigate(`/vault/${task.vaultId}`)
     setOpen(false)
   }
 
@@ -150,7 +150,7 @@ export function RunningTasksIndicator() {
         <div className="max-h-64 overflow-y-auto">
           {tasks.map((task) => (
             <TaskItem
-              key={`${task.projectId}-${task.sessionId}-${task.message.id}`}
+              key={`${task.vaultId}-${task.sessionId}-${task.message.id}`}
               task={task}
               onNavigate={() => handleNavigateToTask(task)}
               // TODO: 添加中断功能

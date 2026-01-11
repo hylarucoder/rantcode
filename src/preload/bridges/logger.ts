@@ -14,8 +14,8 @@ function matchGlob(pattern: string, text: string): boolean {
   })
 }
 
-const ENV_MODULE_FILTER = process.env.RANTCODE_LOG_MODULES || process.env.DEBUG || '*'
-const ENV_LEVEL_THRESHOLD = (process.env.RANTCODE_LOG_TO_MAIN_LEVEL || 'error').toLowerCase()
+const ENV_MODULE_FILTER = process.env.RANTNOTE_LOG_MODULES || process.env.DEBUG || '*'
+const ENV_LEVEL_THRESHOLD = (process.env.RANTNOTE_LOG_TO_MAIN_LEVEL || 'error').toLowerCase()
 const levelOrder: RendererLogLevel[] = [
   'error',
   'warn',

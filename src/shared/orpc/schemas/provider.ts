@@ -22,7 +22,7 @@ export const claudeVendorKeySchema = z.union([
   z.literal('anthropic'),
   z.literal('kimi'),
   z.literal('glm'),
-  z.literal('minmax'),
+  z.literal('minimax'),
   z.literal('custom')
 ])
 
@@ -69,4 +69,3 @@ export type ClaudeVendorConfig = z.infer<typeof claudeVendorConfigSchema>
 
 /** Claude Code Vendors 目录 */
 export type ClaudeVendorsCatalog = z.infer<typeof claudeVendorsCatalogSchema>
-

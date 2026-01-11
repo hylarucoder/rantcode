@@ -1,8 +1,9 @@
 import * as fs from 'node:fs/promises'
 import type { Dirent } from 'node:fs'
 import * as path from 'node:path'
-import type { FsTreeNode, FsFile } from '../../shared/orpc/schemas'
-import { resolveBaseDir } from './projects'
+import type { FsTreeNode, FsFile } from '@shared/orpc/schemas'
+import { resolveBaseDir } from './vaults'
+import { DEFAULT_FS_BASE, type FsBase } from '@shared/constants'
 
 const IGNORED_DIRS = new Set<string>([
   'node_modules',
@@ -94,16 +95,18 @@ async function buildTree(rootDir: string, dir: string, depth: number): Promise<F
 
 export class FsService {
   async tree(opts?: {
-    base?: 'repo' | 'rantflow' | ''
+    base?: FsBase
     depth?: number
-    projectId?: string
+    vaultId?: string
   }): Promise<FsTreeNode> {
-    const baseKey = opts?.base ?? 'repo'
+    console.log('[FS-SERVICE] tree 方法调用:', { base: opts?.base, depth: opts?.depth, vaultId: opts?.vaultId })
+    const baseKey = opts?.base ?? DEFAULT_FS_BASE
     let depth = typeof opts?.depth === 'number' ? opts.depth : 2
     if (!depth || depth <= 0 || depth > 8) {
       depth = 2
     }
-    const baseDir = await resolveBaseDir(baseKey, opts?.projectId)
+    const baseDir = await resolveBaseDir(baseKey, opts?.vaultId ?? '')
+    console.log('[FS-SERVICE] 解析后的 baseDir:', baseDir)
     const stat = await fs.stat(baseDir).catch(() => null)
     if (!stat || !stat.isDirectory()) {
       throw new Error('base not found')
@@ -112,14 +115,14 @@ export class FsService {
   }
 
   async read(opts: {
-    base?: 'repo' | 'rantflow' | ''
+    base?: FsBase
     path: string
-    projectId?: string
+    vaultId?: string
   }): Promise<FsFile> {
     if (!opts?.path) {
       throw new Error('path is required')
     }
-    const baseDir = await resolveBaseDir(opts.base ?? 'repo', opts.projectId)
+    const baseDir = await resolveBaseDir(opts.base ?? DEFAULT_FS_BASE, opts?.vaultId ?? '')
     const absPath = resolvePathInBase(baseDir, opts.path)
     const stat = await fs.stat(absPath).catch(() => null)
     if (!stat || !stat.isFile()) {
@@ -133,10 +136,10 @@ export class FsService {
   }
 
   async write(opts: {
-    base?: 'repo' | 'rantflow' | ''
+    base?: FsBase
     path: string
     content: string
-    projectId?: string
+    vaultId?: string
   }): Promise<{ ok: boolean }> {
     if (!opts?.path) {
       throw new Error('path is required')
@@ -144,7 +147,7 @@ export class FsService {
     if (typeof opts.content !== 'string') {
       throw new Error('content is required')
     }
-    const baseDir = await resolveBaseDir(opts.base ?? 'repo', opts.projectId)
+    const baseDir = await resolveBaseDir(opts.base ?? DEFAULT_FS_BASE, opts?.vaultId ?? '')
     const absPath = resolvePathInBase(baseDir, opts.path)
     // 确保父目录存在
     const dir = path.dirname(absPath)
@@ -152,5 +155,18 @@ export class FsService {
     await fs.writeFile(absPath, opts.content, 'utf8')
     return { ok: true }
   }
-}
 
+  async remove(opts: {
+    base?: FsBase
+    path: string
+    vaultId?: string
+  }): Promise<{ ok: boolean }> {
+    if (!opts?.path) {
+      throw new Error('path is required')
+    }
+    const baseDir = await resolveBaseDir(opts.base ?? DEFAULT_FS_BASE, opts?.vaultId ?? '')
+    const absPath = resolvePathInBase(baseDir, opts.path)
+    await fs.unlink(absPath)
+    return { ok: true }
+  }
+}

@@ -1,4 +1,4 @@
-# Rantcode - 咆哮编辑器
+# Rantnote - 咆哮编辑器
 
 一款本地 Electron 桌面应用，用于管理 AI 代码助手（如 Claude Code、Codex）的工作流。
 

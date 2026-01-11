@@ -34,22 +34,16 @@ export function setRootDarkWithNoTransition(nextDark: boolean): void {
   if (typeof document === 'undefined') return
   const remove = disableColorTransitions()
   // Force a frame so the style tag takes effect before toggling
-  if (typeof requestAnimationFrame === 'function') {
-    requestAnimationFrame(() => {
-      document.documentElement.classList.toggle('dark', nextDark)
-      // Another frame before cleanup helps some engines
-      requestAnimationFrame(() => remove())
-    })
-  } else {
+  requestAnimationFrame(() => {
     document.documentElement.classList.toggle('dark', nextDark)
-    remove()
-  }
+    // Another frame before cleanup helps some engines
+    requestAnimationFrame(() => remove())
+  })
 }
 
 export function applyThemeMode(mode: ThemeMode): void {
   if (mode === 'system') {
-    const prefersDark =
-      window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
     setRootDarkWithNoTransition(prefersDark)
   } else {
     setRootDarkWithNoTransition(mode === 'dark')

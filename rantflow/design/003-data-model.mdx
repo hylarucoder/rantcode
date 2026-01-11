@@ -4,41 +4,41 @@ status: draft
 owner: human
 ---
 
-# rantcode 数据模型设计（草稿）
+# rantnote 数据模型设计（草稿）
 
-> 本文描述 rantcode 在"文档驱动开发 + 无状态回合"的前提下，推荐的数据结构与关系。以概念为主，不绑定具体数据库或持久化实现。
+> 本文描述 rantnote 在"文档驱动开发 + 无状态回合"的前提下，推荐的数据结构与关系。以概念为主，不绑定具体数据库或持久化实现。
 
 ## 1. 概览：核心实体与关系
 
 核心实体：
 
-- `Project`：本地代码仓库。
-- `Workspace`：围绕一个 Project 的工作上下文（UI 层概念，可不单独建表）。
+- `Vault`：本地代码Vault。
+- `Workspace`：围绕一个 Vault 的工作上下文（UI 层概念，可不单独建表）。
 - `Task`：驱动重要代码变更的任务卡片（看板里的单元）。
 - `Session`：用户与 AI 的对话会话，包含多条消息记录。
 - `Message`：会话中的单条消息，用户或 AI 的发言。AI 消息可通过 `traceId` 关联执行事件。
-- `DocRef`：对仓库内文档/文件的引用（路径 + 类型等）。
+- `DocRef`：对Vault内文档/文件的引用（路径 + 类型等）。
 - `Provider` / `Model`：底层 LLM 提供方与具体模型配置。
 
 关系粗略示意：
 
-- 一个 `Project` 拥有多个 `Task` / `Session` / `DocRef`。
+- 一个 `Vault` 拥有多个 `Task` / `Session` / `DocRef`。
 - 一个 `Task` 可以关联多个 `Session`（实现该任务的不同工作回合）。
 - 一个 `Session` 包含多个 `Message`（对话记录）。
 - AI 消息可通过 `traceId` 关联 `RunnerEvent` 执行事件流和日志。
 - `Session` 可通过 `DocRef` 引用相关文档/代码文件。
 
-## 2. Project 与 Workspace
+## 2. Vault 与 Workspace
 
-### Project
+### Vault
 
 ```ts
-type ProjectId = string
+type VaultId = string
 
-interface Project {
-  id: ProjectId
+interface Vault {
+  id: VaultId
   name?: string
-  repoPath: string // 本地仓库绝对路径
+  repoPath: string // 本地Vault绝对路径
   createdAt: string
   updatedAt: string
 }
@@ -48,11 +48,11 @@ interface Project {
 
 说明：
 
-- Project 是 rantcode 的入口实体，对应首页列表里的项目卡片。
-- **前端实现**：`features/projects/` 完整的项目管理功能
-- **状态管理**：`state/projects.ts` 提供项目状态管理
-- **API 集成**：`projects/api/hooks.ts` 提供完整的 CRUD 操作
-- Workspace 主要是 UI 层概念（当前打开的 Project），通过 `WorkspaceProvider` 提供上下文。
+- Vault 是 rantnote 的入口实体，对应首页列表里的Vault卡片。
+- **前端实现**：`features/vaults/` 完整的Vault管理功能
+- **状态管理**：`state/vaults.ts` 提供Vault状态管理
+- **API 集成**：`vaults/api/hooks.ts` 提供完整的 CRUD 操作
+- Workspace 主要是 UI 层概念（当前打开的 Vault），通过 `WorkspaceProvider` 提供上下文。
 
 ## 3. Task：看板任务
 
@@ -65,7 +65,7 @@ type TaskStatus = 'backlog' | 'todo' | 'doing' | 'in-review' | 'done' | 'cancele
 
 interface Task {
   id: TaskId
-  projectId: ProjectId
+  vaultId: VaultId
   title: string
   descriptionDoc?: DocRefId // 对应 rantflow/task/*.mdx 中的某一条/某一节
   status: TaskStatus
@@ -99,7 +99,7 @@ type DocKind = 'overview' | 'design' | 'spec' | 'task' | 'code' | 'other'
 
 interface DocRef {
   id: DocRefId
-  projectId: ProjectId
+  vaultId: VaultId
 
   kind: DocKind
   path: string // 相对于 repo 根的路径，如 rantflow/spec/foo.md 或 src/app/index.ts
@@ -114,7 +114,7 @@ interface DocRef {
 
 说明：
 
-- DocRef 是"rantcode 眼中的文档/文件"抽象：
+- DocRef 是"rantnote 眼中的文档/文件"抽象：
   - 方便在 Task、Session 中引用而不用重复存路径字符串。
   - 未来可以用来做"某一节 Spec / Task 的精确引用"。
 - **当前状态**：概念设计阶段，部分文件路径功能通过现有的文件系统 API 实现。
@@ -128,7 +128,7 @@ type SessionId = string
 
 interface Session {
   id: SessionId
-  projectId: ProjectId
+  vaultId: VaultId
   title: string // 给人看的名字，例如"登录页重构"
 
   /** 各 runner 的 CLI 上下文标识映射，支持上下文续写 */
@@ -286,7 +286,7 @@ interface ModelConfig {
 
 | 实体 | 状态 | 主要实现 |
 |------|------|----------|
-| **Project** | ✅ 已实现 | `features/projects/` + `projects/api/hooks.ts` |
+| **Vault** | ✅ 已实现 | `features/vaults/` + `vaults/api/hooks.ts` |
 | **Session** | ✅ 已实现 | `Session` + `Message` 类型 + API Hooks + SQLite 持久化 |
 | **执行追踪** | ✅ 已实现 | `Message.traceId` + Runner 执行 + 事件流 + 按需日志加载 |
 | **Provider/Model** | ✅ 已实现 | Settings 页面完整配置管理 |
@@ -297,7 +297,7 @@ interface ModelConfig {
 
 - **API Hooks 系统**：完整的 React Query 封装，提供类型安全的数据访问层
 - **Git 集成**：`GitPanel` 提供完整的 Git 状态查看和 diff 功能
-- **重构架构**：`ProjectPage` + `SessionsView` + `WorkspaceLayout` 的分层架构
+- **重构架构**：`VaultPage` + `SessionsView` + `WorkspaceLayout` 的分层架构
 - **ActivityBar**：支持多视图切换的导航系统（sessions/assistant/docs/git/kanban/settings）
 - **Kanban 看板**：`KanbanPanel` 提供任务拖拽和状态管理
 

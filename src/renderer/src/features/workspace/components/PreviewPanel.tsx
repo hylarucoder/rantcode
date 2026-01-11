@@ -1,50 +1,12 @@
-import { useEffect, useRef, useCallback } from 'react'
+import { useCallback } from 'react'
 import { ListTree } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { useThemeMode } from '@/shared/hooks/use-theme-mode'
-import { renderMermaidIn } from '@/lib/mermaidRuntime'
+import { MarkdownContentWithRef } from '@/components/MarkdownContent'
 import { resolveRelativePath } from '@/features/workspace/utils/pathResolver'
+import type { FsBase } from '@shared/constants'
+import { FS_BASE_KEYS } from '@shared/constants'
+import { rewriteDocImageSources } from '@/features/docs/utils/docAssets'
 import type { PreviewTocItem } from '@/features/preview'
-import type { ThemeMode } from '@/types/theme'
-
-function PreviewMarkdownContent({
-  html,
-  previewRef,
-  onLinkClick
-}: {
-  html: string
-  previewRef: React.RefObject<HTMLDivElement | null>
-  onLinkClick?: (e: React.MouseEvent<HTMLDivElement>) => void
-}) {
-  const themeMode = useThemeMode()
-  const renderedRef = useRef<{ html: string; theme: ThemeMode } | null>(null)
-
-  useEffect(() => {
-    const container = previewRef.current
-    if (!container) return
-
-    // 内容和主题都没变时，不重复写入 DOM，避免覆盖已渲染的 mermaid SVG
-    if (renderedRef.current?.html === html && renderedRef.current?.theme === themeMode) {
-      return
-    }
-
-    container.innerHTML = html
-    renderedRef.current = { html, theme: themeMode }
-
-    const frameId = requestAnimationFrame(() => {
-      void renderMermaidIn(container, themeMode).catch(() => {})
-    })
-    return () => cancelAnimationFrame(frameId)
-  }, [html, themeMode, previewRef])
-
-  return (
-    <div
-      className="markdown-body [&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
-      ref={previewRef}
-      onClick={onLinkClick}
-    />
-  )
-}
 
 export default function PreviewPanel({
   docPath,
@@ -55,7 +17,9 @@ export default function PreviewPanel({
   tocOpen,
   onToggleToc,
   onTocClick,
-  onNavigate
+  onNavigate,
+  vaultId,
+  base
 }: {
   docPath?: string | null
   html?: string | null
@@ -67,7 +31,17 @@ export default function PreviewPanel({
   onTocClick: (index: number) => void
   /** 导航到其他文档的回调，传入解析后的路径 */
   onNavigate?: (path: string) => void
+  vaultId?: string
+  base?: FsBase
 }) {
+  const resolvedBase = base ?? FS_BASE_KEYS.VAULT_ROOT
+  const handleAfterRender = useCallback(
+    (container: HTMLDivElement) => {
+      rewriteDocImageSources(container, { docPath, vaultId, base: resolvedBase })
+    },
+    [docPath, vaultId, resolvedBase]
+  )
+
   // 处理链接点击
   const handleLinkClick = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
@@ -87,8 +61,8 @@ export default function PreviewPanel({
         return
       }
 
-      // 处理相对路径的 .mdx 文件链接
-      if (href.endsWith('.mdx') && !href.startsWith('http://') && !href.startsWith('https://')) {
+      // 处理相对路径的 .md 文件链接
+      if (href.endsWith('.md') && !href.startsWith('http://') && !href.startsWith('https://')) {
         e.preventDefault()
         if (!docPath || !onNavigate) return
 
@@ -131,10 +105,13 @@ export default function PreviewPanel({
             <div className="flex-1 min-h-0 overflow-y-auto pr-1">
               {rendering && <p className="text-xs text-muted-foreground">Rendering preview…</p>}
               {!rendering && (
-                <PreviewMarkdownContent
+                <MarkdownContentWithRef
                   html={html}
-                  previewRef={previewRef}
+                  containerRef={previewRef}
                   onLinkClick={handleLinkClick}
+                  onAfterRender={handleAfterRender}
+                  renderKey={docPath ?? ''}
+                  className="[&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
                 />
               )}
             </div>

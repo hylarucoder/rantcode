@@ -1,4 +1,4 @@
-import { scan } from 'react-scan'
+// import { scan } from 'react-scan'
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter } from 'react-router'
@@ -33,15 +33,15 @@ loggerService.instrumentGlobalOrpc()
 loggerService.child('app.lifecycle').info('renderer-bootstrap')
 
 // 仅在开发环境启用 React Scan，帮助分析组件渲染性能
-if (import.meta.env.DEV) {
-  scan({
-    enabled: true,
-    showToolbar: true,
-    animationSpeed: 'fast',
-    // 如需更重型分析可以打开这一项，但会有额外开销
-    trackUnnecessaryRenders: false
-  })
-}
+// if (import.meta.env.DEV) {
+//   scan({
+//     enabled: true,
+//     showToolbar: true,
+//     animationSpeed: 'fast',
+//     // 如需更重型分析可以打开这一项，但会有额外开销
+//     trackUnnecessaryRenders: false
+//   })
+// }
 
 const queryClient = new QueryClient({
   defaultOptions: {

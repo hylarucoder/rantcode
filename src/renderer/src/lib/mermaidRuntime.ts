@@ -1,4 +1,5 @@
 import type { ThemeMode } from '@/types/theme'
+import { escapeHtml } from './utils'
 
 interface MermaidAPI {
   initialize(config: {
@@ -183,143 +184,121 @@ async function waitForElementVisible(el: HTMLElement, timeout = 500): Promise<bo
 // 每一帧最多渲染的 Mermaid 图数量，避免一次性阻塞主线程
 const MERMAID_BATCH_SIZE = 4
 
+function renderMermaidError(el: HTMLElement, error: unknown, chartRaw: string, isInit = false): void {
+  const title = isInit ? 'Mermaid 初始化失败：' : 'Mermaid 解析失败：'
+  const message = (error instanceof Error ? error.message : String(error)) || 'Unknown error'
+  const stack = error instanceof Error && error.stack ? error.stack : message
+  el.innerHTML = `
+    <div class="mermaid-error" role="alert">
+      <div><strong>${title}${escapeHtml(message)}</strong></div>
+      <pre class="mermaid-error-msg">${escapeHtml(stack)}</pre>
+      <pre><code class="language-mermaid-source">${escapeHtml(chartRaw)}</code></pre>
+    </div>
+  `
+  el.setAttribute('data-mermaid-processed', 'error')
+}
+
+function attachLightboxHandler(el: HTMLElement): void {
+  if (el.getAttribute('data-mermaid-lightbox')) return
+  el.style.cursor = 'zoom-in'
+  el.setAttribute('data-mermaid-lightbox', '1')
+  el.addEventListener('click', (event) => {
+    event.stopPropagation()
+    openMermaidLightbox(el.innerHTML)
+  })
+}
+
+async function initializeMermaid(theme: ThemeMode): Promise<MermaidAPI> {
+  const mod = await import('mermaid')
+  const mermaid = mod.default as MermaidAPI
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: 'loose',
+    fontFamily: 'inherit',
+    theme: theme === 'dark' ? 'dark' : 'default'
+  })
+  return mermaid
+}
+
+async function renderMermaidOnce(
+  mermaid: MermaidAPI,
+  el: HTMLElement,
+  id: string,
+  chart: string
+): Promise<void> {
+  if (!isElementVisible(el)) {
+    throw new Error('Element not visible in DOM')
+  }
+  const { svg } = await mermaid.render(id, chart, el)
+  if (!document.body.contains(el)) return
+  el.innerHTML = svg
+  el.setAttribute('data-mermaid-processed', '1')
+  attachLightboxHandler(el)
+}
+
+async function renderMermaidWithRetry(
+  mermaid: MermaidAPI,
+  el: HTMLElement,
+  id: string,
+  chart: string,
+  chartRaw: string
+): Promise<void> {
+  const visible = await waitForElementVisible(el)
+  if (!visible) return
+
+  try {
+    await renderMermaidOnce(mermaid, el, id, chart)
+  } catch (err1: unknown) {
+    if (err1 instanceof Error && err1.message === 'Element not visible in DOM') return
+
+    console.warn('Mermaid first attempt failed, retrying…', err1)
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+    if (!isElementVisible(el)) return
+
+    try {
+      await renderMermaidOnce(mermaid, el, id, chart)
+    } catch (err2: unknown) {
+      if (err2 instanceof Error && err2.message === 'Element not visible in DOM') return
+      console.error('Mermaid render error (after retry):', err2)
+      renderMermaidError(el, err2, chartRaw)
+    }
+  }
+}
+
+function createRenderTasks(mermaid: MermaidAPI, containers: HTMLDivElement[]): (() => Promise<void>)[] {
+  let sequenceIndex = 0
+  return containers.map((el) => {
+    const id = `mmd-${Date.now()}-${sequenceIndex++}`
+    const chartRaw = el.textContent ?? ''
+    const chart = normalizeMermaid(chartRaw)
+    return () => renderMermaidWithRetry(mermaid, el, id, chart, chartRaw)
+  })
+}
+
+async function renderBatch(tasks: (() => Promise<void>)[]): Promise<void> {
+  for (let i = 0; i < tasks.length; i += MERMAID_BATCH_SIZE) {
+    const batch = tasks.slice(i, i + MERMAID_BATCH_SIZE)
+    await Promise.all(batch.map((fn) => fn()))
+    if (i + MERMAID_BATCH_SIZE < tasks.length) {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+    }
+  }
+}
+
 export async function renderMermaidIn(root: HTMLElement, theme: ThemeMode): Promise<void> {
   const containers = collectMermaidBlocks(root)
   if (containers.length === 0) return
-
-  // 确保 root 元素在 DOM 中
   if (!document.body.contains(root)) return
 
   let mermaid: MermaidAPI
   try {
-    const mod = await import('mermaid')
-    mermaid = mod.default as MermaidAPI
-    // 初始化；强制走 inline SVG 渲染（后续我们直接用 render(svg)）
-    mermaid.initialize({
-      startOnLoad: false,
-      securityLevel: 'loose',
-      fontFamily: 'inherit',
-      theme: theme === 'dark' ? 'dark' : 'default'
-    })
-  } catch (e) {
-    // 顶层失败（import/initialize），为所有容器输出错误块
-
+    mermaid = await initializeMermaid(theme)
+  } catch (e: unknown) {
     console.error('Mermaid bootstrap failed:', e)
-    const escapeHtml = (s: string) =>
-      s
-        .replaceAll(/&/g, '&amp;')
-        .replaceAll(/</g, '&lt;')
-        .replaceAll(/>/g, '&gt;')
-        .replaceAll(/"/g, '&quot;')
-        .replaceAll(/'/g, '&#39;')
-    const message = (e instanceof Error ? e.message : String(e)) || 'Unknown error'
-    const stack = e instanceof Error && e.stack ? e.stack : message
-    containers.forEach((el) => {
-      const raw = el.textContent ?? ''
-      el.innerHTML = `
-        <div class="mermaid-error" role="alert">
-          <div><strong>Mermaid 初始化失败：</strong>${escapeHtml(message)}</div>
-          <pre class="mermaid-error-msg">${escapeHtml(stack)}</pre>
-          <pre><code class="language-mermaid-source">${escapeHtml(raw)}</code></pre>
-        </div>
-      `
-      el.setAttribute('data-mermaid-processed', 'error')
-    })
+    containers.forEach((el) => renderMermaidError(el, e, el.textContent ?? '', true))
     return
   }
 
-  let seq = 0
-
-  // 将每个容器的渲染封装成任务，后续按批次执行
-  const tasks = containers.map((el) => {
-    const id = `mmd-${Date.now()}-${seq++}`
-    const chartRaw = el.textContent ?? ''
-    const chart = normalizeMermaid(chartRaw)
-
-    const renderOnce = async () => {
-      // 渲染前检查元素是否仍在 DOM 中且可见
-      if (!isElementVisible(el)) {
-        throw new Error('Element not visible in DOM')
-      }
-      const { svg } = await mermaid.render(id, chart, el)
-      // 渲染后再次检查元素是否还在 DOM 中
-      if (!document.body.contains(el)) return
-      el.innerHTML = svg
-      el.setAttribute('data-mermaid-processed', '1')
-      // 绑定点击放大查看
-      if (!el.getAttribute('data-mermaid-lightbox')) {
-        el.style.cursor = 'zoom-in'
-        el.setAttribute('data-mermaid-lightbox', '1')
-        el.addEventListener('click', (event) => {
-          event.stopPropagation()
-          const svgHtml = el.innerHTML
-          openMermaidLightbox(svgHtml)
-        })
-      }
-    }
-
-    return async () => {
-      try {
-        // 等待元素变为可见
-        const visible = await waitForElementVisible(el)
-        if (!visible) {
-          // 元素不可见，跳过渲染
-          return
-        }
-        await renderOnce()
-      } catch (err1) {
-        // 如果是元素不可见导致的错误，直接跳过不重试
-        if (err1 instanceof Error && err1.message === 'Element not visible in DOM') {
-          return
-        }
-        // 首次失败，短暂等待下一帧后重试，避免瞬态错误引起闪烁
-
-        console.warn('Mermaid first attempt failed, retrying…', err1)
-        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
-        // 重试前再次检查可见性
-        if (!isElementVisible(el)) return
-        try {
-          await renderOnce()
-        } catch (err2) {
-          // 如果是元素不可见导致的错误，静默跳过
-          if (err2 instanceof Error && err2.message === 'Element not visible in DOM') {
-            return
-          }
-          // 仍失败：用 error 包裹并附上源码与错误详情
-
-          console.error('Mermaid render error (after retry):', err2)
-          const escapeHtml = (s: string) =>
-            s
-              .replaceAll(/&/g, '&amp;')
-              .replaceAll(/</g, '&lt;')
-              .replaceAll(/>/g, '&gt;')
-              .replaceAll(/"/g, '&quot;')
-              .replaceAll(/'/g, '&#39;')
-          const message = (err2 instanceof Error ? err2.message : String(err2)) || 'Unknown error'
-          const stack = err2 instanceof Error && err2.stack ? err2.stack : message
-          el.innerHTML = `
-            <div class="mermaid-error" role="alert">
-              <div><strong>Mermaid 解析失败：</strong>${escapeHtml(message)}</div>
-              <pre class="mermaid-error-msg">${escapeHtml(stack)}</pre>
-              <pre><code class="language-mermaid-source">${escapeHtml(chartRaw)}</code></pre>
-            </div>
-          `
-          el.setAttribute('data-mermaid-processed', 'error')
-        }
-      }
-    }
-  })
-
-  // 按批次分帧渲染 Mermaid 图，避免长时间同步阻塞导致 FPS 大幅下降
-  for (let i = 0; i < tasks.length; i += MERMAID_BATCH_SIZE) {
-    const batch = tasks.slice(i, i + MERMAID_BATCH_SIZE)
-    // 同一批次内部并行渲染
-
-    await Promise.all(batch.map((fn) => fn()))
-    if (i + MERMAID_BATCH_SIZE < tasks.length) {
-      // 让出一帧，避免长时间占用主线程
-
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
-    }
-  }
+  const tasks = createRenderTasks(mermaid, containers)
+  await renderBatch(tasks)
 }

@@ -1,11 +1,8 @@
 import type { MessagePortMain } from 'electron'
 import { loggerService } from './services/loggerService'
-import type { NotifyTopic, NotifyPayloadMap, NotifyMessage } from '../shared/notify'
-
-// Extend MessagePortMain to include optional start() method
-type MessagePortMainWithStart = MessagePortMain & {
-  start?(): void
-}
+import type { NotifyTopic, NotifyPayloadMap, NotifyMessage } from '@shared/notify'
+import type { MessagePortMainWithStart } from '@shared/types/electron'
+import { isErrorLike } from '@shared/utils/errorLike'
 
 const ports = new Map<number, MessagePortMain>()
 const log = loggerService.child('notify')
@@ -39,13 +36,12 @@ function postNotify<T extends NotifyTopic>(
   try {
     const message: NotifyMessage<T> = { topic, payload }
     port.postMessage(message)
-  } catch (err) {
-    const asErr = err as { message?: string; stack?: string }
+  } catch (err: unknown) {
     log.error('notify-send-failed', {
       topic,
       contentsId,
-      errorMessage: asErr?.message,
-      stack: asErr?.stack
+      errorMessage: isErrorLike(err) ? err.message : undefined,
+      stack: err instanceof Error ? err.stack : undefined
     })
   }
 }

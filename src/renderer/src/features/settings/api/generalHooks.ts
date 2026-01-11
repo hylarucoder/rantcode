@@ -15,11 +15,11 @@ export function useSetGeneralSettingsMutation() {
     onSuccess: (data) => {
       // 立即切换 i18n 语言
       if (data?.language && data.language !== i18n.language) {
-        i18n.changeLanguage(data.language)
+        void i18n.changeLanguage(data.language)
         localStorage.setItem('language', data.language)
       }
       // 使 query 缓存失效，触发重新获取
-      queryClient.invalidateQueries({ queryKey: orpc.app.getGeneral.queryOptions().queryKey })
+      void queryClient.invalidateQueries({ queryKey: orpc.app.getGeneral.queryOptions().queryKey })
     }
   })
 }

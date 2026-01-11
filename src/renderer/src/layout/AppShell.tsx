@@ -9,7 +9,8 @@ import {
   Sun,
   Trash2,
   Settings as SettingsIcon,
-  MessageSquare
+  MessageSquare,
+  Sparkles
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -20,7 +21,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { useProjects } from '@/app/providers'
+import { useVaults } from '@/app/providers'
 import { useAppStore } from '@/app/state'
 import { setRootDarkWithNoTransition } from '@/lib/theme'
 import { useSfx } from '@/shared/hooks/useSfx'
@@ -29,20 +30,18 @@ import {
   useSetGeneralSettingsMutation
 } from '@/features/settings/api/generalHooks'
 import { StatusBar } from './StatusBar'
-import { GlobalChatPanel, useGlobalChatStore } from '@/features/global-chat'
-import type { z } from 'zod'
-import type { generalSettingsSchema } from '@shared/orpc/schemas'
+import { QuickAssistantPanel, useQuickAssistantStore } from '@/features/quick-assistant'
+import type { GeneralSettings } from '@shared/orpc/schemas'
 
-type GeneralSettings = z.infer<typeof generalSettingsSchema>
 type Theme = GeneralSettings['theme']
 
 export default function AppShell() {
   const { t } = useTranslation()
-  const { projectId } = useParams<{ projectId?: string }>()
-  const activeProjectId = useAppStore((s) => s.activeProjectId)
-  const setActiveProjectId = useAppStore((s) => s.setActiveProjectId)
-  const { projects, removeProject, loading } = useProjects()
-  const activeProject = projects.find((p) => p.id === (projectId ?? activeProjectId)) ?? null
+  const { vaultId: urlVaultId } = useParams<{ vaultId?: string }>()
+  const activeVaultId = useAppStore((s) => s.activeVaultId)
+  const setActiveVaultId = useAppStore((s) => s.setActiveVaultId)
+  const { vaults: projects, removeVault, loading } = useVaults()
+  const activeVault = projects.find((p) => p.id === (urlVaultId ?? activeVaultId)) ?? null
   const hasProjects = projects.length > 0
   const { data: generalSettings } = useGeneralSettingsQuery()
   const setGeneralSettings = useSetGeneralSettingsMutation()
@@ -53,8 +52,8 @@ export default function AppShell() {
   const { play: playSfx } = useSfx()
 
   // 全局对话面板
-  const toggleGlobalChat = useGlobalChatStore((s) => s.toggle)
-  const setGlobalChatProject = useGlobalChatStore((s) => s.setSelectedProjectId)
+  const toggleQuickAssistant = useQuickAssistantStore((s) => s.toggle)
+  const setQuickAssistantProject = useQuickAssistantStore((s) => s.setSelectedProjectId)
 
   // 全局快捷键：Cmd+/ (Mac) 或 Ctrl+/ (其他) 切换对话面板
   useEffect(() => {
@@ -63,22 +62,22 @@ export default function AppShell() {
       if (e.key === '/' && (e.metaKey || e.ctrlKey)) {
         e.preventDefault()
         // 如果当前在项目页面，自动同步项目到全局对话
-        if (projectId) {
-          setGlobalChatProject(projectId)
+        if (urlVaultId) {
+          setQuickAssistantProject(urlVaultId)
         }
-        toggleGlobalChat()
+        toggleQuickAssistant()
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [toggleGlobalChat, setGlobalChatProject, projectId])
+  }, [toggleQuickAssistant, setQuickAssistantProject, urlVaultId])
 
   // 同步 URL 参数到 app store
   useEffect(() => {
-    if (projectId && projectId !== activeProjectId) {
-      setActiveProjectId(projectId)
+    if (urlVaultId && urlVaultId !== activeVaultId) {
+      setActiveVaultId(urlVaultId)
     }
-  }, [projectId, activeProjectId, setActiveProjectId])
+  }, [urlVaultId, activeVaultId, setActiveVaultId])
 
   // 同步 electron-store 的 theme 设置到本地状态
   useEffect(() => {
@@ -92,17 +91,29 @@ export default function AppShell() {
   // 如果当前选中的项目已不存在（被删除或列表还未包含），清空选择，避免卡在无效 id
   useEffect(() => {
     if (loading) return
-    if (projectId && !projects.find((p) => p.id === projectId)) {
-      navigate('/', { replace: true })
-      setActiveProjectId(null)
+    if (urlVaultId && !projects.find((p) => p.id === urlVaultId)) {
+      void navigate('/', { replace: true })
+      setActiveVaultId(null)
     }
-  }, [loading, projectId, projects, navigate, setActiveProjectId])
+  }, [loading, urlVaultId, projects, navigate, setActiveVaultId])
+
+  // 启动时自动恢复上次打开的 vault
+  useEffect(() => {
+    if (loading) return
+    // 如果已经在某个 vault 页面，不需要跳转
+    if (urlVaultId) return
+
+    // 如果有持久化的 activeVaultId，并且该 vault 存在于项目中，自动跳转
+    if (activeVaultId && projects.find((p) => p.id === activeVaultId)) {
+      void navigate(`/vault/${activeVaultId}`, { replace: true })
+    }
+  }, [loading, urlVaultId, activeVaultId, projects, navigate])
 
   const activeLabel = useMemo(() => {
-    if (activeProject) return activeProject.name || activeProject.repoPath
+    if (activeVault) return activeVault.name || activeVault.repoPath
     if (!hasProjects) return t('layout.noProjects')
     return t('layout.selectProject')
-  }, [activeProject, hasProjects, t])
+  }, [activeVault, hasProjects, t])
 
   const handleTitlebarDoubleClick = () => {
     const bridge = (
@@ -114,24 +125,24 @@ export default function AppShell() {
   }
 
   const handleSelectProject = (id: string) => {
-    setActiveProjectId(id)
-    navigate(`/project/${id}`)
+    setActiveVaultId(id)
+    void navigate(`/vault/${id}`)
   }
 
   const handleManageProjects = () => {
-    setActiveProjectId(null)
-    navigate('/')
+    setActiveVaultId(null)
+    void navigate('/')
   }
 
   const handleRemoveCurrentProject = async () => {
-    if (!activeProject) return
+    if (!activeVault) return
     const ok = window.confirm(
-      t('projects.remove.confirm', { name: activeProject.name || activeProject.repoPath })
+      t('projects.remove.confirm', { name: activeVault.name || activeVault.repoPath })
     )
     if (!ok) return
-    await removeProject(activeProject.id)
-    setActiveProjectId(null)
-    navigate('/')
+    await removeVault(activeVault.id)
+    setActiveVaultId(null)
+    void navigate('/')
   }
 
   return (
@@ -165,7 +176,7 @@ export default function AppShell() {
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               {projects.map((project) => {
-                const isActive = project.id === (projectId ?? activeProjectId)
+                const isActive = project.id === (urlVaultId ?? activeVaultId)
                 return (
                   <DropdownMenuItem
                     key={project.id}
@@ -201,7 +212,7 @@ export default function AppShell() {
                 <Plus className="h-3.5 w-3.5" />
                 {t('layout.addOrManageProjects')}
               </DropdownMenuItem>
-              {activeProject && (
+              {activeVault && (
                 <DropdownMenuItem
                   variant="destructive"
                   className="flex items-center gap-2 text-xs"
@@ -225,15 +236,28 @@ export default function AppShell() {
               className="h-7 w-7 rounded-full text-muted-foreground hover:bg-accent/40"
               onPointerDown={() => playSfx('click')}
               onClick={() => {
-                if (projectId) {
-                  setGlobalChatProject(projectId)
+                if (urlVaultId) {
+                  setQuickAssistantProject(urlVaultId)
                 }
-                toggleGlobalChat()
+                toggleQuickAssistant()
               }}
               title={t('layout.openChat', '对话 (⌘/)')}
             >
               <MessageSquare className="h-4 w-4" />
               <span className="sr-only">{t('layout.openChat', '对话')}</span>
+            </Button>
+            {/* 提示词管理按钮 */}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 rounded-full text-muted-foreground hover:bg-accent/40"
+              onPointerDown={() => playSfx('click')}
+              onClick={() => void navigate('/prompts')}
+              title={t('layout.openPrompts', '提示词')}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span className="sr-only">{t('layout.openPrompts', '提示词')}</span>
             </Button>
             <Button
               type="button"
@@ -241,7 +265,7 @@ export default function AppShell() {
               size="icon"
               className="h-7 w-7 rounded-full text-muted-foreground hover:bg-accent/40"
               onPointerDown={() => playSfx('click')}
-              onClick={() => navigate('/settings/general')}
+              onClick={() => void navigate('/settings/general')}
             >
               <SettingsIcon className="h-4 w-4" />
               <span className="sr-only">{t('layout.openSettings')}</span>
@@ -273,7 +297,7 @@ export default function AppShell() {
           <Outlet />
         </div>
         {/* 全局对话面板 - 从右侧挤压 */}
-        <GlobalChatPanel />
+        <QuickAssistantPanel />
       </div>
       {/* 底部状态栏 */}
       <StatusBar />

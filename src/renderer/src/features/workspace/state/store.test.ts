@@ -1,62 +1,67 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { useProjectChatStore } from './chatStore'
-import { useProjectUIStore } from './uiStore'
-import type { Session } from '@/features/workspace/types'
+import { useChatUIStore } from './chatUIStore'
+import { useVaultUIStore } from './uiStore'
+import { appendDeltaToMessage, applyEventToMessage } from '../api/useSessionEventStream'
+import type { Session, Message } from '@/features/workspace/types'
 import type { RunnerEvent } from '@shared/types/webui'
 
 const PROJECT_ID = 'project-test'
 
+const baseMessage: Message = {
+  id: 'assistant-1',
+  role: 'assistant',
+  content: '',
+  traceId: 'job-1',
+  logs: [],
+  status: 'running'
+}
+
 const baseSession: Session = {
   id: 'session-1',
   title: 'Session 1',
-  messages: [
-    {
-      id: 'assistant-1',
-      role: 'assistant',
-      content: '',
-      traceId: 'job-1',
-      logs: [],
-      status: 'running'
-    }
-  ]
+  messages: [baseMessage]
 }
 
 beforeEach(() => {
-  useProjectChatStore.setState({ projects: {} })
-  useProjectUIStore.setState({ projects: {} })
+  useChatUIStore.setState({ projects: {} })
+  useVaultUIStore.setState({ projects: {} })
 })
 
 afterEach(() => {
-  useProjectChatStore.setState({ projects: {} })
-  useProjectUIStore.setState({ projects: {} })
+  useChatUIStore.setState({ projects: {} })
+  useVaultUIStore.setState({ projects: {} })
 })
 
-describe('useProjectChatStore', () => {
-  it('initializes project and appends messages', () => {
-    const chatStore = useProjectChatStore.getState()
-    chatStore.ensure(PROJECT_ID, () => ({
-      sessions: [baseSession],
-      activeSessionId: baseSession.id
-    }))
+describe('useChatUIStore', () => {
+  it('manages UI state for chat', () => {
+    const store = useChatUIStore.getState()
+    store.ensure(PROJECT_ID)
+    store.setActiveSessionId(PROJECT_ID, 'session-1')
+    store.setStreamingMessageId(PROJECT_ID, 'msg-1')
+    store.updateTraceIndex(PROJECT_ID, 'trace-1', { sessionId: 'session-1', messageIndex: 0 })
 
-    chatStore.appendMessages(PROJECT_ID, baseSession.id, [
-      { id: 'user-1', role: 'user', content: 'hello' }
-    ])
-
-    const project = useProjectChatStore.getState().projects[PROJECT_ID]
-    expect(project?.sessions).toHaveLength(1)
-    expect(project?.sessions[0].messages).toHaveLength(2)
-    expect(project?.activeSessionId).toBe(baseSession.id)
+    const project = useChatUIStore.getState().projects[PROJECT_ID]
+    expect(project?.activeSessionId).toBe('session-1')
+    expect(project?.streamingMessageId).toBe('msg-1')
+    expect(project?.traceIndex['trace-1']).toEqual({ sessionId: 'session-1', messageIndex: 0 })
   })
 
-  it('applies codex log, text and exit events to assistant message', () => {
-    const chatStore = useProjectChatStore.getState()
-    chatStore.ensure(PROJECT_ID, () => ({
-      sessions: [baseSession],
-      activeSessionId: baseSession.id
-    }))
+  it('clears trace index correctly', () => {
+    const store = useChatUIStore.getState()
+    store.ensure(PROJECT_ID)
+    store.updateTraceIndex(PROJECT_ID, 'trace-1', { sessionId: 'session-1', messageIndex: 0 })
+    store.updateTraceIndex(PROJECT_ID, 'trace-2', { sessionId: 'session-2', messageIndex: 0 })
 
-    // log 事件只更新 logs 数组
+    // Clear by session
+    store.clearTraceIndex(PROJECT_ID, 'session-1')
+    const afterClear = useChatUIStore.getState().projects[PROJECT_ID]
+    expect(afterClear?.traceIndex['trace-1']).toBeUndefined()
+    expect(afterClear?.traceIndex['trace-2']).toBeDefined()
+  })
+})
+
+describe('applyEventToMessage', () => {
+  it('applies log event to message', () => {
     const logEvent: RunnerEvent = {
       type: 'log',
       traceId: 'job-1',
@@ -64,13 +69,12 @@ describe('useProjectChatStore', () => {
       data: 'echo'
     }
 
-    chatStore.applyRunnerEvent(PROJECT_ID, logEvent)
+    const result = applyEventToMessage(baseMessage, logEvent)
+    expect(result.logs).toHaveLength(1)
+    expect(result.logs?.[0].text).toBe('echo')
+  })
 
-    const afterLog = useProjectChatStore.getState().projects[PROJECT_ID]?.sessions[0].messages[0]
-    expect(afterLog?.logs).toHaveLength(1)
-    expect(afterLog?.logs?.[0].text).toBe('echo')
-
-    // text 事件更新 output
+  it('applies text event to message', () => {
     const textEvent: RunnerEvent = {
       type: 'text',
       traceId: 'job-1',
@@ -78,11 +82,11 @@ describe('useProjectChatStore', () => {
       delta: false
     }
 
-    chatStore.applyRunnerEvent(PROJECT_ID, textEvent)
+    const result = applyEventToMessage(baseMessage, textEvent)
+    expect(result.output).toBe('Hello world')
+  })
 
-    const afterText = useProjectChatStore.getState().projects[PROJECT_ID]?.sessions[0].messages[0]
-    expect(afterText?.output).toBe('Hello world')
-
+  it('applies exit event to message', () => {
     const exitEvent: RunnerEvent = {
       type: 'exit',
       traceId: 'job-1',
@@ -90,22 +94,73 @@ describe('useProjectChatStore', () => {
       signal: null,
       durationMs: 5
     }
-    chatStore.applyRunnerEvent(PROJECT_ID, exitEvent)
 
-    const afterExit = useProjectChatStore.getState().projects[PROJECT_ID]?.sessions[0].messages[0]
-    expect(afterExit?.status).toBe('success')
+    const result = applyEventToMessage(baseMessage, exitEvent)
+    expect(result.status).toBe('success')
+  })
+
+  it('applies error exit event to message', () => {
+    const exitEvent: RunnerEvent = {
+      type: 'exit',
+      traceId: 'job-1',
+      code: 1,
+      signal: null,
+      durationMs: 5
+    }
+
+    const result = applyEventToMessage(baseMessage, exitEvent)
+    expect(result.status).toBe('error')
   })
 })
 
-describe('useProjectUIStore', () => {
+describe('appendDeltaToMessage', () => {
+  it('returns undefined when sessions is undefined', () => {
+    const event: RunnerEvent = {
+      type: 'text',
+      traceId: 'job-1',
+      text: 'test'
+    }
+
+    const result = appendDeltaToMessage(undefined, event)
+    expect(result).toBeUndefined()
+  })
+
+  it('merges event into correct session and message', () => {
+    const sessions: Session[] = [baseSession]
+    const event: RunnerEvent = {
+      type: 'text',
+      traceId: 'job-1',
+      text: 'Hello',
+      delta: false
+    }
+
+    const result = appendDeltaToMessage(sessions, event)
+    expect(result).toBeDefined()
+    expect(result?.[0].messages[0].output).toBe('Hello')
+  })
+
+  it('returns unchanged session if traceId not found', () => {
+    const sessions: Session[] = [baseSession]
+    const event: RunnerEvent = {
+      type: 'text',
+      traceId: 'unknown-trace',
+      text: 'Hello'
+    }
+
+    const result = appendDeltaToMessage(sessions, event)
+    expect(result).toEqual(sessions)
+  })
+})
+
+describe('useVaultUIStore', () => {
   it('updates UI preferences independently', () => {
-    const uiStore = useProjectUIStore.getState()
+    const uiStore = useVaultUIStore.getState()
     uiStore.ensure(PROJECT_ID)
     uiStore.setSelectedDocPath(PROJECT_ID, 'docs/readme.mdx')
     uiStore.setRightTab(PROJECT_ID, 'trace')
     uiStore.setPreviewTocOpen(PROJECT_ID, true)
 
-    const project = useProjectUIStore.getState().projects[PROJECT_ID]
+    const project = useVaultUIStore.getState().projects[PROJECT_ID]
     expect(project?.selectedDocPath).toBe('docs/readme.mdx')
     expect(project?.rightTab).toBe('trace')
     expect(project?.previewTocOpen).toBe(true)

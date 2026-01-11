@@ -3,9 +3,9 @@ export type {
   FsTreeNode,
   FsFile,
   HealthResponse,
-  ProjectInfo,
-  CreateProjectInput,
-  UpdateProjectInput,
+  VaultInfo,
+  CreateVaultInput,
+  UpdateVaultInput,
   GitFileStatus,
   GitStatus,
   GitDiff,
@@ -45,8 +45,8 @@ export interface UploadResponse {
   url: string
 }
 
-// Spec UI related types
-export interface SpecDocMeta {
+// Document UI related types
+export interface DocMeta {
   path: string
   title?: string
   status?: string
@@ -54,6 +54,8 @@ export interface SpecDocMeta {
   errors?: string[]
   warnings?: string[]
   content?: string
+  /** MIME type for binary files (e.g., 'image/png') */
+  mimeType?: string
 }
 
 // Diff UI types (for rendering, not RPC)

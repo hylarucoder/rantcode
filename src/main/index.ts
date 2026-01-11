@@ -1,4 +1,5 @@
-import { app, BrowserWindow, ipcMain, crashReporter } from 'electron'
+import { app, BrowserWindow, ipcMain, crashReporter, protocol, net } from 'electron'
+import type { RenderProcessGoneDetails } from 'electron'
 import { electronApp } from '@electron-toolkit/utils'
 import { execSync } from 'node:child_process'
 import * as os from 'node:os'
@@ -12,10 +13,13 @@ import { readGeneralSettings } from './settings/general'
 import type { GeneralSettings } from './settings/general'
 import { onGeneralChange } from './settings/store'
 import { applyAutoLaunch } from './settings/autoLaunch'
-import { generalSettingsSchema } from '../shared/orpc/schemas'
+import { generalSettingsSchema } from '@shared/orpc/schemas'
 import { initDatabase, closeDatabase } from './db/client'
-import { humanizeDuration } from '../shared/utils/humanize'
+import { humanizeDuration } from '@shared/utils/humanize'
 import { updateService } from './updater'
+import { SHELL_COMMAND_TIMEOUT_MS } from '@shared/config/constants'
+import { resolveBaseDir } from './services/vaults'
+import type { FsBase } from '@shared/constants'
 
 // 修复 macOS/Linux 打包后 PATH 环境变量问题
 // GUI 应用不会继承 shell 的 PATH，导致找不到 node/codex/claude-code 等命令
@@ -26,15 +30,16 @@ function fixPath(): void {
     // 获取用户默认 shell
     const shell = process.env.SHELL || '/bin/zsh'
     // 运行 shell 并获取 PATH 环境变量
-    const result = execSync(`${shell} -ilc 'echo $PATH'`, {
+    const pathOutput = execSync(`${shell} -ilc 'echo $PATH'`, {
       encoding: 'utf8',
-      timeout: 5000,
+      timeout: SHELL_COMMAND_TIMEOUT_MS,
       env: { ...process.env, DISABLE_AUTO_UPDATE: 'true' }
     }).trim()
 
-    if (result) {
+    if (pathOutput) {
       // 移除可能的 ANSI 转义序列
-      const cleanPath = result.replace(/\x1B\[[0-9;]*[a-zA-Z]/g, '')
+      // eslint-disable-next-line no-control-regex
+      const cleanPath = pathOutput.replace(/\x1B\[[0-9;]*[a-zA-Z]/g, '')
       process.env.PATH = cleanPath
     }
   } catch {
@@ -71,13 +76,13 @@ try {
 function getEarlyConfigRoot(): string {
   const home = os.homedir()
   const isDev = !app.isPackaged || process.env.NODE_ENV !== 'production'
-  return path.join(home, isDev ? '.rantcode-dev' : '.rantcode')
+  return path.join(home, isDev ? '.rantnote-dev' : '.rantnote')
 }
 
 function readEarlySettings(): GeneralSettings {
   try {
     const configRoot = getEarlyConfigRoot()
-    // Prefer electron-store file
+    // 读取 settings.json
     const storeFile = path.join(configRoot, 'settings.json')
     try {
       const raw = fs.readFileSync(storeFile, 'utf8')
@@ -140,6 +145,19 @@ if (!gotTheLock) {
     // ignore crash reporter start errors
   }
 
+  // Register custom protocol for local file access (must be before app.ready)
+  protocol.registerSchemesAsPrivileged([
+    {
+      scheme: 'local-file',
+      privileges: {
+        secure: true,
+        supportFetchAPI: true,
+        bypassCSP: true,
+        stream: true
+      }
+    }
+  ])
+
   // Re-focus existing window when a second instance is launched
   app.on('second-instance', () => {
     lifeLog.info('second-instance')
@@ -151,7 +169,7 @@ if (!gotTheLock) {
     }
   })
 
-  app.whenReady().then(async () => {
+  void app.whenReady().then(async () => {
     const t0 = Date.now()
     lifeLog.info('app-ready')
     // Set app user model id for Windows to match electron-builder appId
@@ -169,6 +187,58 @@ if (!gotTheLock) {
     setupLoggingIPC()
     setupOrpcBridge()
 
+    // Register local-file protocol handler
+    // URL format: local-file://{vaultId}/{base}/{relativePath}
+    protocol.handle('local-file', async (request) => {
+      try {
+        const url = new URL(request.url)
+        const hostnameVaultId = url.hostname
+        // pathname: /{base}/{path...}
+        const parts = url.pathname
+          .slice(1)
+          .split('/')
+          .filter((part) => part.length > 0)
+        let vaultId = hostnameVaultId
+        let base: string | undefined
+        let rest: string[] = []
+        if (vaultId) {
+          if (parts.length < 2) {
+            lifeLog.warn('local-file: invalid path', { url: request.url })
+            return new Response('Invalid path', { status: 400 })
+          }
+          ;[base, ...rest] = parts
+        } else {
+          // Legacy format: local-file:///{vaultId}/{base}/{relativePath}
+          if (parts.length < 3) {
+            lifeLog.warn('local-file: invalid path', { url: request.url })
+            return new Response('Invalid path', { status: 400 })
+          }
+          ;[vaultId, base, ...rest] = parts
+        }
+        if (!vaultId || !base) {
+          lifeLog.warn('local-file: invalid path', { url: request.url })
+          return new Response('Invalid path', { status: 400 })
+        }
+        // Decode each segment separately
+        const relativePath = rest.map(decodeURIComponent).join('/')
+        const baseDir = await resolveBaseDir(base as FsBase, vaultId)
+        const absPath = path.resolve(baseDir, relativePath)
+
+        lifeLog.debug('local-file request', { vaultId, base, relativePath, absPath })
+
+        // Security: ensure path is within baseDir
+        if (!absPath.startsWith(path.resolve(baseDir))) {
+          lifeLog.warn('local-file: access denied', { absPath, baseDir })
+          return new Response('Access denied', { status: 403 })
+        }
+
+        return net.fetch(`file://${absPath}`)
+      } catch (err) {
+        lifeLog.error('local-file protocol error', { error: (err as Error).message, url: request.url })
+        return new Response('Not found', { status: 404 })
+      }
+    })
+
     // Create window immediately (synchronous critical path)
     windowService.createMainWindow()
     lifeLog.info('main-window-created')
@@ -177,7 +247,7 @@ if (!gotTheLock) {
     lifeLog.info(`initial window ready in ${humanizeDuration(dt)}`)
 
     // Background initialization (after window is visible)
-    ;(async () => {
+    void (async () => {
       const t1 = Date.now()
       try {
         // Warm up GPU process (background)
@@ -248,7 +318,7 @@ if (!gotTheLock) {
         } catch {}
         lifeLog.warn('renderer-unresponsive', { id: window.id })
       })
-      window.webContents.on('render-process-gone', (_event, details) => {
+      window.webContents.on('render-process-gone', (_event, details: RenderProcessGoneDetails) => {
         try {
           crashReporter.addExtraParameter('renderer_gone_reason', `${details.reason}`)
           if (details.exitCode !== undefined) {

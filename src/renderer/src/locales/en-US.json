@@ -39,7 +39,7 @@
     }
   },
   "layout": {
-    "projects": "Projects",
+    "vaults": "Vaults",
     "noProjects": "No projects",
     "selectProject": "Select project",
     "noProjectsYet": "No projects yet",
@@ -64,8 +64,8 @@
     "execFailed": "Execution failed",
     "execError": "Execution error"
   },
-  "projects": {
-    "title": "Projects",
+  "vaults": {
+    "title": "Vaults",
     "empty": "No projects yet",
     "emptyHint": "Select an existing workspace or add a new local repository to start working.",
     "loadingProjects": "Loading projects…",
@@ -82,7 +82,7 @@
       "pathError": "Enter an absolute path to your repository"
     },
     "remove": {
-      "confirm": "Remove {{name}} from rantcode? Files stay on disk.",
+      "confirm": "Remove {{name}} from rantnote? Files stay on disk.",
       "success": "Project removed"
     },
     "errors": {
@@ -98,6 +98,7 @@
     },
     "composer": {
       "placeholder": "Describe what you want to work on…",
+      "placeholder_with_skill": "Enter your request, will use {{skill}} to process…",
       "selectRunner": "Select runner",
       "sendHint": "to send",
       "send": "Send",
@@ -110,10 +111,10 @@
       "taskCount": "{{count}} tasks",
       "loading": "Loading tasks…",
       "empty": "No tasks yet",
-      "emptyHint": "Create .mdx files in rantflow/task/ directory",
+      "emptyHint": "Create .mdx files in .rantnote/task/ directory",
       "frontmatterHint": "Files need frontmatter:",
       "statusHint": "status: backlog | todo | doing | in-review | done | canceled",
-      "footerHint": "Tasks from rantflow/task/*.mdx · Change status field in frontmatter to move tasks",
+      "footerHint": "Tasks from .rantnote/task/*.mdx · Change status field in frontmatter to move tasks",
       "dropHere": "Drop here",
       "dragHere": "Drag tasks here",
       "openFile": "Open file",
@@ -171,31 +172,31 @@
     "categories": {
       "general": "General",
       "generalDesc": "Appearance & language settings",
-      "agents": "Agents",
-      "agentsDesc": "AI agent configuration",
+      "runners": "Runners",
+      "runnersDesc": "AI runner configuration",
       "sounds": "Sounds",
       "soundsDesc": "Sound effects & voice"
     },
     "nav": {
-      "aiAgents": "AI Agents",
+      "runners": "Runners",
       "soundEffects": "Sound Effects",
       "preferences": "Preferences"
     },
-    "agents": {
+    "runners": {
       "codex": "Codex",
       "codexSubtitle": "OpenAI Codex CLI",
       "claude": "Claude Code",
       "claudeSubtitle": "Anthropic Claude CLI",
       "kimi": "Kimi",
       "glm": "GLM",
-      "minmax": "Minmax",
+      "minimax": "Minimax",
       "executablePath": "Executable Path",
       "version": "Version",
       "codexNotFound": "codex not found, check your PATH",
       "claudeNotFound": "claude/claude-code not found, check your PATH",
       "versionEmpty": "--version output is empty",
       "redetect": "Re-detect",
-      "agentConfig": "Agent Configuration"
+      "runnerConfig": "Runner Configuration"
     },
     "vendor": {
       "displayName": "Display Name",

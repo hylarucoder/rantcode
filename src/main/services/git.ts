@@ -5,12 +5,13 @@ import type {
   GitDiff,
   GitDiffHunk,
   GitDiffFile
-} from '../../shared/orpc/schemas'
-import { resolveProjectRoot } from './projects'
+} from '@shared/orpc/schemas'
+import { resolveVaultRoot } from './vaults'
+import { GIT_MAX_BUFFER_SIZE } from '@shared/config/constants'
 
 export class GitService {
-  async status(opts: { projectId: string }): Promise<GitStatus> {
-    const root = await resolveProjectRoot(opts.projectId)
+  async status(opts: { vaultId: string }): Promise<GitStatus> {
+    const root = await resolveVaultRoot(opts.vaultId)
 
     // Get branch info
     const branch = await this.runGit(root, ['branch', '--show-current'])
@@ -61,8 +62,8 @@ export class GitService {
     }
   }
 
-  async diff(opts: { projectId: string; path?: string; staged?: boolean }): Promise<GitDiff> {
-    const root = await resolveProjectRoot(opts.projectId)
+  async diff(opts: { vaultId: string; path?: string; staged?: boolean }): Promise<GitDiff> {
+    const root = await resolveVaultRoot(opts.vaultId)
 
     const args = ['diff', '--unified=3']
     if (opts.staged) {
@@ -179,7 +180,7 @@ export class GitService {
 
   private runGit(cwd: string, args: string[]): Promise<string> {
     return new Promise((resolve, reject) => {
-      execFile('git', args, { cwd, maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
+      execFile('git', args, { cwd, maxBuffer: GIT_MAX_BUFFER_SIZE }, (err, stdout, stderr) => {
         if (err) {
           reject(new Error(stderr || err.message))
           return
@@ -189,4 +190,3 @@ export class GitService {
     })
   }
 }
-

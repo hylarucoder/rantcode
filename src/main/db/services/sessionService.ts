@@ -16,22 +16,22 @@ import type {
   updateMessageInputSchema,
   listSessionsInputSchema,
   getSessionInputSchema
-} from '../../../shared/orpc/schemas'
-import { RUNNER_VALUES } from '../../../shared/runners'
+} from '@shared/orpc/schemas'
+import { RUNNER_VALUES } from '@shared/runners'
 
 // 有效的 runner 值集合
 const VALID_RUNNERS = new Set<string>(RUNNER_VALUES)
 
-// 类型定义（与 oRPC schema 对齐）
+// 类型定义（与 oRPC schema 对齐，但 vaultId 必填，因为 withVaultContext 已注入）
 export type SessionOutput = z.infer<typeof sessionSchema>
 export type MessageOutput = z.infer<typeof messageSchema>
-export type CreateSessionInput = z.infer<typeof createSessionInputSchema>
-export type UpdateSessionInput = z.infer<typeof updateSessionInputSchema>
-export type DeleteSessionInput = z.infer<typeof deleteSessionInputSchema>
-export type AppendMessagesInput = z.infer<typeof appendMessagesInputSchema>
-export type UpdateMessageInput = z.infer<typeof updateMessageInputSchema>
-export type ListSessionsInput = z.infer<typeof listSessionsInputSchema>
-export type GetSessionInput = z.infer<typeof getSessionInputSchema>
+export type CreateSessionInput = z.infer<typeof createSessionInputSchema> & { vaultId: string }
+export type UpdateSessionInput = z.infer<typeof updateSessionInputSchema> & { vaultId: string }
+export type DeleteSessionInput = z.infer<typeof deleteSessionInputSchema> & { vaultId: string }
+export type AppendMessagesInput = z.infer<typeof appendMessagesInputSchema> & { vaultId: string }
+export type UpdateMessageInput = z.infer<typeof updateMessageInputSchema> & { vaultId: string }
+export type ListSessionsInput = z.infer<typeof listSessionsInputSchema> & { vaultId: string }
+export type GetSessionInput = z.infer<typeof getSessionInputSchema> & { vaultId: string }
 
 // 日志结果类型
 export interface LogsResult {
@@ -51,12 +51,12 @@ export class DbSessionService {
    */
   async list(input: ListSessionsInput): Promise<SessionOutput[]> {
     const t0 = Date.now()
-    const sessions = await repo.listSessions(input.projectId, {
+    const sessions = await repo.listSessions(input.vaultId, {
       includeArchived: input.includeArchived
     })
 
     log.debug('sessions.list completed', {
-      projectId: input.projectId,
+      vaultId: input.vaultId,
       count: sessions.length,
       includeArchived: input.includeArchived,
       durationMs: Date.now() - t0
@@ -69,7 +69,7 @@ export class DbSessionService {
    * 获取单个 session
    */
   async get(input: GetSessionInput): Promise<SessionOutput | null> {
-    const session = await repo.getSession(input.projectId, input.sessionId)
+    const session = await repo.getSession(input.vaultId, input.sessionId)
     if (!session) {
       return null
     }
@@ -80,8 +80,8 @@ export class DbSessionService {
    * 创建新 session
    */
   async create(input: CreateSessionInput): Promise<SessionOutput> {
-    const session = await repo.createSession(input.projectId, input.title)
-    log.info('session created', { id: session.id, projectId: input.projectId })
+    const session = await repo.createSession(input.vaultId, input.title)
+    log.info('session created', { id: session.id, vaultId: input.vaultId })
     return this.toSessionOutput(session)
   }
 
@@ -89,7 +89,7 @@ export class DbSessionService {
    * 更新 session
    */
   async update(input: UpdateSessionInput): Promise<SessionOutput> {
-    const session = await repo.updateSession(input.projectId, input.sessionId, {
+    const session = await repo.updateSession(input.vaultId, input.sessionId, {
       title: input.title,
       runnerContexts: input.runnerContexts,
       archived: input.archived
@@ -99,7 +99,7 @@ export class DbSessionService {
     }
     log.info('session updated', {
       id: input.sessionId,
-      projectId: input.projectId,
+      vaultId: input.vaultId,
       title: input.title,
       archived: input.archived
     })
@@ -110,8 +110,8 @@ export class DbSessionService {
    * 删除 session
    */
   async delete(input: DeleteSessionInput): Promise<{ ok: boolean }> {
-    await repo.deleteSession(input.projectId, input.sessionId)
-    log.info('session deleted', { id: input.sessionId, projectId: input.projectId })
+    await repo.deleteSession(input.vaultId, input.sessionId)
+    log.info('session deleted', { id: input.sessionId, vaultId: input.vaultId })
     return { ok: true }
   }
 
@@ -132,7 +132,7 @@ export class DbSessionService {
       runner: msg.runner
     }))
 
-    const session = await repo.appendMessages(input.projectId, input.sessionId, messages)
+    const session = await repo.appendMessages(input.vaultId, input.sessionId, messages)
     if (!session) {
       throw new Error('Session not found')
     }
@@ -152,9 +152,9 @@ export class DbSessionService {
     if (input.patch.startedAt !== undefined) patch.startedAt = input.patch.startedAt
     if (input.patch.runner !== undefined) patch.runner = input.patch.runner
 
-    await repo.updateMessage(input.projectId, input.sessionId, input.messageId, patch)
+    await repo.updateMessage(input.vaultId, input.sessionId, input.messageId, patch)
 
-    const session = await repo.getSession(input.projectId, input.sessionId)
+    const session = await repo.getSession(input.vaultId, input.sessionId)
     if (!session) {
       throw new Error('Session or message not found')
     }
@@ -167,13 +167,13 @@ export class DbSessionService {
    * 获取消息的日志（从 messages 表的 logs 字段读取）
    */
   async getMessageLogs(input: {
-    projectId: string
+    vaultId: string
     sessionId: string
     traceId: string
     offset?: number
     limit?: number
   }): Promise<LogsResult> {
-    const session = await repo.getSession(input.projectId, input.sessionId)
+    const session = await repo.getSession(input.vaultId, input.sessionId)
     if (!session) {
       return { logs: [], total: 0, hasMore: false }
     }
@@ -200,12 +200,12 @@ export class DbSessionService {
    * 追加单条日志（追加到 messages 表的 logs 字段）
    */
   async appendLog(input: {
-    projectId: string
+    vaultId: string
     sessionId: string
     traceId: string
     entry: repo.LogEntry
   }): Promise<{ ok: boolean }> {
-    const session = await repo.getSession(input.projectId, input.sessionId)
+    const session = await repo.getSession(input.vaultId, input.sessionId)
     if (!session) {
       return { ok: false }
     }
@@ -220,7 +220,7 @@ export class DbSessionService {
     const currentLogs = message.logs ?? []
     const newLogs = [...currentLogs, input.entry]
 
-    await repo.updateMessage(input.projectId, input.sessionId, message.id, {
+    await repo.updateMessage(input.vaultId, input.sessionId, message.id, {
       logs: newLogs
     })
 

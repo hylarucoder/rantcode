@@ -55,6 +55,77 @@ function rehypeProtectMermaid() {
   }
 }
 
+/**
+ * Emoji Unicode 范围正则表达式
+ * 覆盖常见 emoji 范围（表情、符号、修饰符等）
+ */
+const EMOJI_REGEX =
+  /(\p{Emoji_Presentation}|\p{Extended_Pictographic})/gu
+
+/**
+ * rehype 插件：将 emoji 字符包裹在 <span class="emoji"> 中
+ * 用于在深色模式下应用降亮滤镜
+ */
+function rehypeWrapEmoji() {
+  const processTextNode = (text: string): (Element | { type: 'text'; value: string })[] => {
+    const parts: (Element | { type: 'text'; value: string })[] = []
+    let lastIndex = 0
+    let match: RegExpExecArray | null
+
+    while ((match = EMOJI_REGEX.exec(text)) !== null) {
+      // 添加 emoji 前的普通文本
+      if (match.index > lastIndex) {
+        parts.push({ type: 'text', value: text.slice(lastIndex, match.index) })
+      }
+      // 包裹 emoji
+      parts.push({
+        type: 'element',
+        tagName: 'span',
+        properties: { className: ['emoji'] },
+        children: [{ type: 'text', value: match[0] }]
+      })
+      lastIndex = match.index + match[0].length
+    }
+
+    // 添加剩余文本
+    if (lastIndex < text.length) {
+      parts.push({ type: 'text', value: text.slice(lastIndex) })
+    }
+
+    return parts.length > 0 ? parts : [{ type: 'text', value: text }]
+  }
+
+  const walkNode = (node: RootContent | Root): void => {
+    if (node.type === 'element') {
+      const el = node as Element
+      // 跳过 code/pre 块，避免干扰代码高亮
+      if (el.tagName === 'code' || el.tagName === 'pre') {
+        return
+      }
+      if (el.children) {
+        const newChildren: Element['children'] = []
+        for (const child of el.children) {
+          if (child.type === 'text' && EMOJI_REGEX.test(child.value)) {
+            // 重置正则 lastIndex
+            EMOJI_REGEX.lastIndex = 0
+            newChildren.push(...processTextNode(child.value))
+          } else {
+            walkNode(child)
+            newChildren.push(child)
+          }
+        }
+        el.children = newChildren
+      }
+    } else if ('children' in node && Array.isArray(node.children)) {
+      node.children.forEach(walkNode)
+    }
+  }
+
+  return (tree: Root) => {
+    walkNode(tree)
+  }
+}
+
 type MarkdownProcessor = (markdown: string) => Promise<string>
 
 const PROCESSORS: Partial<Record<ThemeMode, MarkdownProcessor>> = {}
@@ -63,7 +134,8 @@ type ThemeName = 'vitesse-light' | 'vitesse-dark'
 
 const THEME_BY_MODE: Record<ThemeMode, ThemeName> = {
   light: 'vitesse-light',
-  dark: 'vitesse-dark'
+  dark: 'vitesse-dark',
+  system: 'vitesse-light' // fallback for system mode
 }
 
 const SUPPORTED_LANGS = [
@@ -128,7 +200,7 @@ const SANITIZE_SCHEMA: SanitizeSchema = {
     'desc'
   ],
   attributes: {
-    ...(ds.attributes ?? {}),
+    ...ds.attributes,
     a: [...((ds.attributes?.a ?? []) as string[]), 'href', 'rel', 'target'],
     img: [...((ds.attributes?.img ?? []) as string[]), 'src', 'alt'],
     code: [...((ds.attributes?.code ?? []) as string[]), 'className'],
@@ -143,18 +215,8 @@ const SANITIZE_SCHEMA: SanitizeSchema = {
     tbody: [...(((ds.attributes as AttrMap)?.tbody ?? []) as string[])],
     tfoot: [...(((ds.attributes as AttrMap)?.tfoot ?? []) as string[])],
     tr: [...(((ds.attributes as AttrMap)?.tr ?? []) as string[])],
-    th: [
-      ...(((ds.attributes as AttrMap)?.th ?? []) as string[]),
-      'colspan',
-      'rowspan',
-      'align'
-    ],
-    td: [
-      ...(((ds.attributes as AttrMap)?.td ?? []) as string[]),
-      'colspan',
-      'rowspan',
-      'align'
-    ],
+    th: [...(((ds.attributes as AttrMap)?.th ?? []) as string[]), 'colspan', 'rowspan', 'align'],
+    td: [...(((ds.attributes as AttrMap)?.td ?? []) as string[]), 'colspan', 'rowspan', 'align'],
     col: [...(((ds.attributes as AttrMap)?.col ?? []) as string[]), 'span'],
     colgroup: [...(((ds.attributes as AttrMap)?.colgroup ?? []) as string[])],
     // SVG tag attributes for Mermaid output
@@ -345,6 +407,8 @@ async function getProcessor(mode: ThemeMode): Promise<MarkdownProcessor> {
         theme: themeName,
         langs: REHYPE_LANGS
       } satisfies RehypeShikiOptions)
+      // Emoji 包裹，用于深色模式降亮
+      .use(rehypeWrapEmoji)
       .use(rehypeStringify)
 
     PROCESSORS[mode] = async (markdown: string) => {

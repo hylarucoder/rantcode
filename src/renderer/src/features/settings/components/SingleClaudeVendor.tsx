@@ -27,7 +27,12 @@ import { SettingsCardHeader } from './SettingsCardHeader'
 import { SecretInput } from './SecretInput'
 import { TestOutputPanel } from './TestOutputPanel'
 import { useVendorConfig, useVendorTest } from '../hooks'
-import { ClaudeVendorConfig, VENDOR_COLORS, VENDOR_LABELS, ENV_KEY_NAMES } from '../lib/vendorConfig'
+import {
+  ClaudeVendorConfig,
+  VENDOR_COLORS,
+  VENDOR_LABELS,
+  ENV_KEY_NAMES
+} from '../lib/vendorConfig'
 
 const formSchema = z.object({
   token: z.string().min(1, 'Token is required'),
@@ -109,12 +114,15 @@ export default function SingleClaudeVendor({
           type="button"
           size="sm"
           variant={config.active ? 'default' : 'outline'}
-          className="gap-1.5 shrink-0"
+          className={`gap-1.5 shrink-0 ${config.active ? 'relative overflow-hidden' : ''}`}
           onClick={() => updateField('active', !config.active)}
         >
+          {config.active && (
+            <span className="absolute inset-0 rounded animate-pulse bg-primary/20" />
+          )}
           {config.active ? (
             <>
-              <PinOff className="h-3.5 w-3.5" />
+              <PinOff className="h-3.5 w-3.5 relative z-10" />
               {t('common.status.enabled')}
             </>
           ) : (
@@ -134,7 +142,7 @@ export default function SingleClaudeVendor({
               type="submit"
               size="sm"
               className="gap-1.5"
-              onClick={form.handleSubmit(handleSave)}
+              onClick={() => void form.handleSubmit(handleSave)()}
               disabled={saving || !form.formState.isValid}
             >
               {saving ? (
@@ -154,7 +162,7 @@ export default function SingleClaudeVendor({
               size="sm"
               variant="outline"
               className="gap-1.5"
-              onClick={askWhatModel}
+              onClick={() => void askWhatModel()}
               disabled={testing || !canTest}
             >
               {testing ? (
@@ -322,4 +330,3 @@ export default function SingleClaudeVendor({
     </Card>
   )
 }
-

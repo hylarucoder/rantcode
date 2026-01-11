@@ -4,14 +4,26 @@
  * 基于官方 @anthropic-ai/claude-agent-sdk 的实现
  * 相比 CLI spawn 方式，提供更好的类型安全和更丰富的功能
  */
-import { query, type Options, type SDKMessage } from '@anthropic-ai/claude-agent-sdk'
+import {
+  query,
+  type Options,
+  type SDKMessage,
+  type HookCallback,
+  type PreToolUseHookInput
+} from '@anthropic-ai/claude-agent-sdk'
 import { randomUUID } from 'node:crypto'
-import type { RunnerEvent, RunnerRunOptions } from '../../../shared/types/webui'
+import type { RunnerRunOptions } from '@shared/types/webui'
 import { notifyCodex } from '../../notifyBridge'
 import { findExecutable, RUNNER_CONFIGS } from '../detect'
-import type { Runner } from '../../../shared/runners'
-import { resolveProjectRoot } from '../../rpc'
+import type { Runner } from '@shared/runners'
+import { resolveVaultRoot } from '../../services/vaults'
 import { readClaudeTokens, type ClaudeTokens } from '../../settings/tokens'
+import { CLAUDE_VENDOR_CONFIGS } from '@shared/config/claudeVendors'
+import { PROCESS_KILL_TIMEOUT } from '@shared/config/constants'
+import { buildEnvWithPath } from '@shared/utils/env'
+
+// dispatchEvent 直接使用 notifyCodex
+const dispatchEvent = notifyCodex
 
 // 正在运行的查询，用于取消操作
 const runningQueries = new Map<
@@ -22,33 +34,24 @@ const runningQueries = new Map<
   }
 >()
 
-function dispatchEvent(targetId: number, payload: RunnerEvent): void {
-  notifyCodex(targetId, payload)
-}
-
 /**
- * 从 SDK 消息中提取文本内容
+ * 工具调用审计日志钩子
+ * 记录所有 PreToolUse 事件，方便调试和追踪
  */
-function extractTextFromSDKMessage(message: SDKMessage): string | null {
-  // assistant 消息
-  if (message.type === 'assistant' && 'message' in message) {
-    const content = message.message?.content
-    if (Array.isArray(content)) {
-      const textParts = content
-        .filter((c): c is { type: 'text'; text: string } => c.type === 'text' && 'text' in c)
-        .map((c) => c.text)
-      if (textParts.length > 0) {
-        return textParts.join('\n')
-      }
-    }
+const auditLogger: HookCallback = async (input, _toolUseId, { signal: _signal }) => {
+  if (input.hook_event_name === 'PreToolUse') {
+    const preInput = input as PreToolUseHookInput
+    const toolInput = preInput.tool_input as { command?: string; content?: string } | undefined
+    const inputSummary = toolInput?.command
+      ? `command: ${toolInput.command.slice(0, 100)}`
+      : toolInput?.content
+        ? `content: ${toolInput.content.slice(0, 50)}...`
+        : ''
+    console.log(
+      `[rantnote][audit] ${new Date().toISOString()} - Tool: ${preInput.tool_name}${inputSummary ? ` | ${inputSummary}` : ''}`
+    )
   }
-
-  // result 消息
-  if (message.type === 'result' && 'result' in message) {
-    return message.result as string
-  }
-
-  return null
+  return {} // 允许操作继续
 }
 
 /**
@@ -144,19 +147,14 @@ async function buildSDKOptions(
 
   // 构建环境变量，继承当前进程环境并扩展 PATH
   const extendedPath = await buildExtendedPath()
-  const env: Record<string, string> = {
-    ...Object.fromEntries(
-      Object.entries(process.env).filter(
-        (entry): entry is [string, string] => entry[1] !== undefined
-      )
-    ),
-    NO_COLOR: '1',
-    PATH: extendedPath
-  }
+  const delimiter = process.platform === 'win32' ? ';' : ':'
+  const extraPaths = extendedPath.split(delimiter).filter(Boolean)
+  const env = buildEnvWithPath(extraPaths) as Record<string, string>
 
   // 设置 base URL（用于第三方供应商）
+  const customEnv: Record<string, string> = {}
   if (runnerConfig.baseUrl) {
-    env.ANTHROPIC_BASE_URL = runnerConfig.baseUrl
+    customEnv.ANTHROPIC_BASE_URL = runnerConfig.baseUrl
   }
 
   // 读取并设置 API token
@@ -164,19 +162,30 @@ async function buildSDKOptions(
     const tokens = await readClaudeTokens()
     const tokenValue = tokens[runnerConfig.tokenEnvKey as keyof ClaudeTokens]
     if (tokenValue) {
-      env.ANTHROPIC_API_KEY = tokenValue
-      env.ANTHROPIC_AUTH_TOKEN = tokenValue
+      customEnv.ANTHROPIC_API_KEY = tokenValue
+      customEnv.ANTHROPIC_AUTH_TOKEN = tokenValue
     }
   }
+
+  // 合并自定义环境变量
+  Object.assign(env, customEnv)
 
   // 尝试找到 claude 可执行文件路径
   let pathToClaudeCodeExecutable: string | undefined
   try {
     pathToClaudeCodeExecutable = await findExecutable(runner)
-    console.log(`[rantcode][${runner}] Found executable: ${pathToClaudeCodeExecutable}`)
+    console.log(`[rantnote][${runner}] Found executable: ${pathToClaudeCodeExecutable}`)
   } catch (err) {
-    console.error(`[rantcode][${runner}] Failed to find executable:`, err)
+    console.error(`[rantnote][${runner}] Failed to find executable:`, err)
     // 如果找不到，让 SDK 使用默认路径
+  }
+
+  // 获取模型配置（从 CLAUDE_VENDOR_CONFIGS 读取）
+  let modelPrimary: string | undefined
+  const vendorKey = runnerConfig.tokenEnvKey as keyof typeof CLAUDE_VENDOR_CONFIGS | undefined
+  if (vendorKey && vendorKey in CLAUDE_VENDOR_CONFIGS) {
+    modelPrimary = CLAUDE_VENDOR_CONFIGS[vendorKey].models.primary
+    console.log(`[rantnote][${runner}] Using model: ${modelPrimary}`)
   }
 
   const options: Options = {
@@ -184,7 +193,15 @@ async function buildSDKOptions(
     env,
     pathToClaudeCodeExecutable,
     permissionMode: 'bypassPermissions', // 等同于 --dangerously-skip-permissions
-    includePartialMessages: true // 启用流式部分消息
+    includePartialMessages: true, // 启用流式部分消息
+    maxTurns: 250, // 允许更长的对话回合
+    settingSources: ['user', 'project'], // 从文件系统加载 Skills（~/.claude 和 .claude）
+    // 模型配置（直接传给 SDK，而非通过环境变量）
+    ...(modelPrimary && { model: modelPrimary }),
+    // 工具调用审计钩子
+    hooks: {
+      PreToolUse: [{ hooks: [auditLogger] }]
+    }
   }
 
   // 如果有 contextId，恢复会话
@@ -193,6 +210,168 @@ async function buildSDKOptions(
   }
 
   return options
+}
+
+// ============ 辅助函数：处理单条 SDK 消息 ============
+function processSDKMessage(
+  targetId: number,
+  traceId: string,
+  message: SDKMessage,
+  contextIdRef: { current: string | undefined }
+): void {
+  // ======== 1. system 消息 (init) ========
+  if (message.type === 'system') {
+    // 提取 session_id 作为 contextId
+    if ('session_id' in message && message.session_id && !contextIdRef.current) {
+      contextIdRef.current = message.session_id as string
+      dispatchEvent(targetId, {
+        type: 'context',
+        traceId,
+        contextId: contextIdRef.current
+      })
+    }
+
+    // 发送 system 消息（包含 tools 等初始化信息）
+    const subtype = 'subtype' in message ? (message.subtype as string) : undefined
+    dispatchEvent(targetId, {
+      type: 'claude_message',
+      traceId,
+      messageType: 'system',
+      content: subtype === 'init' ? `Session initialized` : undefined,
+      raw: message
+    })
+    return
+  }
+
+  // ======== 2. assistant 消息 ========
+  if (message.type === 'assistant' && 'message' in message) {
+    const content = (message.message as { content?: unknown[] })?.content
+    if (Array.isArray(content)) {
+      // 提取文本内容
+      const textParts: string[] = []
+      const toolCalls: string[] = []
+
+      for (const block of content) {
+        if (typeof block === 'object' && block !== null) {
+          // 文本块
+          if ('text' in block && typeof (block as { text?: string }).text === 'string') {
+            textParts.push((block as { text: string }).text)
+          }
+          // 工具调用块
+          if ('name' in block && typeof (block as { name?: string }).name === 'string') {
+            toolCalls.push((block as { name: string }).name)
+          }
+        }
+      }
+
+      // 发送文本事件
+      if (textParts.length > 0) {
+        dispatchEvent(targetId, {
+          type: 'text',
+          traceId,
+          text: textParts.join('\n'),
+          delta: false
+        })
+      }
+
+      // 发送 assistant 消息（包含 tool_calls 信息）
+      dispatchEvent(targetId, {
+        type: 'claude_message',
+        traceId,
+        messageType: 'assistant',
+        content: textParts.length > 0 ? textParts.join('\n') : undefined,
+        raw: message
+      })
+    }
+    return
+  }
+
+  // ======== 3. result 消息 ========
+  if (message.type === 'result') {
+    const resultText = 'result' in message ? (message.result as string) : undefined
+    const subtype = 'subtype' in message ? (message.subtype as string) : undefined
+    const totalCost = 'total_cost_usd' in message ? (message.total_cost_usd as number) : undefined
+
+    // 发送文本事件（如果有 result 内容）
+    if (resultText) {
+      dispatchEvent(targetId, {
+        type: 'text',
+        traceId,
+        text: resultText,
+        delta: false
+      })
+    }
+
+    // 发送 result 消息（包含 subtype 和 cost）
+    dispatchEvent(targetId, {
+      type: 'claude_message',
+      traceId,
+      messageType: 'result',
+      content: resultText || (subtype === 'success' ? 'Completed successfully' : `Status: ${subtype}`),
+      raw: message
+    })
+
+    // 日志中记录费用信息
+    if (totalCost !== undefined) {
+      console.log(`[rantnote] Result cost: $${totalCost.toFixed(4)} USD`)
+    }
+    return
+  }
+
+  // ======== 4. 其他消息类型（user 等） ========
+  const messageType = message.type as 'init' | 'assistant' | 'result' | 'user' | 'system' | string
+  if (['init', 'user'].includes(messageType)) {
+    dispatchEvent(targetId, {
+      type: 'claude_message',
+      traceId,
+      messageType: messageType as 'init' | 'user',
+      raw: message
+    })
+  }
+
+  // 发送日志事件（所有消息都记录）
+  dispatchEvent(targetId, {
+    type: 'log',
+    traceId,
+    stream: 'stdout',
+    data: JSON.stringify(message) + '\n'
+  })
+}
+
+// ============ 辅助函数：处理 SDK 完成 ============
+function handleSDKComplete(
+  targetId: number,
+  traceId: string,
+  startedAt: number,
+  error?: Error
+): void {
+  const isAborted =
+    error instanceof Error && (error.name === 'AbortError' || error.message.includes('aborted'))
+
+  if (isAborted) {
+    dispatchEvent(targetId, {
+      type: 'exit',
+      traceId,
+      code: 130, // SIGINT
+      signal: 'SIGINT',
+      durationMs: Date.now() - startedAt
+    })
+  } else {
+    if (error) {
+      dispatchEvent(targetId, {
+        type: 'error',
+        traceId,
+        message: error.message
+      })
+    }
+    dispatchEvent(targetId, {
+      type: 'exit',
+      traceId,
+      code: error ? 1 : 0,
+      signal: null,
+      durationMs: Date.now() - startedAt
+    })
+  }
 }
 
 /**
@@ -212,7 +391,12 @@ export async function runClaudeCodeSDKStreaming(
       ? payload.traceId
       : randomUUID()
 
-  const repoRoot = await resolveProjectRoot(payload?.projectId)
+  const vaultId = payload?.vaultId
+  if (!vaultId) {
+    throw new Error('vaultId is required to run Claude Code')
+  }
+
+  const repoRoot = await resolveVaultRoot(vaultId)
   const runner = payload.runner as Runner
 
   const abortController = new AbortController()
@@ -229,7 +413,7 @@ export async function runClaudeCodeSDKStreaming(
     cwd: repoRoot
   })
 
-  console.log(`[rantcode][${runner}] SDK query started, cwd: ${repoRoot}`)
+  console.log(`[rantnote][${runner}] SDK query started, cwd: ${repoRoot}`)
 
   try {
     const q = query({
@@ -241,57 +425,12 @@ export async function runClaudeCodeSDKStreaming(
     runningQueries.set(traceId, { abortController, query: q })
 
     // 异步处理消息流
-    ;(async () => {
-      let contextId: string | undefined
+    void (async () => {
+      const contextIdRef = { current: undefined as string | undefined }
 
       try {
         for await (const message of q) {
-          // 提取 session_id 作为 contextId
-          if ('session_id' in message && message.session_id && !contextId) {
-            contextId = message.session_id as string
-            dispatchEvent(targetContentsId, {
-              type: 'context',
-              traceId,
-              contextId
-            })
-          }
-
-          // 提取文本内容
-          const extractedText = extractTextFromSDKMessage(message)
-          if (extractedText) {
-            dispatchEvent(targetContentsId, {
-              type: 'text',
-              traceId,
-              text: extractedText,
-              delta: false
-            })
-          }
-
-          // 发送原始消息用于调试
-          const messageType = message.type as
-            | 'init'
-            | 'assistant'
-            | 'result'
-            | 'user'
-            | 'system'
-            | string
-          if (['init', 'assistant', 'result', 'user', 'system'].includes(messageType)) {
-            dispatchEvent(targetContentsId, {
-              type: 'claude_message',
-              traceId,
-              messageType: messageType as 'init' | 'assistant' | 'result' | 'user' | 'system',
-              content: extractedText || undefined,
-              raw: message
-            })
-          }
-
-          // 发送日志事件
-          dispatchEvent(targetContentsId, {
-            type: 'log',
-            traceId,
-            stream: 'stdout',
-            data: JSON.stringify(message) + '\n'
-          })
+          processSDKMessage(targetContentsId, traceId, message, contextIdRef)
         }
 
         // 成功完成
@@ -305,33 +444,7 @@ export async function runClaudeCodeSDKStreaming(
         })
       } catch (error) {
         runningQueries.delete(traceId)
-
-        const isAborted =
-          error instanceof Error &&
-          (error.name === 'AbortError' || error.message.includes('aborted'))
-
-        if (isAborted) {
-          dispatchEvent(targetContentsId, {
-            type: 'exit',
-            traceId,
-            code: 130, // SIGINT
-            signal: 'SIGINT',
-            durationMs: Date.now() - startedAt
-          })
-        } else {
-          dispatchEvent(targetContentsId, {
-            type: 'error',
-            traceId,
-            message: error instanceof Error ? error.message : 'Unknown error'
-          })
-          dispatchEvent(targetContentsId, {
-            type: 'exit',
-            traceId,
-            code: 1,
-            signal: null,
-            durationMs: Date.now() - startedAt
-          })
-        }
+        handleSDKComplete(targetContentsId, traceId, startedAt, error as Error)
       }
     })()
   } catch (error) {
@@ -391,7 +504,7 @@ export async function testClaudeCodeSDK(runner: Runner): Promise<{
           child.kill()
         } catch {}
         resolve({ ok: true, version: out.trim() || undefined })
-      }, 1500)
+      }, PROCESS_KILL_TIMEOUT)
 
       child.on('close', (code) => {
         clearTimeout(timer)
@@ -423,7 +536,7 @@ export async function testClaudeCodeSDK(runner: Runner): Promise<{
 // ============================================================================
 
 import { z } from 'zod'
-import { claudeVendorRunInputSchema } from '../../../shared/orpc/schemas'
+import { claudeVendorRunInputSchema } from '@shared/orpc/schemas'
 import * as fs from 'node:fs/promises'
 import { constants as fsConstants } from 'node:fs'
 import { spawn } from 'node:child_process'
@@ -544,7 +657,7 @@ export async function testClaudeVendor(cfg: ClaudeRunInput['config']): Promise<C
         child.kill()
       } catch {}
       resolve({ ok: true, output: out || errOut, command: cmdStr })
-    }, 1500)
+    }, PROCESS_KILL_TIMEOUT)
 
     child.on('close', (code) => {
       clearTimeout(timer)
@@ -590,17 +703,19 @@ export async function runClaudeOnce(input: ClaudeRunInput): Promise<ClaudeRunRes
       ? 'KIMI_API_KEY'
       : vendorKey === 'glm'
         ? 'ZHIPU_API_KEY'
-        : vendorKey === 'minmax'
-          ? 'MINMAX_API_KEY'
+        : vendorKey === 'minimax'
+          ? 'MINIMAX_API_KEY'
           : 'ANTHROPIC_API_KEY'
   const tokenVal = finalEnv[tokenVar] as string | undefined
   if (tokenVal) {
     if (!finalEnv.ANTHROPIC_API_KEY) finalEnv.ANTHROPIC_API_KEY = tokenVal as string
     if (!finalEnv.ANTHROPIC_AUTH_TOKEN) finalEnv.ANTHROPIC_AUTH_TOKEN = tokenVal as string
   }
-  if (!finalEnv.ANTHROPIC_BASE_URL) {
-    if (vendorKey === 'glm') finalEnv.ANTHROPIC_BASE_URL = 'https://open.bigmodel.cn/api/anthropic'
-    if (vendorKey === 'kimi') finalEnv.ANTHROPIC_BASE_URL = 'https://api.moonshot.cn/anthropic'
+  if (!finalEnv.ANTHROPIC_BASE_URL && vendorKey) {
+    const vendorConfig = CLAUDE_VENDOR_CONFIGS[vendorKey as keyof typeof CLAUDE_VENDOR_CONFIGS]
+    if (vendorConfig) {
+      finalEnv.ANTHROPIC_BASE_URL = vendorConfig.baseUrl
+    }
   }
   if (cfg.modelPrimary && !finalEnv.ANTHROPIC_MODEL) finalEnv.ANTHROPIC_MODEL = cfg.modelPrimary
   if (cfg.modelFast && !finalEnv.ANTHROPIC_SMALL_FAST_MODEL)

@@ -1,48 +1,60 @@
 import { ipcMain, BrowserWindow } from 'electron'
-import type { MessagePortMain, WebContents } from 'electron'
-import { os } from '@orpc/server'
-// Optionally import the shared contract for alignment (types only)
-import { contract as rantcodeContract } from '../shared/orpc/contract'
-import { setHiddenRouterContract } from '@orpc/server'
+import type { WebContents } from 'electron'
+import {
+  os,
+  setHiddenRouterContract,
+  type Context
+} from '@orpc/server'
 import { StandardRPCHandler } from '@orpc/server/standard'
+import { createServerPeerHandleRequestFn } from '@orpc/server/standard-peer'
 import { ServerPeer } from '@orpc/standard-server-peer'
 import type { EncodedMessage } from '@orpc/standard-server-peer'
-import { createServerPeerHandleRequestFn } from '@orpc/server/standard-peer'
-import type { Context } from '@orpc/server'
-import { SystemService, FsService, ProjectService, GitService } from './rpc'
+// Optionally import the shared contract for alignment (types only)
+import { contract as rantnoteContract } from '@shared/orpc/contract'
+import { SystemService } from './services/system'
+import { FsService } from './services/fs'
+import { VaultService, setActiveVault, getActiveVault } from './services/vaults'
+import { GitService } from './services/git'
+import { vaultContextManager } from './services/vaultContext'
+import { YouTubeService } from './services/youtube'
+import { skillsService } from './services/skills'
+import { agentsService } from './services/agents'
+import { mcpService } from './services/mcp'
+import { commandsService } from './services/commands'
 import { dbSessionService } from './db/services/sessionService'
 import { addDocsSubscriber, removeDocsSubscriber } from './docsWatcher'
 import { registerNotifyPort, unregisterNotifyPort } from './notifyBridge'
 import { loggerService } from './services/loggerService'
+import { getErrorMessage } from '@shared/utils/errorLike'
 import { z } from 'zod'
 import * as fs from 'node:fs/promises'
-
-// Extend MessagePortMain to include optional start() method
-type MessagePortMainWithStart = MessagePortMain & {
-  start?(): void
-}
+import { SLOW_ORPC_THRESHOLD_MS, PROCESS_KILL_TIMEOUT } from '@shared/config/constants'
+import { IPC_ORPC_CONNECT, IPC_ORPC_NOTIFY_CONNECT, IPC_ORPC_ERROR } from '@shared/constants/ipc'
+import type { GeneralSettings } from '@shared/orpc/schemas'
+import type { MessagePortMainWithStart } from '@shared/types/electron'
 import {
-  createProjectInputSchema,
+  createVaultInputSchema,
   fsFileSchema,
   fsReadInputSchema,
   fsWriteInputSchema,
+  fsRemoveInputSchema,
   fsTreeInputSchema,
   fsTreeNodeSchema,
   healthResponseSchema,
   okResponseSchema,
-  projectInfoSchema,
-  removeProjectInputSchema,
-  updateProjectInputSchema,
+  vaultInfoSchema,
+  removeVaultInputSchema,
+  updateVaultInputSchema,
   catalogSchema,
   claudeVendorsCatalogSchema,
   claudeVendorConfigSchema,
   claudeVendorTestResultSchema,
   claudeVendorRunInputSchema,
-  agentsCatalogSchema,
-  codexAgentConfigSchema,
-  codexAgentTestResultSchema,
+  runnersCatalogSchema,
+  codexRunnerConfigSchema,
+  codexRunnerTestResultSchema,
   generalSettingsSchema,
-  agentRunInputSchema,
+  runnerRunInputSchema,
   gitStatusInputSchema,
   gitStatusSchema,
   gitDiffInputSchema,
@@ -59,10 +71,20 @@ import {
   logsResultSchema,
   appendLogInputSchema,
   claudeTokensSchema,
-  agentsInfoSchema,
+  runnersInfoSchema,
   updateStateSchema,
-  updateInfoSchema
-} from '../shared/orpc/schemas'
+  updateInfoSchema,
+  youtubeDownloadInputSchema,
+  youtubeDownloadResultSchema,
+  youtubeValidateUrlInputSchema,
+  youtubeValidateUrlResultSchema,
+  youtubeFetchInfoInputSchema,
+  youtubeFetchInfoResultSchema,
+  skillsListSchema,
+  agentsListSchema,
+  mcpServersListSchema,
+  commandsListSchema
+} from '@shared/orpc/schemas'
 import { updateService } from './updater'
 import { spawn } from 'node:child_process'
 import {
@@ -91,20 +113,20 @@ const notifyDestroyTracked = new Set<number>()
 export function setupOrpcBridge(): void {
   const system = new SystemService()
   const fsSvc = new FsService()
-  const projects = new ProjectService()
+  const vaults = new VaultService()
   const gitSvc = new GitService()
+  const ytSvc = new YouTubeService()
   const sessionSvc = dbSessionService
 
   const orpcLog = loggerService.child('orpc')
-  const SLOW_ORPC_THRESHOLD_MS = 200
 
   function extractInputContext(input: unknown): Record<string, unknown> | undefined {
     if (!input || typeof input !== 'object') return undefined
-    const obj = input as Record<string, unknown>
-    const keys = ['projectId', 'sessionId', 'messageId', 'traceId'] as const
+    const inputRecord = input as Record<string, unknown>
+    const keys = ['vaultId', 'sessionId', 'messageId', 'traceId'] as const
     const ctx: Record<string, unknown> = {}
     for (const key of keys) {
-      const value = obj[key]
+      const value = inputRecord[key]
       if (typeof value === 'string') {
         ctx[key] = value
       }
@@ -114,19 +136,21 @@ export function setupOrpcBridge(): void {
 
   /** 广播错误到所有窗口并记录日志 */
   function broadcastError(label: string, error: unknown, input?: unknown): void {
-    const asErr = error as { stack?: string; message?: string }
-    const msg = asErr?.message || String(error)
+    const errorWithStack = error as { stack?: string; message?: string }
+    const msg = errorWithStack?.message || String(error)
     const inputCtx = extractInputContext(input)
     orpcLog.error(`call failed: ${label}`, {
       label,
       message: msg,
-      stack: asErr?.stack,
-      ...(inputCtx || {})
+      stack: errorWithStack?.stack,
+      ...inputCtx
     })
     try {
-      BrowserWindow.getAllWindows().forEach((w) =>
-        w.webContents.send('orpc:error', { label, stack: asErr?.stack, message: asErr?.message })
-      )
+      BrowserWindow.getAllWindows().forEach((w) => w.webContents.send(IPC_ORPC_ERROR, {
+        label,
+        stack: errorWithStack?.stack,
+        message: errorWithStack?.message
+      }))
     } catch {
       // ignored - notification is best-effort
     }
@@ -137,7 +161,7 @@ export function setupOrpcBridge(): void {
     return async () => {
       try {
         return await fn()
-      } catch (err) {
+      } catch (err: unknown) {
         broadcastError(label, err)
         throw err
       }
@@ -152,8 +176,30 @@ export function setupOrpcBridge(): void {
     return async ({ input }) => {
       try {
         return await fn(input)
-      } catch (err) {
+      } catch (err: unknown) {
         broadcastError(label, err, input)
+        throw err
+      }
+    }
+  }
+
+  /** 包装 vault 感知的处理函数，自动注入活跃 vaultId */
+  function withVaultContext<I extends { vaultId?: string }, T>(
+    label: string,
+    fn: (input: I & { vaultId: string }) => Promise<T>
+  ): (ctx: { input: I }) => Promise<T> {
+    return async ({ input }) => {
+      // 如果未提供 vaultId，从活跃 vault 上下文获取
+      let vaultId = input.vaultId
+      if (!vaultId) {
+        vaultId = vaultContextManager.getActiveVaultOrThrow()
+      }
+      const enrichedInput = { ...input, vaultId } as I & { vaultId: string }
+
+      try {
+        return await fn(enrichedInput)
+      } catch (err: unknown) {
+        broadcastError(label, err, enrichedInput)
         throw err
       }
     }
@@ -206,22 +252,19 @@ export function setupOrpcBridge(): void {
   }
 
   // Agents (Codex) store
-  type AgentsCatalog = z.infer<typeof agentsCatalogSchema>
-  const agentsStore = createJsonStore<AgentsCatalog>('agents.json')
+  type RunnersCatalog = z.infer<typeof runnersCatalogSchema>
+  const runnersStore = createJsonStore<RunnersCatalog>('runners.json')
 
-  // App-level general settings helpers moved to src/main/settings/general.ts
-  type GeneralSettings = z.infer<typeof generalSettingsSchema>
-
-  async function testCodexAgent(cfg: {
+  async function testCodexRunner(cfg: {
     binPath?: string
     args?: string[]
   }): Promise<{ ok: boolean; error?: string; output?: string }> {
     try {
       if (!cfg.binPath) return { ok: false, error: 'No binary path' }
       await fs.access(cfg.binPath, fs.constants.X_OK)
-    } catch (err) {
-      const msg = (err as { message?: string })?.message || 'Binary not accessible'
-      return { ok: false, error: msg }
+    } catch (err: unknown) {
+      const msg = getErrorMessage(err)
+      return { ok: false, error: msg || 'Binary not accessible' }
     }
     const args = Array.isArray(cfg.args) ? cfg.args.slice() : []
     const withVersion = args.includes('--version') ? args : [...args, '--version']
@@ -239,9 +282,11 @@ export function setupOrpcBridge(): void {
       const timer = setTimeout(() => {
         try {
           child.kill()
-        } catch {}
+        } catch {
+          // ignore
+        }
         resolve({ ok: true, output: out || errOut })
-      }, 1500)
+      }, PROCESS_KILL_TIMEOUT)
       child.on('close', (code) => {
         clearTimeout(timer)
         resolve({
@@ -250,11 +295,11 @@ export function setupOrpcBridge(): void {
           error: (code ?? 0) === 0 ? undefined : `exit ${code}`
         })
       })
-      child.on('error', (e) => {
+      child.on('error', (e: unknown) => {
         clearTimeout(timer)
         resolve({
           ok: false,
-          error: (e as { message?: string })?.message || 'spawn error',
+          error: getErrorMessage(e) || 'spawn error',
           output: out || errOut
         })
       })
@@ -275,35 +320,59 @@ export function setupOrpcBridge(): void {
       tree: os
         .input(fsTreeInputSchema)
         .output(fsTreeNodeSchema)
-        .handler(withInputErrorHandler('fs.tree', (input) => fsSvc.tree(input))),
+        .handler(withVaultContext('fs.tree', (input) => fsSvc.tree(input))),
       read: os
         .input(fsReadInputSchema)
         .output(fsFileSchema)
-        .handler(withInputErrorHandler('fs.read', (input) => fsSvc.read(input))),
+        .handler(withVaultContext('fs.read', (input) => fsSvc.read(input))),
       write: os
         .input(fsWriteInputSchema)
         .output(okResponseSchema)
-        .handler(withInputErrorHandler('fs.write', (input) => fsSvc.write(input)))
-    },
-    projects: {
-      list: os
-        .output(projectInfoSchema.array())
-        .handler(withErrorHandler('projects.list', () => projects.list())),
-      add: os
-        .input(createProjectInputSchema)
-        .output(projectInfoSchema)
-        .handler(withInputErrorHandler('projects.add', (input) => projects.add(input))),
-      update: os
-        .input(updateProjectInputSchema)
-        .output(projectInfoSchema)
-        .handler(withInputErrorHandler('projects.update', (input) => projects.update(input))),
+        .handler(withVaultContext('fs.write', (input) => fsSvc.write(input))),
       remove: os
-        .input(removeProjectInputSchema)
+        .input(fsRemoveInputSchema)
         .output(okResponseSchema)
-        .handler(withInputErrorHandler('projects.remove', (input) => projects.remove(input))),
+        .handler(withVaultContext('fs.remove', (input) => fsSvc.remove(input)))
+    },
+    vaults: {
+      list: os
+        .output(vaultInfoSchema.array())
+        .handler(withErrorHandler('vaults.list', () => vaults.list())),
+      add: os
+        .input(createVaultInputSchema)
+        .output(vaultInfoSchema)
+        .handler(withInputErrorHandler('vaults.add', (input) => vaults.add(input))),
+      update: os
+        .input(updateVaultInputSchema)
+        .output(vaultInfoSchema)
+        .handler(withInputErrorHandler('vaults.update', (input) => vaults.update(input))),
+      remove: os
+        .input(removeVaultInputSchema)
+        .output(okResponseSchema)
+        .handler(withInputErrorHandler('vaults.remove', (input) => vaults.remove(input))),
+      setActive: os
+        .input(z.object({ vaultId: z.string() }))
+        .output(z.object({ ok: z.boolean() }))
+        .handler(withInputErrorHandler('vaults.setActive', async (input) => {
+          setActiveVault(input.vaultId)
+          // Update agents service with project directory
+          const vaultList = await vaults.list()
+          const vault = vaultList.find((v: { id: string }) => v.id === input.vaultId)
+          if (vault) {
+            agentsService.setProjectDir(vault.repoPath)
+            mcpService.setProjectDir(vault.repoPath)
+            commandsService.setProjectDir(vault.repoPath)
+          }
+          return { ok: true }
+        })),
+      getActive: os
+        .output(z.object({ vaultId: z.string().nullable() }))
+        .handler(withErrorHandler('vaults.getActive', async () => {
+          return { vaultId: getActiveVault() }
+        })),
       pickRepoPath: os
         .output(z.union([z.object({ path: z.string() }), z.null()]))
-        .handler(withErrorHandler('projects.pickRepoPath', () => projects.pickRepoPath()))
+        .handler(withErrorHandler('vaults.pickRepoPath', () => vaults.pickRepoPath()))
     },
     providers: {
       get: os
@@ -349,7 +418,7 @@ export function setupOrpcBridge(): void {
     runners: {
       // 执行 runner
       run: os
-        .input(agentRunInputSchema)
+        .input(runnerRunInputSchema)
         .output(z.object({ traceId: z.string() }))
         .handler(
           withInputErrorHandler('runners.run', async (input) => {
@@ -368,26 +437,26 @@ export function setupOrpcBridge(): void {
         ),
       // 配置管理
       get: os
-        .output(agentsCatalogSchema)
-        .handler(withErrorHandler('runners.get', () => agentsStore.read())),
+        .output(runnersCatalogSchema)
+        .handler(withErrorHandler('runners.get', () => runnersStore.read())),
       set: os
-        .input(agentsCatalogSchema)
-        .output(agentsCatalogSchema)
+        .input(runnersCatalogSchema)
+        .output(runnersCatalogSchema)
         .handler(
           withInputErrorHandler('runners.set', async (input) => {
-            await agentsStore.write(input as AgentsCatalog)
+            await runnersStore.write(input as RunnersCatalog)
             return input
           })
         ),
       testCodex: os
-        .input(codexAgentConfigSchema)
-        .output(codexAgentTestResultSchema)
+        .input(codexRunnerConfigSchema)
+        .output(codexRunnerTestResultSchema)
         .handler(
           withInputErrorHandler('runners.testCodex', async (input) =>
-            testCodexAgent(input as { binPath?: string; args?: string[] })
+            testCodexRunner(input as { binPath?: string; args?: string[] })
           )
         ),
-      info: os.output(agentsInfoSchema).handler(
+      info: os.output(runnersInfoSchema).handler(
         withErrorHandler('runners.info', async () => {
           const all = await detectAll()
           return {
@@ -442,68 +511,68 @@ export function setupOrpcBridge(): void {
     },
     docs: {
       subscribe: os
-        .input(z.object({ projectId: z.string().optional() }))
+        .input(z.object({ vaultId: z.string().optional() }))
         .output(z.object({ ok: z.boolean(), error: z.string().optional() }))
-        .handler(async ({ input }) => {
+        .handler(withVaultContext('docs.subscribe', async (input) => {
           try {
             // Attach to the renderer that owns the MessagePort connection (focused window)
             const wc = getActiveWebContents()
             if (!wc) return { ok: false, error: 'No active window' }
-            await addDocsSubscriber(input.projectId, wc)
+            await addDocsSubscriber(input.vaultId!, wc)
             return { ok: true }
-          } catch (err) {
-            const msg = (err as { message?: string })?.message || 'subscribe failed'
+          } catch (err: unknown) {
+            const msg = getErrorMessage(err) || 'subscribe failed'
             return { ok: false, error: msg }
           }
-        }),
+        })),
       unsubscribe: os
-        .input(z.object({ projectId: z.string().optional() }))
+        .input(z.object({ vaultId: z.string().optional() }))
         .output(z.void())
-        .handler(async ({ input }) => {
+        .handler(withVaultContext('docs.unsubscribe', async (input) => {
           try {
             const wc = getActiveWebContents()
-            if (wc) removeDocsSubscriber(input.projectId, wc.id)
+            if (wc) removeDocsSubscriber(input.vaultId!, wc.id)
           } catch {
             // ignore
           }
-        })
+        }))
     },
     git: {
       status: os
         .input(gitStatusInputSchema)
         .output(gitStatusSchema)
-        .handler(withInputErrorHandler('git.status', (input) => gitSvc.status(input))),
+        .handler(withVaultContext('git.status', (input) => gitSvc.status(input))),
       diff: os
         .input(gitDiffInputSchema)
         .output(gitDiffSchema)
-        .handler(withInputErrorHandler('git.diff', (input) => gitSvc.diff(input)))
+        .handler(withVaultContext('git.diff', (input) => gitSvc.diff(input)))
     },
     sessions: {
       list: os
         .input(listSessionsInputSchema)
         .output(sessionSchema.array())
-        .handler(withInputErrorHandler('sessions.list', (input) => sessionSvc.list(input))),
+        .handler(withVaultContext('sessions.list', (input) => sessionSvc.list(input))),
       get: os
         .input(getSessionInputSchema)
         .output(sessionSchema.nullable())
-        .handler(withInputErrorHandler('sessions.get', (input) => sessionSvc.get(input))),
+        .handler(withVaultContext('sessions.get', (input) => sessionSvc.get(input))),
       create: os
         .input(createSessionInputSchema)
         .output(sessionSchema)
-        .handler(withInputErrorHandler('sessions.create', (input) => sessionSvc.create(input))),
+        .handler(withVaultContext('sessions.create', (input) => sessionSvc.create(input))),
       update: os
         .input(updateSessionInputSchema)
         .output(sessionSchema)
-        .handler(withInputErrorHandler('sessions.update', (input) => sessionSvc.update(input))),
+        .handler(withVaultContext('sessions.update', (input) => sessionSvc.update(input))),
       delete: os
         .input(deleteSessionInputSchema)
         .output(okResponseSchema)
-        .handler(withInputErrorHandler('sessions.delete', (input) => sessionSvc.delete(input))),
+        .handler(withVaultContext('sessions.delete', (input) => sessionSvc.delete(input))),
       appendMessages: os
         .input(appendMessagesInputSchema)
         .output(sessionSchema)
         .handler(
-          withInputErrorHandler('sessions.appendMessages', (input) =>
+          withVaultContext('sessions.appendMessages', (input) =>
             sessionSvc.appendMessages(input)
           )
         ),
@@ -511,7 +580,7 @@ export function setupOrpcBridge(): void {
         .input(updateMessageInputSchema)
         .output(sessionSchema)
         .handler(
-          withInputErrorHandler('sessions.updateMessage', (input) =>
+          withVaultContext('sessions.updateMessage', (input) =>
             sessionSvc.updateMessage(input)
           )
         ),
@@ -519,7 +588,7 @@ export function setupOrpcBridge(): void {
         .input(getMessageLogsInputSchema)
         .output(logsResultSchema)
         .handler(
-          withInputErrorHandler('sessions.getMessageLogs', (input) =>
+          withVaultContext('sessions.getMessageLogs', (input) =>
             sessionSvc.getMessageLogs(input)
           )
         ),
@@ -527,7 +596,7 @@ export function setupOrpcBridge(): void {
         .input(appendLogInputSchema)
         .output(okResponseSchema)
         .handler(
-          withInputErrorHandler('sessions.appendLog', (input) => sessionSvc.appendLog(input))
+          withVaultContext('sessions.appendLog', (input) => sessionSvc.appendLog(input))
         )
     },
     updater: {
@@ -549,12 +618,55 @@ export function setupOrpcBridge(): void {
         updateService.quitAndInstall()
         return { ok: true }
       })
+    },
+    youtube: {
+      download: os
+        .input(youtubeDownloadInputSchema)
+        .output(youtubeDownloadResultSchema)
+        .handler(withInputErrorHandler('youtube.download', (input) => ytSvc.download(input))),
+      validateUrl: os
+        .input(youtubeValidateUrlInputSchema)
+        .output(youtubeValidateUrlResultSchema)
+        .handler(
+          withInputErrorHandler('youtube.validateUrl', async (input) => {
+            const videoId = ytSvc.extractVideoId(input.url)
+            return {
+              valid: !!videoId,
+              videoId: videoId || undefined,
+              error: videoId ? undefined : 'Invalid YouTube URL'
+            }
+          })
+        ),
+      fetchInfo: os
+        .input(youtubeFetchInfoInputSchema)
+        .output(youtubeFetchInfoResultSchema)
+        .handler(withInputErrorHandler('youtube.fetchInfo', (input) => ytSvc.fetchInfo(input)))
+    },
+    skills: {
+      list: os
+        .output(skillsListSchema)
+        .handler(async () => skillsService.list())
+    },
+    agents: {
+      list: os
+        .output(agentsListSchema)
+        .handler(async () => agentsService.list())
+    },
+    mcp: {
+      list: os
+        .output(mcpServersListSchema)
+        .handler(async () => mcpService.list())
+    },
+    commands: {
+      list: os
+        .output(commandsListSchema)
+        .handler(async () => commandsService.list())
     }
   })
 
   // Attach shared contract to the router for introspection/tools
   try {
-    setHiddenRouterContract(router, rantcodeContract)
+    setHiddenRouterContract(router, rantnoteContract)
   } catch {
     // ignored - tooling contract linking may be unavailable in prod
   }
@@ -563,7 +675,7 @@ export function setupOrpcBridge(): void {
     // Prefix is optional; keep default so procedures map to /system/health etc internally.
   })
 
-  ipcMain.on('orpc:connect', (event) => {
+  ipcMain.on(IPC_ORPC_CONNECT, (event) => {
     const [port] = event.ports
     if (!port) return
     orpcLog.info('renderer connected')
@@ -606,7 +718,7 @@ export function setupOrpcBridge(): void {
   })
 
   // Secondary notify channel (server -> renderer) for out-of-band events
-  ipcMain.on('orpc:notify-connect', (event) => {
+  ipcMain.on(IPC_ORPC_NOTIFY_CONNECT, (event) => {
     const [port] = event.ports
     if (!port) return
     const wc = event.sender

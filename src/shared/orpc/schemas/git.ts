@@ -14,11 +14,11 @@ export const gitStatusSchema = z.object({
 })
 
 export const gitStatusInputSchema = z.object({
-  projectId: z.string()
+  vaultId: z.string().optional()
 })
 
 export const gitDiffInputSchema = z.object({
-  projectId: z.string(),
+  vaultId: z.string().optional(),
   path: z.string().optional(),
   staged: z.boolean().optional()
 })
@@ -61,4 +61,3 @@ export type GitDiffFile = z.infer<typeof gitDiffFileSchema>
 
 /** Git Diff */
 export type GitDiff = z.infer<typeof gitDiffSchema>
-

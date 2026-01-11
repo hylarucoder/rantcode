@@ -1,8 +1,8 @@
 import type { ContractRouterClient } from '@orpc/contract'
-import type { RantcodeContract } from '../../shared/orpc/contract'
-import type { RunnerRunOptions } from '../../shared/types/webui'
-import type { Runner } from '../../shared/runners'
-import type { SubscribeNotifyFn, NotifyPayloadMap } from '../../shared/notify'
+import type { RantnoteContract } from '@shared/orpc/contract'
+import type { RunnerRunOptions } from '@shared/types/webui'
+import type { Runner } from '@shared/runners'
+import type { SubscribeNotifyFn, NotifyPayloadMap } from '@shared/notify'
 
 export type RunnersBridge = {
   run(opts: RunnerRunOptions): Promise<{ traceId: string }>
@@ -11,7 +11,7 @@ export type RunnersBridge = {
 }
 
 export function createRunnersBridge(
-  client: ContractRouterClient<RantcodeContract>,
+  client: ContractRouterClient<RantnoteContract>,
   subscribeNotify: SubscribeNotifyFn
 ): RunnersBridge {
   return {
