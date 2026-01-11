@@ -4,6 +4,17 @@
  * 用于消除代码中重复的平台判断逻辑
  */
 
+import {
+  MAIN_WINDOW_DEFAULT_WIDTH,
+  MAIN_WINDOW_DEFAULT_HEIGHT,
+  CHILD_WINDOW_DEFAULT_WIDTH,
+  CHILD_WINDOW_DEFAULT_HEIGHT,
+  TITLE_BAR_OVERLAY_HEIGHT,
+  TRAFFIC_LIGHT_POSITION_X,
+  TRAFFIC_LIGHT_POSITION_Y,
+  ZOOM_APPLY_DEBOUNCE_MS
+} from '../config/constants'
+
 /** 平台类型 */
 export type Platform = 'darwin' | 'win32' | 'linux' | 'unknown'
 
@@ -108,22 +119,15 @@ export function applyDockIcon(
   }
 }
 
-/** 平台相关的默认值 */
+
+/** 平台相关的默认值 (re-exported from config/constants.ts) */
 export const PlatformDefaults = {
-  /** 默认窗口宽度 */
-  DEFAULT_WINDOW_WIDTH: 1200,
-  /** 默认窗口高度 */
-  DEFAULT_WINDOW_HEIGHT: 800,
-  /** 子窗口默认宽度 */
-  DEFAULT_CHILD_WINDOW_WIDTH: 800,
-  /** 子窗口默认高度 */
-  DEFAULT_CHILD_WINDOW_HEIGHT: 600,
-  /** 标题栏覆盖高度 */
-  TITLE_BAR_OVERLAY_HEIGHT: 40,
-  /** 交通灯按钮位置 X */
-  TRAFFIC_LIGHT_POSITION_X: 12,
-  /** 交通灯按钮位置 Y */
-  TRAFFIC_LIGHT_POSITION_Y: 10,
-  /** 缩放应用防抖延迟 (ms) */
-  ZOOM_APPLY_DEBOUNCE_MS: 150
+  DEFAULT_WINDOW_WIDTH: MAIN_WINDOW_DEFAULT_WIDTH,
+  DEFAULT_WINDOW_HEIGHT: MAIN_WINDOW_DEFAULT_HEIGHT,
+  DEFAULT_CHILD_WINDOW_WIDTH: CHILD_WINDOW_DEFAULT_WIDTH,
+  DEFAULT_CHILD_WINDOW_HEIGHT: CHILD_WINDOW_DEFAULT_HEIGHT,
+  TITLE_BAR_OVERLAY_HEIGHT,
+  TRAFFIC_LIGHT_POSITION_X,
+  TRAFFIC_LIGHT_POSITION_Y,
+  ZOOM_APPLY_DEBOUNCE_MS
 } as const

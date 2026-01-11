@@ -18,20 +18,12 @@ export async function withTimeout<T>(
 ): Promise<T | undefined> {
   let timer: NodeJS.Timeout | null = null
 
-  const timeoutPromise = new Promise<T>((resolve) => {
-    timer = setTimeout(() => {
-      if (timeoutValue !== undefined) {
-        resolve(timeoutValue)
-      } else {
-        // 如果没有提供超时值，让原 Promise 继续执行
-        // 只是为了清理定时器
-      }
-    }, timeoutMs)
+  const timeoutPromise = new Promise<T | undefined>((resolve) => {
+    timer = setTimeout(() => resolve(timeoutValue), timeoutMs)
   })
 
   try {
-    const result = await Promise.race([promise, timeoutPromise])
-    return result
+    return await Promise.race([promise, timeoutPromise])
   } finally {
     if (timer) {
       clearTimeout(timer)
