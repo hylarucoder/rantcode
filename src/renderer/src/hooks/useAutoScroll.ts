@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 
 /**
  * Scroll a container to bottom when deps change.
- * Pass `enabled=false` to disable (e.g., when用户滚动离底部时不跟随)。
+ * Pass `enabled=false` to disable (e.g., when user scrolls away from bottom).
  */
 export function useAutoScrollBottom(
   ref: React.RefObject<HTMLElement | null>,

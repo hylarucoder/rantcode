@@ -178,7 +178,7 @@ export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTas
       }
 
       if (failedCount > 0) {
-        toast.error(`有 ${failedCount} 个任务文件加载失败/超时`)
+        toast.error(t('workspace.kanban.loadFailed', { count: failedCount }))
       }
 
       const shouldReplace = lastProjectIdRef.current !== vaultId
@@ -217,7 +217,7 @@ export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTas
     if (!taskFilesKey) {
       log.debug('useEffect-noTaskFiles')
       const currentState = useProjectKanbanStore.getState().projects[vaultId]
-      if (!currentState || Object.keys(currentState.tasksById).length > 0 || currentState.loading) {
+      if (!currentState || Object.keys(currentState.byId).length > 0 || currentState.loading) {
         applyLoadedTasks(vaultId, [], { replaceOrder: true })
         setKanbanLoading(vaultId, false)
       }
@@ -301,11 +301,11 @@ export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTas
         path: task.filePath
       })
 
-      toast.success('任务已删除')
+      toast.success(t('workspace.kanban.taskDeleted'))
       await handleRefresh()
     } catch (error) {
       console.error('Failed to delete task:', error)
-      toast.error('删除任务失败')
+      toast.error(t('workspace.kanban.deleteFailed'))
     }
   }
 

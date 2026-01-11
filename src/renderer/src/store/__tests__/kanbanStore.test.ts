@@ -31,7 +31,7 @@ describe('useProjectKanbanStore', () => {
       const project = useProjectKanbanStore.getState().projects[PROJECT_ID]
       const tasks = selectProjectTasks(PROJECT_ID)(useProjectKanbanStore.getState())
       expect(tasks).toEqual([])
-      expect(project?.tasksById).toEqual({})
+      expect(project?.byId).toEqual({})
       expect(project?.loading).toBe(true)
       expect(project?.activeId).toBe(null)
       expect(project?.lastOverId).toBe(null)
@@ -40,7 +40,7 @@ describe('useProjectKanbanStore', () => {
     it('initializes with custom state', () => {
       const store = useProjectKanbanStore.getState()
       store.ensure(PROJECT_ID, () => ({
-        tasksById: { [mockTask.id]: mockTask },
+        byId: { [mockTask.id]: mockTask },
         orderByStatus: { backlog: [mockTask.id], todo: [], doing: [], 'in-review': [], done: [], canceled: [] },
         activeId: mockTask.id
       }))
@@ -83,8 +83,8 @@ describe('useProjectKanbanStore', () => {
       const project = useProjectKanbanStore.getState().projects[PROJECT_ID]
       const tasks = selectProjectTasks(PROJECT_ID)(useProjectKanbanStore.getState())
       expect(tasks).toHaveLength(2)
-      expect(project?.tasksById['task-1']).toEqual(mockTask)
-      expect(project?.tasksById['task-2']).toBeDefined()
+      expect(project?.byId['task-1']).toEqual(mockTask)
+      expect(project?.byId['task-2']).toBeDefined()
       expect(project?.orderByStatus?.backlog).toContain('task-1')
       expect(project?.orderByStatus?.todo).toContain('task-2')
     })
@@ -138,7 +138,7 @@ describe('useProjectKanbanStore', () => {
       store.applyTaskStatusLocal(PROJECT_ID, mockTask.id, 'todo')
 
       const project = useProjectKanbanStore.getState().projects[PROJECT_ID]
-      expect(project?.tasksById[mockTask.id]?.status).toBe('todo')
+      expect(project?.byId[mockTask.id]?.status).toBe('todo')
       expect(project?.orderByStatus?.backlog).not.toContain(mockTask.id)
       expect(project?.orderByStatus?.todo).toContain(mockTask.id)
     })
@@ -217,7 +217,7 @@ describe('useProjectKanbanStore', () => {
       store.moveToStatus(PROJECT_ID, 'task-1', 'todo', 'task-3')
 
       const project = useProjectKanbanStore.getState().projects[PROJECT_ID]
-      expect(project?.tasksById['task-1']?.status).toBe('todo')
+      expect(project?.byId['task-1']?.status).toBe('todo')
       expect(project?.orderByStatus?.backlog).not.toContain('task-1')
       expect(project?.orderByStatus?.todo).toEqual(['task-2', 'task-1', 'task-3'])
     })
@@ -320,8 +320,8 @@ describe('useProjectKanbanStore', () => {
       const project1 = useProjectKanbanStore.getState().projects['project-1']
       const project2 = useProjectKanbanStore.getState().projects['project-2']
 
-      expect(project1?.tasksById['task-1']?.status).toBe('todo')
-      expect(project2?.tasksById['task-2']?.status).toBe('backlog')
+      expect(project1?.byId['task-1']?.status).toBe('todo')
+      expect(project2?.byId['task-2']?.status).toBe('backlog')
     })
   })
 })

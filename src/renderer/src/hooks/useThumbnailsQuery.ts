@@ -8,31 +8,19 @@
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { toast } from 'sonner'
+import i18n from '@/lib/i18n'
 import { orpc } from '@/lib/orpcQuery'
 import { FS_BASE_KEYS } from '@shared/constants'
 import { useFsTreeQuery } from '@/features/docs/api/hooks'
 import { fetchFile } from '@/features/docs/api/fs'
 import { parseThumbnailMDX, generateThumbnailMDX } from '@/features/vault-topic-pool/utils/topicParser'
 import type { Thumbnail, ThumbnailStatus } from '@/features/workspace/types'
-import type { FsTreeNode } from '@shared/orpc/schemas'
+import { isFsTreeNode, type FsTreeNode } from '@shared/orpc/schemas'
 
 // Query key factory
 export const thumbnailKeys = {
   all: (vaultId: string) => ['thumbnails', vaultId] as const,
   list: (vaultId: string) => [...thumbnailKeys.all(vaultId), 'list'] as const
-}
-
-/**
- * Type guard for FsTreeNode
- */
-function isFsTreeNode(node: unknown): node is FsTreeNode {
-  return (
-    typeof node === 'object' &&
-    node !== null &&
-    'path' in node &&
-    'name' in node &&
-    'dir' in node
-  )
 }
 
 /**
@@ -186,7 +174,7 @@ export function useUploadThumbnailMutation(vaultId: string | null) {
     },
     onError: (error) => {
       console.error('Failed to upload thumbnail:', error)
-      toast.error('上传缩略图失败')
+      toast.error(i18n.t('workspace.thumbnails.uploadFailed'))
     }
   })
 }
@@ -230,7 +218,7 @@ export function useUpdateThumbnailMutation(vaultId: string | null) {
     },
     onError: (error) => {
       console.error('Failed to update thumbnail:', error)
-      toast.error('更新缩略图失败')
+      toast.error(i18n.t('workspace.thumbnails.updateFailed'))
     }
   })
 }
@@ -263,7 +251,7 @@ export function useDeleteThumbnailMutation(vaultId: string | null) {
     },
     onError: (error) => {
       console.error('Failed to delete thumbnail:', error)
-      toast.error('删除缩略图失败')
+      toast.error(i18n.t('workspace.thumbnails.deleteFailed'))
     }
   })
 }

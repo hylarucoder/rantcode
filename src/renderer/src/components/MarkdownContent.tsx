@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { ThemeMode } from '@/types/theme'
-import { useThemeMode } from '@/hooks/use-theme-mode'
+import { useThemeMode } from '@/hooks/useThemeMode'
 import { renderMermaidIn } from '@/lib/mermaidRuntime'
 import { cn } from '@/lib/utils'
 
@@ -67,7 +67,7 @@ export function MarkdownContent({
 
     // 等待下一帧，确保 DOM 已完全渲染后再调用 mermaid
     const frameId = requestAnimationFrame(() => {
-      void renderMermaidIn(container, themeMode).catch(() => {})
+      void renderMermaidIn(container, themeMode).catch(() => { })
     })
     return () => cancelAnimationFrame(frameId)
   }, [html, themeMode, onAfterRender, resolvedKey])
@@ -127,7 +127,7 @@ export function MarkdownContentWithRef({
 
     // 等待下一帧，确保 DOM 已完全渲染后再调用 mermaid
     const frameId = requestAnimationFrame(() => {
-      void renderMermaidIn(container, themeMode).catch(() => {})
+      void renderMermaidIn(container, themeMode).catch(() => { })
     })
     return () => cancelAnimationFrame(frameId)
   }, [html, themeMode, containerRef, onAfterRender, resolvedKey])

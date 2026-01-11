@@ -16,7 +16,7 @@ export function renderMarkdownToHtml(markdown: string, mode: ThemeMode = 'light'
 }
 
 /**
- * 移除 Markdown 文件的 frontmatter（YAML 头部）
+ * Remove frontmatter (YAML header) from Markdown content
  */
 export function stripFrontmatter(content?: string): string {
   if (!content) return ''

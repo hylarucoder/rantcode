@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Claude } from '@lobehub/icons'
-import { useThemeMode } from '@/hooks/use-theme-mode'
+import { useThemeMode } from '@/hooks/useThemeMode'
 import { renderMarkdownToHtml } from '@/lib/markdown'
 import { MarkdownContent } from '@/components/MarkdownContent'
 import { ExecAgentTrace } from '@/features/runner-trace'

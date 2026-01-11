@@ -19,8 +19,8 @@ export { useMessageLogs } from './useMessageLogs'
 // UI hooks
 export { useVaultUI, useTimeDisplayMode } from './useVaultUI'
 export { usePromptsStore } from '@renderer/store'
-export { useIsMobile } from './use-mobile'
-export { useThemeMode as useThemeMode } from './use-theme-mode'
+export { useIsMobile } from './useMobile'
+export { useThemeMode } from './useThemeMode'
 export { useAutoScrollBottom } from './useAutoScroll'
 export { useRunningTasks, type RunningTask } from './useRunningTasks'
 export { useLanguageSync } from './useLanguageSync'
@@ -47,7 +47,6 @@ export { useActiveProjects } from './useActiveProjects'
 export { useRecentCollections } from './useRecentCollections'
 export { useTopicSuggestions } from './useTopicSuggestions'
 export { useProjects } from './useProjects'
-export { useAllProjects } from './useAllProjects'
 export { useParaTreeQuery } from './useParaTreeQuery'
 
 // Entity file loader hooks  
@@ -60,3 +59,7 @@ export { useGitAutoRefresh } from './useGitAutoRefresh'
 // Settings hooks
 export { useVendorConfig } from './useVendorConfig'
 export { useVendorTest, type TestResult } from './useVendorTest'
+
+// Docs hooks
+export { useDocsWatcher, useDocContent, useDocsTreeAutoRefetch } from './useDocs'
+

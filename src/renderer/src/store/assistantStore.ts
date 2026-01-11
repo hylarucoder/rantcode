@@ -72,14 +72,3 @@ export const useQuickAssistantStore = create<QuickAssistantState>()(
     }
   )
 )
-
-/**
- * 全局快捷键 hook
- * 监听 Cmd+/ (Mac) 或 Ctrl+/ (其他) 切换对话面板
- */
-export function useQuickAssistantKeyboard() {
-  const toggle = useQuickAssistantStore((s) => s.toggle)
-
-  // 这个 hook 在 AppShell 中使用，注册全局快捷键
-  return { toggle }
-}

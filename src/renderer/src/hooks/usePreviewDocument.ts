@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { renderMarkdownToHtml, stripFrontmatter } from '@/lib/markdown'
-import { useThemeMode } from '@/hooks/use-theme-mode'
+import { useThemeMode } from '@/hooks/useThemeMode'
 import type { DocMeta } from '@/types'
 
 import type { PreviewTocItem } from '@/features/preview/types'

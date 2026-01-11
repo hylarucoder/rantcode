@@ -27,7 +27,7 @@ import {
     DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
-import { useAllProjects } from '@/hooks/useAllProjects'
+import { useProjects } from '@/hooks/useProjects'
 import type { ActiveProject } from '@/features/vault-dashboard/types/para'
 
 type ProjectStatus = 'all' | 'in-progress' | 'planning' | 'review' | 'done'
@@ -192,7 +192,7 @@ export function ProjectsPanel() {
     const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null)
     const [statusFilter, setStatusFilter] = useState<ProjectStatus>('all')
 
-    const { data: allProjects = [], loading } = useAllProjects()
+    const { data: allProjects = [], loading } = useProjects()
 
     // Filter projects based on status
     const filteredProjects = statusFilter === 'all'

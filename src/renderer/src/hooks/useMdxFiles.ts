@@ -7,7 +7,8 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFsTreeQuery } from '@/features/docs/api/hooks'
 import { FS_BASE_KEYS } from '@shared/constants'
-import type { FsBase, FsTreeNode } from '@shared/orpc/schemas'
+import { isFsTreeNode, type FsTreeNode } from '@shared/orpc/schemas'
+import type { FsBase } from '@shared/constants'
 
 export interface UseMdxFilesOptions {
   /** 要查找的目录名，如 'topic', 'thumbnail', 'task' */
@@ -31,19 +32,6 @@ export interface UseMdxFilesResult {
   filesRef: React.MutableRefObject<string[]>
   /** 是否正在加载 */
   isLoading: boolean
-}
-
-/**
- * 类型守卫：检查是否为 FsTreeNode
- */
-function isFsTreeNode(node: unknown): node is FsTreeNode {
-  return (
-    typeof node === 'object' &&
-    node !== null &&
-    'path' in node &&
-    'name' in node &&
-    'dir' in node
-  )
 }
 
 /**

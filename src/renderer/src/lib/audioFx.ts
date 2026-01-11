@@ -47,10 +47,10 @@ export function playAudioFx(kind: AudioFxKind): void {
   if (!slot?.enabled || !slot?.src) return
   try {
     const audio = new Audio(slot.src)
-    // 默认音量 1.0，可后续扩展 per-slot 音量
+    // Default volume 1.0, can be extended to per-slot volume later
     audio.volume = 1
     void audio.play()
   } catch {
-    // 忽略播放错误（如用户系统音频被禁）
+    // Ignore playback errors (e.g. system audio disabled)
   }
 }

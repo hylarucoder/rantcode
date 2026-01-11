@@ -23,6 +23,7 @@ export {
   fsReadInputSchema,
   fsWriteInputSchema,
   fsRemoveInputSchema,
+  isFsTreeNode,
   type FsTreeNode,
   type FsFile
 } from './fs'

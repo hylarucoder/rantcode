@@ -41,3 +41,4 @@ export * from './usePromptsStore'
 
 // Base utilities
 export * from './baseVaultStore'
+export * from './createKanbanStore'

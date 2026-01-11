@@ -1,10 +1,5 @@
-import { useEffect, useMemo, useRef } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
-import { orpc } from '@/lib/orpcQuery'
-import { FS_BASE_KEYS } from '@shared/constants'
 import { create } from 'zustand'
 import type { DocsWatcherEvent } from '@shared/types/webui'
-import { FILE_TREE_DEPTH } from '@/features/docs/constants'
 
 const DEFAULT_PROJECT_KEY = '__default__'
 
@@ -25,7 +20,7 @@ function toDocKey(vaultId: string | undefined, path?: string | null): string | n
   return `${toProjectKey(vaultId)}::${path}`
 }
 
-interface DocumentEntry {
+export interface DocumentEntry {
   vaultId?: string
   path: string
   content?: string
@@ -39,7 +34,7 @@ interface ProjectStatus {
   structureVersion: number
 }
 
-interface DocsWatcherState {
+export interface DocsWatcherState {
   files: Record<string, DocumentEntry>
   statuses: Record<string, ProjectStatus>
   handleEvent: (event: DocsWatcherEvent) => void
@@ -179,83 +174,3 @@ export const useDocsStore = create<DocsWatcherState>((set) => ({
     })
 }))
 
-export function useDocsWatcher(vaultId?: string): void {
-  // Use refs to avoid unnecessary re-renders when these functions change
-  const handleEventRef = useRef(useDocsStore((state) => state.handleEvent))
-  const clearProjectRef = useRef(useDocsStore((state) => state.clearProject))
-
-  // Update refs only when the functions actually change (Zustand guarantees stability)
-  handleEventRef.current = useDocsStore((state) => state.handleEvent)
-  clearProjectRef.current = useDocsStore((state) => state.clearProject)
-
-  useEffect(() => {
-    if (!vaultId) {
-      return undefined
-    }
-
-    type DocsSubscribe = (
-      opts: { vaultId?: string },
-      handler: (event: DocsWatcherEvent) => void
-    ) => () => void
-    const docsApi = (
-      window as unknown as {
-        api?: { docs?: { subscribe?: DocsSubscribe } }
-      }
-    ).api?.docs
-    if (!docsApi?.subscribe) {
-      return undefined
-    }
-
-    const unsubscribe = docsApi.subscribe({ vaultId: vaultId }, (event) => {
-      handleEventRef.current(event)
-    })
-    return () => {
-      unsubscribe?.()
-      clearProjectRef.current(vaultId)
-    }
-  }, [vaultId]) // Only depend on vaultId, not the functions
-}
-
-export function useDocContent(vaultId: string | undefined, path: string | undefined) {
-  const selector = useMemo(() => {
-    const key = toDocKey(vaultId, path ?? null)
-    return (state: DocsWatcherState) => (key ? state.files[key] : undefined)
-  }, [vaultId, path])
-  return useDocsStore(selector)
-}
-
-/**
- * Get the structureVersion for a project (used internally for auto-refresh).
- * structureVersion increments on ready/add/unlink events.
- */
-function useStructureVersion(vaultId?: string): number {
-  const selector = useMemo(() => {
-    const key = toProjectKey(vaultId)
-    return (state: DocsWatcherState) => state.statuses[key]?.structureVersion ?? 0
-  }, [vaultId])
-  return useDocsStore(selector)
-}
-
-/**
- * 当 rantflow 目录结构发生变更（新增/删除/ready）时，自动触发 fs.tree 的失效。
- * 依赖 useDocsWatcher 订阅的事件更新 store 的 structureVersion。
- */
-export function useDocsTreeAutoRefetch(vaultId?: string, depth: number = FILE_TREE_DEPTH): void {
-  const qc = useQueryClient()
-  const structureVersion = useStructureVersion(vaultId)
-  const isFirstRender = useRef(true)
-
-  useEffect(() => {
-    // Skip invalidation on first render (initial mount)
-    if (isFirstRender.current) {
-      isFirstRender.current = false
-      return
-    }
-
-    if (!vaultId) return
-
-    const input = { base: FS_BASE_KEYS.RANTNOTE, depth }
-    const treeQuery = orpc.fs.tree.queryOptions({ input })
-    void qc.invalidateQueries({ queryKey: treeQuery.queryKey })
-  }, [vaultId, depth, qc, structureVersion])
-}

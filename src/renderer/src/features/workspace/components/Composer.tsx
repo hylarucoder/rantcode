@@ -328,7 +328,7 @@ export function Composer({
         }
         onChange={(e) => onChange(e.target.value)}
         rows={3}
-        className="resize-none border-0 bg-transparent px-3 pt-3 pb-1 text-sm shadow-none focus-visible:ring-0"
+        className="max-h-60 resize-none border-0 bg-transparent px-3 pt-3 pb-1 text-sm shadow-none focus-visible:ring-0"
         onKeyDown={handleKeyDown}
       />
 

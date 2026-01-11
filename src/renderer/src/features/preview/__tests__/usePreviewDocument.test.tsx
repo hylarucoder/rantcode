@@ -3,7 +3,7 @@ import { vi, describe, it, expect, beforeEach } from 'vitest'
 import { usePreviewDocument } from '@/hooks/usePreviewDocument'
 import type { DocMeta } from '@/types'
 
-vi.mock('@/hooks/use-theme-mode', () => ({
+vi.mock('@/hooks/useThemeMode', () => ({
   useThemeMode: () => 'light'
 }))
 

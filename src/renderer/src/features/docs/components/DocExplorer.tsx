@@ -27,12 +27,8 @@ import type { FsBase } from '@shared/constants'
 import { DEFAULT_FS_BASE, FS_BASE_KEYS } from '@shared/constants'
 
 import { FILE_TREE_DEPTH } from '../constants'
-import {
-  useDocContent,
-  useDocsStore,
-  useDocsTreeAutoRefetch,
-  useDocsWatcher
-} from '@renderer/store'
+import { useDocsStore } from '@renderer/store'
+import { useDocContent, useDocsTreeAutoRefetch, useDocsWatcher } from '@/hooks'
 
 const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.ico', '.bmp'])
 

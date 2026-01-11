@@ -35,7 +35,7 @@ describe('useTopicPoolStore', () => {
       const project = useTopicPoolStore.getState().projects[PROJECT_ID]
       const topics = selectProjectTopics(PROJECT_ID)(useTopicPoolStore.getState())
       expect(topics).toEqual([])
-      expect(project?.topicsById).toEqual({})
+      expect(project?.byId).toEqual({})
       expect(project?.loading).toBe(true)
       expect(project?.activeId).toBe(null)
     })
@@ -43,7 +43,7 @@ describe('useTopicPoolStore', () => {
     it('initializes with custom state', () => {
       const store = useTopicPoolStore.getState()
       store.ensure(PROJECT_ID, () => ({
-        topicsById: { [mockTopic.id]: mockTopic },
+        byId: { [mockTopic.id]: mockTopic },
         orderByStatus: { idea: [mockTopic.id], validated: [], scheduled: [], 'in-progress': [], published: [], archived: [] },
         activeId: mockTopic.id
       }))
@@ -86,8 +86,8 @@ describe('useTopicPoolStore', () => {
       const project = useTopicPoolStore.getState().projects[PROJECT_ID]
       const topics = selectProjectTopics(PROJECT_ID)(useTopicPoolStore.getState())
       expect(topics).toHaveLength(2)
-      expect(project?.topicsById['topic-1']).toEqual(mockTopic)
-      expect(project?.topicsById['topic-2']).toBeDefined()
+      expect(project?.byId['topic-1']).toEqual(mockTopic)
+      expect(project?.byId['topic-2']).toBeDefined()
       expect(project?.orderByStatus?.idea).toContain('topic-1')
       expect(project?.orderByStatus?.validated).toContain('topic-2')
     })
@@ -118,7 +118,7 @@ describe('useTopicPoolStore', () => {
       store.applyTopicStatusLocal(PROJECT_ID, mockTopic.id, 'validated')
 
       const project = useTopicPoolStore.getState().projects[PROJECT_ID]
-      expect(project?.topicsById[mockTopic.id]?.status).toBe('validated')
+      expect(project?.byId[mockTopic.id]?.status).toBe('validated')
       expect(project?.orderByStatus?.idea).not.toContain(mockTopic.id)
       expect(project?.orderByStatus?.validated).toContain(mockTopic.id)
     })
@@ -135,7 +135,7 @@ describe('useTopicPoolStore', () => {
       const project = useTopicPoolStore.getState().projects[PROJECT_ID]
       const topics = selectProjectTopics(PROJECT_ID)(useTopicPoolStore.getState())
       expect(topics).toHaveLength(1)
-      expect(project?.topicsById[mockTopic.id]).toEqual(mockTopic)
+      expect(project?.byId[mockTopic.id]).toEqual(mockTopic)
       expect(project?.orderByStatus?.idea).toContain(mockTopic.id)
     })
 
@@ -150,7 +150,7 @@ describe('useTopicPoolStore', () => {
       })
 
       const project = useTopicPoolStore.getState().projects[PROJECT_ID]
-      const topic = project?.topicsById[mockTopic.id]
+      const topic = project?.byId[mockTopic.id]
       expect(topic?.title).toBe('Updated Title')
       expect(topic?.status).toBe('validated')
     })
@@ -165,7 +165,7 @@ describe('useTopicPoolStore', () => {
       const project = useTopicPoolStore.getState().projects[PROJECT_ID]
       const topics = selectProjectTopics(PROJECT_ID)(useTopicPoolStore.getState())
       expect(topics).toHaveLength(0)
-      expect(project?.topicsById[mockTopic.id]).toBeUndefined()
+      expect(project?.byId[mockTopic.id]).toBeUndefined()
       expect(project?.orderByStatus?.idea).not.toContain(mockTopic.id)
     })
   })
@@ -201,7 +201,7 @@ describe('useTopicPoolStore', () => {
       store.moveToStatus(PROJECT_ID, 'topic-1', 'validated', 'topic-2')
 
       const project = useTopicPoolStore.getState().projects[PROJECT_ID]
-      expect(project?.topicsById['topic-1']?.status).toBe('validated')
+      expect(project?.byId['topic-1']?.status).toBe('validated')
       expect(project?.orderByStatus?.idea).not.toContain('topic-1')
       expect(project?.orderByStatus?.validated).toEqual(['topic-1', 'topic-2'])
     })

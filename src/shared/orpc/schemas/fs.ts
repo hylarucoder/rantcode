@@ -75,3 +75,17 @@ export function safeParseFsTreeNodeArray(data: unknown): FsTreeNode[] | null {
   const result = schema.safeParse(data)
   return result.success ? result.data : null
 }
+
+/**
+ * Type guard: check if a value is FsTreeNode
+ * Lightweight runtime check without Zod parsing overhead
+ */
+export function isFsTreeNode(node: unknown): node is FsTreeNode {
+  return (
+    typeof node === 'object' &&
+    node !== null &&
+    'path' in node &&
+    'name' in node &&
+    'dir' in node
+  )
+}

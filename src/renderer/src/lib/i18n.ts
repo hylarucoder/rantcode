@@ -7,7 +7,7 @@ import enUS from '@/locales/en-US.json'
 export const supportedLngs = ['zh-CN', 'en-US'] as const
 export type SupportedLng = (typeof supportedLngs)[number]
 
-// 从 preload 或 localStorage 获取初始语言
+// Get initial language from preload or localStorage
 function getInitialLanguage(): SupportedLng {
   const initial = (
     window as unknown as {
@@ -26,7 +26,7 @@ void i18n.use(initReactI18next).init({
   lng: getInitialLanguage(),
   fallbackLng: 'en-US',
   interpolation: {
-    escapeValue: false // React 已自动转义
+    escapeValue: false // React auto-escapes values
   }
 })
 

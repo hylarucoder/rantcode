@@ -26,11 +26,8 @@ import { useActiveVaultId } from '@/hooks/useActiveVault'
 import { Button } from '@/components/ui/button'
 import { fetchFile } from '@/features/docs/api/fs'
 import { useQuickAssistantStore } from '@/features/quick-assistant'
-import {
-  useEntityAutoLoad,
-  useEntityFileLoader,
-  useMdxFiles
-} from '@/features/shared/entity-file-loader'
+import { useEntityAutoLoad, useEntityFileLoader } from '@/hooks/useEntityFileLoader'
+import { useMdxFiles } from '@/hooks/useMdxFiles'
 import type { Topic, TopicStatus } from '@/features/workspace/types'
 import { cn } from '@/lib/utils'
 import { orpc } from '@/lib/orpcQuery'

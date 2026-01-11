@@ -1,5 +1,5 @@
 import type { TaskStatus, TaskPriority } from '@shared/schemas/task'
-import type { FsTreeNode } from '@shared/orpc/schemas'
+import { isFsTreeNode } from '@shared/orpc/schemas'
 
 /**
  * Promise 超时包装器
@@ -58,15 +58,5 @@ export function isTaskPriority(value: unknown): value is TaskPriority {
   return value === 'P0' || value === 'P1' || value === 'P2'
 }
 
-/**
- * 类型守卫：检查是否为 FsTreeNode
- */
-export function isFsTreeNode(node: unknown): node is FsTreeNode {
-  return (
-    typeof node === 'object' &&
-    node !== null &&
-    'path' in node &&
-    'name' in node &&
-    'dir' in node
-  )
-}
+// Re-export for backward compatibility
+export { isFsTreeNode }
