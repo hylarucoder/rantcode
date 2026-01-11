@@ -237,34 +237,44 @@ const taskListCache = new Map<string, {
 }>()
 
 /**
+ * Memoized selector cache per vaultId to maintain referential stability.
+ * This prevents creating new selector functions on each render.
+ */
+const selectorCache = new Map<string, (state: KanbanStoreState) => Task[]>()
+
+/**
  * Selector to compute flat task list from tasksById and orderByStatus.
  * This is computed on-demand rather than stored, eliminating state inconsistency risk.
- * 
- * IMPORTANT: The result is memoized to prevent infinite re-renders.
- * React's useSyncExternalStore (used by Zustand) requires getSnapshot to return
- * a cached value when the underlying data hasn't changed.
+ *
+ * IMPORTANT: Both the selector function AND the result are memoized.
+ * - Selector function is cached per vaultId to prevent unstable references
+ * - Result is cached to prevent infinite re-renders from useSyncExternalStore
  */
 export function selectProjectTasks(vaultId: string | undefined): (state: KanbanStoreState) => Task[] {
-  return (state) => {
-    if (!vaultId) return EMPTY_TASKS
-    const project = state.projects[vaultId]
-    if (!project) return EMPTY_TASKS
+  if (!vaultId) return () => EMPTY_TASKS
 
-    const cached = taskListCache.get(vaultId)
-    // Return cached result if tasksById and orderByStatus references are the same
-    if (cached && cached.tasksById === project.tasksById && cached.orderByStatus === project.orderByStatus) {
-      return cached.result
+  let cached = selectorCache.get(vaultId)
+  if (!cached) {
+    cached = (state: KanbanStoreState): Task[] => {
+      const project = state.projects[vaultId]
+      if (!project) return EMPTY_TASKS
+
+      const cacheEntry = taskListCache.get(vaultId)
+      if (cacheEntry && cacheEntry.tasksById === project.tasksById && cacheEntry.orderByStatus === project.orderByStatus) {
+        return cacheEntry.result
+      }
+
+      const result = flattenTasks(project.tasksById, project.orderByStatus)
+      taskListCache.set(vaultId, {
+        tasksById: project.tasksById,
+        orderByStatus: project.orderByStatus,
+        result
+      })
+      return result
     }
-
-    // Compute new result and cache it
-    const result = flattenTasks(project.tasksById, project.orderByStatus)
-    taskListCache.set(vaultId, {
-      tasksById: project.tasksById,
-      orderByStatus: project.orderByStatus,
-      result
-    })
-    return result
+    selectorCache.set(vaultId, cached)
   }
+  return cached
 }
 
 /**

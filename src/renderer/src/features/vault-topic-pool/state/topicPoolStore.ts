@@ -31,6 +31,8 @@ function flattenTopics(
   return out
 }
 
+
+
 export type TopicPoolProjectState = {
   // 选题实体
   topicsById: Record<string, Topic>
@@ -90,34 +92,40 @@ export const useTopicPoolStore = create<TopicPoolStoreState>()(
   subscribeWithSelector(
     immer<TopicPoolStoreState>((set) => ({
       projects: {},
-      ensure: (vaultId, initializer) =>
+      ensure: (vaultId, initializer) => {
+        // Check if project exists before calling set() to avoid unnecessary updates
+        const current = useTopicPoolStore.getState().projects[vaultId]
+        if (current && !initializer) return
         set((state) => {
-          const current = state.projects[vaultId]
-          if (current) {
+          const existing = state.projects[vaultId]
+          if (existing) {
             if (!initializer) return
             const patch = initializer() ?? {}
-            Object.assign(current, patch)
+            Object.assign(existing, patch)
             return
           }
           state.projects[vaultId] = { ...defaultTopicPoolProjectState(), ...initializer?.() }
-        }),
-      setLoading: (vaultId, loading) =>
+        })
+      },
+      setLoading: (vaultId, loading) => {
+        // Check if update is needed to avoid unnecessary set()
+        const ws = useTopicPoolStore.getState().projects[vaultId]
+        if (!ws || ws.loading === loading) return
+        set((state) => {
+          const s = state.projects[vaultId]
+          if (!s) return
+          s.loading = loading
+        })
+      },
+      applyLoadedTopics: (vaultId, loaded, opts) => {
+        // Skip if loading empty list and current state is already empty
+        const currentWs = useTopicPoolStore.getState().projects[vaultId]
+        if (loaded.length === 0 && currentWs && Object.keys(currentWs.topicsById).length === 0) {
+          return
+        }
         set((state) => {
           const ws = state.projects[vaultId]
           if (!ws) return
-          ws.loading = loading
-        }),
-      applyLoadedTopics: (vaultId, loaded, opts) =>
-        set((state) => {
-          const ws = state.projects[vaultId]
-          if (!ws) return
-
-          console.log('[TopicPoolStore] applyLoadedTopics:', {
-            vaultId,
-            loadedCount: loaded.length,
-            loaded: loaded.map(t => ({ id: t.id, title: t.title, status: t.status })),
-            replaceOrder: opts?.replaceOrder
-          })
 
           const replaceOrder = opts?.replaceOrder ?? false
           const loadedById: Record<string, Topic> = {}
@@ -145,12 +153,8 @@ export const useTopicPoolStore = create<TopicPoolStoreState>()(
           }
 
           ws.orderByStatus = nextOrder
-
-          console.log('[TopicPoolStore] After applyLoadedTopics:', {
-            topicsByIdCount: Object.keys(ws.topicsById).length,
-            orderByStatus: ws.orderByStatus
-          })
-        }),
+        })
+      },
       applyTopicStatusLocal: (vaultId, topicId, newStatus) =>
         set((state) => {
           const ws = state.projects[vaultId]
@@ -277,14 +281,62 @@ export const useTopicPoolStore = create<TopicPoolStoreState>()(
 )
 
 /**
+ * Memoized selector cache per vaultId to maintain referential stability.
+ * This prevents creating new selector functions on each render.
+ */
+const selectorCache = new Map<string, (state: TopicPoolStoreState) => Topic[]>()
+
+// Cache for memoized topic lists to prevent infinite re-renders
+const topicListCache = new Map<string, {
+  topicsById: Record<string, Topic>
+  orderByStatus: Record<TopicStatus, string[]>
+  result: Topic[]
+}>()
+
+/**
  * Selector to compute flat topic list from topicsById and orderByStatus.
  * This is computed on-demand rather than stored, eliminating state inconsistency risk.
+ * The selector is memoized per vaultId to maintain stable function references.
  */
 export function selectProjectTopics(vaultId: string | undefined): (state: TopicPoolStoreState) => Topic[] {
-  return (state) => {
-    if (!vaultId) return EMPTY_TOPICS
-    const project = state.projects[vaultId]
-    if (!project) return EMPTY_TOPICS
-    return flattenTopics(project.topicsById, project.orderByStatus)
+  if (!vaultId) return () => EMPTY_TOPICS
+
+  let cached = selectorCache.get(vaultId)
+  if (!cached) {
+    cached = (state: TopicPoolStoreState): Topic[] => {
+      const project = state.projects[vaultId]
+      if (!project) return EMPTY_TOPICS
+
+      const cacheEntry = topicListCache.get(vaultId)
+      if (cacheEntry && cacheEntry.topicsById === project.topicsById && cacheEntry.orderByStatus === project.orderByStatus) {
+        return cacheEntry.result
+      }
+
+      const result = flattenTopics(project.topicsById, project.orderByStatus)
+      topicListCache.set(vaultId, {
+        topicsById: project.topicsById,
+        orderByStatus: project.orderByStatus,
+        result
+      })
+      return result
+    }
+    selectorCache.set(vaultId, cached)
   }
+  return cached
+}
+
+/**
+ * Helper selector to get loading state for a project
+ */
+export function selectProjectLoading(vaultId: string | undefined): (state: TopicPoolStoreState) => boolean {
+  return (state) =>
+    vaultId ? (state.projects[vaultId]?.loading ?? true) : true
+}
+
+/**
+ * Helper selector to get activeId for a project
+ */
+export function selectProjectActiveId(vaultId: string | undefined): (state: TopicPoolStoreState) => string | null {
+  return (state) =>
+    vaultId ? (state.projects[vaultId]?.activeId ?? null) : null
 }

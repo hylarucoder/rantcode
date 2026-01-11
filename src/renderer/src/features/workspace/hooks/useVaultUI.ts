@@ -4,6 +4,9 @@ import type { PreviewTocItem } from '@/features/preview/types'
 import { useVaultUIStore } from '../state/uiStore'
 import { useActiveVaultIdOptional } from '@/app/hooks/useActiveVault'
 
+// Stable empty array reference to avoid infinite loops in selectors
+const EMPTY_TOC: PreviewTocItem[] = []
+
 /**
  * 完整的项目 UI hook，包含自动初始化
  * 用于主要的容器组件（如 BrowseView, WorkspaceLayout）
@@ -25,7 +28,7 @@ export function useVaultUI(vaultIdOverride?: string) {
   // 文档预览状态
   const previewHtml = useVaultUIStore((s) => s.projects[vaultId]?.previewHtml ?? null)
   const previewRendering = useVaultUIStore((s) => s.projects[vaultId]?.previewRendering ?? false)
-  const previewToc = useVaultUIStore((s) => s.projects[vaultId]?.previewToc ?? [])
+  const previewToc = useVaultUIStore((s) => s.projects[vaultId]?.previewToc ?? EMPTY_TOC)
   // 时间显示模式
   const timeDisplayMode = useVaultUIStore((s) => s.projects[vaultId]?.timeDisplayMode ?? 'relative')
   // Sessions/Assistants 面板状态
