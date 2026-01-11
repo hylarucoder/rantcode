@@ -152,7 +152,7 @@ function QuickAssistantContent({
   // 确保项目状态存在
   useEffect(() => {
     if (!project.id) return
-    chat.ensure(project.id)
+    chat.ensure()
   }, [project.id, chat])
 
   // 如果没有 session，自动创建一个

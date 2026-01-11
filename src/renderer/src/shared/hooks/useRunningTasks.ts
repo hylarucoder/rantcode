@@ -1,6 +1,8 @@
-import { useState, useEffect, useRef } from 'react'
-import { useVaultChatStore } from '@/features/workspace/state/chatStore'
-import type { Message } from '@/features/workspace/types'
+import { useState, useEffect } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { sessionKeys } from '@/features/workspace/api/sessionsQuery'
+import { useVaults } from '@/app/providers'
+import type { Message, Session } from '@/features/workspace/types'
 
 export interface RunningTask {
   vaultId: string
@@ -12,87 +14,87 @@ export interface RunningTask {
 }
 
 /**
- * 从 vaults 状态中提取运行中的任务 ID 列表
- * 用于比较是否发生变化
+ * 从 sessions 中提取运行中的任务
  */
-function getRunningTaskIds(
-  vaults: Record<
-    string,
-    { sessions: { id: string; messages: { id: string; status?: string }[] }[] }
-  >
-): string[] {
-  const ids: string[] = []
-  for (const [vaultId, vaultState] of Object.entries(vaults)) {
-    for (const session of vaultState.sessions) {
-      for (const message of session.messages) {
-        if (message.status === 'running') {
-          ids.push(`${vaultId}:${session.id}:${message.id}`)
-        }
-      }
-    }
-  }
-  return ids.sort()
-}
-
-/**
- * 从 vaults 状态中提取运行中的任务
- */
-function extractRunningTasks(
-  vaults: Record<string, { sessions: { id: string; title: string; messages: Message[] }[] }>
+function extractRunningTasksFromSessions(
+  vaultId: string,
+  sessions: Session[]
 ): RunningTask[] {
   const now = Date.now()
   const tasks: RunningTask[] = []
 
-  for (const [vaultId, vaultState] of Object.entries(vaults)) {
-    for (const session of vaultState.sessions) {
-      for (const message of session.messages) {
-        if (message.status === 'running') {
-          tasks.push({
-            vaultId,
-            sessionId: session.id,
-            sessionTitle: session.title,
-            message,
-            duration: message.startedAt ? now - message.startedAt : 0
-          })
-        }
+  for (const session of sessions) {
+    for (const message of session.messages) {
+      if (message.status === 'running') {
+        tasks.push({
+          vaultId,
+          sessionId: session.id,
+          sessionTitle: session.title,
+          message,
+          duration: message.startedAt ? now - message.startedAt : 0
+        })
       }
     }
   }
 
-  // 按开始时间排序（最新的在前）
-  return tasks.sort((a, b) => {
-    const aTime = a.message.startedAt ?? 0
-    const bTime = b.message.startedAt ?? 0
-    return bTime - aTime
-  })
+  return tasks
 }
 
 /**
  * 获取所有正在运行的任务（跨所有笔记库）
  * 用于状态栏显示运行中的任务列表
+ * 
+ * Uses TanStack Query cache as the source of truth
  */
 export function useRunningTasks(): RunningTask[] {
+  const queryClient = useQueryClient()
+  const { vaults } = useVaults()
   const [tasks, setTasks] = useState<RunningTask[]>([])
-  const prevIdsRef = useRef<string>('')
 
   useEffect(() => {
-    // 初始加载
-    const vaults = useVaultChatStore.getState().projects
-    setTasks(extractRunningTasks(vaults))
-    prevIdsRef.current = getRunningTaskIds(vaults).join(',')
-
-    // 订阅变化
-    const unsubscribe = useVaultChatStore.subscribe((state) => {
-      const newIds = getRunningTaskIds(state.projects).join(',')
-      // 只有当运行中的任务列表发生变化时才更新
-      if (newIds !== prevIdsRef.current) {
-        prevIdsRef.current = newIds
-        setTasks(extractRunningTasks(state.projects))
+    // Scan all vault caches for running tasks
+    const scanAllVaults = () => {
+      const allTasks: RunningTask[] = []
+      
+      for (const vault of vaults) {
+        const sessions = queryClient.getQueryData<Session[]>(sessionKeys.all(vault.id))
+        if (sessions) {
+          const vaultTasks = extractRunningTasksFromSessions(vault.id, sessions)
+          allTasks.push(...vaultTasks)
+        }
       }
+
+      // Sort by start time (newest first)
+      allTasks.sort((a, b) => {
+        const aTime = a.message.startedAt ?? 0
+        const bTime = b.message.startedAt ?? 0
+        return bTime - aTime
+      })
+
+      setTasks(allTasks)
+    }
+
+    // Initial scan
+    scanAllVaults()
+
+    // Subscribe to query cache changes for all vaults
+    const unsubscribes = vaults.map((vault) => {
+      return queryClient.getQueryCache().subscribe((event) => {
+        // Only react to relevant query updates
+        if (
+          event.type === 'updated' &&
+          event.query.queryKey[0] === 'sessions' &&
+          event.query.queryKey[1] === vault.id
+        ) {
+          scanAllVaults()
+        }
+      })
     })
 
-    return unsubscribe
-  }, [])
+    return () => {
+      unsubscribes.forEach((unsub) => unsub())
+    }
+  }, [queryClient, vaults])
 
   return tasks
 }

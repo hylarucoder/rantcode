@@ -33,7 +33,7 @@ export const MessageTimestamp = memo(function MessageTimestamp({
   if (!timestamp) return null
 
   const handleClick = () => {
-    setTimeDisplayMode(mode === 'relative' ? 'absolute' : 'relative')
+    setTimeDisplayMode(vaultId, mode === 'relative' ? 'absolute' : 'relative')
   }
 
   const timeText =

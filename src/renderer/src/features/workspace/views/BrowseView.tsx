@@ -1,5 +1,4 @@
 import { useEffect } from 'react'
-import { useNavigate } from 'react-router'
 import { WorkspaceLayout } from '@/features/workspace/views/WorkspaceLayout'
 import { usePreviewDocument } from '@/features/preview'
 import { useVaultUI } from '@/features/workspace/hooks/useVaultUI'
@@ -12,7 +11,6 @@ import { useVault } from '@/app/providers'
  * 聊天功能已移至全局对话面板。
  */
 export default function BrowseView() {
-  const navigate = useNavigate()
   const { vaultId } = useVault()
 
   const {

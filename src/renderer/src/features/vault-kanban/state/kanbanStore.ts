@@ -228,16 +228,42 @@ export const useProjectKanbanStore = create<KanbanStoreState>()(
   )
 )
 
+// Cache for memoized task lists to prevent infinite re-renders
+// Key: vaultId, Value: { tasksById, orderByStatus, result }
+const taskListCache = new Map<string, {
+  tasksById: Record<string, Task>
+  orderByStatus: Record<TaskStatus, string[]>
+  result: Task[]
+}>()
+
 /**
  * Selector to compute flat task list from tasksById and orderByStatus.
  * This is computed on-demand rather than stored, eliminating state inconsistency risk.
+ * 
+ * IMPORTANT: The result is memoized to prevent infinite re-renders.
+ * React's useSyncExternalStore (used by Zustand) requires getSnapshot to return
+ * a cached value when the underlying data hasn't changed.
  */
 export function selectProjectTasks(vaultId: string | undefined): (state: KanbanStoreState) => Task[] {
   return (state) => {
     if (!vaultId) return EMPTY_TASKS
     const project = state.projects[vaultId]
     if (!project) return EMPTY_TASKS
-    return flattenTasks(project.tasksById, project.orderByStatus)
+
+    const cached = taskListCache.get(vaultId)
+    // Return cached result if tasksById and orderByStatus references are the same
+    if (cached && cached.tasksById === project.tasksById && cached.orderByStatus === project.orderByStatus) {
+      return cached.result
+    }
+
+    // Compute new result and cache it
+    const result = flattenTasks(project.tasksById, project.orderByStatus)
+    taskListCache.set(vaultId, {
+      tasksById: project.tasksById,
+      orderByStatus: project.orderByStatus,
+      result
+    })
+    return result
   }
 }
 

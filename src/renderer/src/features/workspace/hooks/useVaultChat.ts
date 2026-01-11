@@ -1,211 +1,260 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import type { Message, Session } from '@/features/workspace/types'
-import type { SessionsNamespace } from '@shared/orpc/client-types'
 import type { RunnerEvent } from '@shared/types/webui'
-import { useVaultChatStore, getSessionsApi, EMPTY_SESSIONS } from '../state/chatStore'
+import {
+  useSessionsQuery,
+  useCreateSessionMutation,
+  useDeleteSessionMutation,
+  useUpdateSessionMutation,
+  useAppendMessagesMutation,
+  useSyncMessageMutation,
+  sessionKeys
+} from '../api/sessionsQuery'
+import { useSessionEventStream } from '../api/useSessionEventStream'
+import { useChatUIStore, EMPTY_CHAT_UI_STATE } from '../state/chatUIStore'
 import { useActiveVaultIdOptional } from '@/app/hooks/useActiveVault'
+import { useQueryClient } from '@tanstack/react-query'
+import { getLogger } from '@/lib/logger'
 
-/** Helper to sync session operations to backend with error handling */
-async function syncToBackendWithRetry<T>(
-  apiCall: () => Promise<T>,
-  errorMessage: string
-): Promise<void> {
-  try {
-    await apiCall()
-  } catch (err) {
-    console.error(errorMessage, err)
-  }
-}
+const log = getLogger('workspace.chat')
+
+// Stable empty sessions array
+export const EMPTY_SESSIONS: Session[] = []
 
 /**
- * Vault chat hook with auto vaultId from Context
- * Supports vaultIdOverride for special cases like Quick Assistant
+ * Vault chat hook - Hybrid Mode
+ *
+ * Composes:
+ * - TanStack Query for session data (Source of Truth)
+ * - Zustand for UI state (activeSessionId, streamingMessageId)
+ * - Event streaming via useSessionEventStream
+ *
+ * @param vaultIdOverride - Optional vault ID override (for Quick Assistant)
  */
 export function useVaultChat(vaultIdOverride?: string) {
   const activeVaultId = useActiveVaultIdOptional()
   const vaultId = vaultIdOverride ?? activeVaultId
+  const queryClient = useQueryClient()
+
   if (!vaultId) {
     throw new Error('useVaultChat requires vaultId via parameter or VaultProvider')
   }
-  // 使用 subscribeWithSelector 的选择性订阅能力
-  const sessions = useVaultChatStore((s) => s.projects[vaultId]?.sessions ?? EMPTY_SESSIONS)
-  // 额外订阅 version，用于驱动日志等流式更新的刷新；无需显式使用其值
-  const _version = useVaultChatStore((s) => s.projects[vaultId]?.version ?? 0)
-  void _version
-  const activeSessionId = useVaultChatStore((s) => s.projects[vaultId]?.activeSessionId ?? null)
-  // 是否已从后端加载完成
-  const loaded = useVaultChatStore((s) => s.projects[vaultId]?.loaded ?? false)
-  const ensure = useVaultChatStore((s) => s.ensure)
-  const loadFromBackend = useVaultChatStore((s) => s.loadFromBackend)
-  const setSessions = useVaultChatStore((s) => s.setSessions)
-  const setActiveSessionId = useVaultChatStore((s) => s.setActiveSessionId)
-  const addSessionStore = useVaultChatStore((s) => s.addSession)
-  const removeSessionStore = useVaultChatStore((s) => s.removeSession)
-  const updateSessionTitleStore = useVaultChatStore((s) => s.updateSessionTitle)
-  const archiveSessionStore = useVaultChatStore((s) => s.archiveSession)
-  const appendMessagesStore = useVaultChatStore((s) => s.appendMessages)
-  const applyRunnerEvent = useVaultChatStore((s) => s.applyRunnerEvent)
-  const applyRunnerEventsBatch = useVaultChatStore((s) => s.applyRunnerEventsBatch)
-  const syncToBackend = useVaultChatStore((s) => s.syncToBackend)
-  const syncMessageToBackendStore = useVaultChatStore((s) => s.syncMessageToBackend)
 
-  // 首次加载：从后端读取 sessions
-  const loadedRef = useRef(false)
+  // === Query Layer ===
+  const sessionsQuery = useSessionsQuery(vaultId)
+  const sessions = sessionsQuery.data ?? EMPTY_SESSIONS
+  const loaded = !sessionsQuery.isLoading
+
+  // === Event Streaming ===
+  useSessionEventStream(vaultId)
+
+  // === UI State from Zustand ===
+  const uiState = useChatUIStore((s) => s.projects[vaultId] ?? EMPTY_CHAT_UI_STATE)
+  const ensure = useChatUIStore((s) => s.ensure)
+  const setActiveSessionIdStore = useChatUIStore((s) => s.setActiveSessionId)
+  const setStreamingMessageIdStore = useChatUIStore((s) => s.setStreamingMessageId)
+  const updateTraceIndex = useChatUIStore((s) => s.updateTraceIndex)
+  const clearTraceIndex = useChatUIStore((s) => s.clearTraceIndex)
+
+  // Ensure UI state exists
+  const ensuredRef = useRef(false)
   useEffect(() => {
-    ensure(vaultId)
-    if (!loadedRef.current) {
-      loadedRef.current = true
-      void loadFromBackend(vaultId)
+    if (!ensuredRef.current) {
+      ensure(vaultId)
+      ensuredRef.current = true
     }
-  }, [vaultId, ensure, loadFromBackend])
+  }, [vaultId, ensure])
 
-  // 创建本地 session 对象
-  const createLocalSession = useCallback(
-    (sessionInput: Omit<Session, 'id'> & { id?: string }): Session => ({
-      id: sessionInput.id || crypto.randomUUID(),
+  // Default to first session if no active session
+  const activeSessionId = uiState.activeSessionId ?? sessions[0]?.id ?? null
+
+  // === Mutations ===
+  const createSession = useCreateSessionMutation(vaultId)
+  const deleteSession = useDeleteSessionMutation(vaultId)
+  const updateSession = useUpdateSessionMutation(vaultId)
+  const appendMessagesMutation = useAppendMessagesMutation(vaultId)
+  const syncMessage = useSyncMessageMutation(vaultId)
+
+  // === Actions ===
+
+  const setActiveSessionId = (sessionId: string) => {
+    setActiveSessionIdStore(vaultId, sessionId)
+  }
+
+  const setStreamingMessageId = (messageId: string | null) => {
+    setStreamingMessageIdStore(vaultId, messageId)
+  }
+
+  const addSession = async (
+    sessionInput: Omit<Session, 'id'> & { id?: string }
+  ): Promise<Session> => {
+    const result = await createSession.mutateAsync({
       title: sessionInput.title,
-      messages: sessionInput.messages || []
-    }),
-    []
-  )
+      messages: sessionInput.messages
+    })
+    // Set as active session
+    setActiveSessionIdStore(vaultId, result.id)
+    return result
+  }
 
-  // 同步初始消息到后端
-  const syncInitialMessages = useCallback(
-    async (api: SessionsNamespace, sessionId: string, messages: Message[]): Promise<void> => {
-      if (messages.length === 0) return
-      try {
-        await api.appendMessages.call({ vaultId, sessionId, messages })
-      } catch (msgErr) {
-        console.error('[sessions] Failed to append initial messages:', msgErr)
-        // 即使消息同步失败，本地已有消息
-      }
-    },
-    [vaultId]
-  )
+  const removeSession = async (sessionId: string) => {
+    await deleteSession.mutateAsync(sessionId)
+    // Clear trace index for this session
+    clearTraceIndex(vaultId, sessionId)
+    // If deleted session was active, switch to first
+    if (uiState.activeSessionId === sessionId) {
+      const remaining = sessions.filter((s) => s.id !== sessionId)
+      setActiveSessionIdStore(vaultId, remaining[0]?.id ?? null)
+    }
+  }
 
-  // 在后端创建 session
-  const createBackendSession = useCallback(
-    async (
-      api: SessionsNamespace,
-      sessionInput: Omit<Session, 'id'> & { id?: string }
-    ): Promise<Session> => {
-      const backendSession = await api.create.call({ vaultId, title: sessionInput.title })
-      await syncInitialMessages(api, backendSession.id, sessionInput.messages || [])
-      return { ...backendSession, messages: sessionInput.messages || [] }
-    },
-    [vaultId, syncInitialMessages]
-  )
+  const updateSessionTitle = async (sessionId: string, title: string) => {
+    await updateSession.mutateAsync({ sessionId, title })
+  }
 
-  // 创建 session 并同步到后端
-  const addSession = useCallback(
-    async (sessionInput: Omit<Session, 'id'> & { id?: string }) => {
-      const api = getSessionsApi() as SessionsNamespace | null
-      if (api) {
-        try {
-          const backendSession = await createBackendSession(api, sessionInput)
-          addSessionStore(vaultId, backendSession)
-          return backendSession
-        } catch (err) {
-          console.error('[sessions] Failed to create session in backend:', err)
-          const localSession = createLocalSession(sessionInput)
-          addSessionStore(vaultId, localSession)
-          return localSession
+  const archiveSession = async (sessionId: string, archived: boolean) => {
+    await updateSession.mutateAsync({ sessionId, archived })
+  }
+
+  const appendMessages = async (sessionId: string, messages: Message[]) => {
+    // Update trace index for new messages
+    const session = sessions.find((s) => s.id === sessionId)
+    if (session) {
+      messages.forEach((msg, idx) => {
+        if (msg.traceId) {
+          updateTraceIndex(vaultId, msg.traceId, {
+            sessionId,
+            messageIndex: session.messages.length + idx
+          })
         }
-      }
-      const localSession = createLocalSession(sessionInput)
-      addSessionStore(vaultId, localSession)
-      return localSession
-    },
-    [vaultId, addSessionStore, createBackendSession, createLocalSession]
-  )
+      })
+    }
 
-  // 删除 session 并同步到后端
-  const removeSession = useCallback(
-    async (sessionId: string) => {
-      removeSessionStore(vaultId, sessionId)
-      const api = getSessionsApi() as SessionsNamespace | null
-      if (api) {
-        await syncToBackendWithRetry(
-          () => api.delete.call({ vaultId, sessionId }),
-          '[sessions] Failed to delete session in backend:'
-        )
-      }
-    },
-    [vaultId, removeSessionStore]
-  )
+    await appendMessagesMutation.mutateAsync({ sessionId, messages })
+  }
 
-  // 更新 session 标题并同步到后端
-  const updateSessionTitle = useCallback(
-    async (sessionId: string, title: string) => {
-      updateSessionTitleStore(vaultId, sessionId, title)
-      const api = getSessionsApi() as SessionsNamespace | null
-      if (api) {
-        await syncToBackendWithRetry(
-          () => api.update.call({ vaultId, sessionId, title }),
-          '[sessions] Failed to update session title in backend:'
-        )
-      }
-    },
-    [vaultId, updateSessionTitleStore]
-  )
+  const setSessions = (newSessions: Session[]) => {
+    // Directly update query cache (for compatibility)
+    queryClient.setQueryData(sessionKeys.all(vaultId), newSessions)
+  }
 
-  // 归档/取消归档 session 并同步到后端
-  const archiveSession = useCallback(
-    async (sessionId: string, archived: boolean) => {
-      archiveSessionStore(vaultId, sessionId, archived)
-      const api = getSessionsApi() as SessionsNamespace | null
-      if (api) {
-        await syncToBackendWithRetry(
-          () => api.update.call({ vaultId, sessionId, archived }),
-          '[sessions] Failed to archive session in backend:'
-        )
-      }
-    },
-    [vaultId, archiveSessionStore]
-  )
+  const reload = () => {
+    sessionsQuery.refetch()
+  }
 
-  // 添加消息并同步到后端
-  const appendMessages = useCallback(
-    async (sessionId: string, messages: Message[]) => {
-      appendMessagesStore(vaultId, sessionId, messages)
-      // 异步同步到后端
-      const api = getSessionsApi() as SessionsNamespace | null
-      if (api) {
-        try {
-          await api.appendMessages.call({ vaultId, sessionId, messages })
-        } catch (err) {
-          console.error('[sessions] Failed to append messages in backend:', err)
+  /**
+   * Apply a batch of runner events to the session
+   * This updates the Query cache directly
+   */
+  const applyRunnerEventsBatch = (events: RunnerEvent[]) => {
+    if (events.length === 0) return
+
+    queryClient.setQueryData<Session[]>(sessionKeys.all(vaultId), (oldSessions) => {
+      if (!oldSessions) return oldSessions
+
+      // Import the merger function
+      const { appendDeltaToMessage } = require('../api/useSessionEventStream')
+
+      let result = oldSessions
+      for (const event of events) {
+        const updated = appendDeltaToMessage(result, event)
+        if (updated) result = updated
+      }
+      return result
+    })
+  }
+
+  /**
+   * Apply a single runner event
+   */
+  const applyRunnerEvent = (event: RunnerEvent) => {
+    applyRunnerEventsBatch([event])
+  }
+
+  /**
+   * Sync session to backend
+   */
+  const syncToBackend = async (sessionId: string) => {
+    const session = sessions.find((s) => s.id === sessionId)
+    if (!session) return
+
+    try {
+      await updateSession.mutateAsync({
+        sessionId,
+        title: session.title
+      })
+      log.info('session-synced', { vaultId, sessionId })
+    } catch (err) {
+      log.error('session-sync-failed', err instanceof Error ? err : undefined, {
+        vaultId,
+        sessionId
+      })
+    }
+  }
+
+  /**
+   * Sync a specific message to backend
+   */
+  const syncMessageToBackend = (sessionId: string, messageId: string, immediate = false) => {
+    const session = sessions.find((s) => s.id === sessionId)
+    if (!session) return
+
+    const message = session.messages.find((m) => m.id === messageId)
+    if (!message) return
+
+    const doSync = () => {
+      syncMessage.mutate({
+        sessionId,
+        messageId,
+        patch: {
+          content: message.content,
+          status: message.status,
+          logs: message.logs,
+          output: message.output,
+          errorMessage: message.errorMessage,
+          runner: message.runner
         }
-      }
-    },
-    [vaultId, appendMessagesStore]
-  )
+      })
+    }
 
-  // 重新加载
-  const reload = useCallback(() => {
-    void loadFromBackend(vaultId)
-  }, [vaultId, loadFromBackend])
+    if (immediate) {
+      doSync()
+    } else {
+      // Debounce: 500ms
+      setTimeout(doSync, 500)
+    }
+  }
 
   return {
+    // Data (from Query)
     sessions,
     activeSessionId,
     loaded,
-    ensure,
+
+    // UI state
+    streamingMessageId: uiState.streamingMessageId,
+    traceIndex: uiState.traceIndex,
+
+    // Actions
+    ensure: () => ensure(vaultId),
     reload,
-    setSessions: (sessions: Session[]) => setSessions(vaultId, sessions),
-    setActiveSessionId: (id: string) => setActiveSessionId(vaultId, id),
+    setSessions,
+    setActiveSessionId,
+    setStreamingMessageId,
+
+    // CRUD
     addSession,
     removeSession,
     updateSessionTitle,
     archiveSession,
     appendMessages,
-    applyRunnerEvent: (event: RunnerEvent) => applyRunnerEvent(vaultId, event),
-    // 批量应用事件，减少渲染次数
-    applyRunnerEventsBatch: (events: RunnerEvent[]) => applyRunnerEventsBatch(vaultId, events),
-    // 手动同步到后端
-    syncToBackend: (sessionId: string) => syncToBackend(vaultId, sessionId),
-    // 同步单个消息到后端
-    syncMessageToBackend: (sessionId: string, messageId: string, immediate?: boolean) =>
-      syncMessageToBackendStore(vaultId, sessionId, messageId, immediate)
+
+    // Runner event handling (for backward compatibility)
+    applyRunnerEvent,
+    applyRunnerEventsBatch,
+
+    // Sync
+    syncToBackend,
+    syncMessageToBackend
   }
 }

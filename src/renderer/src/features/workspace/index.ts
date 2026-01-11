@@ -1,6 +1,5 @@
 export { WorkspaceLayout } from './views/WorkspaceLayout'
 export { default as BrowseView } from './views/BrowseView'
-export { default as VaultPage } from './views/VaultPage'
 
 export { SessionList } from './components/SessionList'
 export { MessageList } from './components/MessageList'
@@ -15,9 +14,17 @@ export { UserMessageBubble } from './components/UserMessageBubble'
 export { ProjectSettingsPanel } from './components/ProjectSettingsPanel'
 
 export * from './hooks/useAgentRunner'
-export * from './hooks/useVaultChat'
+export { useVaultChat, EMPTY_SESSIONS } from './hooks/useVaultChat'
 export * from './hooks/useVaultUI'
-export * from './state/chatStore'
+
+// UI-only store for chat state
+export { useChatUIStore, EMPTY_CHAT_UI_STATE } from './state/chatUIStore'
 export * from './state/uiStore'
 export * from './state/utils/messageUtils'
+
+// Query hooks
+export * from './api/sessionsQuery'
+export { useSessionEventStream, appendDeltaToMessage } from './api/useSessionEventStream'
+
 export * from './types'
+

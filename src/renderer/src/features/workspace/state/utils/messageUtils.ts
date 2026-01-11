@@ -57,7 +57,7 @@ export function updateMessageByTraceId(
         if (!session.runnerContexts) {
           session.runnerContexts = {}
         }
-        session.runnerContexts[targetMessage.runner] = result.contextId
+        ;(session.runnerContexts as Record<string, string>)[targetMessage.runner] = result.contextId
       }
 
       // 更新索引
