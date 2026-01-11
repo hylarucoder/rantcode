@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { PanelGroup, Panel, PanelResizeHandle } from 'react-resizable-panels'
+import { Group, Panel, Separator } from 'react-resizable-panels'
 import { Card } from '@/components/ui/card'
 import { DashboardPanel } from '@/features/vault-dashboard'
 import { GitPanel } from '@/features/vault-git'
@@ -114,169 +114,34 @@ export function WorkspaceLayout({
     [vaultId, onDocChange]
   )
 
-  // Dashboard 视图是全屏的
-  if (activeView === 'dashboard') {
-    return (
-      <div className="flex h-full min-h-0">
-        <ActivityBar activeView={activeView} onViewChange={setActiveView} />
-        <div className="flex-1 overflow-hidden">
-          <DashboardPanel onOpenInDocs={handleOpenInDocs} onNavigateToProjects={() => setActiveView('projects')} />
-        </div>
-      </div>
-    )
+  // 全屏视图配置表
+  const fullscreenViews: Record<string, { component: React.ReactNode; overflow?: string }> = {
+    dashboard: {
+      component: <DashboardPanel onOpenInDocs={handleOpenInDocs} onNavigateToProjects={() => setActiveView('projects')} />
+    },
+    projects: { component: <ProjectsPanel /> },
+    git: { component: <GitPanel /> },
+    kanban: { component: <KanbanPanel onChatWithFile={handleChatWithFile} /> },
+    prompts: { component: <PromptsPanel /> },
+    'topic-pool': { component: <TopicPoolPanel /> },
+    'thumbnail-pool': { component: <ThumbnailPoolPanel /> },
+    youtube: { component: <YouTubePanel /> },
+    skills: { component: <SkillsPanel /> },
+    agents: { component: <AgentsPanel /> },
+    mcp: { component: <McpPanel /> },
+    commands: { component: <CommandsPanel /> },
+    playbooks: { component: <PlaybooksPanel /> },
+    settings: { component: <ProjectSettingsPanel />, overflow: 'overflow-auto' }
   }
 
-  // 项目视图是全屏的
-  if (activeView === 'projects') {
+  // 渲染全屏视图
+  const viewConfig = fullscreenViews[activeView]
+  if (viewConfig) {
     return (
       <div className="flex h-full min-h-0">
         <ActivityBar activeView={activeView} onViewChange={setActiveView} />
-        <div className="flex-1 overflow-hidden">
-          <ProjectsPanel />
-        </div>
-      </div>
-    )
-  }
-
-  // Git 视图是全屏的
-  if (activeView === 'git') {
-    return (
-      <div className="flex h-full min-h-0">
-        <ActivityBar activeView={activeView} onViewChange={setActiveView} />
-        <div className="flex-1 overflow-hidden">
-          <GitPanel />
-        </div>
-      </div>
-    )
-  }
-
-  // 看板视图是全屏的
-  if (activeView === 'kanban') {
-    return (
-      <div className="flex h-full min-h-0">
-        <ActivityBar activeView={activeView} onViewChange={setActiveView} />
-        <div className="flex-1 overflow-hidden">
-          <KanbanPanel onChatWithFile={handleChatWithFile} />
-        </div>
-      </div>
-    )
-  }
-
-  // 提示词视图是全屏的
-  if (activeView === 'prompts') {
-    return (
-      <div className="flex h-full min-h-0">
-        <ActivityBar activeView={activeView} onViewChange={setActiveView} />
-        <div className="flex-1 overflow-hidden">
-          <PromptsPanel />
-        </div>
-      </div>
-    )
-  }
-
-  // 选题池视图是全屏的
-  if (activeView === 'topic-pool') {
-    return (
-      <div className="flex h-full min-h-0">
-        <ActivityBar activeView={activeView} onViewChange={setActiveView} />
-        <div className="flex-1 overflow-hidden">
-          <TopicPoolPanel />
-        </div>
-      </div>
-    )
-  }
-
-  // 缩略图池视图是全屏的
-  if (activeView === 'thumbnail-pool') {
-    return (
-      <div className="flex h-full min-h-0">
-        <ActivityBar activeView={activeView} onViewChange={setActiveView} />
-        <div className="flex-1 overflow-hidden">
-          <ThumbnailPoolPanel />
-        </div>
-      </div>
-    )
-  }
-
-  // YouTube 视图是全屏的
-  if (activeView === 'youtube') {
-    return (
-      <div className="flex h-full min-h-0">
-        <ActivityBar activeView={activeView} onViewChange={setActiveView} />
-        <div className="flex-1 overflow-hidden">
-          <YouTubePanel />
-        </div>
-      </div>
-    )
-  }
-
-  // Skills 视图是全屏的
-  if (activeView === 'skills') {
-    return (
-      <div className="flex h-full min-h-0">
-        <ActivityBar activeView={activeView} onViewChange={setActiveView} />
-        <div className="flex-1 overflow-hidden">
-          <SkillsPanel />
-        </div>
-      </div>
-    )
-  }
-
-  // Agents 视图是全屏的
-  if (activeView === 'agents') {
-    return (
-      <div className="flex h-full min-h-0">
-        <ActivityBar activeView={activeView} onViewChange={setActiveView} />
-        <div className="flex-1 overflow-hidden">
-          <AgentsPanel />
-        </div>
-      </div>
-    )
-  }
-
-  // MCP 视图是全屏的
-  if (activeView === 'mcp') {
-    return (
-      <div className="flex h-full min-h-0">
-        <ActivityBar activeView={activeView} onViewChange={setActiveView} />
-        <div className="flex-1 overflow-hidden">
-          <McpPanel />
-        </div>
-      </div>
-    )
-  }
-
-  // Commands 视图是全屏的
-  if (activeView === 'commands') {
-    return (
-      <div className="flex h-full min-h-0">
-        <ActivityBar activeView={activeView} onViewChange={setActiveView} />
-        <div className="flex-1 overflow-hidden">
-          <CommandsPanel />
-        </div>
-      </div>
-    )
-  }
-
-  // Playbooks 视图是全屏的
-  if (activeView === 'playbooks') {
-    return (
-      <div className="flex h-full min-h-0">
-        <ActivityBar activeView={activeView} onViewChange={setActiveView} />
-        <div className="flex-1 overflow-hidden">
-          <PlaybooksPanel />
-        </div>
-      </div>
-    )
-  }
-
-  // 设置视图是全屏的
-  if (activeView === 'settings') {
-    return (
-      <div className="flex h-full min-h-0">
-        <ActivityBar activeView={activeView} onViewChange={setActiveView} />
-        <div className="flex-1 overflow-auto">
-          <ProjectSettingsPanel />
+        <div className={`flex-1 ${viewConfig.overflow || 'overflow-hidden'}`}>
+          {viewConfig.component}
         </div>
       </div>
     )
@@ -289,7 +154,7 @@ export function WorkspaceLayout({
       <ActivityBar activeView={activeView} onViewChange={setActiveView} />
 
       {/* Main content area */}
-      <PanelGroup direction="horizontal" className="flex h-full min-h-0 flex-1 bg-transparent pr-4">
+      <Group orientation="horizontal" className="flex h-full min-h-0 flex-1 bg-transparent pr-4">
         {/* Global docs command palette (Cmd/Ctrl + K) */}
         <DocCommandPalette onDocChange={onDocChange} />
 
@@ -303,7 +168,7 @@ export function WorkspaceLayout({
             />
           </div>
         </Panel>
-        <PanelResizeHandle className="w-px bg-border/70 hover:bg-primary/50 data-[resize-handle-active]:bg-primary" />
+        <Separator className="w-px bg-border/70 hover:bg-primary/50 data-[separator-active]:bg-primary" />
 
         {/* Right: File preview */}
         <Panel defaultSize={70} minSize={40} className="flex min-h-0">
@@ -317,7 +182,7 @@ export function WorkspaceLayout({
             </Card>
           </div>
         </Panel>
-      </PanelGroup>
+      </Group>
     </div>
   )
 }

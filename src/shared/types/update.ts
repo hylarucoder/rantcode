@@ -7,5 +7,7 @@
 
 export type UpdateChannel = 'stable' | 'nightly'
 
-/** 向后兼容别名（用于 scripts/build-channel.ts） */
+/**
+ * @deprecated Use UpdateChannel instead. This alias is kept for backwards compatibility.
+ */
 export type Channel = UpdateChannel

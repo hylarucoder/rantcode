@@ -6,7 +6,7 @@
  */
 
 import { ReactNode } from 'react'
-import { PanelGroup, Panel, PanelResizeHandle } from 'react-resizable-panels'
+import { Group, Panel, Separator } from 'react-resizable-panels'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
 import type { LucideIcon } from 'lucide-react'
@@ -143,8 +143,8 @@ export function MasterDetailPanel<T>({
     const Icon = icon
 
     return (
-        <PanelGroup
-            direction="horizontal"
+        <Group
+            orientation="horizontal"
             className={cn('h-full bg-gradient-to-br from-background via-background to-muted/20', className)}
         >
             {/* Master Panel */}
@@ -194,12 +194,12 @@ export function MasterDetailPanel<T>({
                 </ScrollArea>
             </Panel>
 
-            <PanelResizeHandle className="w-px bg-border/70 hover:bg-primary/50 data-[resize-handle-active]:bg-primary" />
+            <Separator className="w-px bg-border/70 hover:bg-primary/50 data-[separator-active]:bg-primary" />
 
             {/* Detail Panel */}
             <Panel defaultSize={100 - masterSize} minSize={detailMinSize}>
                 {selectedItem ? renderDetail(selectedItem) : <EmptyState icon={icon} message={emptySelectionMessage} />}
             </Panel>
-        </PanelGroup>
+        </Group>
     )
 }

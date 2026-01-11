@@ -89,7 +89,7 @@ export function createProjectStore<T extends object>(
             Object.assign(current, patch)
             return
           }
-          state.projects[vaultId] = { ...defaultState(), ...initializer?.() } as Draft<T>
+          ;(state.projects as Record<string, T>)[vaultId] = { ...defaultState(), ...initializer?.() }
         }),
 
       reset: (vaultId) =>

@@ -6,7 +6,7 @@
  */
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { PanelGroup, Panel, PanelResizeHandle } from 'react-resizable-panels'
+import { Group, Panel, Separator } from 'react-resizable-panels'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -175,7 +175,7 @@ export function GitPanel(_props: GitPanelProps) {
       </div>
 
       {/* Content */}
-      <PanelGroup direction="horizontal" className="min-h-0 flex-1">
+      <Group orientation="horizontal" className="min-h-0 flex-1">
         {/* File list */}
         <Panel defaultSize={30} minSize={20} className="border-r border-border/50 bg-card/20">
           <ScrollArea className="h-full">
@@ -218,7 +218,7 @@ export function GitPanel(_props: GitPanelProps) {
           </ScrollArea>
         </Panel>
 
-        <PanelResizeHandle className="w-px bg-border/70 hover:bg-primary/50 data-[resize-handle-active]:bg-primary" />
+        <Separator className="w-px bg-border/70 hover:bg-primary/50 data-[separator-active]:bg-primary" />
 
         {/* Diff view */}
         <Panel defaultSize={70} minSize={40} className="bg-background/30">
@@ -244,7 +244,7 @@ export function GitPanel(_props: GitPanelProps) {
             </div>
           )}
         </Panel>
-      </PanelGroup>
+      </Group>
     </div>
   )
 }

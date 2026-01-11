@@ -156,12 +156,7 @@ export function QuickAssistantPanel() {
         'animate-in slide-in-from-right-full duration-300'
       )}
     >
-      <div
-        className="absolute left-0 top-0 z-10 flex h-full w-1 cursor-col-resize items-center justify-center hover:bg-primary/20 active:bg-primary/30"
-        onMouseDown={handleMouseDown}
-      >
-        <GripVertical className="h-4 w-4 text-muted-foreground/30 opacity-0 hover:opacity-100" />
-      </div>
+      {dragHandle}
       <VaultProvider key={selectedProject.id} vaultId={selectedProject.id}>
         <QuickAssistantContent
           project={selectedProject}

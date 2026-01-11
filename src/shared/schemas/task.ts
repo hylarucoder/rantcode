@@ -66,34 +66,21 @@ export type PartialTask = z.infer<typeof PartialTaskSchema>
 export type TaskFrontmatter = z.infer<typeof TaskFrontmatterSchema>
 
 /**
- * Runtime validators
+ * Helper to create parse and safeParse functions for a schema
  */
-export const parseTask = (data: unknown): Task => {
-  return TaskSchema.parse(data)
-}
-
-export const parsePartialTask = (data: unknown): PartialTask => {
-  return PartialTaskSchema.parse(data)
-}
-
-export const parseTaskFrontmatter = (data: unknown): TaskFrontmatter => {
-  return TaskFrontmatterSchema.parse(data)
+function createParsers<T>(schema: z.ZodSchema<T>) {
+  return {
+    parse: (data: unknown): T => schema.parse(data),
+    safeParse: (data: unknown): T | null => {
+      const result = schema.safeParse(data)
+      return result.success ? result.data : null
+    }
+  }
 }
 
 /**
- * Safe validators (return null instead of throwing)
+ * Runtime validators
  */
-export const safeParseTask = (data: unknown): Task | null => {
-  const result = TaskSchema.safeParse(data)
-  return result.success ? result.data : null
-}
-
-export const safeParsePartialTask = (data: unknown): PartialTask | null => {
-  const result = PartialTaskSchema.safeParse(data)
-  return result.success ? result.data : null
-}
-
-export const safeParseTaskFrontmatter = (data: unknown): TaskFrontmatter | null => {
-  const result = TaskFrontmatterSchema.safeParse(data)
-  return result.success ? result.data : null
-}
+export const { parse: parseTask, safeParse: safeParseTask } = createParsers(TaskSchema)
+export const { parse: parsePartialTask, safeParse: safeParsePartialTask } = createParsers(PartialTaskSchema)
+export const { parse: parseTaskFrontmatter, safeParse: safeParseTaskFrontmatter } = createParsers(TaskFrontmatterSchema)

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { Copy, FileText, ListTree, MessageSquare, PanelsTopLeft } from 'lucide-react'
-import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels'
+import { Panel, Group, Separator } from 'react-resizable-panels'
 import { toast } from 'sonner'
 
 import { useVault } from '@/app/providers'
@@ -505,11 +505,11 @@ export default function DocExplorer({
   }
 
   return (
-    <PanelGroup direction="horizontal" className="flex h-full min-h-0 flex-1">
+    <Group orientation="horizontal" className="flex h-full min-h-0 flex-1">
       <Panel defaultSize={40} minSize={20} maxSize={60} className="min-w-[260px]">
         {treeCard}
       </Panel>
-      <PanelResizeHandle className="w-px bg-border/70 hover:bg-primary/50 data-[resize-handle-active]:bg-primary" />
+      <Separator className="w-px bg-border/70 hover:bg-primary/50 data-[separator-active]:bg-primary" />
       <Panel defaultSize={65} minSize={30}>
         <Card className="relative flex h-full min-w-0 flex-1 flex-col rounded-none border-0 shadow-none">
           <div className="flex items-center gap-2 px-3 pb-2">
@@ -552,6 +552,6 @@ export default function DocExplorer({
           )}
         </Card>
       </Panel>
-    </PanelGroup>
+    </Group>
   )
 }
