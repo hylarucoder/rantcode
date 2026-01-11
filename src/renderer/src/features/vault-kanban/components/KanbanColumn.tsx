@@ -3,7 +3,6 @@
  * 重构版本：与 TopicColumn 保持一致的UI风格
  */
 
-import { memo, useMemo } from 'react'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useDroppable } from '@dnd-kit/core'
 import { motion } from 'motion/react'
@@ -19,15 +18,14 @@ interface KanbanColumnProps {
   t?: (key: string) => string
 }
 
-export const KanbanColumn = memo(function KanbanColumn({
+export function KanbanColumn({
   columnId,
   tasks,
   activeId,
   t
 }: KanbanColumnProps) {
-  // 不在这里解构 context！让 SortableTaskCard 自己从 context 读取
-  // 否则每次渲染都会创建新的 () => {} 函数引用，导致 memo 失效
-  const taskIds = useMemo(() => tasks.map((t) => t.id), [tasks])
+  // React Compiler 自动 memoize
+  const taskIds = tasks.map((t) => t.id)
 
   // 使列本身成为可放置目标（必须在条件语句之前）
   const { setNodeRef: setDroppableRef, isOver } = useDroppable({
@@ -100,4 +98,4 @@ export const KanbanColumn = memo(function KanbanColumn({
       </SortableContext>
     </div>
   )
-})
+}

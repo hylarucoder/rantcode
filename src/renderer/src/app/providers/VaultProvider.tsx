@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect } from 'react'
-import { useVaultStore } from '@/app/state/vaultStore'
+import { useAppStore } from '@/app/state/appStore'
 import { orpc } from '@/lib/orpcQuery'
 
 export const VaultContext = createContext<{ vaultId: string } | undefined>(undefined)
@@ -11,7 +11,7 @@ export function VaultProvider({
   vaultId: string
   children: React.ReactNode
 }) {
-  const setActiveVaultId = useVaultStore((s) => s.setActiveVaultId)
+  const setActiveVaultId = useAppStore((s) => s.setActiveVaultId)
 
   // Sync activeVaultId to store when provider mounts/unmounts
   useEffect(() => {

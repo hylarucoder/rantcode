@@ -2,7 +2,7 @@
  * 新建任务对话框
  */
 
-import { memo, useState, useCallback, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -42,7 +42,7 @@ interface NewTaskDialogProps {
   t: (key: string, options?: Record<string, string>) => string
 }
 
-export const NewTaskDialog = memo(function NewTaskDialog({
+export function NewTaskDialog({
   open: externalOpen,
   onOpenChange: externalOnOpenChange,
   onCreateTask,
@@ -59,14 +59,16 @@ export const NewTaskDialog = memo(function NewTaskDialog({
   const [priority, setPriority] = useState<TaskPriority>('P2')
   const [owner, setOwner] = useState('')
 
-  const resetForm = useCallback(() => {
+  // React Compiler 自动 memoize
+  const resetForm = () => {
     setPrompt('')
     setStatus('backlog')
     setPriority('P2')
     setOwner('')
-  }, [])
+  }
 
-  const handleSubmit = useCallback(() => {
+  // React Compiler 自动 memoize
+  const handleSubmit = () => {
     if (!prompt.trim()) {
       toast.error(t('workspace.kanban.newTask.promptRequired'))
       return
@@ -81,7 +83,7 @@ export const NewTaskDialog = memo(function NewTaskDialog({
 
     setOpen(false)
     resetForm()
-  }, [prompt, status, priority, owner, onCreateTask, t, resetForm])
+  }
 
   // Cmd+Enter 快捷键提交表单
   useEffect(() => {
@@ -208,4 +210,4 @@ export const NewTaskDialog = memo(function NewTaskDialog({
       </DialogContent>
     </Dialog>
   )
-})
+}

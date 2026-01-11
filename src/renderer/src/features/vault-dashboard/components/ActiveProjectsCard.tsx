@@ -18,14 +18,16 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import { useActiveProjects } from '@/features/vault-dashboard/hooks/useActiveProjects'
+import { useVaultUI } from '@/features/workspace/hooks/useVaultUI'
 
 interface ActiveProjectsCardProps {
   refreshKey?: number
   onNavigateToProjects?: () => void
 }
 
-export function ActiveProjectsCard({ refreshKey, onNavigateToProjects }: ActiveProjectsCardProps) {
+export function ActiveProjectsCard({ refreshKey }: ActiveProjectsCardProps) {
   const { data: projects, loading, refresh } = useActiveProjects()
+  const { setActiveView } = useVaultUI()
 
   useEffect(() => {
     if (refreshKey !== undefined && refreshKey > 0) {
@@ -34,7 +36,7 @@ export function ActiveProjectsCard({ refreshKey, onNavigateToProjects }: ActiveP
   }, [refreshKey, refresh])
 
   const handleNavigateToProjects = () => {
-    onNavigateToProjects?.()
+    setActiveView('projects')
   }
 
   const getStatusConfig = (status: string) => {
@@ -80,13 +82,15 @@ export function ActiveProjectsCard({ refreshKey, onNavigateToProjects }: ActiveP
   }
 
   return (
-    <Card className="group relative flex flex-col overflow-hidden border-border/50 bg-gradient-to-br from-card via-card to-accent/5 shadow-sm transition-all duration-300 hover:shadow-md hover:shadow-accent/5">
+    <Card
+      className="group relative flex flex-col overflow-hidden border-border/50 bg-gradient-to-br from-card via-card to-accent/5 shadow-sm transition-all duration-300 hover:shadow-md hover:shadow-accent/5 cursor-pointer"
+      onClick={handleNavigateToProjects}
+    >
       {/* Decorative gradient accent */}
       <div className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-gradient-to-br from-accent/20 to-primary/10 blur-2xl transition-all group-hover:scale-150" />
 
       <CardHeader
-        className="relative flex cursor-pointer flex-row items-center justify-between px-5 py-4 transition-colors hover:bg-accent/5"
-        onClick={handleNavigateToProjects}
+        className="relative flex flex-row items-center justify-between px-5 py-4"
       >
         <CardTitle className="flex items-center gap-2.5 text-sm font-semibold">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-accent/15 to-accent/5">
@@ -205,6 +209,7 @@ function ProjectItem({
             variant="ghost"
             size="icon"
             className="h-7 w-7 opacity-0 transition-opacity group-hover/item:opacity-100"
+            onClick={(e) => e.stopPropagation()}
           >
             <MoreHorizontal className="h-4 w-4" />
           </Button>

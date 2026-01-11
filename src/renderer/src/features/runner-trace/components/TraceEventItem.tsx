@@ -61,11 +61,11 @@ function ToolErrorContent({ text }: { text: string }) {
   if (errorMatch) {
     const errorMessage = errorMatch[1].trim()
     return (
-      <div className="flex items-start gap-2 rounded-md border border-red-500/50 bg-red-950/30 px-2.5 py-2">
-        <AlertTriangle className="h-4 w-4 flex-shrink-0 text-red-400 mt-0.5" />
+      <div className="flex items-start gap-2 rounded-md border border-red-500/50 bg-red-100 dark:bg-red-950/30 px-2.5 py-2">
+        <AlertTriangle className="h-4 w-4 flex-shrink-0 text-red-500 dark:text-red-400 mt-0.5" />
         <div className="min-w-0 flex-1">
-          <div className="text-[11px] font-medium text-red-400 mb-0.5">Tool Error</div>
-          <div className="text-[12px] text-red-300 leading-relaxed">{errorMessage}</div>
+          <div className="text-[11px] font-medium text-red-600 dark:text-red-400 mb-0.5">Tool Error</div>
+          <div className="text-[12px] text-red-700 dark:text-red-300 leading-relaxed">{errorMessage}</div>
         </div>
       </div>
     )

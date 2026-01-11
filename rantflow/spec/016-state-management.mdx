@@ -1,0 +1,594 @@
+# 016 状态管理架构 (State Management Architecture)
+
+> 本文档分析当前 Zustand 状态管理的使用情况，定义状态分类标准，并提出渐进式重构方案。
+
+## 1. 设计原则
+
+### 1.1 状态分类模型
+
+将应用状态分为四类，每类有其最佳管理方案：
+
+| 状态类型 | 特征 | 推荐方案 | 示例 |
+|---------|------|---------|------|
+| **Server State** | 来自后端、需要缓存/失效、request-response | TanStack Query | vaults 列表、tasks CRUD |
+| **UI State** | 瞬态、跨组件共享、无需服务端同步 | Zustand | 面板开关、选中项、拖拽中间态 |
+| **Streaming State** | 推送型、实时订阅、增量更新 | Zustand + Subscription | RunnerEvent、FileWatcher |
+| **Hybrid State** | 服务端数据 + 实时推送叠加 | Query + Zustand 协作 | Sessions + 实时消息 |
+
+### 1.2 决策树
+
+```
+┌─ 数据是推送型/订阅型吗？ ──────────────────────────────────┐
+│   ├─ 是 ─┬─ 纯推送（无初始 fetch）                         │
+│   │      │   → Zustand + IPC Subscription               │
+│   │      │   例: RunnerEvent, FileWatcher               │
+│   │      │                                              │
+│   │      └─ 初始 fetch + 后续推送增量 (Hybrid)            │
+│   │          → Query (数据) + setQueryData (增量)        │
+│   │          → Zustand (UI 中间态: streamingId 等)       │
+│   │          例: Sessions 列表 + 实时消息追加             │
+│   │                                                     │
+│   └─ 否 ─┬─ 数据来源是服务端吗？                           │
+│          │   ├─ 是 → TanStack Query                     │
+│          │   │   例: vaults, tasks, settings            │
+│          │   │                                          │
+│          │   └─ 否 ─┬─ 需要跨组件共享吗？                  │
+│          │          │   ├─ 是 → Zustand                 │
+│          │          │   │   例: panelWidth, activeId    │
+│          │          │   │                               │
+│          │          │   └─ 否 → React State             │
+│          │          │       例: form inputs, hover      │
+└──────────┴──────────┴───────────────────────────────────┘
+```
+
+> [!IMPORTANT]
+> **关键区分**：决策树先判断"是否推送型"，再判断"是否服务端数据"。
+> 这确保了"服务端推送型数据"（如 Sessions + 实时消息）走 Hybrid 路径，而非纯 Query。
+
+### 1.3 Hybrid State 协作模式
+
+对于"初始 fetch + 后续推送增量"的场景，采用 **Query 作为 Source of Truth**：
+
+```typescript
+// 1. Query 管理初始加载和缓存
+const { data: sessions } = useQuery({
+  queryKey: ['sessions', vaultId],
+  queryFn: () => orpc.sessions.list.call({ vaultId })
+})
+
+// 2. 推送事件通过 setQueryData 写入 Query 缓存
+useEffect(() => {
+  const unsubscribe = runnerBridge.subscribe((event) => {
+    if (event.type === 'message') {
+      queryClient.setQueryData(['sessions', vaultId], (old) => {
+        return appendMessageToSession(old, event)
+      })
+    }
+  })
+  return unsubscribe
+}, [vaultId])
+```
+
+**为什么 Query 作为 Source of Truth？**
+- 避免双轨状态的同步问题（顺序、重复、丢失）
+- 利用 Query 的缓存、失效、持久化能力
+- 组件只需订阅一个数据源
+
+**Hybrid 模式下 Zustand 用于**：
+- 拖拽中间态 (`activeId`, `lastOverId`)
+- 乐观更新的本地排序 (`orderByStatus`)
+- 流式传输的 UI 中间态 (`streamingMessageId`, `traceIndex`)
+
+> [!NOTE]
+> Hybrid 模式 = Query（数据 Source of Truth）+ Zustand（UI 中间态）
+
+## 2. 当前 Store 盘点
+
+### 2.1 Store 清单
+
+| Store | 文件位置 | 状态类型 | 评估 |
+|-------|---------|---------|------|
+| `useAppStore` | `app/state/appStore.ts` | UI | ⚠️ 见 2.3 节 |
+| `useVaultStore` | `app/state/vaultStore.ts` | Server + UI | ⚠️ 混合职责 |
+| `useVaultUIStore` | `workspace/state/uiStore.ts` | UI | ✅ 合适 |
+| `useVaultChatStore` | `workspace/state/chatStore.ts` | Hybrid | ⚠️ 见 2.4 节 |
+| `useQuickAssistantStore` | `quick-assistant/state/assistantStore.ts` | UI | ✅ 合适 |
+| `useProjectKanbanStore` | `vault-kanban/state/kanbanStore.ts` | UI + Optimistic | ✅ 合适 |
+| `useTopicPoolStore` | `vault-topic-pool/state/topicPoolStore.ts` | UI + Optimistic | ✅ 合适 |
+| `useThumbnailPoolStore` | `vault-thumbnail-pool/state/thumbnailPoolStore.ts` | Server | ❌ 应迁移到 Query |
+| `useDocsStore` | `docs/state/docsStore.ts` | Streaming | ✅ 合适 |
+| `useRunnerLogStore` | `runner-trace/state/runnerLogStore.ts` | Streaming | ✅ 合适 |
+| `usePromptsStore` | `prompts/hooks/usePromptsStore.ts` | Local Persist | ⚠️ 评估中 |
+
+### 2.2 Store 详细分析
+
+#### ✅ 适合使用 Zustand 的 Store
+
+**`useQuickAssistantStore`** - 全局面板控制
+```typescript
+interface QuickAssistantState {
+  isOpen: boolean              // 面板开关
+  selectedProjectId: string    // 当前项目
+  panelWidth: number           // 面板宽度 (持久化)
+  referenceFilePath: string    // 从看板跳转时的引用
+  initialPrompt: string        // 初始提示词
+}
+```
+- 纯 UI 状态，需要跨组件访问（ActivityBar → Panel → Composer）
+- 部分状态需要 localStorage 持久化
+
+**`useVaultUIStore`** - 工作区 UI 偏好
+```typescript
+interface UIProjectState {
+  selectedDocPath: string      // 当前选中文档
+  rightTab: RightPanelTab      // 右侧面板 tab
+  activeView: ActivityView     // 当前视图
+  previewHtml: string          // 预览渲染结果 (缓存)
+  gitViewMode: 'unified' | 'split'
+  // ...
+}
+```
+- 按 vaultId 隔离的 UI 状态
+- 需要持久化用户偏好
+
+**`useProjectKanbanStore` / `useTopicPoolStore`** - 拖拽乐观更新
+```typescript
+interface KanbanProjectState {
+  tasksById: Record<string, Task>
+  orderByStatus: Record<TaskStatus, string[]>  // 关键：拖拽排序
+  activeId: string | null      // 当前拖拽项
+  lastOverId: string | null    // 拖拽悬停项
+}
+```
+- 拖拽需要 **同步的本地状态**
+- `orderByStatus` 是乐观更新的核心，先本地更新再同步服务端
+
+**`useDocsStore` / `useRunnerLogStore`** - 实时订阅
+```typescript
+// 文件系统事件订阅
+useEffect(() => {
+  const unsubscribe = docsApi.subscribe({ vaultId }, (event) => {
+    handleEventRef.current(event)  // 推送到 Zustand
+  })
+  return unsubscribe
+}, [vaultId])
+```
+- 基于 IPC 的推送型数据
+- 不是传统的 request-response 模式
+
+### 2.3 `activeVaultId` 的归属问题
+
+**当前状态**：`useAppStore` 仅存储 `activeVaultId`。
+
+**问题**：如果完全移到路由，以下场景无法获取当前 vault：
+- IPC 回调（如 Runner 事件处理）
+- 后台任务初始化
+- 非 React 组件上下文
+
+**解决方案**：保留 Zustand，但作为路由的**派生镜像**：
+
+```typescript
+// 1. 路由是 Source of Truth
+<Route path="/vault/:vaultId/*" element={<VaultLayout />} />
+
+// 2. VaultLayout 同步到 Zustand
+function VaultLayout() {
+  const { vaultId } = useParams()
+  const setActiveVaultId = useAppStore((s) => s.setActiveVaultId)
+  
+  useEffect(() => {
+    setActiveVaultId(vaultId ?? null)
+    return () => setActiveVaultId(null)
+  }, [vaultId])
+  
+  return <Outlet />
+}
+
+// 3. 非 React 上下文可以读取 Zustand
+function handleIPCEvent(event: RunnerEvent) {
+  const vaultId = useAppStore.getState().activeVaultId
+  // ...
+}
+```
+
+**原则**：路由驱动 → Zustand 镜像 → 非 React 上下文读取 Zustand
+
+### 2.4 `useVaultChatStore` 的拆分策略
+
+**当前问题**：Sessions 加载 + RunnerEvent 流式消息混合在一起，没有明确 Source of Truth。
+
+**目标架构**：
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                    Query Cache                          │
+│  ┌─────────────────────────────────────────────────┐   │
+│  │  ['sessions', vaultId]                           │   │
+│  │  ├─ Session[]                                   │   │
+│  │  │  ├─ id, title, archived, createdAt           │   │
+│  │  │  └─ messages: Message[]  ← Source of Truth   │   │
+│  └─────────────────────────────────────────────────┘   │
+└─────────────────────────────────────────────────────────┘
+                          ▲
+                          │ setQueryData
+                          │
+┌─────────────────────────┴───────────────────────────────┐
+│              RunnerEvent Subscription                    │
+│  agents.subscribe((event) => {                          │
+│    if (event.type === 'message_delta') {                │
+│      queryClient.setQueryData(['sessions', vaultId],    │
+│        (old) => appendDeltaToMessage(old, event))       │
+│    }                                                    │
+│  })                                                     │
+└─────────────────────────────────────────────────────────┘
+                          
+┌─────────────────────────────────────────────────────────┐
+│              Zustand (仅 UI 中间态)                       │
+│  ├─ activeSessionId: string | null                      │
+│  ├─ traceIndex: Record<traceId, { sessionId, idx }>     │
+│  └─ streamingMessageId: string | null                   │
+└─────────────────────────────────────────────────────────┘
+```
+
+**消息合并策略**：
+
+> [!WARNING]
+> 推送事件可能先于初始 fetch 到达，合并函数必须正确处理空缓存和首帧消息。
+
+```typescript
+/**
+ * 将流式增量事件合并到 Query 缓存
+ * 
+ * 关键约束：
+ * 1. sessions 为 undefined 时返回 undefined（不是空数组），避免覆盖未加载的缓存
+ * 2. 首帧消息（messageId 不存在）需要插入新消息，而非忽略
+ * 3. 乱序到达时通过 pendingBuffer 缓冲后排序合并
+ */
+function appendDeltaToMessage(
+  sessions: Session[] | undefined,
+  event: RunnerEvent
+): Session[] | undefined {
+  // 关键：未加载时返回 undefined，保持缓存状态不变
+  // 事件会被缓冲，待初始 fetch 完成后重放
+  if (!sessions) return undefined
+  
+  return sessions.map((session) => {
+    if (session.id !== event.sessionId) return session
+    
+    const existingMsg = session.messages.find((m) => m.id === event.messageId)
+    
+    if (!existingMsg) {
+      // 首帧消息：插入新消息
+      return {
+        ...session,
+        messages: [
+          ...session.messages,
+          {
+            id: event.messageId,
+            role: event.role ?? 'assistant',
+            content: event.delta,
+            createdAt: Date.now(),
+            updatedAt: Date.now(),
+            // 记录最后接收的 index，用于乱序检测
+            _lastIndex: event.index
+          }
+        ]
+      }
+    }
+    
+    // 后续增量：追加到已有消息
+    return {
+      ...session,
+      messages: session.messages.map((msg) => {
+        if (msg.id !== event.messageId) return msg
+        
+        return {
+          ...msg,
+          content: msg.content + event.delta,
+          updatedAt: Date.now(),
+          _lastIndex: event.index
+        }
+      })
+    }
+  })
+}
+```
+
+**乱序缓冲与重放机制**：
+
+```typescript
+// 乱序事件缓冲区（按 messageId 分组）
+const pendingBuffer = new Map<string, RunnerEvent[]>()
+
+function handleStreamEvent(event: RunnerEvent) {
+  const sessions = queryClient.getQueryData<Session[]>(['sessions', vaultId])
+  
+  // 1. 初始 fetch 未完成，缓冲事件
+  if (sessions === undefined) {
+    const buffer = pendingBuffer.get(event.messageId) ?? []
+    buffer.push(event)
+    pendingBuffer.set(event.messageId, buffer)
+    return
+  }
+  
+  // 2. 检查是否乱序（当前 index 不是期望的下一个）
+  const msg = findMessage(sessions, event.sessionId, event.messageId)
+  const expectedIndex = (msg?._lastIndex ?? -1) + 1
+  
+  if (event.index > expectedIndex) {
+    // 乱序到达，缓冲并等待
+    const buffer = pendingBuffer.get(event.messageId) ?? []
+    buffer.push(event)
+    pendingBuffer.set(event.messageId, buffer)
+    return
+  }
+  
+  // 3. 正常顺序，应用事件
+  queryClient.setQueryData(['sessions', vaultId], (old) =>
+    appendDeltaToMessage(old, event)
+  )
+  
+  // 4. 检查缓冲区是否有后续事件可以应用
+  flushPendingBuffer(event.messageId, expectedIndex + 1)
+}
+
+function flushPendingBuffer(messageId: string, startIndex: number) {
+  const buffer = pendingBuffer.get(messageId)
+  if (!buffer || buffer.length === 0) return
+  
+  // 按 index 排序
+  buffer.sort((a, b) => a.index - b.index)
+  
+  // 依次应用连续的事件
+  let nextExpected = startIndex
+  while (buffer.length > 0 && buffer[0].index === nextExpected) {
+    const event = buffer.shift()!
+    queryClient.setQueryData(['sessions', vaultId], (old) =>
+      appendDeltaToMessage(old, event)
+    )
+    nextExpected++
+  }
+  
+  // 清理空缓冲区
+  if (buffer.length === 0) {
+    pendingBuffer.delete(messageId)
+  }
+}
+
+// 初始 fetch 完成后，重放所有缓冲事件
+function onSessionsLoaded() {
+  for (const [messageId, buffer] of pendingBuffer.entries()) {
+    buffer.sort((a, b) => a.index - b.index)
+    for (const event of buffer) {
+      queryClient.setQueryData(['sessions', vaultId], (old) =>
+        appendDeltaToMessage(old, event)
+      )
+    }
+  }
+  pendingBuffer.clear()
+}
+```
+
+**去重和顺序保证**：
+- `messageId` 由后端生成，保证唯一性
+- `event.index` 字段确保增量顺序（从 0 开始递增）
+- 乱序到达时，缓冲到 `pendingBuffer`，待连续后批量应用
+- 初始 fetch 完成时，重放所有缓冲事件
+
+## 3. 乐观更新与回滚策略
+
+### 3.1 拖拽场景的乐观更新
+
+```typescript
+function useMoveTask() {
+  const queryClient = useQueryClient()
+  const store = useProjectKanbanStore()
+  
+  return useMutation({
+    mutationFn: ({ taskId, newStatus }) => 
+      orpc.tasks.updateStatus.call({ taskId, status: newStatus }),
+    
+    onMutate: async ({ taskId, newStatus }) => {
+      // 1. 取消进行中的 refetch
+      await queryClient.cancelQueries({ queryKey: ['tasks', vaultId] })
+      
+      // 2. 保存回滚快照
+      const previousTasks = queryClient.getQueryData(['tasks', vaultId])
+      const previousOrder = store.getState().projects[vaultId]?.orderByStatus
+      
+      // 3. 乐观更新 Zustand（立即反映到 UI）
+      store.getState().applyTaskStatusLocal(vaultId, taskId, newStatus)
+      
+      // 4. 同时更新 Query 缓存
+      queryClient.setQueryData(['tasks', vaultId], (old) =>
+        old?.map((t) => t.id === taskId ? { ...t, status: newStatus } : t)
+      )
+      
+      return { previousTasks, previousOrder }
+    },
+    
+    onError: (err, variables, context) => {
+      // 5. 失败时回滚（确保快照存在）
+      if (context?.previousTasks) {
+        queryClient.setQueryData(['tasks', vaultId], context.previousTasks)
+        
+        // 同时回滚 Zustand 排序状态
+        if (context.previousOrder) {
+          store.getState().applyLoadedTasks(vaultId, context.previousTasks, {
+            replaceOrder: true
+          })
+        }
+      }
+      toast.error('移动失败，已恢复原位置')
+    },
+    
+    onSettled: () => {
+      // 6. 无论成功失败，重新验证数据
+      queryClient.invalidateQueries({ queryKey: ['tasks', vaultId] })
+    }
+  })
+}
+```
+
+### 3.2 防止闪烁的关键
+
+```typescript
+// ❌ 错误：失败后直接 invalidate，导致短暂空白
+onError: () => {
+  queryClient.invalidateQueries(['tasks', vaultId])
+}
+
+// ✅ 正确：先回滚到快照，再 invalidate
+onError: (err, vars, context) => {
+  queryClient.setQueryData(['tasks', vaultId], context.previousTasks)
+  queryClient.invalidateQueries(['tasks', vaultId])
+}
+```
+
+## 4. 重构路线图
+
+### Phase 1: 基础设施准备
+
+1. **确认 QueryClient 配置**
+   ```typescript
+   // main.tsx - 当前配置（已就绪）
+   const queryClient = new QueryClient({
+     defaultOptions: {
+       queries: {
+         staleTime: 30 * 1000,    // 30s 新鲜期
+         gcTime: 5 * 60 * 1000,   // 5min 缓存保留
+         refetchOnWindowFocus: false,
+         retry: 1
+       }
+     }
+   })
+   ```
+
+2. **保留 `useAppStore` 但改为路由派生**
+   - 在 `VaultLayout` 中同步 `vaultId` 到 Zustand
+   - 非 React 上下文通过 `useAppStore.getState()` 读取
+
+### Phase 2: 低风险迁移
+
+3. **重构 `useThumbnailPoolStore` → Query**
+   ```typescript
+   // 新 hook
+   export function useThumbnails(vaultId: string) {
+     return useQuery({
+       queryKey: ['thumbnails', vaultId],
+       queryFn: () => orpc.thumbnails.list.call({ vaultId }),
+       staleTime: 60_000
+     })
+   }
+   ```
+
+4. **拆分 `useVaultStore`**
+   - Vaults 列表 → `useVaults()` Query
+   - 保留 `pickRepoPath` 等 bridge 操作
+
+### Phase 3: 复杂迁移
+
+5. **拆分 `useVaultChatStore`**
+   - Sessions 初始加载 → `useSessions(vaultId)` Query
+   - RunnerEvent → 通过 `setQueryData` 写入 Query
+   - 保留 `activeSessionId`、`traceIndex` 在 Zustand
+
+6. **实现乐观更新标准模式**
+   - 参考 3.1 节的 `useMoveTask` 示例
+   - 为 Kanban、TopicPool 统一回滚策略
+
+## 5. 保留的 Store 规范
+
+### 5.1 命名规范
+
+```typescript
+// Store 文件
+features/{feature}/state/{name}Store.ts
+
+// Hook 命名
+use{Feature}Store        // 全局 store
+useProject{Name}Store    // 按 vaultId 隔离的 store
+```
+
+### 5.2 多项目 Store 模式
+
+使用 `baseVaultStore.ts` 工厂函数创建按 vaultId 隔离的 store：
+
+```typescript
+import { createProjectStore } from '@/lib/stores/baseVaultStore'
+
+interface KanbanProjectState {
+  tasks: Task[]
+  loading: boolean
+}
+
+export const useKanbanStore = createProjectStore<KanbanProjectState>({
+  name: 'kanban',
+  defaultState: () => ({ tasks: [], loading: true }),
+  additionalState: (set, get) => ({
+    setLoading: (vaultId, loading) => { /* ... */ }
+  })
+})
+```
+
+### 5.3 Zustand 最佳实践
+
+```typescript
+// ✅ 使用 selector 避免不必要的重渲染
+const isOpen = useQuickAssistantStore((s) => s.isOpen)
+
+// ✅ 使用 subscribeWithSelector 做细粒度订阅
+store.subscribe(
+  (state) => state.activeId,
+  (activeId) => console.log('activeId changed:', activeId)
+)
+
+// ✅ 使用 immer 简化嵌套更新
+set((state) => {
+  state.projects[vaultId].tasks.push(newTask)
+})
+
+// ❌ 避免在 store 里做异步 fetch
+refreshVaults: async () => { /* 迁移到 Query */ }
+```
+
+## 6. 迁移检查清单
+
+### 迁移到 TanStack Query 前检查
+
+- [ ] 数据是否来自服务端（request-response）？
+- [ ] 是否需要缓存/失效策略？
+- [ ] 是否可以使用乐观更新 (`onMutate`)?
+- [ ] 多个组件是否会请求相同数据？
+
+### 保留在 Zustand 前检查
+
+- [ ] 是否是跨组件共享的 UI 状态？
+- [ ] 是否需要 localStorage 持久化？
+- [ ] 是否涉及拖拽等复杂交互的中间态？
+- [ ] 是否是纯推送型数据（无初始 fetch）？
+
+### Hybrid 模式检查
+
+- [ ] 是否有初始 fetch + 后续推送增量？
+- [ ] Source of Truth 是否明确为 Query Cache？
+- [ ] 推送事件是否通过 `setQueryData` 写入？
+- [ ] 是否有去重和顺序保证机制？
+
+## 7. 附录
+
+### 7.1 当前状态统计
+
+| 分类 | Store | 迁移策略 |
+|------|-------|---------|
+| ✅ 保留 | `uiStore`, `assistantStore`, `kanbanStore`, `topicPoolStore`, `docsStore`, `runnerLogStore` | 无需变更 |
+| ⚠️ 调整 | `appStore` | 改为路由派生镜像 |
+| ⚠️ 拆分 | `chatStore` | Query + Zustand 协作 |
+| ❌ 迁移 | `vaultStore`, `thumbnailPoolStore` | 迁移到 Query |
+| 🔍 评估 | `promptsStore` | 待定 |
+
+### 7.2 相关文档
+
+- [003-core-entities.mdx](./003-core-entities.mdx) - 核心实体定义
+- [013-agents-boundary.mdx](./013-agents-boundary.mdx) - Agent 事件协议
+- [014-kanban-view.mdx](./014-kanban-view.mdx) - Kanban 乐观更新模式

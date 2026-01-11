@@ -2,9 +2,10 @@
  * 缩略图池面板
  *
  * 画廊式网格布局，支持筛选、上传和预览。
+ * 使用 TanStack Query 作为数据 Source of Truth。
  */
 
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import { RefreshCw, Filter } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -16,16 +17,12 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { toast } from 'sonner'
-import { orpc } from '@/lib/orpcQuery'
-import { FS_BASE_KEYS } from '@shared/constants'
-import { EMPTY_THUMBNAILS, useThumbnailPoolStore } from '../state/thumbnailPoolStore'
 import { EMPTY_TOPICS, useTopicPoolStore } from '@/features/vault-topic-pool'
 import type { Thumbnail, ThumbnailStatus } from '@/features/workspace/types'
 import { ThumbnailGrid } from './ThumbnailGrid'
 import { UploadDialog } from './UploadDialog'
-import { parseThumbnailMDX, generateThumbnailMDX } from '@/features/vault-topic-pool/utils/topicParser'
-import { useMdxFiles, useEntityFileLoader, useEntityAutoLoad } from '@/features/shared/entity-file-loader'
 import { useActiveVaultId } from '@/app/hooks/useActiveVault'
+import { useThumbnailsQuery, useUploadThumbnailMutation } from '../hooks'
 
 export interface ThumbnailPoolPanelProps {
   // No vaultId prop needed - auto-consumed from Context
@@ -41,64 +38,17 @@ const STATUS_FILTERS: Array<{ value: ThumbnailStatus | 'all'; label: string }> =
 
 export function ThumbnailPoolPanel(_props: ThumbnailPoolPanelProps) {
   const vaultId = useActiveVaultId()
-  // 缩略图 store
-  const ensureThumbnailPool = useThumbnailPoolStore((s) => s.ensure)
-  const setThumbnailPoolLoading = useThumbnailPoolStore((s) => s.setLoading)
-  const applyLoadedThumbnails = useThumbnailPoolStore((s) => s.applyLoadedThumbnails)
 
-  const thumbnails = useThumbnailPoolStore((s) =>
-    vaultId ? (s.projects[vaultId]?.thumbnails ?? EMPTY_THUMBNAILS) : EMPTY_THUMBNAILS
-  )
-  const loading = useThumbnailPoolStore((s) =>
-    vaultId ? (s.projects[vaultId]?.loading ?? true) : true
-  )
+  // TanStack Query for thumbnails (Source of Truth)
+  const { thumbnails, isLoading, refetch } = useThumbnailsQuery(vaultId)
+  const uploadMutation = useUploadThumbnailMutation(vaultId)
 
-  // 选题 store (用于获取选题列表)
-  const ensureTopicPool = useTopicPoolStore((s) => s.ensure)
+  // 选题 store (用于获取选题列表) - TODO: migrate to Query as well
   const topics = useTopicPoolStore((s) =>
     vaultId ? (s.projects[vaultId]?.topics ?? EMPTY_TOPICS) : EMPTY_TOPICS
   )
 
-  const _lastProjectIdRef = useRef<string | null>(null)
-
-  // 使用共享 hook 获取 thumbnail 文件
-  const { filesKey: thumbnailFilesKey, filesRef: thumbnailFilesRef } = useMdxFiles({
-    dirName: 'thumbnail',
-    vaultId
-  })
-
-  // 使用共享 hook 加载缩略图数据
-  const { load: loadThumbnails } = useEntityFileLoader({
-    vaultId,
-    filesRef: thumbnailFilesRef,
-    parseFile: parseThumbnailMDX,
-    ensure: ensureThumbnailPool,
-    setLoading: setThumbnailPoolLoading,
-    applyLoaded: applyLoadedThumbnails,
-    errorMessage: '加载缩略图失败',
-    debug: false,
-    entityName: 'Thumbnail'
-  })
-
-  // 自动加载：文件列表变化时重新加载
-  useEntityAutoLoad({
-    vaultId,
-    filesKey: thumbnailFilesKey,
-    load: loadThumbnails,
-    ensure: ensureThumbnailPool,
-    setLoading: setThumbnailPoolLoading,
-    applyLoaded: applyLoadedThumbnails,
-    debug: false
-  })
-
-  // 初始化 topic pool（用于获取选题列表）
-  useEffect(() => {
-    if (vaultId) {
-      ensureTopicPool(vaultId)
-    }
-  }, [vaultId, ensureTopicPool])
-
-  // 筛选状态
+  // Local UI state
   const [statusFilter, setStatusFilter] = useState<ThumbnailStatus | 'all'>('all')
   const [selectedTopicId, setSelectedTopicId] = useState<string | undefined>(undefined)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
@@ -124,53 +74,17 @@ export function ThumbnailPoolPanel(_props: ThumbnailPoolPanelProps) {
   // 处理上传
   const handleUpload = useCallback(
     async (files: File[], topicId: string) => {
-      if (!vaultId) return
-
       try {
-        const imagesPath = 'thumbnail/images'
-
         for (const file of files) {
-          // 生成唯一文件名
-          const timestamp = Date.now()
-          const ext = file.name.split('.').pop() || 'png'
-          const fileName = `${timestamp}-${file.name.slice(0, -ext.length - 1)}.${ext}`
-          const imagePath = `${imagesPath}/${fileName}`
-
-          // 读取文件为 ArrayBuffer
-          const buffer = await file.arrayBuffer()
-          const uint8Array = new Uint8Array(buffer)
-
-          // 写入图片文件
-          await orpc.fs.write.call({
-            base: FS_BASE_KEYS.RANTNOTE,
-            path: imagePath,
-            content: uint8Array
-          })
-
-          // 创建缩略图元数据文件
-          const timestamp2 = Date.now()
-          const thumbnailId = `thumbnail/${timestamp2}-${fileName}.mdx`
-          const metadata = generateThumbnailMDX({
-            imagePath: `.rantnote/${imagePath}`,
-            topicId: topicId || '',
-            status: 'draft'
-          })
-
-          await orpc.fs.write.call({
-            base: FS_BASE_KEYS.RANTNOTE,
-            path: thumbnailId,
-            content: metadata
-          })
+          await uploadMutation.mutateAsync({ file, topicId })
         }
-
         toast.success(`已上传 ${files.length} 个缩略图`)
-        void loadThumbnails()
       } catch (error) {
-        console.error('Failed to upload thumbnails:', error)
-        toast.error('上传缩略图失败')
+        // Error is handled in the mutation
+        console.error('Upload failed:', error)
       }
     },
-    [vaultId, loadThumbnails]
+    [uploadMutation]
   )
 
   // 处理预览
@@ -206,11 +120,11 @@ export function ThumbnailPoolPanel(_props: ThumbnailPoolPanelProps) {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => void loadThumbnails()}
-            disabled={loading}
+            onClick={() => void refetch()}
+            disabled={isLoading}
             className="gap-2"
           >
-            <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
+            <RefreshCw className={cn('h-4 w-4', isLoading && 'animate-spin')} />
             刷新
           </Button>
         </div>

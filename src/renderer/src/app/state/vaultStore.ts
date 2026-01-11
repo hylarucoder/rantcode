@@ -1,8 +1,8 @@
 /**
  * Vault Store
  *
- * Unified Zustand store for managing vault state.
- * This consolidates the VaultProvider context into Zustand for consistent state management.
+ * Zustand store for managing vault list and related operations.
+ * Note: activeVaultId is managed in appStore (Route-Drive pattern).
  */
 
 import { create } from 'zustand'
@@ -17,18 +17,12 @@ export interface VaultStoreState {
   vaults: VaultInfo[]
 
   /**
-   * Currently active vault ID (set when entering a vault page)
-   */
-  activeVaultId: string | null
-
-  /**
    * Loading state for initial vault list fetch
    */
   loading: boolean
 
   // Sync Actions
   setVaults: (vaults: VaultInfo[]) => void
-  setActiveVaultId: (id: string | null) => void
   addVault: (vault: VaultInfo) => void
   removeVault: (id: string) => void
   updateVault: (id: string, patch: Partial<VaultInfo>) => void
@@ -45,18 +39,12 @@ export const useVaultStore = create<VaultStoreState>()(
     subscribeWithSelector(
       immer<VaultStoreState>((set, get) => ({
         vaults: [],
-        activeVaultId: null,
         loading: true,
 
         setVaults: (vaults) =>
           set((state) => {
             state.vaults = vaults
             state.loading = false
-          }),
-
-        setActiveVaultId: (id) =>
-          set((state) => {
-            state.activeVaultId = id
           }),
 
         addVault: (vault) =>
@@ -70,10 +58,6 @@ export const useVaultStore = create<VaultStoreState>()(
         removeVault: (id) =>
           set((state) => {
             state.vaults = state.vaults.filter((v) => v.id !== id)
-            // Clear activeVaultId if the removed vault was active
-            if (state.activeVaultId === id) {
-              state.activeVaultId = null
-            }
           }),
 
         updateVault: (id, patch) =>
@@ -129,21 +113,13 @@ export const useVaultStore = create<VaultStoreState>()(
     ),
     {
       name: 'rantnote.vaults',
-      version: 1,
+      version: 2, // Bump version - activeVaultId moved to appStore
       storage: createJSONStorage(() => localStorage),
-      // Only persist activeVaultId, vaults will be loaded from backend on startup
-      partialize: (state) => ({ activeVaultId: state.activeVaultId })
+      // No longer persisting anything in vaultStore - activeVaultId is in appStore
+      partialize: () => ({})
     }
   )
 )
-
-/**
- * Selector: Get the current active vault object
- */
-export function selectActiveVault(state: VaultStoreState): VaultInfo | null {
-  if (!state.activeVaultId) return null
-  return state.vaults.find((v) => v.id === state.activeVaultId) ?? null
-}
 
 /**
  * Hook to access vault async operations

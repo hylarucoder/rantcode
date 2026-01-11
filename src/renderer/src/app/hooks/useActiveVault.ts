@@ -1,11 +1,13 @@
 /**
  * Active Vault Hooks
  *
- * Convenience hooks for accessing the currently active vault from the VaultStore.
- * These replace the need to use useVault() context in most cases.
+ * Convenience hooks for accessing the currently active vault.
+ * activeVaultId is sourced from appStore (Route-Drive pattern).
+ * Vaults list is sourced from vaultStore.
  */
 
-import { useVaultStore, selectActiveVault } from '@/app/state/vaultStore'
+import { useAppStore } from '@/app/state/appStore'
+import { useVaultStore } from '@/app/state/vaultStore'
 import type { VaultInfo } from '@/types'
 
 /**
@@ -13,7 +15,7 @@ import type { VaultInfo } from '@/types'
  * Throws if no vault is active (should only be used within vault pages).
  */
 export function useActiveVaultId(): string {
-  const id = useVaultStore((s) => s.activeVaultId)
+  const id = useAppStore((s) => s.activeVaultId)
   if (!id) {
     throw new Error(
       'useActiveVaultId: No active vault. This hook must be used within a vault page.'
@@ -27,7 +29,7 @@ export function useActiveVaultId(): string {
  * Safe to use anywhere, including outside vault pages.
  */
 export function useActiveVaultIdOptional(): string | null {
-  return useVaultStore((s) => s.activeVaultId)
+  return useAppStore((s) => s.activeVaultId)
 }
 
 /**
@@ -35,7 +37,9 @@ export function useActiveVaultIdOptional(): string | null {
  * Throws if no vault is active or vault not found.
  */
 export function useActiveVault(): VaultInfo {
-  const vault = useVaultStore(selectActiveVault)
+  const activeVaultId = useAppStore((s) => s.activeVaultId)
+  const vaults = useVaultStore((s) => s.vaults)
+  const vault = activeVaultId ? vaults.find((v) => v.id === activeVaultId) ?? null : null
   if (!vault) {
     throw new Error(
       'useActiveVault: Active vault not found. This hook must be used within a vault page.'
@@ -49,7 +53,9 @@ export function useActiveVault(): VaultInfo {
  * Safe to use anywhere.
  */
 export function useActiveVaultOptional(): VaultInfo | null {
-  return useVaultStore(selectActiveVault)
+  const activeVaultId = useAppStore((s) => s.activeVaultId)
+  const vaults = useVaultStore((s) => s.vaults)
+  return activeVaultId ? vaults.find((v) => v.id === activeVaultId) ?? null : null
 }
 
 /**
@@ -65,3 +71,4 @@ export function useVaultList(): VaultInfo[] {
 export function useVaultLoading(): boolean {
   return useVaultStore((s) => s.loading)
 }
+

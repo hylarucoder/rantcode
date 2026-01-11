@@ -3,7 +3,7 @@
  * 重构版本：与 TopicCard 保持一致的UI风格
  */
 
-import { memo } from 'react'
+
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 
@@ -36,7 +36,7 @@ export interface TaskCardProps {
 // 稳定的空函数引用，避免每次渲染创建新引用导致 memo 失效
 const NOOP = () => { }
 
-export const SortableTaskCard = memo(function SortableTaskCard({
+export function SortableTaskCard({
   task,
   isDragging,
   isOverlay,
@@ -83,8 +83,6 @@ export const SortableTaskCard = memo(function SortableTaskCard({
     )
   }
 
-  // 获取状态配置
-  const _statusConfig = TASK_COLUMNS.find((c) => c.id === task.status)
 
   return (
     // 使用普通 div 承载 @dnd-kit 的 setNodeRef，避免与 Radix compose-refs 系统冲突
@@ -223,7 +221,7 @@ export const SortableTaskCard = memo(function SortableTaskCard({
       </Card>
     </div>
   )
-})
+}
 
 /**
  * 任务卡片预览（用于 DragOverlay）
