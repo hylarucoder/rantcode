@@ -28,18 +28,18 @@ function SkillCard({
   return (
     <Card
       className={cn(
-        'cursor-pointer p-3 transition-all hover:bg-accent/50',
+        'cursor-pointer p-3 transition-all hover:bg-accent/50 overflow-hidden',
         isSelected && 'border-primary bg-accent'
       )}
       onClick={onClick}
     >
-      <div className="flex items-start gap-2">
+      <div className="flex items-start gap-2 overflow-hidden">
         <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10">
           <Sparkles className="h-3.5 w-3.5 text-primary" />
         </div>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 overflow-hidden">
           <h3 className="truncate text-sm font-medium">{skill.name}</h3>
-          <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
+          <p className="mt-0.5 line-clamp-3 text-xs text-muted-foreground break-words">
             {skill.description || 'No description'}
           </p>
         </div>
@@ -119,7 +119,7 @@ export function SkillsPanel() {
   return (
     <div className="flex h-full overflow-hidden bg-gradient-to-br from-background via-background to-muted/20">
       {/* Left: Skills list */}
-      <div className="flex shrink-0 flex-col border-r border-border/50 w-[280px]">
+      <div className="flex shrink-0 flex-col border-r border-border/50 w-[240px] md:w-[280px] 2xl:w-[320px]">
         <div className="flex h-14 items-center gap-3 border-b border-border/50 px-4 bg-background/30 backdrop-blur-sm">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
             <Sparkles className="h-4 w-4 text-primary" />
