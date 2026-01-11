@@ -3,11 +3,11 @@
  *
  * Convenience hooks for accessing the currently active vault.
  * activeVaultId is sourced from appStore (Route-Drive pattern).
- * Vaults list is sourced from vaultStore.
+ * Vaults list is sourced from TanStack Query via VaultsProvider.
  */
 
 import { useAppStore } from '@/app/state/appStore'
-import { useVaultStore } from '@/app/state/vaultStore'
+import { useVaults } from '@/app/providers/VaultsProvider'
 import type { VaultInfo } from '@/types'
 
 /**
@@ -38,7 +38,7 @@ export function useActiveVaultIdOptional(): string | null {
  */
 export function useActiveVault(): VaultInfo {
   const activeVaultId = useAppStore((s) => s.activeVaultId)
-  const vaults = useVaultStore((s) => s.vaults)
+  const { vaults } = useVaults()
   const vault = activeVaultId ? vaults.find((v) => v.id === activeVaultId) ?? null : null
   if (!vault) {
     throw new Error(
@@ -54,21 +54,6 @@ export function useActiveVault(): VaultInfo {
  */
 export function useActiveVaultOptional(): VaultInfo | null {
   const activeVaultId = useAppStore((s) => s.activeVaultId)
-  const vaults = useVaultStore((s) => s.vaults)
+  const { vaults } = useVaults()
   return activeVaultId ? vaults.find((v) => v.id === activeVaultId) ?? null : null
 }
-
-/**
- * Get all available vaults
- */
-export function useVaultList(): VaultInfo[] {
-  return useVaultStore((s) => s.vaults)
-}
-
-/**
- * Get vault loading state
- */
-export function useVaultLoading(): boolean {
-  return useVaultStore((s) => s.loading)
-}
-

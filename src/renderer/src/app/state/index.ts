@@ -1,3 +1,3 @@
 export { useAppStore } from './appStore'
-export { useVaultStore } from './vaultStore'
+export { useVaultStore, useVaultBridge } from './vaultStore'
 export type { VaultStoreState } from './vaultStore'

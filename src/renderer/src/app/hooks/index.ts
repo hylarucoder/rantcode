@@ -8,7 +8,5 @@ export {
   useActiveVaultId,
   useActiveVaultIdOptional,
   useActiveVault,
-  useActiveVaultOptional,
-  useVaultList,
-  useVaultLoading
+  useActiveVaultOptional
 } from './useActiveVault'
