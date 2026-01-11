@@ -201,9 +201,47 @@ export const useVaultUIStore = create<UIStoreState>()(
     ),
     {
       name: 'rantnote.workspace.ui',
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({ projects: state.projects })
+      // Only persist preference fields, exclude transient/large data
+      partialize: (state) => ({
+        projects: Object.fromEntries(
+          Object.entries(state.projects).map(([vaultId, project]) => [
+            vaultId,
+            {
+              // Preference fields only
+              rightTab: project.rightTab,
+              previewTocOpen: project.previewTocOpen,
+              activeView: project.activeView,
+              timeDisplayMode: project.timeDisplayMode,
+              chatPanelTab: project.chatPanelTab,
+              showArchivedSessions: project.showArchivedSessions,
+              gitViewMode: project.gitViewMode
+            }
+          ])
+        )
+      }),
+      // Migration from v1 (full state) to v2 (preferences only)
+      migrate: (persistedState: unknown, version: number) => {
+        if (version === 1) {
+          // v1 stored everything, we need to strip transient fields
+          const state = persistedState as { projects: Record<string, UIProjectState> }
+          const migratedProjects: Record<string, Partial<UIProjectState>> = {}
+          for (const [vaultId, project] of Object.entries(state.projects || {})) {
+            migratedProjects[vaultId] = {
+              rightTab: project.rightTab,
+              previewTocOpen: project.previewTocOpen,
+              activeView: project.activeView,
+              timeDisplayMode: project.timeDisplayMode,
+              chatPanelTab: project.chatPanelTab,
+              showArchivedSessions: project.showArchivedSessions,
+              gitViewMode: project.gitViewMode
+            }
+          }
+          return { ...state, projects: migratedProjects }
+        }
+        return persistedState as UIStoreState
+      }
     }
   )
 )

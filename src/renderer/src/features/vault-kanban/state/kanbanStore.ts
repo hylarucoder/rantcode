@@ -36,8 +36,7 @@ export type KanbanProjectState = {
   tasksById: Record<string, Task>
   // 每列的顺序（仅内存，默认不持久化）
   orderByStatus: Record<TaskStatus, string[]>
-  // 兼容层：扁平列表（按 orderByStatus 派生），避免大范围改组件
-  tasks: Task[]
+  // Note: flat task list is now computed via selector (selectProjectTasks)
   loading: boolean
   activeId: string | null
   lastOverId: string | null
@@ -73,7 +72,6 @@ export interface KanbanStoreState {
 export const defaultKanbanProjectState = (): KanbanProjectState => ({
   tasksById: {},
   orderByStatus: createEmptyOrderByStatus(),
-  tasks: [],
   loading: true,
   activeId: null,
   lastOverId: null
@@ -114,7 +112,7 @@ export const useProjectKanbanStore = create<KanbanStoreState>()(
       applyLoadedTasks: (vaultId, loaded, opts) => {
         // 如果加载的是空列表且当前已经是空状态，则跳过更新
         const currentWs = useProjectKanbanStore.getState().projects[vaultId]
-        if (loaded.length === 0 && currentWs && currentWs.tasks.length === 0) {
+        if (loaded.length === 0 && currentWs && Object.keys(currentWs.tasksById).length === 0) {
           return
         }
         set((state) => {
@@ -151,7 +149,6 @@ export const useProjectKanbanStore = create<KanbanStoreState>()(
           }
 
           ws.orderByStatus = nextOrder
-          ws.tasks = flattenTasks(ws.tasksById, ws.orderByStatus)
         })
       },
       applyTaskStatusLocal: (vaultId, taskId, newStatus) =>
@@ -170,7 +167,6 @@ export const useProjectKanbanStore = create<KanbanStoreState>()(
           }
           task.status = newStatus
           ws.orderByStatus[newStatus].push(taskId)
-          ws.tasks = flattenTasks(ws.tasksById, ws.orderByStatus)
         }),
       moveWithinStatus: (vaultId, status, activeId, overId) =>
         set((state) => {
@@ -182,7 +178,6 @@ export const useProjectKanbanStore = create<KanbanStoreState>()(
           if (from < 0 || to < 0 || from === to) return
           const [moved] = ids.splice(from, 1)
           ids.splice(to, 0, moved)
-          ws.tasks = flattenTasks(ws.tasksById, ws.orderByStatus)
         }),
       moveToStatus: (vaultId, activeId, targetStatus, overId) =>
         set((state) => {
@@ -211,7 +206,7 @@ export const useProjectKanbanStore = create<KanbanStoreState>()(
             targetIds.push(activeId)
           }
 
-          ws.tasks = flattenTasks(ws.tasksById, ws.orderByStatus)
+          ws.orderByStatus = { ...ws.orderByStatus, [targetStatus]: targetIds }
         }),
       setActiveId: (vaultId, id) =>
         set((state) => {
@@ -234,11 +229,16 @@ export const useProjectKanbanStore = create<KanbanStoreState>()(
 )
 
 /**
- * Helper selector to get tasks for a project with proper typing
+ * Selector to compute flat task list from tasksById and orderByStatus.
+ * This is computed on-demand rather than stored, eliminating state inconsistency risk.
  */
 export function selectProjectTasks(vaultId: string | undefined): (state: KanbanStoreState) => Task[] {
-  return (state) =>
-    vaultId ? (state.projects[vaultId]?.tasks ?? EMPTY_TASKS) : EMPTY_TASKS
+  return (state) => {
+    if (!vaultId) return EMPTY_TASKS
+    const project = state.projects[vaultId]
+    if (!project) return EMPTY_TASKS
+    return flattenTasks(project.tasksById, project.orderByStatus)
+  }
 }
 
 /**

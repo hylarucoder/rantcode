@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { useTopicPoolStore } from './topicPoolStore'
+import { useTopicPoolStore, selectProjectTopics } from './topicPoolStore'
 import type { Topic } from '@/features/workspace/types'
 
 const PROJECT_ID = 'project-test'
@@ -28,7 +28,8 @@ describe('useTopicPoolStore', () => {
       store.ensure(PROJECT_ID)
 
       const project = useTopicPoolStore.getState().projects[PROJECT_ID]
-      expect(project?.topics).toEqual([])
+      const topics = selectProjectTopics(PROJECT_ID)(useTopicPoolStore.getState())
+      expect(topics).toEqual([])
       expect(project?.topicsById).toEqual({})
       expect(project?.loading).toBe(true)
       expect(project?.activeId).toBe(null)
@@ -37,12 +38,14 @@ describe('useTopicPoolStore', () => {
     it('initializes with custom state', () => {
       const store = useTopicPoolStore.getState()
       store.ensure(PROJECT_ID, () => ({
-        topics: [mockTopic],
+        topicsById: { [mockTopic.id]: mockTopic },
+        orderByStatus: { idea: [mockTopic.id], validated: [], scheduled: [], 'in-progress': [], published: [], archived: [] },
         activeId: mockTopic.id
       }))
 
       const project = useTopicPoolStore.getState().projects[PROJECT_ID]
-      expect(project?.topics).toHaveLength(1)
+      const topics = selectProjectTopics(PROJECT_ID)(useTopicPoolStore.getState())
+      expect(topics).toHaveLength(1)
       expect(project?.activeId).toBe(mockTopic.id)
     })
   })
@@ -76,7 +79,8 @@ describe('useTopicPoolStore', () => {
       store.applyLoadedTopics(PROJECT_ID, loaded)
 
       const project = useTopicPoolStore.getState().projects[PROJECT_ID]
-      expect(project?.topics).toHaveLength(2)
+      const topics = selectProjectTopics(PROJECT_ID)(useTopicPoolStore.getState())
+      expect(topics).toHaveLength(2)
       expect(project?.topicsById['topic-1']).toEqual(mockTopic)
       expect(project?.topicsById['topic-2']).toBeDefined()
       expect(project?.orderByStatus?.idea).toContain('topic-1')
@@ -124,7 +128,8 @@ describe('useTopicPoolStore', () => {
       store.addTopicLocal(PROJECT_ID, mockTopic)
 
       const project = useTopicPoolStore.getState().projects[PROJECT_ID]
-      expect(project?.topics).toHaveLength(1)
+      const topics = selectProjectTopics(PROJECT_ID)(useTopicPoolStore.getState())
+      expect(topics).toHaveLength(1)
       expect(project?.topicsById[mockTopic.id]).toEqual(mockTopic)
       expect(project?.orderByStatus?.idea).toContain(mockTopic.id)
     })
@@ -153,7 +158,8 @@ describe('useTopicPoolStore', () => {
       store.removeTopicLocal(PROJECT_ID, mockTopic.id)
 
       const project = useTopicPoolStore.getState().projects[PROJECT_ID]
-      expect(project?.topics).toHaveLength(0)
+      const topics = selectProjectTopics(PROJECT_ID)(useTopicPoolStore.getState())
+      expect(topics).toHaveLength(0)
       expect(project?.topicsById[mockTopic.id]).toBeUndefined()
       expect(project?.orderByStatus?.idea).not.toContain(mockTopic.id)
     })
@@ -234,11 +240,11 @@ describe('useTopicPoolStore', () => {
 
       store.addTopicLocal('project-1', mockTopic)
 
-      const project1 = useTopicPoolStore.getState().projects['project-1']
-      const project2 = useTopicPoolStore.getState().projects['project-2']
+      const topics1 = selectProjectTopics('project-1')(useTopicPoolStore.getState())
+      const topics2 = selectProjectTopics('project-2')(useTopicPoolStore.getState())
 
-      expect(project1?.topics).toHaveLength(1)
-      expect(project2?.topics).toHaveLength(0)
+      expect(topics1).toHaveLength(1)
+      expect(topics2).toHaveLength(0)
     })
   })
 })

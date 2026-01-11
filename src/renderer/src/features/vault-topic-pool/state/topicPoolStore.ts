@@ -36,8 +36,7 @@ export type TopicPoolProjectState = {
   topicsById: Record<string, Topic>
   // 每列的顺序
   orderByStatus: Record<TopicStatus, string[]>
-  // 扁平列表（按 orderByStatus 派生）
-  topics: Topic[]
+  // Note: flat topic list is now computed via selector (selectProjectTopics)
   loading: boolean
   activeId: string | null
   lastOverId: string | null
@@ -79,7 +78,6 @@ export interface TopicPoolStoreState {
 export const defaultTopicPoolProjectState = (): TopicPoolProjectState => ({
   topicsById: {},
   orderByStatus: createEmptyOrderByStatus(),
-  topics: [],
   loading: true,
   activeId: null,
   lastOverId: null
@@ -147,11 +145,9 @@ export const useTopicPoolStore = create<TopicPoolStoreState>()(
           }
 
           ws.orderByStatus = nextOrder
-          ws.topics = flattenTopics(ws.topicsById, ws.orderByStatus)
 
           console.log('[TopicPoolStore] After applyLoadedTopics:', {
             topicsByIdCount: Object.keys(ws.topicsById).length,
-            topicsCount: ws.topics.length,
             orderByStatus: ws.orderByStatus
           })
         }),
@@ -171,7 +167,6 @@ export const useTopicPoolStore = create<TopicPoolStoreState>()(
           }
           topic.status = newStatus
           ws.orderByStatus[newStatus].push(topicId)
-          ws.topics = flattenTopics(ws.topicsById, ws.orderByStatus)
         }),
       addTopicLocal: (vaultId, topic) =>
         set((state) => {
@@ -182,7 +177,6 @@ export const useTopicPoolStore = create<TopicPoolStoreState>()(
           if (!ids.includes(topic.id)) {
             ids.push(topic.id)
           }
-          ws.topics = flattenTopics(ws.topicsById, ws.orderByStatus)
         }),
       updateTopicLocal: (vaultId, topicId, updates) =>
         set((state) => {
@@ -210,8 +204,6 @@ export const useTopicPoolStore = create<TopicPoolStoreState>()(
               newIds.push(topicId)
             }
           }
-
-          ws.topics = flattenTopics(ws.topicsById, ws.orderByStatus)
         }),
       removeTopicLocal: (vaultId, topicId) =>
         set((state) => {
@@ -223,7 +215,6 @@ export const useTopicPoolStore = create<TopicPoolStoreState>()(
             const idx = ids.indexOf(topicId)
             if (idx >= 0) ids.splice(idx, 1)
           }
-          ws.topics = flattenTopics(ws.topicsById, ws.orderByStatus)
         }),
       moveWithinStatus: (vaultId, status, activeId, overId) =>
         set((state) => {
@@ -235,7 +226,6 @@ export const useTopicPoolStore = create<TopicPoolStoreState>()(
           if (from < 0 || to < 0 || from === to) return
           const [moved] = ids.splice(from, 1)
           ids.splice(to, 0, moved)
-          ws.topics = flattenTopics(ws.topicsById, ws.orderByStatus)
         }),
       moveToStatus: (vaultId, activeId, targetStatus, overId) =>
         set((state) => {
@@ -264,7 +254,7 @@ export const useTopicPoolStore = create<TopicPoolStoreState>()(
             targetIds.push(activeId)
           }
 
-          ws.topics = flattenTopics(ws.topicsById, ws.orderByStatus)
+          ws.orderByStatus = { ...ws.orderByStatus, [targetStatus]: targetIds }
         }),
       setActiveId: (vaultId, id) =>
         set((state) => {
@@ -285,3 +275,16 @@ export const useTopicPoolStore = create<TopicPoolStoreState>()(
     }))
   )
 )
+
+/**
+ * Selector to compute flat topic list from topicsById and orderByStatus.
+ * This is computed on-demand rather than stored, eliminating state inconsistency risk.
+ */
+export function selectProjectTopics(vaultId: string | undefined): (state: TopicPoolStoreState) => Topic[] {
+  return (state) => {
+    if (!vaultId) return EMPTY_TOPICS
+    const project = state.projects[vaultId]
+    if (!project) return EMPTY_TOPICS
+    return flattenTopics(project.topicsById, project.orderByStatus)
+  }
+}

@@ -25,7 +25,7 @@ import { toast } from 'sonner'
 import { fetchFile } from '@/features/docs/api/fs'
 import { orpc } from '@/lib/orpcQuery'
 import { FS_BASE_KEYS } from '@shared/constants'
-import { EMPTY_TOPICS, useTopicPoolStore } from '../state/topicPoolStore'
+import { useTopicPoolStore, selectProjectTopics } from '../state/topicPoolStore'
 import type { Topic, TopicStatus } from '@/features/workspace/types'
 import { TOPIC_COLUMNS, canTransitionTo } from './constants'
 import { TopicColumn } from './TopicColumn'
@@ -82,9 +82,7 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
   const setTopicPoolActiveId = useTopicPoolStore((s) => s.setActiveId)
   const setTopicPoolLastOverId = useTopicPoolStore((s) => s.setLastOverId)
 
-  const topics = useTopicPoolStore((s) =>
-    vaultId ? (s.projects[vaultId]?.topics ?? EMPTY_TOPICS) : EMPTY_TOPICS
-  )
+  const topics = useTopicPoolStore(selectProjectTopics(vaultId))
   const loading = useTopicPoolStore((s) =>
     vaultId ? (s.projects[vaultId]?.loading ?? true) : true
   )

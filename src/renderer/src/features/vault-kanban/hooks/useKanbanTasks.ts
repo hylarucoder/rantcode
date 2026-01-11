@@ -217,7 +217,7 @@ export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTas
     if (!taskFilesKey) {
       log.debug('useEffect-noTaskFiles')
       const currentState = useProjectKanbanStore.getState().projects[vaultId]
-      if (!currentState || currentState.tasks.length > 0 || currentState.loading) {
+      if (!currentState || Object.keys(currentState.tasksById).length > 0 || currentState.loading) {
         applyLoadedTasks(vaultId, [], { replaceOrder: true })
         setKanbanLoading(vaultId, false)
       }

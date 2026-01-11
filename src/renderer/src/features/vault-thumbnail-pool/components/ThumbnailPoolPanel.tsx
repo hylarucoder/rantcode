@@ -17,7 +17,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { toast } from 'sonner'
-import { EMPTY_TOPICS, useTopicPoolStore } from '@/features/vault-topic-pool'
+import { useTopicPoolStore, selectProjectTopics } from '@/features/vault-topic-pool'
 import type { Thumbnail, ThumbnailStatus } from '@/features/workspace/types'
 import { ThumbnailGrid } from './ThumbnailGrid'
 import { UploadDialog } from './UploadDialog'
@@ -44,9 +44,7 @@ export function ThumbnailPoolPanel(_props: ThumbnailPoolPanelProps) {
   const uploadMutation = useUploadThumbnailMutation(vaultId)
 
   // 选题 store (用于获取选题列表) - TODO: migrate to Query as well
-  const topics = useTopicPoolStore((s) =>
-    vaultId ? (s.projects[vaultId]?.topics ?? EMPTY_TOPICS) : EMPTY_TOPICS
-  )
+  const topics = useTopicPoolStore(selectProjectTopics(vaultId))
 
   // Local UI state
   const [statusFilter, setStatusFilter] = useState<ThumbnailStatus | 'all'>('all')

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { useProjectKanbanStore } from './kanbanStore'
+import { useProjectKanbanStore, selectProjectTasks } from './kanbanStore'
 import type { Task } from '../types'
 
 const PROJECT_ID = 'project-test'
@@ -29,7 +29,8 @@ describe('useProjectKanbanStore', () => {
       store.ensure(PROJECT_ID)
 
       const project = useProjectKanbanStore.getState().projects[PROJECT_ID]
-      expect(project?.tasks).toEqual([])
+      const tasks = selectProjectTasks(PROJECT_ID)(useProjectKanbanStore.getState())
+      expect(tasks).toEqual([])
       expect(project?.tasksById).toEqual({})
       expect(project?.loading).toBe(true)
       expect(project?.activeId).toBe(null)
@@ -39,12 +40,14 @@ describe('useProjectKanbanStore', () => {
     it('initializes with custom state', () => {
       const store = useProjectKanbanStore.getState()
       store.ensure(PROJECT_ID, () => ({
-        tasks: [mockTask],
+        tasksById: { [mockTask.id]: mockTask },
+        orderByStatus: { backlog: [mockTask.id], todo: [], doing: [], 'in-review': [], done: [], canceled: [] },
         activeId: mockTask.id
       }))
 
       const project = useProjectKanbanStore.getState().projects[PROJECT_ID]
-      expect(project?.tasks).toHaveLength(1)
+      const tasks = selectProjectTasks(PROJECT_ID)(useProjectKanbanStore.getState())
+      expect(tasks).toHaveLength(1)
       expect(project?.activeId).toBe(mockTask.id)
     })
   })
@@ -78,7 +81,8 @@ describe('useProjectKanbanStore', () => {
       store.applyLoadedTasks(PROJECT_ID, loaded)
 
       const project = useProjectKanbanStore.getState().projects[PROJECT_ID]
-      expect(project?.tasks).toHaveLength(2)
+      const tasks = selectProjectTasks(PROJECT_ID)(useProjectKanbanStore.getState())
+      expect(tasks).toHaveLength(2)
       expect(project?.tasksById['task-1']).toEqual(mockTask)
       expect(project?.tasksById['task-2']).toBeDefined()
       expect(project?.orderByStatus?.backlog).toContain('task-1')
@@ -290,14 +294,14 @@ describe('useProjectKanbanStore', () => {
       store.ensure('project-1')
       store.ensure('project-2')
 
-      const tasks1: Task[] = [mockTask]
-      store.applyLoadedTasks('project-1', tasks1)
+      const loadedTasks: Task[] = [mockTask]
+      store.applyLoadedTasks('project-1', loadedTasks)
 
-      const project1 = useProjectKanbanStore.getState().projects['project-1']
-      const project2 = useProjectKanbanStore.getState().projects['project-2']
+      const project1Tasks = selectProjectTasks('project-1')(useProjectKanbanStore.getState())
+      const project2Tasks = selectProjectTasks('project-2')(useProjectKanbanStore.getState())
 
-      expect(project1?.tasks).toHaveLength(1)
-      expect(project2?.tasks).toHaveLength(0)
+      expect(project1Tasks).toHaveLength(1)
+      expect(project2Tasks).toHaveLength(0)
     })
 
     it('does not affect other projects when moving tasks', () => {

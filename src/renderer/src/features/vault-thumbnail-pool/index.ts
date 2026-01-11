@@ -5,7 +5,7 @@ export { ThumbnailGrid } from './components/ThumbnailGrid'
 export { ThumbnailCard } from './components/ThumbnailCard'
 export { UploadDialog } from './components/UploadDialog'
 
-// TanStack Query hooks (preferred)
+// TanStack Query hooks (source of truth)
 export {
   useThumbnailsQuery,
   useUploadThumbnailMutation,
@@ -14,6 +14,3 @@ export {
   thumbnailKeys
 } from './hooks'
 
-// Legacy Zustand store (kept for backward compatibility)
-export { useThumbnailPoolStore } from './state/thumbnailPoolStore'
-export { EMPTY_THUMBNAILS } from './state/thumbnailPoolStore'
