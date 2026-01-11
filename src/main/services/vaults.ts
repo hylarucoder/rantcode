@@ -164,9 +164,7 @@ async function ensureOrCreateDirectory(dirPath: string): Promise<void> {
 }
 
 export async function resolveVaultRoot(vaultId: string): Promise<string> {
-  console.log('[VAULTS] resolveVaultRoot 调用:', { vaultId })
   const existing = await resolveVaultById(vaultId)
-  console.log('[VAULTS] 通过 vaultId 找到 vault:', existing)
   if (!existing) {
     throw new Error(`Vault ${vaultId} not found`)
   }

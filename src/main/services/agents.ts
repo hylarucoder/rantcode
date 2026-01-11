@@ -1,50 +1,20 @@
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
 import * as os from 'node:os'
-import * as yaml from 'js-yaml'
 import type { AgentInfo } from '@shared/orpc/schemas'
+import { parseFrontmatter, parseStringList } from './utils/frontmatter'
+import { loggerService } from './loggerService'
 
 const USER_AGENTS_DIR = path.join(os.homedir(), '.claude', 'agents')
+const log = loggerService.child('agents')
 
-/**
- * Parse frontmatter from agent markdown content
- */
-function parseAgentFrontmatter(content: string) {
-  const frontmatterMatch = content.match(/^---\s*\n([\s\S]*?)\n---/)
-  if (!frontmatterMatch) {
-    return null
-  }
-
-  try {
-    const frontmatter = yaml.load(frontmatterMatch[1]) as any
-    return frontmatter
-  } catch {
-    return null
-  }
-}
-
-/**
- * Parse tools field from frontmatter (comma-separated string or array)
- */
-function parseTools(tools: any): string[] | undefined {
-  if (!tools) return undefined
-  if (Array.isArray(tools)) return tools
-  if (typeof tools === 'string') {
-    return tools.split(',').map(t => t.trim()).filter(Boolean)
-  }
-  return undefined
-}
-
-/**
- * Parse skills field from frontmatter (comma-separated string or array)
- */
-function parseSkills(skills: any): string[] | undefined {
-  if (!skills) return undefined
-  if (Array.isArray(skills)) return skills
-  if (typeof skills === 'string') {
-    return skills.split(',').map(s => s.trim()).filter(Boolean)
-  }
-  return undefined
+interface AgentFrontmatter {
+  name?: string
+  description?: string
+  model?: string
+  tools?: string | string[]
+  permissionMode?: string
+  skills?: string | string[]
 }
 
 /**
@@ -55,53 +25,50 @@ async function readAgentsFromDir(dir: string, scope: 'project' | 'user'): Promis
 
   try {
     const entries = await fs.readdir(dir, { withFileTypes: true })
-    console.log(`[AgentsService] Reading ${scope} agents from ${dir}:`, entries.length, 'entries')
+    log.debug('reading agents', { scope, dir, count: entries.length })
 
     for (const entry of entries) {
       // Only process .md files, skip hidden files
       if (!entry.isFile() || entry.name.startsWith('.') || !entry.name.endsWith('.md')) {
-        console.log(`[AgentsService] Skipping entry:`, entry.name)
         continue
       }
 
       const agentPath = path.join(dir, entry.name)
       try {
         const content = await fs.readFile(agentPath, 'utf-8')
-        const frontmatter = parseAgentFrontmatter(content)
+        const { data, body } = parseFrontmatter<AgentFrontmatter>(content)
 
-        if (!frontmatter) {
-          console.log(`[AgentsService] No frontmatter found in:`, entry.name)
+        if (!data) {
+          log.debug('no frontmatter found', { file: entry.name })
           continue
         }
 
-        if (!frontmatter.name) {
-          console.log(`[AgentsService] No name in frontmatter for:`, entry.name)
+        if (!data.name) {
+          log.debug('no name in frontmatter', { file: entry.name })
           continue
         }
-
-        const systemPrompt = content.replace(/^---\s*\n[\s\S]*?\n---\s*\n/, '')
 
         agents.push({
           id: entry.name.replace(/\.md$/, ''),
-          name: frontmatter.name,
-          description: frontmatter.description || '',
+          name: data.name,
+          description: data.description || '',
           scope,
           config: {
-            model: frontmatter.model,
-            tools: parseTools(frontmatter.tools),
-            permissionMode: frontmatter.permissionMode,
-            skills: parseSkills(frontmatter.skills)
+            model: data.model,
+            tools: parseStringList(data.tools),
+            permissionMode: data.permissionMode,
+            skills: parseStringList(data.skills)
           },
-          systemPrompt,
+          systemPrompt: body,
           content
         })
-        console.log(`[AgentsService] Loaded agent:`, frontmatter.name, `(${entry.name})`)
+        log.debug('loaded agent', { name: data.name, file: entry.name })
       } catch (err) {
-        console.error(`[AgentsService] Error reading ${entry.name}:`, err)
+        log.error('error reading agent', { file: entry.name, error: (err as Error).message })
       }
     }
-  } catch (err) {
-    console.log(`[AgentsService] Directory ${dir} does not exist or cannot be read`)
+  } catch {
+    log.debug('directory not readable', { dir })
   }
 
   return agents
@@ -115,16 +82,14 @@ export class AgentsService {
    */
   setProjectDir(projectDir: string) {
     this.projectAgentsDir = path.join(projectDir, '.claude', 'agents')
-    console.log('[AgentsService] Project agents dir set to:', this.projectAgentsDir)
+    log.debug('project agents dir set', { dir: this.projectAgentsDir })
   }
 
   /**
    * List all agents from project and user directories
    */
   async list(): Promise<AgentInfo[]> {
-    console.log('[AgentsService] Listing agents...')
-    console.log('[AgentsService] User agents dir:', USER_AGENTS_DIR)
-    console.log('[AgentsService] Project agents dir:', this.projectAgentsDir)
+    log.debug('listing agents', { userDir: USER_AGENTS_DIR, projectDir: this.projectAgentsDir })
     const agents: AgentInfo[] = []
 
     // Load user agents

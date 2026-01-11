@@ -82,6 +82,24 @@ export class WindowService {
     win.webContents.on('dom-ready', apply)
   }
 
+  private applyVibrancy(win: BrowserWindow, logLabel: string): void {
+    const vib = this.appearance.vibrancy
+    if (!vib) return
+
+    try {
+      const vibrancyConfig = getVibrancyConfig(vib)
+      if (vibrancyConfig.supported) {
+        if (isMacOS()) {
+          win.setVibrancy(vibrancyConfig.type as Parameters<BrowserWindow['setVibrancy']>[0])
+        } else {
+          ;(win as BrowserWindowWithExtendedVibrancy).setVibrancy(vibrancyConfig.type)
+        }
+      }
+    } catch (err) {
+      log.warn(`${logLabel}-set-vibrancy-failed`, { error: err, vib })
+    }
+  }
+
   getMainWindow(): BrowserWindow | null {
     return this.mainWindow
   }
@@ -149,20 +167,7 @@ export class WindowService {
       }
     })
 
-    if (vib) {
-      try {
-        const vibrancyConfig = getVibrancyConfig(vib)
-        if (vibrancyConfig.supported) {
-          if (isMacOS()) {
-            win.setVibrancy(vibrancyConfig.type as Parameters<BrowserWindow['setVibrancy']>[0])
-          } else {
-            ;(win as BrowserWindowWithExtendedVibrancy).setVibrancy(vibrancyConfig.type)
-          }
-        }
-      } catch (err) {
-        log.warn('set-vibrancy-failed', { error: err, vib })
-      }
-    }
+    this.applyVibrancy(win, 'main-window')
 
     state.manage(win)
 
@@ -230,20 +235,7 @@ export class WindowService {
       }
     })
 
-    if (vib) {
-      try {
-        const vibrancyConfig = getVibrancyConfig(vib)
-        if (vibrancyConfig.supported) {
-          if (isMacOS()) {
-            win.setVibrancy(vibrancyConfig.type as Parameters<BrowserWindow['setVibrancy']>[0])
-          } else {
-            ;(win as BrowserWindowWithExtendedVibrancy).setVibrancy(vibrancyConfig.type)
-          }
-        }
-      } catch (err) {
-        log.warn('mini-window-set-vibrancy-failed', { error: err, vib })
-      }
-    }
+    this.applyVibrancy(win, 'mini-window')
 
     state.manage(win)
 
@@ -306,20 +298,7 @@ export class WindowService {
       }
     })
 
-    if (vib) {
-      try {
-        const vibrancyConfig = getVibrancyConfig(vib)
-        if (vibrancyConfig.supported) {
-          if (isMacOS()) {
-            win.setVibrancy(vibrancyConfig.type as Parameters<BrowserWindow['setVibrancy']>[0])
-          } else {
-            ;(win as BrowserWindowWithExtendedVibrancy).setVibrancy(vibrancyConfig.type)
-          }
-        }
-      } catch (err) {
-        log.warn('child-window-set-vibrancy-failed', { error: err, vib })
-      }
-    }
+    this.applyVibrancy(win, 'child-window')
 
     state.manage(win)
 
