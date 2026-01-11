@@ -1,121 +1,104 @@
 /**
  * Hook for fetching creator statistics from PARA directories
+ *
+ * Uses TanStack Query for automatic caching and refetching.
  */
 
-import { useEffect, useState, useCallback } from 'react'
-import { useFsTreeQuery } from '@/features/docs/api/hooks'
+import { useQuery } from '@tanstack/react-query'
 import { fetchFile } from '@/features/docs/api/fs'
 import type { FsTreeNode } from '@/types'
 import type { CreatorStats } from '../types/para'
-import { getParaStructure, isThisWeek } from '@/features/vault-dashboard/utils/paraScanner'
+import { isThisWeek, getParaStructure } from '@/features/vault-dashboard/utils/paraScanner'
 import { parseFrontmatter } from '@/features/workspace/utils/frontmatterParser'
 import { collectMarkdownFiles, findNodeByPath } from '@/features/workspace/utils/fileTreeUtils'
 import { FS_BASE_KEYS } from '@shared/constants'
-import { useActiveVaultIdOptional } from '@/app/hooks/useActiveVault'
+import { useParaTreeQuery } from './useParaTreeQuery'
 
-export function useCreatorStats(vaultIdOverride?: string) {
-  const activeVaultId = useActiveVaultIdOptional()
-  const vaultId = vaultIdOverride ?? activeVaultId
+async function fetchCreatorStats(
+  vaultId: string,
+  tree: FsTreeNode,
+  paraStructure: ReturnType<typeof getParaStructure>
+): Promise<CreatorStats> {
+  // Helper to process a directory with a specific check
+  const processDirectory = async (
+    dirInfo: { path: string } | null,
+    checkFn: (content: string) => boolean
+  ) => {
+    if (!dirInfo) return 0
 
-  const [stats, setStats] = useState<CreatorStats | null>(null)
-  const [loading, setLoading] = useState(true)
+    const dirNode = findNodeByPath(tree, dirInfo.path)
+    if (!dirNode) return 0
 
-  // Get the file tree from vault root (base=FS_BASE_KEYS.VAULT_ROOT means vault root)
-  const treeQuery = useFsTreeQuery({
-    base: FS_BASE_KEYS.VAULT_ROOT,
-    depth: 3,
-    vaultId,
-    enabled: !!vaultId
+    const files = collectMarkdownFiles(dirNode)
+    let count = 0
+
+    for (const file of files) {
+      try {
+        const { content } = await fetchFile({
+          base: FS_BASE_KEYS.VAULT_ROOT,
+          path: file.path,
+          vaultId
+        })
+        if (checkFn(content)) {
+          count++
+        }
+      } catch {
+        // Skip files that can't be read
+      }
+    }
+
+    return count
+  }
+
+  // Scan Projects for in-progress
+  const inProgress = await processDirectory(paraStructure.project, (content) => {
+    const fm = parseFrontmatter(content)
+    return fm.status === 'in-progress'
   })
 
-  const loadStats = useCallback(async () => {
-    if (!vaultId || !treeQuery.data) {
-      setStats(null)
-      setLoading(false)
-      return
-    }
+  // Scan Resources for pending materials
+  const pendingMaterials = await processDirectory(paraStructure.resource, (content) => {
+    const fm = parseFrontmatter(content)
+    return fm.status === 'raw' || !fm.status
+  })
 
-    setLoading(true)
-    const tree = treeQuery.data as FsTreeNode
-    const paraStructure = getParaStructure(tree)
+  // Scan Archives for this week's published
+  const publishedThisWeek = await processDirectory(paraStructure.archive, (content) => {
+    const fm = parseFrontmatter(content)
+    return isThisWeek(fm.updated as string) || isThisWeek(fm.published_at as string)
+  })
 
-    // Initialize counters
-    let publishedThisWeek = 0
-    let inProgress = 0
-    let pendingMaterials = 0
-    let topicPoolSize = 0
+  // Scan Inbox for topic ideas
+  const topicPoolSize = await processDirectory(paraStructure.inbox, (content) => {
+    const fm = parseFrontmatter(content)
+    const tags = fm.tags as string[] | undefined
+    const hasTopicIdeaTag = tags?.some((tag) => tag.toLowerCase().includes('topic-idea'))
+    const hasTopicIdeaInContent = content.toLowerCase().includes('#topic-idea')
+    return hasTopicIdeaTag || hasTopicIdeaInContent
+  })
 
-    // Helper to process a directory with a specific check
-    const processDirectory = async (
-      dirInfo: { path: string } | null,
-      checkFn: (content: string) => boolean
-    ) => {
-      if (!dirInfo) return 0
+  return {
+    publishedThisWeek,
+    inProgress,
+    pendingMaterials,
+    topicPoolSize,
+    lastUpdated: new Date().toISOString()
+  }
+}
 
-      const dirNode = findNodeByPath(tree, dirInfo.path)
-      if (!dirNode) return 0
+export function useCreatorStats(vaultIdOverride?: string) {
+  const { vaultId, tree, paraStructure } = useParaTreeQuery({ vaultIdOverride })
 
-      const files = collectMarkdownFiles(dirNode)
-      let count = 0
+  const query = useQuery({
+    queryKey: ['creatorStats', vaultId],
+    queryFn: () => fetchCreatorStats(vaultId!, tree!, paraStructure!),
+    enabled: !!vaultId && !!tree && !!paraStructure,
+    staleTime: 30_000
+  })
 
-      for (const file of files) {
-        try {
-          const { content } = await fetchFile({
-            base: FS_BASE_KEYS.VAULT_ROOT,
-            path: file.path,
-            vaultId
-          })
-          if (checkFn(content)) {
-            count++
-          }
-        } catch {
-          // Skip files that can't be read
-        }
-      }
-
-      return count
-    }
-
-    // Scan Projects for in-progress
-    inProgress = await processDirectory(paraStructure.project, (content) => {
-      const fm = parseFrontmatter(content)
-      return fm.status === 'in-progress'
-    })
-
-    // Scan Resources for pending materials
-    pendingMaterials = await processDirectory(paraStructure.resource, (content) => {
-      const fm = parseFrontmatter(content)
-      return fm.status === 'raw' || !fm.status
-    })
-
-    // Scan Archives for this week's published
-    publishedThisWeek = await processDirectory(paraStructure.archive, (content) => {
-      const fm = parseFrontmatter(content)
-      return isThisWeek(fm.updated as string) || isThisWeek(fm.published_at as string)
-    })
-
-    // Scan Inbox for topic ideas
-    topicPoolSize = await processDirectory(paraStructure.inbox, (content) => {
-      const fm = parseFrontmatter(content)
-      const tags = fm.tags as string[] | undefined
-      const hasTopicIdeaTag = tags?.some((tag) => tag.toLowerCase().includes('topic-idea'))
-      const hasTopicIdeaInContent = content.toLowerCase().includes('#topic-idea')
-      return hasTopicIdeaTag || hasTopicIdeaInContent
-    })
-
-    setStats({
-      publishedThisWeek,
-      inProgress,
-      pendingMaterials,
-      topicPoolSize,
-      lastUpdated: new Date().toISOString()
-    })
-    setLoading(false)
-  }, [vaultId, treeQuery.data])
-
-  useEffect(() => {
-    void loadStats()
-  }, [loadStats])
-
-  return { data: stats, loading, refresh: loadStats }
+  return {
+    data: query.data ?? null,
+    loading: query.isLoading,
+    refresh: query.refetch
+  }
 }

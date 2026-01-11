@@ -12,6 +12,8 @@ import { SkillsPanel } from '@/features/vault-skills'
 import { AgentsPanel } from '@/features/vault-agents'
 import { McpPanel } from '@/features/vault-mcp'
 import { CommandsPanel } from '@/features/vault-commands'
+import { PlaybooksPanel } from '@/features/vault-playbooks'
+import { ProjectsPanel } from '@/features/vault-projects'
 import { RightPanel } from '@/features/workspace/components/RightPanel'
 import { ActivityBar } from '@/features/workspace/components/ActivityBar'
 import { ProjectSettingsPanel } from '@/features/workspace/components/ProjectSettingsPanel'
@@ -118,7 +120,19 @@ export function WorkspaceLayout({
       <div className="flex h-full min-h-0">
         <ActivityBar activeView={activeView} onViewChange={setActiveView} />
         <div className="flex-1 overflow-hidden">
-          <DashboardPanel onOpenInDocs={handleOpenInDocs} />
+          <DashboardPanel onOpenInDocs={handleOpenInDocs} onNavigateToProjects={() => setActiveView('projects')} />
+        </div>
+      </div>
+    )
+  }
+
+  // 项目视图是全屏的
+  if (activeView === 'projects') {
+    return (
+      <div className="flex h-full min-h-0">
+        <ActivityBar activeView={activeView} onViewChange={setActiveView} />
+        <div className="flex-1 overflow-hidden">
+          <ProjectsPanel />
         </div>
       </div>
     )
@@ -239,6 +253,18 @@ export function WorkspaceLayout({
         <ActivityBar activeView={activeView} onViewChange={setActiveView} />
         <div className="flex-1 overflow-hidden">
           <CommandsPanel />
+        </div>
+      </div>
+    )
+  }
+
+  // Playbooks 视图是全屏的
+  if (activeView === 'playbooks') {
+    return (
+      <div className="flex h-full min-h-0">
+        <ActivityBar activeView={activeView} onViewChange={setActiveView} />
+        <div className="flex-1 overflow-hidden">
+          <PlaybooksPanel />
         </div>
       </div>
     )

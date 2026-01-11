@@ -5,6 +5,7 @@
  */
 
 import { useState } from 'react'
+import { PanelGroup, Panel, PanelResizeHandle } from 'react-resizable-panels'
 import { useQuery } from '@tanstack/react-query'
 import { Plug, ChevronRight, Folder, Home, Terminal, Globe, Check, X, Loader2 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
@@ -220,9 +221,9 @@ export function McpPanel() {
   const userServers = servers.filter(s => s.scope === 'user')
 
   return (
-    <div className="flex h-full overflow-hidden bg-gradient-to-br from-background via-background to-muted/20">
+    <PanelGroup direction="horizontal" className="h-full bg-gradient-to-br from-background via-background to-muted/20">
       {/* Left: Servers list */}
-      <div className="flex w-80 shrink-0 flex-col border-r border-border/50">
+      <Panel defaultSize={30} minSize={20} className="flex flex-col border-r border-border/50">
         <div className="flex h-14 items-center gap-3 border-b border-border/50 px-6 bg-background/30 backdrop-blur-sm">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
             <Plug className="h-4 w-4 text-primary" />
@@ -285,10 +286,12 @@ export function McpPanel() {
             </div>
           )}
         </ScrollArea>
-      </div>
+      </Panel>
+
+      <PanelResizeHandle className="w-px bg-border/70 hover:bg-primary/50 data-[resize-handle-active]:bg-primary" />
 
       {/* Right: Server preview */}
-      <div className="flex-1">
+      <Panel defaultSize={70} minSize={40}>
         {selectedServer ? (
           <McpServerPreview server={selectedServer} />
         ) : (
@@ -297,7 +300,7 @@ export function McpPanel() {
             <p className="text-sm">Select an MCP server to view details</p>
           </div>
         )}
-      </div>
-    </div>
+      </Panel>
+    </PanelGroup>
   )
 }

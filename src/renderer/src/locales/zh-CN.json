@@ -98,6 +98,7 @@
     },
     "composer": {
       "placeholder": "描述你想要完成的任务…",
+      "placeholder_with_skill": "输入你的请求，将使用 {{skill}} 处理…",
       "selectRunner": "选择执行器",
       "sendHint": "发送",
       "send": "发送",

@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react'
 import {
+  AlertTriangle,
   CalendarClock,
   ChevronDown,
   ChevronRight,
@@ -15,6 +16,7 @@ import {
   Terminal
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { TerminalBlock } from '@/components/ui/terminal-block'
 import { type TraceEvent, type ToolCallData, type TodoItem } from '@/lib/logParsers'
 import { humanizeDuration } from '@shared/utils/humanize'
 
@@ -49,6 +51,28 @@ function Badge({ children, className = '' }: { children: string; className?: str
       {children}
     </span>
   )
+}
+
+/** 解析和渲染工具错误内容 */
+function ToolErrorContent({ text }: { text: string }) {
+  // 检测 <tool_use_error>...</tool_use_error> 格式
+  const errorMatch = text.match(/<tool_use_error>([\s\S]*?)<\/tool_use_error>/)
+
+  if (errorMatch) {
+    const errorMessage = errorMatch[1].trim()
+    return (
+      <div className="flex items-start gap-2 rounded-md border border-red-500/50 bg-red-950/30 px-2.5 py-2">
+        <AlertTriangle className="h-4 w-4 flex-shrink-0 text-red-400 mt-0.5" />
+        <div className="min-w-0 flex-1">
+          <div className="text-[11px] font-medium text-red-400 mb-0.5">Tool Error</div>
+          <div className="text-[12px] text-red-300 leading-relaxed">{errorMessage}</div>
+        </div>
+      </div>
+    )
+  }
+
+  // 如果不是错误格式，使用默认的可折叠文本
+  return <CollapsibleText text={text} />
 }
 
 /** 渲染 TodoWrite 工具的结构化数据 */
@@ -233,23 +257,22 @@ export function TraceEventItem({ ev, useHumanizeDuration = false }: { ev: TraceE
       )
     case 'exec_call':
       return (
-        <div className="mb-1 rounded-md border border-border/60 bg-muted/10 p-1.5">
-          <div className="mb-0.5 flex items-center gap-2 text-[11px] text-muted-foreground">
-            <Terminal className="h-3 w-3" />
-            <span>exec</span>
-            {ev.workdir && <span className="truncate">in {ev.workdir}</span>}
-          </div>
-          <div className="truncate font-mono text-[11px]">{ev.command}</div>
+        <div className="mb-1">
+          <TerminalBlock
+            command={ev.command}
+            content=""
+            showCopy={false}
+          />
+          {ev.workdir && (
+            <div className="mt-0.5 text-[10px] text-muted-foreground truncate">
+              in {ev.workdir}
+            </div>
+          )}
         </div>
       )
     case 'exec_result':
       return (
-        <div
-          className={cn(
-            'mb-1 rounded-md border p-1.5',
-            ev.ok ? 'border-emerald-500/40' : 'border-red-500/40'
-          )}
-        >
+        <div className="mb-1">
           <div className="mb-0.5 flex items-center gap-1 text-[11px]">
             <Badge className={ev.ok ? 'bg-emerald-500/20' : 'bg-red-500/20'}>
               {ev.ok ? 'OK' : 'FAIL'}
@@ -258,7 +281,16 @@ export function TraceEventItem({ ev, useHumanizeDuration = false }: { ev: TraceE
               <span className="text-muted-foreground">{formatDuration(ev.durationMs)}</span>
             )}
           </div>
-          {ev.text && <CollapsibleText text={ev.text} />}
+          {ev.text && (
+            <TerminalBlock
+              content={ev.text}
+              maxHeight={200}
+              className={cn(
+                'mt-1',
+                !ev.ok && 'border-red-500/40'
+              )}
+            />
+          )}
         </div>
       )
     case 'tool_call':
@@ -272,25 +304,35 @@ export function TraceEventItem({ ev, useHumanizeDuration = false }: { ev: TraceE
           {ev.argsText && <CollapsibleToolArgs argsText={ev.argsText} data={ev.data} />}
         </div>
       )
-    case 'tool_result':
+    case 'tool_result': {
+      // 检测内容是否包含 <tool_use_error>，用于覆盖 ev.ok 的显示逻辑
+      const hasToolError = ev.text?.includes('<tool_use_error>')
+      const isActuallyOk = ev.ok && !hasToolError
+      // 只有 exit code 失败才显示 Badge（tool_use_error 已有专门的错误渲染）
+      const showExitBadge = !ev.ok && !hasToolError
       return (
         <div
           className={cn(
-            'mb-1 rounded-md border p-1.5',
-            ev.ok ? 'border-emerald-500/40' : 'border-red-500/40'
+            'mb-1',
+            // tool_use_error 有自己的样式，不需要外层边框
+            !hasToolError && 'rounded-md border p-1.5',
+            !hasToolError && (isActuallyOk ? 'border-emerald-500/40' : 'border-red-500/40')
           )}
         >
-          <div className="mb-0.5 flex items-center gap-1 text-[11px]">
-            <Badge className={ev.ok ? 'bg-emerald-500/20' : 'bg-red-500/20'}>
-              {ev.ok ? 'OK' : `Exit ${ev.code ?? '?'}`}
-            </Badge>
-            {typeof ev.durationMs === 'number' && (
-              <span className="text-muted-foreground">{formatDuration(ev.durationMs)}</span>
-            )}
-          </div>
-          {ev.text && <CollapsibleText text={ev.text} />}
+          {showExitBadge && (
+            <div className="mb-0.5 flex items-center gap-1 text-[11px]">
+              <Badge className="bg-red-500/20">
+                {`Exit ${ev.code ?? '?'}`}
+              </Badge>
+              {typeof ev.durationMs === 'number' && (
+                <span className="text-muted-foreground">{formatDuration(ev.durationMs)}</span>
+              )}
+            </div>
+          )}
+          {ev.text && <ToolErrorContent text={ev.text} />}
         </div>
       )
+    }
     case 'patch':
       return (
         <div className="mb-1 rounded-md border border-sky-500/40 p-1.5">

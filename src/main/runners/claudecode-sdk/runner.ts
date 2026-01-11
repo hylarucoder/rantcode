@@ -4,7 +4,13 @@
  * 基于官方 @anthropic-ai/claude-agent-sdk 的实现
  * 相比 CLI spawn 方式，提供更好的类型安全和更丰富的功能
  */
-import { query, type Options, type SDKMessage } from '@anthropic-ai/claude-agent-sdk'
+import {
+  query,
+  type Options,
+  type SDKMessage,
+  type HookCallback,
+  type PreToolUseHookInput
+} from '@anthropic-ai/claude-agent-sdk'
 import { randomUUID } from 'node:crypto'
 import type { RunnerRunOptions } from '@shared/types/webui'
 import { notifyCodex } from '../../notifyBridge'
@@ -29,28 +35,23 @@ const runningQueries = new Map<
 >()
 
 /**
- * 从 SDK 消息中提取文本内容
+ * 工具调用审计日志钩子
+ * 记录所有 PreToolUse 事件，方便调试和追踪
  */
-function extractTextFromSDKMessage(message: SDKMessage): string | null {
-  // assistant 消息
-  if (message.type === 'assistant' && 'message' in message) {
-    const content = message.message?.content
-    if (Array.isArray(content)) {
-      const textParts = content
-        .filter((c): c is { type: 'text'; text: string } => c.type === 'text' && 'text' in c)
-        .map((c) => c.text)
-      if (textParts.length > 0) {
-        return textParts.join('\n')
-      }
-    }
+const auditLogger: HookCallback = async (input, _toolUseId, { signal: _signal }) => {
+  if (input.hook_event_name === 'PreToolUse') {
+    const preInput = input as PreToolUseHookInput
+    const toolInput = preInput.tool_input as { command?: string; content?: string } | undefined
+    const inputSummary = toolInput?.command
+      ? `command: ${toolInput.command.slice(0, 100)}`
+      : toolInput?.content
+        ? `content: ${toolInput.content.slice(0, 50)}...`
+        : ''
+    console.log(
+      `[rantnote][audit] ${new Date().toISOString()} - Tool: ${preInput.tool_name}${inputSummary ? ` | ${inputSummary}` : ''}`
+    )
   }
-
-  // result 消息
-  if (message.type === 'result' && 'result' in message) {
-    return message.result as string
-  }
-
-  return null
+  return {} // 允许操作继续
 }
 
 /**
@@ -179,12 +180,28 @@ async function buildSDKOptions(
     // 如果找不到，让 SDK 使用默认路径
   }
 
+  // 获取模型配置（从 CLAUDE_VENDOR_CONFIGS 读取）
+  let modelPrimary: string | undefined
+  const vendorKey = runnerConfig.tokenEnvKey as keyof typeof CLAUDE_VENDOR_CONFIGS | undefined
+  if (vendorKey && vendorKey in CLAUDE_VENDOR_CONFIGS) {
+    modelPrimary = CLAUDE_VENDOR_CONFIGS[vendorKey].models.primary
+    console.log(`[rantnote][${runner}] Using model: ${modelPrimary}`)
+  }
+
   const options: Options = {
     cwd: repoRoot,
     env,
     pathToClaudeCodeExecutable,
     permissionMode: 'bypassPermissions', // 等同于 --dangerously-skip-permissions
-    includePartialMessages: true // 启用流式部分消息
+    includePartialMessages: true, // 启用流式部分消息
+    maxTurns: 250, // 允许更长的对话回合
+    settingSources: ['user', 'project'], // 从文件系统加载 Skills（~/.claude 和 .claude）
+    // 模型配置（直接传给 SDK，而非通过环境变量）
+    ...(modelPrimary && { model: modelPrimary }),
+    // 工具调用审计钩子
+    hooks: {
+      PreToolUse: [{ hooks: [auditLogger] }]
+    }
   }
 
   // 如果有 contextId，恢复会话
@@ -202,40 +219,117 @@ function processSDKMessage(
   message: SDKMessage,
   contextIdRef: { current: string | undefined }
 ): void {
-  // 提取 session_id 作为 contextId
-  if ('session_id' in message && message.session_id && !contextIdRef.current) {
-    contextIdRef.current = message.session_id as string
-    dispatchEvent(targetId, {
-      type: 'context',
-      traceId,
-      contextId: contextIdRef.current
-    })
-  }
+  // ======== 1. system 消息 (init) ========
+  if (message.type === 'system') {
+    // 提取 session_id 作为 contextId
+    if ('session_id' in message && message.session_id && !contextIdRef.current) {
+      contextIdRef.current = message.session_id as string
+      dispatchEvent(targetId, {
+        type: 'context',
+        traceId,
+        contextId: contextIdRef.current
+      })
+    }
 
-  // 提取文本内容
-  const extractedText = extractTextFromSDKMessage(message)
-  if (extractedText) {
-    dispatchEvent(targetId, {
-      type: 'text',
-      traceId,
-      text: extractedText,
-      delta: false
-    })
-  }
-
-  // 发送原始消息用于调试
-  const messageType = message.type as 'init' | 'assistant' | 'result' | 'user' | 'system' | string
-  if (['init', 'assistant', 'result', 'user', 'system'].includes(messageType)) {
+    // 发送 system 消息（包含 tools 等初始化信息）
+    const subtype = 'subtype' in message ? (message.subtype as string) : undefined
     dispatchEvent(targetId, {
       type: 'claude_message',
       traceId,
-      messageType: messageType as 'init' | 'assistant' | 'result' | 'user' | 'system',
-      content: extractedText || undefined,
+      messageType: 'system',
+      content: subtype === 'init' ? `Session initialized` : undefined,
+      raw: message
+    })
+    return
+  }
+
+  // ======== 2. assistant 消息 ========
+  if (message.type === 'assistant' && 'message' in message) {
+    const content = (message.message as { content?: unknown[] })?.content
+    if (Array.isArray(content)) {
+      // 提取文本内容
+      const textParts: string[] = []
+      const toolCalls: string[] = []
+
+      for (const block of content) {
+        if (typeof block === 'object' && block !== null) {
+          // 文本块
+          if ('text' in block && typeof (block as { text?: string }).text === 'string') {
+            textParts.push((block as { text: string }).text)
+          }
+          // 工具调用块
+          if ('name' in block && typeof (block as { name?: string }).name === 'string') {
+            toolCalls.push((block as { name: string }).name)
+          }
+        }
+      }
+
+      // 发送文本事件
+      if (textParts.length > 0) {
+        dispatchEvent(targetId, {
+          type: 'text',
+          traceId,
+          text: textParts.join('\n'),
+          delta: false
+        })
+      }
+
+      // 发送 assistant 消息（包含 tool_calls 信息）
+      dispatchEvent(targetId, {
+        type: 'claude_message',
+        traceId,
+        messageType: 'assistant',
+        content: textParts.length > 0 ? textParts.join('\n') : undefined,
+        raw: message
+      })
+    }
+    return
+  }
+
+  // ======== 3. result 消息 ========
+  if (message.type === 'result') {
+    const resultText = 'result' in message ? (message.result as string) : undefined
+    const subtype = 'subtype' in message ? (message.subtype as string) : undefined
+    const totalCost = 'total_cost_usd' in message ? (message.total_cost_usd as number) : undefined
+
+    // 发送文本事件（如果有 result 内容）
+    if (resultText) {
+      dispatchEvent(targetId, {
+        type: 'text',
+        traceId,
+        text: resultText,
+        delta: false
+      })
+    }
+
+    // 发送 result 消息（包含 subtype 和 cost）
+    dispatchEvent(targetId, {
+      type: 'claude_message',
+      traceId,
+      messageType: 'result',
+      content: resultText || (subtype === 'success' ? 'Completed successfully' : `Status: ${subtype}`),
+      raw: message
+    })
+
+    // 日志中记录费用信息
+    if (totalCost !== undefined) {
+      console.log(`[rantnote] Result cost: $${totalCost.toFixed(4)} USD`)
+    }
+    return
+  }
+
+  // ======== 4. 其他消息类型（user 等） ========
+  const messageType = message.type as 'init' | 'assistant' | 'result' | 'user' | 'system' | string
+  if (['init', 'user'].includes(messageType)) {
+    dispatchEvent(targetId, {
+      type: 'claude_message',
+      traceId,
+      messageType: messageType as 'init' | 'user',
       raw: message
     })
   }
 
-  // 发送日志事件
+  // 发送日志事件（所有消息都记录）
   dispatchEvent(targetId, {
     type: 'log',
     traceId,

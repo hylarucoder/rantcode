@@ -6,6 +6,7 @@
  */
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
+import { PanelGroup, Panel, PanelResizeHandle } from 'react-resizable-panels'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -174,9 +175,9 @@ export function GitPanel(_props: GitPanelProps) {
       </div>
 
       {/* Content */}
-      <div className="flex min-h-0 flex-1">
+      <PanelGroup direction="horizontal" className="min-h-0 flex-1">
         {/* File list */}
-        <div className="w-72 shrink-0 border-r border-border/50 bg-card/20">
+        <Panel defaultSize={30} minSize={20} className="border-r border-border/50 bg-card/20">
           <ScrollArea className="h-full">
             <div className="p-3">
               {status?.files.length === 0 ? (
@@ -215,10 +216,12 @@ export function GitPanel(_props: GitPanelProps) {
               )}
             </div>
           </ScrollArea>
-        </div>
+        </Panel>
+
+        <PanelResizeHandle className="w-px bg-border/70 hover:bg-primary/50 data-[resize-handle-active]:bg-primary" />
 
         {/* Diff view */}
-        <div className="min-w-0 flex-1 bg-background/30">
+        <Panel defaultSize={70} minSize={40} className="bg-background/30">
           {selectedFile && diff ? (
             <DiffView
               diff={diff}
@@ -240,8 +243,8 @@ export function GitPanel(_props: GitPanelProps) {
               <p className="text-sm">{t('workspace.git.selectFile')}</p>
             </div>
           )}
-        </div>
-      </div>
+        </Panel>
+      </PanelGroup>
     </div>
   )
 }

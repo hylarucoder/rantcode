@@ -27,61 +27,10 @@ import { playAudioFx } from '@/lib/audioFx'
 import { toast } from 'sonner'
 import { getPresetAgent, buildAgentPrompt } from '@shared/agents'
 import { useClaudeTokensQuery } from '@/features/settings/api/runnersHooks'
+import { getTokenKeyForRunner, getSettingsRouteForRunner, getMessageTimestamp } from './utils/runnerUtils'
 import type { Message, Session } from '@/features/workspace/types'
 import type { RunnerEvent, RunnerRunOptions } from '@shared/types/webui'
-import type { Runner } from '@shared/runners'
 
-/**
- * 获取 runner 对应的 token key
- * 返回 null 表示该 runner 不需要检查 token
- */
-function getTokenKeyForRunner(runner: Runner): 'official' | 'kimi' | 'glm' | 'minimax' | null {
-  switch (runner) {
-    case 'claude-code-glm':
-      return 'glm'
-    case 'claude-code-kimi':
-    case 'kimi-cli':
-      return 'kimi'
-    case 'claude-code-minimax':
-      return 'minimax'
-    case 'claude-code':
-      return 'official'
-    case 'codex':
-      return null
-    default:
-      return null
-  }
-}
-
-/** 获取 runner 对应的设置页面路由参数 */
-function getSettingsRouteForRunner(runner: Runner): string {
-  switch (runner) {
-    case 'claude-code-glm':
-      return '/settings?agents=glm'
-    case 'claude-code-kimi':
-    case 'kimi-cli':
-      return '/settings?agents=kimi'
-    case 'claude-code-minimax':
-      return '/settings?agents=minimax'
-    case 'claude-code':
-      return '/settings?agents=claude'
-    case 'codex':
-      return '/settings?agents=codex'
-    default:
-      return '/settings'
-  }
-}
-
-/**
- * 从消息中提取时间戳
- */
-function getMessageTimestamp(msg: Message): number | undefined {
-  if (msg.createdAt) return msg.createdAt
-  if (msg.startedAt) return msg.startedAt
-  const match = msg.id.match(/-(\d{13})$/)
-  if (match) return parseInt(match[1], 10)
-  return undefined
-}
 
 /**
  * QuickAssistantSheet - 全局对话面板

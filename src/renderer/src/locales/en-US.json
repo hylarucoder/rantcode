@@ -98,6 +98,7 @@
     },
     "composer": {
       "placeholder": "Describe what you want to work on…",
+      "placeholder_with_skill": "Enter your request, will use {{skill}} to process…",
       "selectRunner": "Select runner",
       "sendHint": "to send",
       "send": "Send",

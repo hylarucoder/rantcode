@@ -5,7 +5,6 @@
  */
 
 import { useEffect } from 'react'
-import { useNavigate } from 'react-router'
 import { FolderKanban, MoreHorizontal, Flame, Rocket, Target, ChevronRight } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -22,10 +21,10 @@ import { useActiveProjects } from '@/features/vault-dashboard/hooks/useActivePro
 
 interface ActiveProjectsCardProps {
   refreshKey?: number
+  onNavigateToProjects?: () => void
 }
 
-export function ActiveProjectsCard({ refreshKey }: ActiveProjectsCardProps) {
-  const navigate = useNavigate()
+export function ActiveProjectsCard({ refreshKey, onNavigateToProjects }: ActiveProjectsCardProps) {
   const { data: projects, loading, refresh } = useActiveProjects()
 
   useEffect(() => {
@@ -35,7 +34,7 @@ export function ActiveProjectsCard({ refreshKey }: ActiveProjectsCardProps) {
   }, [refreshKey, refresh])
 
   const handleNavigateToProjects = () => {
-    void navigate('/')
+    onNavigateToProjects?.()
   }
 
   const getStatusConfig = (status: string) => {

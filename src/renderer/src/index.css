@@ -109,6 +109,13 @@
   @apply prose prose-sm max-w-none dark:prose-invert;
 }
 
+/* Emoji 在深色模式下降低亮度，减少视觉刺眼感 */
+/* 通过 span.emoji 包裹 emoji 字符来应用滤镜（需要渲染器支持） */
+.dark .markdown-body span.emoji,
+.dark .markdown-body-flex span.emoji {
+  filter: saturate(0.7) brightness(0.85);
+}
+
 /* Markdown in flex containers - 约束 prose 的宽度行为 */
 .markdown-body-flex {
   @apply prose prose-sm max-w-none dark:prose-invert;

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Info } from 'lucide-react'
 import { parseAgentTrace, type TraceSession } from '@/lib/logParsers'
 import { useAutoScrollBottom } from '@/shared/hooks/useAutoScroll'
 import { cn } from '@/lib/utils'
@@ -11,85 +10,10 @@ interface ExecLogEntry {
   text: string
 }
 
-/** Session 信息 Popover */
-function SessionInfoPopover({ session }: { session: TraceSession }) {
-  const [open, setOpen] = useState(false)
-  const { meta } = session
-  const hasDetails =
-    meta.workdir || meta.provider || meta.approval || meta.sandbox || meta.reasoningEffort
-
-  if (!hasDetails) return null
-
-  return (
-    <div className="relative inline-block">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="ml-1 inline-flex items-center text-muted-foreground hover:text-foreground"
-        title="Session 详情"
-      >
-        <Info className="h-3 w-3" />
-      </button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-full z-50 mt-1 min-w-[200px] rounded-md border border-border bg-popover p-2 text-[10px] text-popover-foreground shadow-md">
-            <div className="space-y-1">
-              {meta.contextId && (
-                <div className="flex justify-between gap-2">
-                  <span className="text-muted-foreground">Context ID:</span>
-                  <span className="truncate font-mono">{meta.contextId.slice(0, 12)}...</span>
-                </div>
-              )}
-              {meta.workdir && (
-                <div className="flex justify-between gap-2">
-                  <span className="text-muted-foreground">Workdir:</span>
-                  <span className="truncate font-mono max-w-[150px]">{meta.workdir}</span>
-                </div>
-              )}
-              {meta.provider && (
-                <div className="flex justify-between gap-2">
-                  <span className="text-muted-foreground">Provider:</span>
-                  <span>{meta.provider}</span>
-                </div>
-              )}
-              {meta.approval && (
-                <div className="flex justify-between gap-2">
-                  <span className="text-muted-foreground">Approval:</span>
-                  <span>{meta.approval}</span>
-                </div>
-              )}
-              {meta.sandbox && (
-                <div className="flex justify-between gap-2">
-                  <span className="text-muted-foreground">Sandbox:</span>
-                  <span>{meta.sandbox}</span>
-                </div>
-              )}
-              {meta.reasoningEffort && (
-                <div className="flex justify-between gap-2">
-                  <span className="text-muted-foreground">Reasoning:</span>
-                  <span>{meta.reasoningEffort}</span>
-                </div>
-              )}
-            </div>
-          </div>
-        </>
-      )}
-    </div>
-  )
-}
-
 /** Session 追踪块 */
 function SessionTraceBlock({ session, index }: { session: TraceSession; index: number }) {
   return (
-    <div className="mb-3">
-      <div className="mb-0.5 flex items-center text-[11px] text-muted-foreground">
-        <span>
-          Session {index + 1}
-          {session.meta.model && <span className="ml-1">— {session.meta.model}</span>}
-        </span>
-        <SessionInfoPopover session={session} />
-      </div>
+    <div className="mb-2">
       {session.events.map((ev, i) => (
         <TraceEventItem key={`${session.meta.contextId ?? index}-${i}`} ev={ev} useHumanizeDuration />
       ))}

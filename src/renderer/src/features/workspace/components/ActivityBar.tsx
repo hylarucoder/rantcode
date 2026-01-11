@@ -1,4 +1,4 @@
-import { FileText, Settings, GitBranch, KanbanSquare, LayoutDashboard, MessageSquare, Lightbulb, Image, Youtube, Sparkles, Bot, Plug, Terminal } from 'lucide-react'
+import { FileText, Settings, GitBranch, KanbanSquare, LayoutDashboard, MessageSquare, Lightbulb, Image, Youtube, Sparkles, Bot, Plug, Terminal, FolderKanban, BookOpenCheck } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { ActivityView } from '@/features/workspace/types'
 
@@ -9,6 +9,7 @@ interface ActivityBarProps {
 
 const activities: { id: ActivityView; icon: typeof FileText; label: string }[] = [
   { id: 'dashboard', icon: LayoutDashboard, label: '工作台' },
+  { id: 'projects', icon: FolderKanban, label: '项目' },
   { id: 'docs', icon: FileText, label: '文档' },
   { id: 'kanban', icon: KanbanSquare, label: '看板' },
   { id: 'prompts', icon: MessageSquare, label: '提示词' },
@@ -19,6 +20,7 @@ const activities: { id: ActivityView; icon: typeof FileText; label: string }[] =
   { id: 'agents', icon: Bot, label: 'Agents' },
   { id: 'mcp', icon: Plug, label: 'MCP' },
   { id: 'commands', icon: Terminal, label: 'Commands' },
+  { id: 'playbooks', icon: BookOpenCheck, label: 'Playbooks' },
   { id: 'git', icon: GitBranch, label: 'Git' },
   { id: 'settings', icon: Settings, label: '设置' }
 ]

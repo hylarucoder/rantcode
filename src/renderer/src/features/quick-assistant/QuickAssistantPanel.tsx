@@ -11,7 +11,7 @@ import {
   DropdownMenuSeparator
 } from '@/components/ui/dropdown-menu'
 import { MessageList } from '@/features/workspace/components/MessageList'
-import { Composer } from '@/features/workspace/components/Composer'
+import { Composer, type ComposerSendOptions } from '@/features/workspace/components/Composer'
 import { AgentMessageBubble } from '@/features/workspace/components/AgentMessageBubble'
 import { UserMessageBubble } from '@/features/workspace/components/UserMessageBubble'
 import { AssistantMessageBubble } from '@/features/workspace/components/AssistantMessageBubble'
@@ -26,61 +26,9 @@ import { toast } from 'sonner'
 import { getPresetAgent, buildAgentPrompt } from '@shared/agents'
 import { useClaudeTokensQuery } from '@/features/settings/api/runnersHooks'
 import { cn } from '@/lib/utils'
+import { getTokenKeyForRunner, getSettingsRouteForRunner, getMessageTimestamp } from './utils/runnerUtils'
 import type { Message, Session } from '@/features/workspace/types'
 import type { RunnerEvent, RunnerRunOptions } from '@shared/types/webui'
-import type { Runner } from '@shared/runners'
-
-/**
- * 获取 runner 对应的 token key
- * 返回 null 表示该 runner 不需要检查 token
- */
-function getTokenKeyForRunner(runner: Runner): 'official' | 'kimi' | 'glm' | 'minimax' | null {
-  switch (runner) {
-    case 'claude-code-glm':
-      return 'glm'
-    case 'claude-code-kimi':
-    case 'kimi-cli':
-      return 'kimi'
-    case 'claude-code-minimax':
-      return 'minimax'
-    case 'claude-code':
-      return 'official'
-    case 'codex':
-      return null
-    default:
-      return null
-  }
-}
-
-/** 获取 runner 对应的设置页面路由参数 */
-function getSettingsRouteForRunner(runner: Runner): string {
-  switch (runner) {
-    case 'claude-code-glm':
-      return '/settings?agents=glm'
-    case 'claude-code-kimi':
-    case 'kimi-cli':
-      return '/settings?agents=kimi'
-    case 'claude-code-minimax':
-      return '/settings?agents=minimax'
-    case 'claude-code':
-      return '/settings?agents=claude'
-    case 'codex':
-      return '/settings?agents=codex'
-    default:
-      return '/settings'
-  }
-}
-
-/**
- * 从消息中提取时间戳
- */
-function getMessageTimestamp(msg: Message): number | undefined {
-  if (msg.createdAt) return msg.createdAt
-  if (msg.startedAt) return msg.startedAt
-  const match = msg.id.match(/-(\d{13})$/)
-  if (match) return parseInt(match[1], 10)
-  return undefined
-}
 
 const MIN_PANEL_WIDTH = 320
 const MAX_PANEL_WIDTH = 800
@@ -328,7 +276,7 @@ function QuickAssistantContent({
   const tokenKey = getTokenKeyForRunner(runner)
   const runnerConfigured = !tokenKey || !!tokens[tokenKey]
 
-  const handleSend = async () => {
+  const handleSend = async (options?: ComposerSendOptions) => {
     if (runningTraceId || !project) return
     const value = input.trim()
     if (!value) return
@@ -371,7 +319,12 @@ function QuickAssistantContent({
     if (!run) return
 
     const agent = getPresetAgent(agentId)
-    const finalPrompt = agent ? buildAgentPrompt(agent, value) : value
+    let finalPrompt = agent ? buildAgentPrompt(agent, value) : value
+
+    // 如果有 skill context，附加在 prompt 前面
+    if (options?.skillContext) {
+      finalPrompt = `[Using skill: ${options.skillName}]\n\n${options.skillContext}\n\n---\n\nUser request:\n${finalPrompt}`
+    }
 
     const runnerContextId = activeSession?.runnerContexts?.[runner]
     setRunningTraceId(traceId)
@@ -589,7 +542,7 @@ function QuickAssistantContent({
         <Composer
           value={input}
           onChange={setInput}
-          onSend={() => void handleSend()}
+          onSend={(opts) => void handleSend(opts)}
           isRunning={!!runningTraceId}
           onInterrupt={handleInterrupt}
           runner={runner}

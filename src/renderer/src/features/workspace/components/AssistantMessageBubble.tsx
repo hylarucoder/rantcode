@@ -1,7 +1,6 @@
 import { memo } from 'react'
-import { Copy, Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { useCopyToClipboard } from '@/hooks/useCopyToClipboard'
+import { CopyButton } from '@/components/ui/copy-button'
 import { MessageTimestamp } from './MessageTimestamp'
 
 interface AssistantMessageBubbleProps {
@@ -15,8 +14,6 @@ export const AssistantMessageBubble = memo(function AssistantMessageBubble({
   vaultId,
   timestamp
 }: AssistantMessageBubbleProps) {
-  const { copied, copy } = useCopyToClipboard()
-
   return (
     <div className={cn('flex justify-start group')}>
       <div className="flex flex-col items-start gap-0.5 max-w-[80%]">
@@ -28,25 +25,9 @@ export const AssistantMessageBubble = memo(function AssistantMessageBubble({
           >
             {text}
           </div>
-          {/* 复制按钮 - hover 时显示 */}
-          <button
-            type="button"
-            onClick={() => void copy(text)}
-            className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted"
-            title="复制消息"
-          >
-            {copied ? (
-              <Check className="size-3 text-green-500" />
-            ) : (
-              <Copy className="size-3 text-muted-foreground" />
-            )}
-          </button>
+          <CopyButton text={text} title="复制消息" />
         </div>
-        <MessageTimestamp
-          timestamp={timestamp}
-          vaultId={vaultId}
-          className="ml-1"
-        />
+        <MessageTimestamp timestamp={timestamp} vaultId={vaultId} className="ml-1" />
       </div>
     </div>
   )

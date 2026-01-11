@@ -1,14 +1,9 @@
 import path from 'node:path'
 import fs from 'node:fs/promises'
 import { constants as fsConstants } from 'node:fs'
-import { spawn } from 'node:child_process'
 import type { Runner } from '@shared/runners'
 import { CLAUDE_VENDOR_CONFIGS } from '@shared/config/claudeVendors'
-import { loggerService } from '../services/loggerService'
-import { buildEnv } from '@shared/utils/env'
-import { PROCESS_KILL_TIMEOUT } from '@shared/config/constants'
 
-const log = loggerService.child('detect')
 
 export type { Runner }
 
@@ -169,51 +164,10 @@ async function resolveRealExecutable(candidate: string): Promise<string> {
   return candidate
 }
 
-async function getVersion(executablePath: string): Promise<string | undefined> {
-  const tryArgsList: string[][] = [['--version'], ['version'], ['-v']]
-  for (const args of tryArgsList) {
-    const out = await trySpawnForVersion(executablePath, args)
-    if (out) return out
-  }
-  return undefined
-}
+import { getVersionWithFallback } from './utils/spawnUtils'
 
-async function trySpawnForVersion(bin: string, args: string[]): Promise<string | undefined> {
-  try {
-    const child = spawn(bin, args, {
-      stdio: ['ignore', 'pipe', 'pipe'],
-      env: buildEnv()
-    })
-    let out = ''
-    let errOut = ''
-    child.stdout.setEncoding('utf8')
-    child.stderr.setEncoding('utf8')
-    child.stdout.on('data', (d) => (out += String(d)))
-    child.stderr.on('data', (d) => (errOut += String(d)))
-    const detectionOutput: string | undefined = await new Promise((resolve) => {
-      const timer = setTimeout(() => {
-        try {
-          child.kill()
-        } catch (err) {
-          log.debug('kill-process-failed', { bin, args, error: err })
-        }
-        const text = (out || errOut || '').trim()
-        resolve(text || undefined)
-      }, PROCESS_KILL_TIMEOUT)
-      child.on('close', () => {
-        clearTimeout(timer)
-        const text = (out || errOut || '').trim()
-        resolve(text || undefined)
-      })
-      child.on('error', () => {
-        clearTimeout(timer)
-        resolve(undefined)
-      })
-    })
-    return detectionOutput
-  } catch {
-    return undefined
-  }
+async function getVersion(executablePath: string): Promise<string | undefined> {
+  return getVersionWithFallback(executablePath)
 }
 
 export async function detect(runner: Runner): Promise<DetectResult> {

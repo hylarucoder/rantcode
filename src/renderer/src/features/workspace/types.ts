@@ -64,7 +64,7 @@ export interface Session {
 export type RightPanelTab = 'preview' | 'trace'
 
 /** 活动栏视图类型 */
-export type ActivityView = 'dashboard' | 'kanban' | 'docs' | 'prompts' | 'topic-pool' | 'thumbnail-pool' | 'youtube' | 'skills' | 'agents' | 'mcp' | 'commands' | 'git' | 'settings'
+export type ActivityView = 'dashboard' | 'projects' | 'kanban' | 'docs' | 'prompts' | 'topic-pool' | 'thumbnail-pool' | 'youtube' | 'skills' | 'agents' | 'mcp' | 'commands' | 'playbooks' | 'git' | 'settings'
 
 // ============================================================================
 // 创作者工作流相关类型

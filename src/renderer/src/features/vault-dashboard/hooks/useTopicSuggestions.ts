@@ -67,7 +67,7 @@ async function collectContentForAnalysis(
 
 export function useTopicSuggestions(vaultIdOverride?: string) {
   const activeVaultId = useActiveVaultIdOptional()
-  const vaultId = vaultIdOverride ?? activeVaultId
+  const vaultId = vaultIdOverride ?? activeVaultId ?? undefined
 
   const [suggestions, setSuggestions] = useState<TopicSuggestion[]>([])
   const [loading, setLoading] = useState(false)
@@ -181,7 +181,7 @@ ${resource.map((item, i) => `${i + 1}. ${item}`).join('\n')}
   /**
    * Parse AI response into topic suggestions
    */
-  const parseSuggestions = useCallback((response: string): TopicSuggestion[] => {
+  function parseSuggestions(response: string): TopicSuggestion[] {
     try {
       // Try to extract JSON from the response
       const jsonMatch = response.match(/\[[\s\S]*\]/)
@@ -192,7 +192,7 @@ ${resource.map((item, i) => `${i + 1}. ${item}`).join('\n')}
     } catch {
       return []
     }
-  }, [])
+  }
 
   return {
     data: suggestions,
