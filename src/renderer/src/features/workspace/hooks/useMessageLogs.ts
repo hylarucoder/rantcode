@@ -3,9 +3,14 @@
  *
  * 日志现在存储在独立文件中，需要通过 API 按需加载
  */
-import { useState, useEffect, useCallback } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+
+import { getLogger } from '@/lib/logger'
 import { orpc } from '@/lib/orpcQuery'
+
 import type { LogEntry } from '../types'
+
+const log = getLogger('workspace.message-logs')
 
 interface UseMessageLogsOptions {
   vaultId: string
@@ -31,20 +36,32 @@ interface UseMessageLogsResult {
   reload: () => Promise<void>
 }
 
-type SessionsApi = {
+interface GetMessageLogsInput {
+  vaultId: string
+  sessionId: string
+  traceId: string
+  offset?: number
+  limit?: number
+}
+
+interface GetMessageLogsResult {
+  logs: LogEntry[]
+  total: number
+  hasMore: boolean
+}
+
+interface SessionsApi {
   getMessageLogs?: {
-    call: (input: {
-      vaultId: string
-      sessionId: string
-      traceId: string
-      offset?: number
-      limit?: number
-    }) => Promise<{
-      logs: LogEntry[]
-      total: number
-      hasMore: boolean
-    }>
+    call: (input: GetMessageLogsInput) => Promise<GetMessageLogsResult>
   }
+}
+
+function getErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error) {
+    return err.message || fallback
+  }
+  const maybeError = err as { message?: string }
+  return maybeError?.message || fallback
 }
 
 export function useMessageLogs({
@@ -89,9 +106,9 @@ export function useMessageLogs({
       setTotal(result.total)
       setHasMore(result.hasMore)
     } catch (err) {
-      const msg = (err as { message?: string })?.message || 'Failed to load logs'
+      const msg = getErrorMessage(err, 'Failed to load logs')
       setError(msg)
-      console.error('[useMessageLogs] Failed to load:', err)
+      log.error('load-logs-failed', err instanceof Error ? err : undefined, { vaultId, sessionId, traceId })
     } finally {
       setLoading(false)
     }
@@ -117,9 +134,9 @@ export function useMessageLogs({
       setTotal(result.total)
       setHasMore(result.hasMore)
     } catch (err) {
-      const msg = (err as { message?: string })?.message || 'Failed to load more logs'
+      const msg = getErrorMessage(err, 'Failed to load more logs')
       setError(msg)
-      console.error('[useMessageLogs] Failed to load more:', err)
+      log.error('load-more-logs-failed', err instanceof Error ? err : undefined, { vaultId, sessionId, traceId })
     } finally {
       setLoading(false)
     }

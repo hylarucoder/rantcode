@@ -5,18 +5,21 @@
  * 逻辑已拆分到子组件和 hooks 中。
  */
 
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FileText } from 'lucide-react'
-import { DocDrawer } from '@/components/DocDrawer'
-import { useDocsWatcher, useDocsTreeAutoRefetch } from '@/features/docs/state/docsStore'
-import { useActiveVaultId } from '@/app/hooks/useActiveVault'
-import { useKanbanFilters, useKanbanDnd, useKanbanTasks } from '../hooks'
-import { KanbanHeader } from './KanbanHeader'
-import { KanbanFilterBar } from './KanbanFilterBar'
-import { KanbanEmptyState } from './KanbanEmptyState'
-import { KanbanBoard } from './KanbanBoard'
+
 import type { Task } from '@shared/schemas/task'
+
+import { useActiveVaultId } from '@/app/hooks/useActiveVault'
+import { DocDrawer } from '@/components/DocDrawer'
+import { useDocsTreeAutoRefetch, useDocsWatcher } from '@/features/docs/state/docsStore'
+
+import { useKanbanDnd, useKanbanFilters, useKanbanTasks } from '../hooks'
+import { KanbanBoard } from './KanbanBoard'
+import { KanbanEmptyState } from './KanbanEmptyState'
+import { KanbanFilterBar } from './KanbanFilterBar'
+import { KanbanHeader } from './KanbanHeader'
 
 interface KanbanPanelProps {
   onChatWithFile?: (filePath: string) => void
@@ -99,7 +102,6 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
       {/* Header */}
       <KanbanHeader
         t={t}
-        vaultId={vaultId}
         filteredCount={filteredTasks.length}
         totalCount={tasks.length}
         loading={loading}

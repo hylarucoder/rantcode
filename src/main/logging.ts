@@ -1,14 +1,18 @@
 import { app, crashReporter, ipcMain } from 'electron'
-import { join } from 'path'
 import { promises as fs } from 'fs'
+import { join } from 'path'
+
 import winston from 'winston'
 import DailyRotateFile from 'winston-daily-rotate-file'
-import { getLogsPath } from './paths'
-import { getErrorMessage } from '@shared/utils/errorLike'
 import { z } from 'zod'
-import { IPC_LOG_TO_MAIN } from '@shared/constants/ipc'
 
-type LogLevel = 'error' | 'warn' | 'info' | 'http' | 'verbose' | 'debug' | 'silly'
+import { IPC_LOG_TO_MAIN } from '@shared/constants/ipc'
+import { getErrorMessage } from '@shared/utils/errorLike'
+
+import { getLogsPath } from './services/paths'
+
+const LOG_LEVELS = ['error', 'warn', 'info', 'http', 'verbose', 'debug', 'silly'] as const
+type LogLevel = (typeof LOG_LEVELS)[number]
 
 export type LogPayload = {
   level: LogLevel
@@ -19,7 +23,7 @@ export type LogPayload = {
 }
 
 const logPayloadSchema = z.object({
-  level: z.enum(['error', 'warn', 'info', 'http', 'verbose', 'debug', 'silly']),
+  level: z.enum(LOG_LEVELS),
   module: z.string().optional(),
   message: z.string(),
   context: z.record(z.string(), z.unknown()).optional(),
@@ -28,22 +32,26 @@ const logPayloadSchema = z.object({
 
 let logger: winston.Logger | null = null
 
-// Extend CrashReporter type to include undocumented getParameters method
+/** Extend CrashReporter type to include undocumented getParameters method */
 interface CrashReporterExtended {
   getParameters?: () => Record<string, string>
 }
 
 function getCrashExtra(): Record<string, string> | undefined {
   try {
-    const params = (crashReporter as unknown as CrashReporterExtended)?.getParameters?.()
-    if (params && typeof params === 'object') return params as Record<string, string>
-  } catch {}
+    const extended = crashReporter as unknown as CrashReporterExtended
+    const params = extended?.getParameters?.()
+    if (params && typeof params === 'object') {
+      return params as Record<string, string>
+    }
+  } catch {
+    // Ignore - crash reporter may not support getParameters
+  }
   return undefined
 }
 
 function buildLogger(): winston.Logger {
   const userLogs = getLogsPath()
-  // ensure dir
   fs.mkdir(userLogs, { recursive: true }).catch((err: unknown) => {
     console.error('Failed to create logs directory:', getErrorMessage(err))
   })
@@ -111,16 +119,12 @@ export function setupLoggingIPC(): void {
     const result = logPayloadSchema.safeParse(payload)
     if (!result.success) return
     const { level, module, message, context, stack } = result.data
-    const meta = {
+    log.log(level || 'info', message, {
       module,
       context,
+      stack,
       crashExtra: getCrashExtra()
-    }
-    if (stack) {
-      log.log(level || 'info', message, { ...meta, stack })
-    } else {
-      log.log(level || 'info', message, meta)
-    }
+    })
   })
 }
 
@@ -148,7 +152,12 @@ export function logRendererTelemetry(payload: {
 }): void {
   const kind = payload?.type || 'renderer-telemetry'
   const level: LogLevel = kind === 'longtask' ? 'warn' : 'error'
-  const msg = payload?.message || (payload?.info ? JSON.stringify(payload.info) : '')
+
+  let msg = payload?.message
+  if (!msg && payload?.info) {
+    msg = JSON.stringify(payload.info)
+  }
+
   const log = getLogger()
   log.log(level, msg || kind, {
     module: 'renderer',

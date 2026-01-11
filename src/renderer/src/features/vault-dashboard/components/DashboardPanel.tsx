@@ -86,12 +86,18 @@ export function DashboardPanel({ onOpenInDocs, onNavigateToProjects }: Dashboard
           <ActiveProjectsCard refreshKey={refreshKey} onNavigateToProjects={onNavigateToProjects} />
 
           {/* Bottom Row: Topic Suggestions + Recent Collections */}
-          <TopicSuggestCard refreshKey={refreshKey} />
+          <TopicSuggestCard />
           <RecentCollectionCard refreshKey={refreshKey} onItemClick={onOpenInDocs} />
         </div>
       </div>
     </div>
   )
+}
+
+interface DashboardEmptyProps {
+  icon?: typeof Sparkles
+  title?: string
+  description?: string
 }
 
 /**
@@ -101,11 +107,7 @@ export function DashboardEmpty({
   icon: Icon = Sparkles,
   title = '开始使用创作者工作台',
   description = '设置 PARA 目录结构来开始追踪您的创作项目'
-}: {
-  icon?: typeof Sparkles
-  title?: string
-  description?: string
-}) {
+}: DashboardEmptyProps) {
   return (
     <div className="flex h-full items-center justify-center bg-gradient-to-br from-background via-background to-accent/10">
       <div className="text-center">

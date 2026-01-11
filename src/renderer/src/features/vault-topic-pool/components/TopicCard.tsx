@@ -4,9 +4,8 @@
 
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
+import { GripVertical, Image, MoreHorizontal, Tag } from 'lucide-react'
 
-import { MoreHorizontal, GripVertical, Image, Tag } from 'lucide-react'
-import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -17,9 +16,11 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import type { Topic, TopicStatus } from '@/features/workspace/types'
-import { TOPIC_COLUMNS, SOURCE_CONFIG } from './constants'
+import { cn } from '@/lib/utils'
 
-export interface TopicCardProps {
+import { SOURCE_CONFIG, TOPIC_COLUMNS } from './constants'
+
+interface Props {
   topic: Topic
   isDragging?: boolean
   isOverlay?: boolean
@@ -39,7 +40,7 @@ export function SortableTopicCard({
   onStatusChange,
   onManageThumbnails,
   onChat
-}: TopicCardProps) {
+}: Props) {
   const {
     attributes,
     listeners,
@@ -69,8 +70,6 @@ export function SortableTopicCard({
     )
   }
 
-  // 获取状态配置
-  const _statusConfig = TOPIC_COLUMNS.find((c) => c.id === topic.status)
 
   return (
     <Card
@@ -223,10 +222,14 @@ export function SortableTopicCard({
   )
 }
 
+interface TopicCardOverlayProps {
+  topic: Topic
+}
+
 /**
  * 选题卡片预览（用于 DragOverlay）
  */
-export function TopicCardOverlay({ topic }: { topic: Topic }) {
+export function TopicCardOverlay({ topic }: TopicCardOverlayProps) {
   return (
     <SortableTopicCard
       topic={topic}

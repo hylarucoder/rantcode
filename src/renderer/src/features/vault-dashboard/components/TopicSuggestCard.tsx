@@ -5,18 +5,15 @@
  * Clicking generate opens QuickAssistant with a pre-filled prompt.
  */
 
-import { Lightbulb, Sparkles, Plus, Wand2, Star } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
+import { Lightbulb, Plus, Sparkles, Star, Wand2 } from 'lucide-react'
+
 import { Badge } from '@/components/ui/badge'
-import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useTopicSuggestions } from '@/features/vault-dashboard/hooks/useTopicSuggestions'
+import { cn } from '@/lib/utils'
 
-interface TopicSuggestCardProps {
-  refreshKey?: number
-}
-
-export function TopicSuggestCard({ refreshKey }: TopicSuggestCardProps) {
+export function TopicSuggestCard() {
   const { data: suggestions, loading, error, treeQueryLoading, treeQueryError, generateSuggestions } = useTopicSuggestions()
 
   const getDifficultyConfig = (difficulty?: string) => {
@@ -74,57 +71,104 @@ export function TopicSuggestCard({ refreshKey }: TopicSuggestCardProps) {
       </CardHeader>
 
       <CardContent className="relative flex-1 px-5 pb-5">
-        {loading ? (
-          <div className="flex h-32 flex-col items-center justify-center">
-            <div className="relative">
-              <div className="absolute inset-0 animate-ping rounded-full bg-violet-500/20" />
-              <div className="relative flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-purple-500">
-                <Wand2 className="h-5 w-5 text-white animate-pulse" />
-              </div>
-            </div>
-            <p className="mt-4 text-sm text-muted-foreground">正在生成选题推荐...</p>
-          </div>
-        ) : error ? (
-          <div className="flex h-32 items-center justify-center text-sm text-rose-500">{error}</div>
-        ) : suggestions && suggestions.length > 0 ? (
-          <div className="space-y-3">
-            {suggestions.map((suggestion, index) => (
-              <TopicItem
-                key={index}
-                suggestion={suggestion}
-                getDifficultyConfig={getDifficultyConfig}
-                index={index}
-              />
-            ))}
-          </div>
-        ) : (
-          <EmptyState
-            treeQueryLoading={treeQueryLoading}
-            treeQueryError={treeQueryError}
-            onGenerate={() => void generateSuggestions()}
-          />
-        )}
+        <TopicCardContent
+          loading={loading}
+          error={error}
+          suggestions={suggestions}
+          treeQueryLoading={treeQueryLoading}
+          treeQueryError={treeQueryError}
+          getDifficultyConfig={getDifficultyConfig}
+          onGenerate={() => void generateSuggestions()}
+        />
       </CardContent>
     </Card>
   )
 }
 
-function TopicItem({
-  suggestion,
+interface TopicSuggestion {
+  title: string
+  description: string
+  sourcePaths: string[]
+  confidence: number
+  tags: string[]
+  estimatedDifficulty?: string
+}
+
+interface DifficultyConfig {
+  label: string
+  className: string
+}
+
+interface TopicCardContentProps {
+  loading: boolean
+  error: string | null
+  suggestions: TopicSuggestion[] | undefined
+  treeQueryLoading?: boolean
+  treeQueryError?: unknown
+  getDifficultyConfig: (difficulty?: string) => DifficultyConfig
+  onGenerate: () => void
+}
+
+function TopicCardContent({
+  loading,
+  error,
+  suggestions,
+  treeQueryLoading,
+  treeQueryError,
   getDifficultyConfig,
-  index
-}: {
-  suggestion: {
-    title: string
-    description: string
-    sourcePaths: string[]
-    confidence: number
-    tags: string[]
-    estimatedDifficulty?: string
+  onGenerate
+}: TopicCardContentProps) {
+  if (loading) {
+    return (
+      <div className="flex h-32 flex-col items-center justify-center">
+        <div className="relative">
+          <div className="absolute inset-0 animate-ping rounded-full bg-violet-500/20" />
+          <div className="relative flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-purple-500">
+            <Wand2 className="h-5 w-5 text-white animate-pulse" />
+          </div>
+        </div>
+        <p className="mt-4 text-sm text-muted-foreground">正在生成选题推荐...</p>
+      </div>
+    )
   }
-  getDifficultyConfig: (difficulty?: string) => { label: string; className: string }
+
+  if (error) {
+    return (
+      <div className="flex h-32 items-center justify-center text-sm text-rose-500">{error}</div>
+    )
+  }
+
+  if (suggestions && suggestions.length > 0) {
+    return (
+      <div className="space-y-3">
+        {suggestions.map((suggestion, index) => (
+          <TopicItem
+            key={index}
+            suggestion={suggestion}
+            getDifficultyConfig={getDifficultyConfig}
+            index={index}
+          />
+        ))}
+      </div>
+    )
+  }
+
+  return (
+    <EmptyState
+      treeQueryLoading={treeQueryLoading}
+      treeQueryError={treeQueryError}
+      onGenerate={onGenerate}
+    />
+  )
+}
+
+interface TopicItemProps {
+  suggestion: TopicSuggestion
+  getDifficultyConfig: (difficulty?: string) => DifficultyConfig
   index: number
-}) {
+}
+
+function TopicItem({ suggestion, getDifficultyConfig, index }: TopicItemProps) {
   const difficultyConfig = getDifficultyConfig(suggestion.estimatedDifficulty)
 
   return (
@@ -166,30 +210,45 @@ function TopicItem({
   )
 }
 
-function EmptyState({
-  treeQueryLoading,
-  treeQueryError,
-  onGenerate
-}: {
+interface EmptyStateMessageProps {
+  treeQueryLoading?: boolean
+  treeQueryError?: unknown
+}
+
+function EmptyStateMessage({ treeQueryLoading, treeQueryError }: EmptyStateMessageProps) {
+  if (treeQueryLoading) {
+    return <p className="mb-3 text-sm text-muted-foreground">正在加载项目文件...</p>
+  }
+
+  if (treeQueryError) {
+    const errorMessage = treeQueryError instanceof Error ? treeQueryError.message : '未知错误'
+    return (
+      <div className="text-center">
+        <p className="mb-2 text-sm text-rose-500">加载项目文件失败</p>
+        <p className="text-xs text-muted-foreground">{errorMessage}</p>
+      </div>
+    )
+  }
+
+  return <p className="mb-3 text-sm text-muted-foreground">AI 帮你从素材中推荐选题</p>
+}
+
+interface EmptyStateProps {
   treeQueryLoading?: boolean
   treeQueryError?: unknown
   onGenerate: () => void
-}) {
+}
+
+function EmptyState({ treeQueryLoading, treeQueryError, onGenerate }: EmptyStateProps) {
   return (
     <div className="flex h-32 flex-col items-center justify-center">
       <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500/10 to-purple-500/5">
         <Lightbulb className="h-7 w-7 text-violet-500/60" />
       </div>
-      {treeQueryLoading ? (
-        <p className="mb-3 text-sm text-muted-foreground">正在加载项目文件...</p>
-      ) : treeQueryError ? (
-        <div className="text-center">
-          <p className="mb-2 text-sm text-rose-500">加载项目文件失败</p>
-          <p className="text-xs text-muted-foreground">{treeQueryError instanceof Error ? treeQueryError.message : '未知错误'}</p>
-        </div>
-      ) : (
-        <p className="mb-3 text-sm text-muted-foreground">AI 帮你从素材中推荐选题</p>
-      )}
+      <EmptyStateMessage
+        treeQueryLoading={treeQueryLoading}
+        treeQueryError={treeQueryError}
+      />
       <Button
         variant="outline"
         size="sm"

@@ -1,25 +1,33 @@
 import { useEffect, useRef } from 'react'
+
+import { useQueryClient } from '@tanstack/react-query'
+
+import { useActiveVaultIdOptional } from '@/app/hooks/useActiveVault'
+import { getLogger } from '@/lib/logger'
 import type { Message, Session } from '@/features/workspace/types'
 import type { RunnerEvent } from '@shared/types/webui'
+
 import {
-  useSessionsQuery,
+  sessionKeys,
+  useAppendMessagesMutation,
   useCreateSessionMutation,
   useDeleteSessionMutation,
-  useUpdateSessionMutation,
-  useAppendMessagesMutation,
+  useSessionsQuery,
   useSyncMessageMutation,
-  sessionKeys
+  useUpdateSessionMutation
 } from '../api/sessionsQuery'
-import { useSessionEventStream } from '../api/useSessionEventStream'
-import { useChatUIStore, EMPTY_CHAT_UI_STATE } from '../state/chatUIStore'
-import { useActiveVaultIdOptional } from '@/app/hooks/useActiveVault'
-import { useQueryClient } from '@tanstack/react-query'
-import { getLogger } from '@/lib/logger'
+import { appendDeltaToMessage, useSessionEventStream } from '../api/useSessionEventStream'
+import { EMPTY_CHAT_UI_STATE, useChatUIStore } from '../state/chatUIStore'
 
 const log = getLogger('workspace.chat')
 
 // Stable empty sessions array
 export const EMPTY_SESSIONS: Session[] = []
+
+const SYNC_DEBOUNCE_MS = 500
+
+/** Input type for creating a new session */
+type SessionInput = Omit<Session, 'id'> & { id?: string }
 
 /**
  * Vault chat hook - Hybrid Mode
@@ -85,9 +93,7 @@ export function useVaultChat(vaultIdOverride?: string) {
     setStreamingMessageIdStore(vaultId, messageId)
   }
 
-  const addSession = async (
-    sessionInput: Omit<Session, 'id'> & { id?: string }
-  ): Promise<Session> => {
+  const addSession = async (sessionInput: SessionInput): Promise<Session> => {
     const result = await createSession.mutateAsync({
       title: sessionInput.title,
       messages: sessionInput.messages
@@ -151,9 +157,6 @@ export function useVaultChat(vaultIdOverride?: string) {
 
     queryClient.setQueryData<Session[]>(sessionKeys.all(vaultId), (oldSessions) => {
       if (!oldSessions) return oldSessions
-
-      // Import the merger function
-      const { appendDeltaToMessage } = require('../api/useSessionEventStream')
 
       let result = oldSessions
       for (const event of events) {
@@ -220,8 +223,7 @@ export function useVaultChat(vaultIdOverride?: string) {
     if (immediate) {
       doSync()
     } else {
-      // Debounce: 500ms
-      setTimeout(doSync, 500)
+      setTimeout(doSync, SYNC_DEBOUNCE_MS)
     }
   }
 

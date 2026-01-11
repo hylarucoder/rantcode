@@ -1,9 +1,11 @@
 import * as fs from 'node:fs/promises'
-import * as path from 'node:path'
 import * as os from 'node:os'
+import * as path from 'node:path'
+
 import type { AgentInfo } from '@shared/orpc/schemas'
-import { parseFrontmatter, parseStringList } from './utils/frontmatter'
+
 import { loggerService } from './loggerService'
+import { parseFrontmatter, parseStringList } from './utils/frontmatter'
 
 const USER_AGENTS_DIR = path.join(os.homedir(), '.claude', 'agents')
 const log = loggerService.child('agents')
@@ -15,6 +17,38 @@ interface AgentFrontmatter {
   tools?: string | string[]
   permissionMode?: string
   skills?: string | string[]
+}
+
+/**
+ * Build markdown content with frontmatter for an agent
+ */
+function buildAgentContent(agent: {
+  name: string
+  description: string
+  systemPrompt: string
+  config?: {
+    model?: string
+    tools?: string[]
+    permissionMode?: string
+    skills?: string[]
+  }
+}): string {
+  const frontmatter: Record<string, string> = {
+    name: agent.name,
+    description: agent.description
+  }
+
+  if (agent.config?.model) frontmatter.model = agent.config.model
+  if (agent.config?.tools?.length) frontmatter.tools = agent.config.tools.join(', ')
+  if (agent.config?.permissionMode) frontmatter.permissionMode = agent.config.permissionMode
+  if (agent.config?.skills?.length) frontmatter.skills = agent.config.skills.join(', ')
+
+  const yamlLines = Object.entries(frontmatter).map(function ([key, value]) {
+    return `${key}: ${value}`
+  })
+  const yaml = yamlLines.join('\n')
+
+  return `---\n${yaml}\n---\n\n${agent.systemPrompt}`
 }
 
 /**
@@ -103,7 +137,7 @@ export class AgentsService {
     }
 
     // Sort: project agents first, then by name
-    return agents.sort((a, b) => {
+    return agents.sort(function (a, b) {
       if (a.scope !== b.scope) {
         return a.scope === 'project' ? -1 : 1
       }
@@ -116,7 +150,17 @@ export class AgentsService {
    */
   async get(id: string): Promise<AgentInfo | null> {
     const agents = await this.list()
-    return agents.find(a => a.id === id) || null
+    return agents.find(function (a) { return a.id === id }) ?? null
+  }
+
+  /**
+   * Get target directory for a given scope
+   */
+  private getTargetDir(scope: 'project' | 'user'): string {
+    if (scope === 'project') {
+      return this.projectAgentsDir ?? USER_AGENTS_DIR
+    }
+    return USER_AGENTS_DIR
   }
 
   /**
@@ -135,30 +179,11 @@ export class AgentsService {
     }
     scope: 'project' | 'user'
   }): Promise<void> {
-    const targetDir = agent.scope === 'project'
-      ? (this.projectAgentsDir || USER_AGENTS_DIR)
-      : USER_AGENTS_DIR
-
-    // Ensure directory exists
+    const targetDir = this.getTargetDir(agent.scope)
     await fs.mkdir(targetDir, { recursive: true })
 
     const filePath = path.join(targetDir, `${agent.id}.md`)
-
-    // Build frontmatter
-    const frontmatter: Record<string, any> = {
-      name: agent.name,
-      description: agent.description
-    }
-
-    if (agent.config?.model) frontmatter.model = agent.config.model
-    if (agent.config?.tools) frontmatter.tools = agent.config.tools.join(', ')
-    if (agent.config?.permissionMode) frontmatter.permissionMode = agent.config.permissionMode
-    if (agent.config?.skills) frontmatter.skills = agent.config.skills.join(', ')
-
-    const content = `---\n${Object.entries(frontmatter)
-      .map(([k, v]) => `${k}: ${v}`)
-      .join('\n')}\n---\n\n${agent.systemPrompt}`
-
+    const content = buildAgentContent(agent)
     await fs.writeFile(filePath, content, 'utf-8')
   }
 
@@ -166,36 +191,20 @@ export class AgentsService {
    * Update an existing agent
    */
   async update(id: string, updates: Partial<AgentInfo>): Promise<void> {
-    const agents = await this.list()
-    const agent = agents.find(a => a.id === id)
-
+    const agent = await this.get(id)
     if (!agent) {
       throw new Error(`Agent ${id} not found`)
     }
 
-    const targetDir = agent.scope === 'project'
-      ? (this.projectAgentsDir!)
-      : USER_AGENTS_DIR
-
+    const targetDir = this.getTargetDir(agent.scope as 'project' | 'user')
     const filePath = path.join(targetDir, `${id}.md`)
 
-    // Build updated content
-    const frontmatter: Record<string, any> = {
+    const content = buildAgentContent({
       name: updates.name || agent.name,
-      description: updates.description || agent.description
-    }
-
-    const config = updates.config || agent.config
-    if (config?.model) frontmatter.model = config.model
-    if (config?.tools) frontmatter.tools = config.tools.join(', ')
-    if (config?.permissionMode) frontmatter.permissionMode = config.permissionMode
-    if (config?.skills) frontmatter.skills = config.skills.join(', ')
-
-    const systemPrompt = updates.systemPrompt !== undefined ? updates.systemPrompt : agent.systemPrompt
-
-    const content = `---\n${Object.entries(frontmatter)
-      .map(([k, v]) => `${k}: ${v}`)
-      .join('\n')}\n---\n\n${systemPrompt}`
+      description: updates.description || agent.description,
+      systemPrompt: updates.systemPrompt ?? agent.systemPrompt,
+      config: updates.config || agent.config
+    })
 
     await fs.writeFile(filePath, content, 'utf-8')
   }
@@ -204,22 +213,16 @@ export class AgentsService {
    * Delete an agent
    */
   async delete(id: string): Promise<void> {
-    const agents = await this.list()
-    const agent = agents.find(a => a.id === id)
-
+    const agent = await this.get(id)
     if (!agent) {
       throw new Error(`Agent ${id} not found`)
     }
 
-    // Don't allow deleting built-in agents
     if (agent.scope === 'builtin') {
       throw new Error(`Cannot delete built-in agent ${id}`)
     }
 
-    const targetDir = agent.scope === 'project'
-      ? (this.projectAgentsDir!)
-      : USER_AGENTS_DIR
-
+    const targetDir = this.getTargetDir(agent.scope as 'project' | 'user')
     const filePath = path.join(targetDir, `${id}.md`)
     await fs.unlink(filePath)
   }

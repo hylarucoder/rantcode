@@ -5,6 +5,12 @@
  */
 
 import { useState } from 'react'
+
+import { Check, Copy, Filter, Pencil, Plus, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
+
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import {
   Table,
   TableBody,
@@ -13,14 +19,11 @@ import {
   TableHeader,
   TableRow
 } from '@/components/ui/table'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Pencil, Copy, Trash2, Plus, Filter, Check } from 'lucide-react'
-import { PromptTypeBadge } from './PromptTypeBadge'
-import { PromptEditorDialog } from './PromptEditorDialog'
 import { usePromptsStore } from '@/features/prompts/hooks/usePromptsStore'
-import { toast } from 'sonner'
 import type { PromptType, PromptUseCase } from '@shared/prompts'
+
+import { PromptEditorDialog } from './PromptEditorDialog'
+import { PromptTypeBadge } from './PromptTypeBadge'
 
 interface FilterState {
   type?: PromptType
@@ -67,24 +70,30 @@ export function PromptTable() {
     toast.success('提示词已删除')
   }
 
-  const handleCopyToClipboard = async (id: string, e?: React.MouseEvent) => {
+  async function handleCopyToClipboard(id: string, e?: React.MouseEvent): Promise<void> {
     e?.stopPropagation()
     const prompt = library.prompts[id]
     if (!prompt) return
 
     try {
-      await navigator.clipboard.writeText(prompt.prompt)
+      await navigator.clipboard.writeText(prompt.content)
       setCopiedId(id)
       toast.success('提示词已复制到剪贴板')
-      // 2秒后恢复图标
       setTimeout(() => setCopiedId(null), 2000)
     } catch {
       toast.error('复制失败')
     }
   }
 
-  const handleRowClick = (id: string) => {
+  function handleRowClick(id: string): void {
     handleEdit(id)
+  }
+
+  function getCopyIcon(promptId: string): React.ReactNode {
+    if (copiedId === promptId) {
+      return <Check className="h-4 w-4 text-green-500" />
+    }
+    return <Copy className="h-4 w-4" />
   }
 
   return (
@@ -209,11 +218,7 @@ export function PromptTable() {
                         onClick={(e) => void handleCopyToClipboard(prompt.id, e)}
                         title="复制"
                       >
-                        {copiedId === prompt.id ? (
-                          <Check className="h-4 w-4 text-green-500" />
-                        ) : (
-                          <Copy className="h-4 w-4" />
-                        )}
+                        {getCopyIcon(prompt.id)}
                       </Button>
                       {!prompt.isSystem && (
                         <Button

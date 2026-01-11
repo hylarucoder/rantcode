@@ -4,7 +4,7 @@
  * 用于解析和生成 MDX 格式的选题和缩略图文件。
  */
 
-import type { Topic, Thumbnail, TopicStatus } from '@/features/workspace/types'
+import type { Thumbnail, Topic, TopicSource, TopicStatus } from '@/features/workspace/types'
 
 /**
  * Topic frontmatter 类型定义
@@ -41,12 +41,12 @@ export function parseTopicMDX(id: string, content: string): Topic | null {
 
     console.log('[parseTopicMDX] Frontmatter parsed:', frontmatter)
 
-    const topic = {
+    const topic: Topic = {
       id,
       title: frontmatter.title || 'Untitled',
       status: (frontmatter.status || 'idea') as TopicStatus,
       description: frontmatter.description,
-      sourceType: frontmatter.sourceType,
+      sourceType: frontmatter.sourceType as TopicSource | undefined,
       sourceRef: frontmatter.sourceRef,
       confidence: frontmatter.confidence ? parseInt(String(frontmatter.confidence), 10) : undefined,
       competitorRefs: frontmatter.competitorRefs,
@@ -130,11 +130,11 @@ export function parseThumbnailMDX(id: string, content: string): Thumbnail | null
     return {
       id,
       title: frontmatter.title,
-      status: frontmatter.status || 'draft',
-      imagePath: frontmatter.imagePath || '',
-      width: frontmatter.width ? parseInt(frontmatter.width, 10) : undefined,
-      height: frontmatter.height ? parseInt(frontmatter.height, 10) : undefined,
-      topicId: frontmatter.topicId || '',
+      status: (frontmatter.status || 'draft') as Thumbnail['status'],
+      imagePath: String(frontmatter.imagePath || ''),
+      width: frontmatter.width ? parseInt(String(frontmatter.width), 10) : undefined,
+      height: frontmatter.height ? parseInt(String(frontmatter.height), 10) : undefined,
+      topicId: String(frontmatter.topicId || ''),
       createdAt: frontmatter.createdAt || new Date().toISOString(),
       updatedAt: frontmatter.updatedAt || new Date().toISOString()
     }

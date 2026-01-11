@@ -4,26 +4,38 @@
  * 基于官方 @anthropic-ai/claude-agent-sdk 的实现
  * 相比 CLI spawn 方式，提供更好的类型安全和更丰富的功能
  */
-import {
-  query,
-  type Options,
-  type SDKMessage,
-  type HookCallback,
-  type PreToolUseHookInput
+import type {
+  HookCallback,
+  Options,
+  PreToolUseHookInput,
+  SDKMessage
 } from '@anthropic-ai/claude-agent-sdk'
+import { query } from '@anthropic-ai/claude-agent-sdk'
+import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import type { RunnerRunOptions } from '@shared/types/webui'
-import { notifyCodex } from '../../notifyBridge'
-import { findExecutable, RUNNER_CONFIGS } from '../detect'
-import type { Runner } from '@shared/runners'
-import { resolveVaultRoot } from '../../services/vaults'
-import { readClaudeTokens, type ClaudeTokens } from '../../settings/tokens'
+import { constants as fsConstants } from 'node:fs'
+import * as fs from 'node:fs/promises'
+import { z } from 'zod'
+
 import { CLAUDE_VENDOR_CONFIGS } from '@shared/config/claudeVendors'
 import { PROCESS_KILL_TIMEOUT } from '@shared/config/constants'
+import { claudeVendorRunInputSchema } from '@shared/orpc/schemas'
+import type { Runner } from '@shared/runners'
+import type { RunnerRunOptions } from '@shared/types/webui'
 import { buildEnvWithPath } from '@shared/utils/env'
 
-// dispatchEvent 直接使用 notifyCodex
-const dispatchEvent = notifyCodex
+import { notify } from '../../notifyBridge'
+import { resolveVaultRoot } from '../../services/vaults'
+import { readClaudeTokens, type ClaudeTokens } from '../../settings/tokens'
+import { findExecutable, RUNNER_CONFIGS } from '../detect'
+
+// dispatchEvent 绑定 'codex' topic
+function dispatchEvent(
+  contentsId: number,
+  payload: Parameters<typeof notify<'codex'>>[2]
+): void {
+  notify('codex', contentsId, payload)
+}
 
 // 正在运行的查询，用于取消操作
 const runningQueries = new Map<
@@ -38,15 +50,18 @@ const runningQueries = new Map<
  * 工具调用审计日志钩子
  * 记录所有 PreToolUse 事件，方便调试和追踪
  */
-const auditLogger: HookCallback = async (input, _toolUseId, { signal: _signal }) => {
+const auditLogger: HookCallback = async function (input, _toolUseId, { signal: _signal }) {
   if (input.hook_event_name === 'PreToolUse') {
     const preInput = input as PreToolUseHookInput
     const toolInput = preInput.tool_input as { command?: string; content?: string } | undefined
-    const inputSummary = toolInput?.command
-      ? `command: ${toolInput.command.slice(0, 100)}`
-      : toolInput?.content
-        ? `content: ${toolInput.content.slice(0, 50)}...`
-        : ''
+
+    let inputSummary = ''
+    if (toolInput?.command) {
+      inputSummary = `command: ${toolInput.command.slice(0, 100)}`
+    } else if (toolInput?.content) {
+      inputSummary = `content: ${toolInput.content.slice(0, 50)}...`
+    }
+
     console.log(
       `[rantnote][audit] ${new Date().toISOString()} - Tool: ${preInput.tool_name}${inputSummary ? ` | ${inputSummary}` : ''}`
     )
@@ -494,19 +509,23 @@ export async function testClaudeCodeSDK(runner: Runner): Promise<{
       env: { ...process.env, NO_COLOR: '1' }
     })
 
-    return await new Promise((resolve) => {
+    return await new Promise(function (resolve) {
       let out = ''
       child.stdout?.setEncoding('utf8')
-      child.stdout?.on('data', (d) => (out += String(d)))
+      child.stdout?.on('data', function (d) {
+        out += String(d)
+      })
 
-      const timer = setTimeout(() => {
+      const timer = setTimeout(function () {
         try {
           child.kill()
-        } catch {}
+        } catch {
+          // ignore kill errors
+        }
         resolve({ ok: true, version: out.trim() || undefined })
       }, PROCESS_KILL_TIMEOUT)
 
-      child.on('close', (code) => {
+      child.on('close', function (code) {
         clearTimeout(timer)
         resolve({
           ok: code === 0,
@@ -515,7 +534,7 @@ export async function testClaudeCodeSDK(runner: Runner): Promise<{
         })
       })
 
-      child.on('error', (e) => {
+      child.on('error', function (e) {
         clearTimeout(timer)
         resolve({
           ok: false,
@@ -534,12 +553,6 @@ export async function testClaudeCodeSDK(runner: Runner): Promise<{
 // ============================================================================
 // 供应商配置测试函数（用于设置页面）
 // ============================================================================
-
-import { z } from 'zod'
-import { claudeVendorRunInputSchema } from '@shared/orpc/schemas'
-import * as fs from 'node:fs/promises'
-import { constants as fsConstants } from 'node:fs'
-import { spawn } from 'node:child_process'
 
 export type ClaudeRunInput = z.infer<typeof claudeVendorRunInputSchema>
 export interface ClaudeRunResult {
@@ -634,8 +647,9 @@ export async function testClaudeVendor(cfg: ClaudeRunInput['config']): Promise<C
 
   const args = Array.isArray(cfg.args) ? cfg.args.slice() : []
   const testArgs = args.includes('--version') ? args : [...args, '--version']
-  if (!testArgs.includes('--dangerously-skip-permissions'))
+  if (!testArgs.includes('--dangerously-skip-permissions')) {
     testArgs.unshift('--dangerously-skip-permissions')
+  }
 
   const child = spawn(cfg.binPath, testArgs, {
     env: { ...process.env, ...cfg.envVars, NO_COLOR: '1' },
@@ -646,30 +660,37 @@ export async function testClaudeVendor(cfg: ClaudeRunInput['config']): Promise<C
   let errOut = ''
   child.stdout?.setEncoding('utf8')
   child.stderr?.setEncoding('utf8')
-  child.stdout?.on('data', (d) => (out += String(d)))
-  child.stderr?.on('data', (d) => (errOut += String(d)))
+  child.stdout?.on('data', function (d) {
+    out += String(d)
+  })
+  child.stderr?.on('data', function (d) {
+    errOut += String(d)
+  })
 
   const cmdStr = [cfg.binPath, ...testArgs].join(' ')
 
-  return await new Promise<ClaudeRunResult>((resolve) => {
-    const timer = setTimeout(() => {
+  return await new Promise<ClaudeRunResult>(function (resolve) {
+    const timer = setTimeout(function () {
       try {
         child.kill()
-      } catch {}
+      } catch {
+        // ignore kill errors
+      }
       resolve({ ok: true, output: out || errOut, command: cmdStr })
     }, PROCESS_KILL_TIMEOUT)
 
-    child.on('close', (code) => {
+    child.on('close', function (code) {
       clearTimeout(timer)
+      const exitCode = code ?? 0
       resolve({
-        ok: (code ?? 0) === 0,
+        ok: exitCode === 0,
         output: out || errOut,
-        error: (code ?? 0) === 0 ? undefined : `exit ${code}`,
+        error: exitCode === 0 ? undefined : `exit ${code}`,
         command: cmdStr
       })
     })
 
-    child.on('error', (e) => {
+    child.on('error', function (e) {
       clearTimeout(timer)
       resolve({
         ok: false,
@@ -698,14 +719,12 @@ export async function runClaudeOnce(input: ClaudeRunInput): Promise<ClaudeRunRes
   // Build final env
   const finalEnv: NodeJS.ProcessEnv = { ...process.env, ...cfg.envVars, NO_COLOR: '1' }
   const vendorKey = (cfg as { vendorKey?: string }).vendorKey
-  const tokenVar =
-    vendorKey === 'kimi'
-      ? 'KIMI_API_KEY'
-      : vendorKey === 'glm'
-        ? 'ZHIPU_API_KEY'
-        : vendorKey === 'minimax'
-          ? 'MINIMAX_API_KEY'
-          : 'ANTHROPIC_API_KEY'
+  const VENDOR_TOKEN_VARS: Record<string, string> = {
+    kimi: 'KIMI_API_KEY',
+    glm: 'ZHIPU_API_KEY',
+    minimax: 'MINIMAX_API_KEY'
+  }
+  const tokenVar = VENDOR_TOKEN_VARS[vendorKey ?? ''] ?? 'ANTHROPIC_API_KEY'
   const tokenVal = finalEnv[tokenVar] as string | undefined
   if (tokenVal) {
     if (!finalEnv.ANTHROPIC_API_KEY) finalEnv.ANTHROPIC_API_KEY = tokenVal as string
@@ -739,7 +758,8 @@ export async function runClaudeOnce(input: ClaudeRunInput): Promise<ClaudeRunRes
   let errOut = ''
   let gotInit = false
   let gotNonInit = false
-  const processOutChunk = (chunk: string) => {
+
+  function processOutChunk(chunk: string): void {
     const text = String(chunk)
     rawOut += text
     try {
@@ -763,35 +783,53 @@ export async function runClaudeOnce(input: ClaudeRunInput): Promise<ClaudeRunRes
   }
   if (child.stdout) {
     child.stdout.setEncoding('utf8')
-    child.stdout.on('data', (d) => processOutChunk(String(d)))
+    child.stdout.on('data', function (d) {
+      processOutChunk(String(d))
+    })
   }
   if (child.stderr) {
     child.stderr.setEncoding('utf8')
-    child.stderr.on('data', (d) => (errOut += String(d)))
+    child.stderr.on('data', function (d) {
+      errOut += String(d)
+    })
   }
 
-  // Build printable command; mask token
+  // Build printable command (mask token)
   const envAssigns: string[] = []
-  if (tokenVal) envAssigns.push(`ANTHROPIC_AUTH_TOKEN=******`)
-  if (finalEnv.ANTHROPIC_BASE_URL)
+  if (tokenVal) {
+    envAssigns.push(`ANTHROPIC_AUTH_TOKEN=******`)
+  }
+  if (finalEnv.ANTHROPIC_BASE_URL) {
     envAssigns.push(`ANTHROPIC_BASE_URL=${finalEnv.ANTHROPIC_BASE_URL}`)
-  if (finalEnv.ANTHROPIC_SMALL_FAST_MODEL)
+  }
+  if (finalEnv.ANTHROPIC_SMALL_FAST_MODEL) {
     envAssigns.push(`ANTHROPIC_SMALL_FAST_MODEL=${finalEnv.ANTHROPIC_SMALL_FAST_MODEL}`)
-  if (finalEnv.ANTHROPIC_MODEL) envAssigns.push(`ANTHROPIC_MODEL=${finalEnv.ANTHROPIC_MODEL}`)
-  const argvPrintable =
-    cfg.promptMode === 'arg'
-      ? [cfg.binPath, ...args, JSON.stringify(input.prompt)].join(' ')
-      : `${cfg.binPath} ${args.join(' ')} <stdin>`
+  }
+  if (finalEnv.ANTHROPIC_MODEL) {
+    envAssigns.push(`ANTHROPIC_MODEL=${finalEnv.ANTHROPIC_MODEL}`)
+  }
+
+  let argvPrintable: string
+  if (cfg.promptMode === 'arg') {
+    argvPrintable = [cfg.binPath, ...args, JSON.stringify(input.prompt)].join(' ')
+  } else {
+    argvPrintable = `${cfg.binPath} ${args.join(' ')} <stdin>`
+  }
+
   const printable = `${envAssigns.join(' ')} ${argvPrintable}`.trim()
   try {
     console.log(`[claudeCode] runOnce: ${printable}`)
-  } catch {}
+  } catch {
+    // ignore logging errors
+  }
 
-  return await new Promise<ClaudeRunResult>((resolve) => {
-    const timer = setTimeout(() => {
+  return await new Promise<ClaudeRunResult>(function (resolve) {
+    const timer = setTimeout(function () {
       try {
         child.kill()
-      } catch {}
+      } catch {
+        // ignore kill errors
+      }
       const onlyInit = gotInit && !gotNonInit
       const parsedOutput = parseClaudeOutputToText(rawOut)
       resolve({
@@ -804,20 +842,30 @@ export async function runClaudeOnce(input: ClaudeRunInput): Promise<ClaudeRunRes
       })
     }, 10000)
 
-    child.on('close', (code) => {
+    child.on('close', function (code) {
       clearTimeout(timer)
       const onlyInit = gotInit && !gotNonInit
       const ok = (code ?? 0) === 0 && !onlyInit
       const parsedOutput = parseClaudeOutputToText(rawOut)
+
+      let errorMessage: string | undefined
+      if (!ok) {
+        if (onlyInit) {
+          errorMessage = 'init 之后无输出（可能凭证错误）'
+        } else {
+          errorMessage = `exit ${code}`
+        }
+      }
+
       resolve({
         ok,
         output: parsedOutput || errOut,
-        error: ok ? undefined : onlyInit ? 'init 之后无输出（可能凭证错误）' : `exit ${code}`,
+        error: errorMessage,
         command: printable
       })
     })
 
-    child.on('error', (e) => {
+    child.on('error', function (e) {
       clearTimeout(timer)
       const parsedOutput = parseClaudeOutputToText(rawOut)
       resolve({

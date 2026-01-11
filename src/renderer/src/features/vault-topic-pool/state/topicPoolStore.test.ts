@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { useTopicPoolStore, selectProjectTopics } from './topicPoolStore'
+
 import type { Topic } from '@/features/workspace/types'
+
+import { selectProjectTopics, useTopicPoolStore } from './topicPoolStore'
 
 const PROJECT_ID = 'project-test'
 
@@ -8,17 +10,20 @@ const mockTopic: Topic = {
   id: 'topic-1',
   title: 'Test Topic',
   status: 'idea',
-  filePath: '/path/to/topic.mdx',
   createdAt: '2024-01-01',
   updatedAt: '2024-01-01'
 }
 
-beforeEach(() => {
+function resetStore() {
   useTopicPoolStore.setState({ projects: {} })
+}
+
+beforeEach(() => {
+  resetStore()
 })
 
 afterEach(() => {
-  useTopicPoolStore.setState({ projects: {} })
+  resetStore()
 })
 
 describe('useTopicPoolStore', () => {

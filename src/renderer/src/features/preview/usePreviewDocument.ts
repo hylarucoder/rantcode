@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useThemeMode } from '@/shared/hooks/use-theme-mode'
+
 import { renderMarkdownToHtml, stripFrontmatter } from '@/lib/markdown'
+import { useThemeMode } from '@/shared/hooks/use-theme-mode'
 import type { DocMeta } from '@/types'
+
 import type { PreviewTocItem } from './types'
 
 interface UsePreviewDocumentOptions {
@@ -9,6 +11,12 @@ interface UsePreviewDocumentOptions {
 }
 
 type SetDocInput = DocMeta | null | ((prev: DocMeta | null) => DocMeta | null)
+type SetDocOptions = { notifyPath?: boolean }
+
+/** Escape HTML attribute values to prevent XSS */
+function escapeAttr(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</, '&lt;')
+}
 
 export function usePreviewDocument(options?: UsePreviewDocumentOptions) {
   const { onDocPathChange } = options ?? {}
@@ -20,18 +28,21 @@ export function usePreviewDocument(options?: UsePreviewDocumentOptions) {
   const previewRef = useRef<HTMLDivElement | null>(null)
 
   const setDocValue = useCallback(
-    (next: SetDocInput, opts?: { notifyPath?: boolean }) => {
+    (next: SetDocInput, opts?: SetDocOptions) => {
       const resolvedValue = typeof next === 'function' ? next(doc) : next
       const resolved = resolvedValue ?? null
-      const notify = opts?.notifyPath ?? true
-      if (notify) {
+      const shouldNotify = opts?.notifyPath ?? true
+
+      if (shouldNotify) {
         const prevPath = doc?.path ?? null
         const nextPath = resolved?.path ?? null
         if (prevPath !== nextPath) {
           onDocPathChange?.(nextPath)
         }
       }
+
       setDoc(resolved)
+
       if (!resolved?.content) {
         setHtml(null)
         setRendering(false)
@@ -54,8 +65,6 @@ export function usePreviewDocument(options?: UsePreviewDocumentOptions) {
     }
     // Skip markdown rendering for images
     if (doc.mimeType?.startsWith('image/')) {
-      const escapeAttr = (value: string) =>
-        value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
       const altText = doc.title ?? doc.path ?? ''
       const safeAlt = escapeAttr(altText)
       const safeSrc = escapeAttr(doc.content)

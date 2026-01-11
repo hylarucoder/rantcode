@@ -1,27 +1,29 @@
+import { join } from 'node:path'
+
 import { app, BrowserWindow, nativeImage, shell } from 'electron'
-import { join } from 'path'
+
 import { is } from '@electron-toolkit/utils'
-// electron-window-state is CJS; default import works at runtime
-// Types are not provided; treat as untyped module
 import windowStateKeeper from 'electron-window-state'
-import { getConfigRoot } from './paths'
-import { loggerService } from './services/loggerService'
-import { getWindowConfig, getVibrancyConfig, applyDockIcon, isMacOS } from '@shared/utils/platform'
+
 import {
-  MAIN_WINDOW_DEFAULT_WIDTH,
-  MAIN_WINDOW_DEFAULT_HEIGHT,
-  CHILD_WINDOW_DEFAULT_WIDTH,
   CHILD_WINDOW_DEFAULT_HEIGHT,
-  ZOOM_APPLY_DEBOUNCE_MS,
-  TITLE_BAR_OVERLAY_HEIGHT,
+  CHILD_WINDOW_DEFAULT_WIDTH,
+  LOG_MODULE_WINDOW_SERVICE,
+  MAIN_WINDOW_DEFAULT_HEIGHT,
+  MAIN_WINDOW_DEFAULT_WIDTH,
   TITLE_BAR_OVERLAY_COLOR,
+  TITLE_BAR_OVERLAY_HEIGHT,
   TITLE_BAR_OVERLAY_SYMBOL_COLOR,
   TRAFFIC_LIGHT_POSITION_X,
   TRAFFIC_LIGHT_POSITION_Y,
-  LOG_MODULE_WINDOW_SERVICE
+  ZOOM_APPLY_DEBOUNCE_MS
 } from '@shared/config/constants'
+import { applyDockIcon, getVibrancyConfig, getWindowConfig, isMacOS } from '@shared/utils/platform'
 
-import icon from '../../resources/icon.png?asset'
+import { loggerService } from './loggerService'
+import { getConfigRoot } from './paths'
+
+import icon from '../../../resources/icon.png?asset'
 const appIcon = nativeImage.createFromPath(icon)
 const log = loggerService.child(LOG_MODULE_WINDOW_SERVICE)
 
@@ -46,7 +48,9 @@ export class WindowService {
     zoomFactor?: number
     appearance?: { transparent?: boolean; vibrancy?: boolean | string }
   }): void {
-    if (typeof opts.zoomFactor === 'number') this.zoomFactor = opts.zoomFactor
+    if (typeof opts.zoomFactor === 'number') {
+      this.zoomFactor = opts.zoomFactor
+    }
     if (opts.appearance) {
       this.appearance = {
         transparent: opts.appearance.transparent ?? this.appearance.transparent,
@@ -56,19 +60,26 @@ export class WindowService {
   }
 
   private applyZoomPersistence(win: BrowserWindow): void {
-    const apply = () => {
+    const self = this
+
+    function apply(): void {
       try {
-        win.webContents.setZoomFactor(this.zoomFactor)
+        win.webContents.setZoomFactor(self.zoomFactor)
       } catch (err) {
         log.debug('set-zoom-factor-failed', { error: err })
       }
     }
-    apply()
+
     let resizeTimer: NodeJS.Timeout | null = null
-    const schedule = () => {
-      if (resizeTimer) clearTimeout(resizeTimer)
+
+    function schedule(): void {
+      if (resizeTimer) {
+        clearTimeout(resizeTimer)
+      }
       resizeTimer = setTimeout(apply, ZOOM_APPLY_DEBOUNCE_MS)
     }
+
+    apply()
     win.on('ready-to-show', apply)
     win.on('show', apply)
     win.on('focus', apply)
@@ -84,16 +95,19 @@ export class WindowService {
 
   private applyVibrancy(win: BrowserWindow, logLabel: string): void {
     const vib = this.appearance.vibrancy
-    if (!vib) return
+    if (!vib) {
+      return
+    }
 
     try {
       const vibrancyConfig = getVibrancyConfig(vib)
-      if (vibrancyConfig.supported) {
-        if (isMacOS()) {
-          win.setVibrancy(vibrancyConfig.type as Parameters<BrowserWindow['setVibrancy']>[0])
-        } else {
-          ;(win as BrowserWindowWithExtendedVibrancy).setVibrancy(vibrancyConfig.type)
-        }
+      if (!vibrancyConfig.supported) {
+        return
+      }
+      if (isMacOS()) {
+        win.setVibrancy(vibrancyConfig.type as Parameters<BrowserWindow['setVibrancy']>[0])
+      } else {
+        ;(win as BrowserWindowWithExtendedVibrancy).setVibrancy(vibrancyConfig.type)
       }
     } catch (err) {
       log.warn(`${logLabel}-set-vibrancy-failed`, { error: err, vib })
@@ -106,8 +120,12 @@ export class WindowService {
 
   showMainWindow(): void {
     const win = this.mainWindow
-    if (!win) return
-    if (win.isMinimized()) win.restore()
+    if (!win) {
+      return
+    }
+    if (win.isMinimized()) {
+      win.restore()
+    }
     win.show()
     win.focus()
   }
@@ -171,11 +189,13 @@ export class WindowService {
 
     state.manage(win)
 
-    win.on('ready-to-show', () => {
+    const self = this
+
+    win.on('ready-to-show', function () {
       win.show()
     })
 
-    win.webContents.setWindowOpenHandler((details) => {
+    win.webContents.setWindowOpenHandler(function (details) {
       void shell.openExternal(details.url)
       return { action: 'deny' }
     })
@@ -186,8 +206,8 @@ export class WindowService {
       void win.loadFile(join(__dirname, '../renderer/index.html'))
     }
 
-    win.on('closed', () => {
-      this.mainWindow = null
+    win.on('closed', function () {
+      self.mainWindow = null
     })
 
     this.mainWindow = win
@@ -239,8 +259,10 @@ export class WindowService {
 
     state.manage(win)
 
-    win.on('closed', () => {
-      this.miniWindow = null
+    const self = this
+
+    win.on('closed', function () {
+      self.miniWindow = null
     })
 
     this.miniWindow = win
@@ -302,6 +324,7 @@ export class WindowService {
 
     state.manage(win)
 
+    const self = this
     const baseUrl = process.env['ELECTRON_RENDERER_URL']
     if (is.dev && baseUrl) {
       const url = options?.route ? `${baseUrl}#${options.route}` : baseUrl
@@ -310,8 +333,8 @@ export class WindowService {
       void win.loadFile(join(__dirname, '../renderer/index.html'))
     }
 
-    win.on('closed', () => {
-      this.children.delete(key)
+    win.on('closed', function () {
+      self.children.delete(key)
     })
 
     this.children.set(key, win)

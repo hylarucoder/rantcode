@@ -9,10 +9,10 @@ import type { ActiveProject } from '../types/para'
 const ACTIVE_PROJECT_LIMIT = 5
 
 function isActiveProject(project: ActiveProject): boolean {
-  return project.status !== 'done' && project.status !== 'canceled'
+  return project.status !== 'done'
 }
 
-export function useActiveProjects(vaultIdOverride?: string) {
+export function useActiveProjects(vaultIdOverride?: string): ReturnType<typeof useProjects> {
   return useProjects({
     limit: ACTIVE_PROJECT_LIMIT,
     filter: isActiveProject,

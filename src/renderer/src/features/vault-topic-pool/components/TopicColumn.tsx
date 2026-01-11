@@ -2,15 +2,19 @@
  * 可放置的选题池列组件
  */
 
-import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useDroppable } from '@dnd-kit/core'
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { motion } from 'motion/react'
+
+import type { Topic, TopicStatus } from '@/features/workspace/types'
 import { cn } from '@/lib/utils'
-import type { Topic } from '@/features/workspace/types'
+
 import { TOPIC_COLUMNS } from './constants'
 import { SortableTopicCard } from './TopicCard'
 
-interface TopicColumnProps {
+type TopicColumnId = 'idea' | 'validated' | 'scheduled' | 'in-progress' | 'published'
+
+interface Props {
   columnId: TopicColumnId
   topics: Topic[]
   activeId: string | null
@@ -21,8 +25,6 @@ interface TopicColumnProps {
   onChat?: (topic: Topic) => void
 }
 
-type TopicColumnId = 'idea' | 'validated' | 'scheduled' | 'in-progress' | 'published'
-
 export function TopicColumn({
   columnId,
   topics,
@@ -32,7 +34,7 @@ export function TopicColumn({
   onStatusChange,
   onManageThumbnails,
   onChat
-}: TopicColumnProps) {
+}: Props) {
   const topicIds = topics.map((t) => t.id)
 
   // 使列本身成为可放置目标（必须在条件语句之前）

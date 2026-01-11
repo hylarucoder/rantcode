@@ -1,5 +1,4 @@
 export { TopicPoolPanel } from './components/TopicPoolPanel'
-export type { TopicPoolPanelProps } from './components/TopicPoolPanel'
 
 export { TopicColumn } from './components/TopicColumn'
 export { SortableTopicCard, TopicCardOverlay } from './components/TopicCard'

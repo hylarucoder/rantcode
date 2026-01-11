@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useCallback, useState } from 'react'
 
 /**
  * Unified state management for dropdown menus (@ mention, / slash, etc.)
@@ -35,12 +35,6 @@ export function useMenuState(): MenuState {
     setActiveIndex(0)
   }, [])
 
-  const reset = useCallback(() => {
-    setIsOpen(false)
-    setQuery('')
-    setActiveIndex(0)
-  }, [])
-
   const navigateUp = useCallback(() => {
     setActiveIndex((i) => Math.max(0, i - 1))
   }, [])
@@ -59,6 +53,6 @@ export function useMenuState(): MenuState {
     setActiveIndex,
     navigateUp,
     navigateDown,
-    reset
+    reset: close
   }
 }

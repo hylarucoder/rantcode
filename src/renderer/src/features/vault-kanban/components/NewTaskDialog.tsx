@@ -2,9 +2,12 @@
  * 新建任务对话框
  */
 
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Plus } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { toast } from 'sonner'
+
+import type { TaskPriority, TaskStatus } from '@shared/schemas/task'
+
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -16,7 +19,6 @@ import {
   DialogTrigger
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
 import {
   Select,
   SelectContent,
@@ -24,15 +26,14 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
-import { toast } from 'sonner'
+import { Textarea } from '@/components/ui/textarea'
+import { cn } from '@/lib/utils'
 
-import { type TaskStatus, type TaskPriority } from '@shared/schemas/task'
 import { columns, priorityConfig } from '../types'
 
 interface NewTaskDialogProps {
   open?: boolean  // 外部控制的打开状态（可选，用于支持快捷键）
   onOpenChange?: (open: boolean) => void  // 状态变化回调
-  vaultId: string
   onCreateTask: (params: {
     prompt: string
     status: TaskStatus
@@ -48,16 +49,17 @@ export function NewTaskDialog({
   onCreateTask,
   t
 }: NewTaskDialogProps) {
-  // 内部状态（向后兼容：如果没有传入 externalOpen，使用内部状态）
+  // Internal state for backward compatibility when external control is not provided
   const [internalOpen, setInternalOpen] = useState(false)
-
-  // 使用外部状态或内部状态
-  const open = externalOpen !== undefined ? externalOpen : internalOpen
-  const setOpen = externalOnOpenChange || setInternalOpen
   const [prompt, setPrompt] = useState('')
   const [status, setStatus] = useState<TaskStatus>('backlog')
   const [priority, setPriority] = useState<TaskPriority>('P2')
   const [owner, setOwner] = useState('')
+
+  // Determine whether to use external or internal state
+  const isControlled = externalOpen !== undefined
+  const open = isControlled ? externalOpen : internalOpen
+  const setOpen = isControlled ? externalOnOpenChange! : setInternalOpen
 
   // React Compiler 自动 memoize
   const resetForm = () => {

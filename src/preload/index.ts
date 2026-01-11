@@ -1,15 +1,17 @@
 import { contextBridge, ipcRenderer } from 'electron'
+
 import { electronAPI } from '@electron-toolkit/preload'
-// (types consumed via bridges)
-import { setupTelemetry } from './telemetry'
-import { setupOrpc } from './orpc'
-import { createRunnersBridge } from './bridges/runners'
-import { createLoggerBridge } from './bridges/logger'
-import { createDocsBridge } from './bridges/docs'
-import { createVaultsBridge } from './bridges/vaults'
-import { createUpdaterBridge } from './bridges/updater'
-import type { IpcErrorPayload } from '@shared/ipc'
+
 import { IPC_ORPC_ERROR } from '@shared/constants/ipc'
+import type { IpcErrorPayload } from '@shared/ipc'
+
+import { createDocsBridge } from './bridges/docs'
+import { createLoggerBridge } from './bridges/logger'
+import { createRunnersBridge } from './bridges/runners'
+import { createUpdaterBridge } from './bridges/updater'
+import { createVaultsBridge } from './bridges/vaults'
+import { setupOrpc } from './orpc'
+import { setupTelemetry } from './telemetry'
 
 // 1) Telemetry hooks (errors/longtask/crash extra)
 setupTelemetry()
@@ -26,6 +28,7 @@ type WindowWithApi = Window & {
 }
 
 const initialGeneral: { language?: string; theme?: 'light' | 'dark' } = {}
+
 void (async () => {
   try {
     const general = await orpcClient.app.getGeneral()
@@ -33,15 +36,18 @@ void (async () => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
     initialGeneral.language = general.language
     initialGeneral.theme = theme
+
     // If api already exposed, backfill
     try {
       const api = (window as WindowWithApi).api
       if (api && !('initialGeneral' in api)) {
         api.initialGeneral = { language: general.language, theme }
       }
-    } catch {}
+    } catch {
+      // Ignore - api may not be exposed yet
+    }
   } catch {
-    // ignore; renderer fallbacks
+    // Ignore - renderer fallbacks
   }
 })()
 
@@ -49,7 +55,6 @@ void (async () => {
 ipcRenderer.on(IPC_ORPC_ERROR, (_event, payload: IpcErrorPayload) => {
   const label = payload?.label || 'unknown'
   const msg = payload?.stack || payload?.message || ''
-
   console.error(`[oRPC][main->renderer] ${label}`, msg)
 })
 
@@ -60,7 +65,7 @@ const vaultsBridge = createVaultsBridge(orpcClient)
 const loggerBridge = createLoggerBridge()
 const updaterBridge = createUpdaterBridge()
 
-// 6) 暴露：提供通用 orpc 调用函数到 window.api，避免跨上下文暴露 Proxy
+// 6) Expose orpcCall function to window.api to avoid cross-context Proxy issues
 function orpcCall(path: readonly string[], input: unknown): Promise<unknown> {
   try {
     let node: Record<string, unknown> = orpcClient as Record<string, unknown>
@@ -96,5 +101,3 @@ if (process.contextIsolated) {
 } else {
   ;(window as WindowWithApi).api = api
 }
-
-// 7) logger 已通过 window.api 暴露，无需额外逻辑

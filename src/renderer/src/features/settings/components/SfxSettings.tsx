@@ -1,18 +1,36 @@
-import { Card, CardContent } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Switch } from '@/components/ui/switch'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useSfx } from '@/shared/hooks/useSfx'
-import type { SfxKey, SfxState } from '@/sound/soundManager'
+
 import { Music2, Play, RotateCcw, Upload, Volume2 } from 'lucide-react'
+
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
+import { useSfx } from '@/shared/hooks/useSfx'
+import type { SfxKey } from '@/sound/soundManager'
+
+import { readAsDataURL } from '../lib'
+import { formatPercent, RangeSlider } from './RangeSlider'
 import { SettingsCardHeader } from './SettingsCardHeader'
 import { SettingsHint } from './SettingsHint'
-import { RangeSlider, formatPercent } from './RangeSlider'
-import { readAsDataURL } from '../lib'
 
-const SFX_ITEMS: { key: SfxKey; labelKey: string; color: string }[] = [
+// Local type for the persisted SFX state shape
+interface SfxState {
+  enabled: boolean
+  masterVolume: number
+  overrides?: Partial<Record<SfxKey, { src: string; name?: string }>>
+}
+
+type SfxOverride = { src: string; name?: string }
+
+interface SfxItem {
+  key: SfxKey
+  labelKey: string
+  color: string
+}
+
+const SFX_ITEMS: SfxItem[] = [
   { key: 'click', labelKey: 'settings.sfx.click', color: 'bg-blue-500' },
   { key: 'success', labelKey: 'settings.sfx.success', color: 'bg-green-500' },
   { key: 'error', labelKey: 'settings.sfx.error', color: 'bg-red-500' },
@@ -94,7 +112,7 @@ export default function SfxSettings() {
               <label className="flex items-center gap-2 px-3 py-1.5 rounded-md border border-dashed border-border/50 hover:border-primary/50 hover:bg-primary/5 cursor-pointer transition-colors text-xs text-muted-foreground hover:text-foreground flex-1 min-w-0">
                 <Upload className="h-3 w-3 shrink-0" />
                 <span className="truncate">
-                  {overrides[it.key]?.name ? overrides[it.key]?.name : t('common.label.chooseFile')}
+                  {overrides[it.key]?.name ?? t('common.label.chooseFile')}
                 </span>
                 <Input
                   type="file"
@@ -150,32 +168,34 @@ export default function SfxSettings() {
   )
 }
 
-function sfxOverrides(): Partial<Record<SfxKey, { src: string; name?: string }>> {
+const SFX_STORAGE_KEY = 'rantnote.sfx.v1'
+const DEFAULT_SFX_STATE: SfxState = { enabled: true, masterVolume: 0.8, overrides: {} }
+
+function sfxOverrides(): Partial<Record<SfxKey, SfxOverride>> {
   try {
-    const raw = localStorage.getItem('rantnote.sfx.v1')
+    const raw = localStorage.getItem(SFX_STORAGE_KEY)
     if (!raw) return {}
     const parsed = JSON.parse(raw) as Partial<SfxState>
-    const overrides = parsed?.overrides
-    return (overrides ?? {}) as Partial<Record<SfxKey, { src: string; name?: string }>>
+    return parsed?.overrides ?? {}
   } catch {
     return {}
   }
 }
 
-function sfxSetOverride(key: SfxKey, slot: { src: string; name?: string } | null): void {
+function sfxSetOverride(key: SfxKey, slot: SfxOverride | null): void {
   try {
-    const raw = localStorage.getItem('rantnote.sfx.v1')
-    const parsed: SfxState = raw
-      ? (JSON.parse(raw) as SfxState)
-      : { enabled: true, masterVolume: 0.8, overrides: {} }
-    const o = (parsed.overrides ?? {}) as Record<SfxKey, { src: string; name?: string } | undefined>
+    const raw = localStorage.getItem(SFX_STORAGE_KEY)
+    const parsed: SfxState = raw ? (JSON.parse(raw) as SfxState) : DEFAULT_SFX_STATE
+    const overrides = { ...parsed.overrides } as Record<SfxKey, SfxOverride | undefined>
+
     if (slot) {
-      o[key] = slot
+      overrides[key] = slot
     } else {
-      delete o[key]
+      delete overrides[key]
     }
-    parsed.overrides = o as Partial<Record<SfxKey, { src: string; name?: string }>>
-    localStorage.setItem('rantnote.sfx.v1', JSON.stringify(parsed))
+
+    parsed.overrides = overrides
+    localStorage.setItem(SFX_STORAGE_KEY, JSON.stringify(parsed))
   } catch {
     // Ignore errors
   }

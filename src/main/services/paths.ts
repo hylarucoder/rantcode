@@ -4,9 +4,17 @@
  * 所有配置文件统一存放在 ~/.rantnote/ 目录下
  * 开发环境使用 ~/.rantnote-dev/ 避免污染正式数据
  */
-import * as path from 'node:path'
 import * as os from 'node:os'
+import * as path from 'node:path'
+
 import { app } from 'electron'
+
+/**
+ * 判断当前是否为开发环境
+ */
+function isDevelopment(): boolean {
+  return !app.isPackaged || process.env.NODE_ENV !== 'production'
+}
 
 /**
  * 获取 rantnote 配置根目录
@@ -16,8 +24,8 @@ import { app } from 'electron'
  */
 export function getConfigRoot(): string {
   const home = os.homedir()
-  const isDev = !app.isPackaged || process.env.NODE_ENV !== 'production'
-  return path.join(home, isDev ? '.rantnote-dev' : '.rantnote')
+  const dirName = isDevelopment() ? '.rantnote-dev' : '.rantnote'
+  return path.join(home, dirName)
 }
 
 /**

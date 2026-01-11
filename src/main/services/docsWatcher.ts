@@ -1,33 +1,34 @@
-import path from 'node:path'
 import fs from 'node:fs/promises'
-import chokidar, { type FSWatcher } from 'chokidar'
+import path from 'node:path'
+
 import type { WebContents } from 'electron'
-import type { DocsWatcherEvent } from '@shared/types/webui'
-import { resolveBaseDir } from './services/vaults'
-import { notifyDocs } from './notifyBridge'
-import { loggerService } from './services/loggerService'
+
+import chokidar, { type FSWatcher } from 'chokidar'
+
+import {
+  DOCS_DEBOUNCE_MS,
+  DOCS_FILE_POLL_INTERVAL_MS,
+  DOCS_FILE_STABILITY_THRESHOLD_MS,
+  DOCS_MAX_INLINE_SIZE,
+  DOCS_WATCHER_TTL_MS
+} from '@shared/config/constants'
 import { FS_BASE_KEYS } from '@shared/constants'
+import type { DocsWatcherEvent } from '@shared/types/webui'
+
+import { loggerService } from './loggerService'
+import { resolveBaseDir } from './vaults'
+import { notify } from '../notifyBridge'
+
+const log = loggerService.child('docs-watcher')
+
+// ============ 常量定义 ============
 
 type VaultKey = string
 
 const DEFAULT_WORKSPACE_KEY = '__default__'
 
-// ============ 性能优化配置 ============
-
 /** 只监听这些文档类型的文件 */
 const DOC_EXTENSIONS = new Set(['.md', '.mdx', '.json', '.yaml', '.yml', '.txt'])
-
-// ============ 文件监听配置 ============
-
-import {
-  DOCS_MAX_INLINE_SIZE,
-  DOCS_FILE_STABILITY_THRESHOLD_MS,
-  DOCS_FILE_POLL_INTERVAL_MS,
-  DOCS_DEBOUNCE_MS,
-  DOCS_WATCHER_TTL_MS
-} from '@shared/config/constants'
-
-const log = loggerService.child('docs-watcher')
 
 // ============ 类型定义 ============
 
@@ -42,14 +43,21 @@ interface WatchEntry {
   ttlTimer?: NodeJS.Timeout
 }
 
-// IPC 请求类型已移除（改用 oRPC）；仅保留内部函数与类型。
+// ============ 辅助函数 ============
 
-const watchers = new Map<VaultKey, WatchEntry>()
-const contentsToProjects = new Map<number, Set<VaultKey>>()
+/**
+ * Helper to dispatch docs events
+ */
+function notifyDocs(contentsId: number, payload: DocsWatcherEvent): void {
+  notify('docs', contentsId, payload)
+}
 
 function toVaultKey(projectId: string): VaultKey {
   const trimmed = projectId.trim()
-  return trimmed.length > 0 ? trimmed : DEFAULT_WORKSPACE_KEY
+  if (trimmed.length > 0) {
+    return trimmed
+  }
+  return DEFAULT_WORKSPACE_KEY
 }
 
 /**
@@ -60,9 +68,11 @@ function isDocFile(filePath: string): boolean {
   return DOC_EXTENSIONS.has(ext)
 }
 
-// ============ 辅助函数：读取文件内容（带大文件保护） ============
+/**
+ * 读取文件内容（带大文件保护）
+ */
 async function readFileContent(filePath: string): Promise<string | undefined> {
-  const fileStat = await fs.stat(filePath).catch(() => null)
+  const fileStat = await fs.stat(filePath).catch(function () { return null })
   if (!fileStat || !fileStat.isFile()) {
     return undefined
   }
@@ -73,10 +83,19 @@ async function readFileContent(filePath: string): Promise<string | undefined> {
     return undefined
   }
 
-  return fs.readFile(filePath, 'utf8').catch(() => undefined)
+  return fs.readFile(filePath, 'utf8').catch(function () { return undefined })
 }
 
-// ============ 辅助函数：广播文件事件 ============
+// ============ 模块状态 ============
+
+const watchers = new Map<VaultKey, WatchEntry>()
+const contentsToProjects = new Map<number, Set<VaultKey>>()
+
+// ============ 广播文件事件 ============
+
+/**
+ * 广播文件事件给所有订阅者
+ */
 function broadcastFileEvent(
   key: VaultKey,
   vaultId: string,
@@ -100,7 +119,11 @@ function broadcastFileEvent(
   })
 }
 
-// ============ 辅助函数：处理文件变更事件 ============
+// ============ 处理文件变更事件 ============
+
+/**
+ * 处理文件变更事件
+ */
 async function handleFileChange(
   key: VaultKey,
   vaultId: string,
@@ -130,7 +153,9 @@ async function handleFileChange(
   })
 }
 
-// ============ 辅助函数：带错误处理的 emit ============
+/**
+ * 带错误处理的文件事件发送
+ */
 async function emitFileEventWithErrorHandling(
   key: VaultKey,
   vaultId: string,
@@ -154,9 +179,14 @@ async function emitFileEventWithErrorHandling(
   }
 }
 
+// ============ Watcher 生命周期管理 ============
+
+/**
+ * 创建新的文件监听器
+ */
 async function createWatcher(key: VaultKey, vaultId: string): Promise<WatchEntry> {
   const baseDir = await resolveBaseDir(FS_BASE_KEYS.RANTNOTE, vaultId)
-  const stat = await fs.stat(baseDir).catch(() => null)
+  const stat = await fs.stat(baseDir).catch(function () { return null })
   if (!stat || !stat.isDirectory()) {
     throw new Error(`${FS_BASE_KEYS.RANTNOTE} directory not found at ${baseDir}`)
   }
@@ -166,7 +196,7 @@ async function createWatcher(key: VaultKey, vaultId: string): Promise<WatchEntry
   const watcher = chokidar.watch(baseDir, {
     ignoreInitial: true,
     persistent: true,
-    depth: 6, // 从 12 降到 6，大多数 docs 目录不会这么深
+    depth: 6,
     ignored: ['**/.DS_Store', '**/node_modules/**', '**/*.swp', '**/*.tmp', '**/~$*'],
     awaitWriteFinish: {
       stabilityThreshold: DOCS_FILE_STABILITY_THRESHOLD_MS,
@@ -185,7 +215,7 @@ async function createWatcher(key: VaultKey, vaultId: string): Promise<WatchEntry
   /**
    * Debounce 包装：同一文件短时间内多次变更只发一次事件
    */
-  const scheduleFileEvent = (changeType: 'add' | 'change' | 'unlink', filePath: string): void => {
+  function scheduleFileEvent(changeType: 'add' | 'change' | 'unlink', filePath: string): void {
     // 文件类型过滤：只处理文档文件
     if (!isDocFile(filePath)) {
       return
@@ -198,7 +228,7 @@ async function createWatcher(key: VaultKey, vaultId: string): Promise<WatchEntry
     }
 
     // 设置新的 debounce 定时器
-    const timer = setTimeout(() => {
+    const timer = setTimeout(function () {
       entry.debounceTimers.delete(filePath)
       void emitFileEventWithErrorHandling(key, vaultId, baseDir, changeType, filePath)
     }, DOCS_DEBOUNCE_MS)
@@ -206,16 +236,16 @@ async function createWatcher(key: VaultKey, vaultId: string): Promise<WatchEntry
     entry.debounceTimers.set(filePath, timer)
   }
 
-  // ============ 设置事件监听器 ============
-  watcher.on('add', (filePath: string) => {
+  // 设置事件监听器
+  watcher.on('add', function (filePath: string) {
     scheduleFileEvent('add', filePath)
   })
 
-  watcher.on('change', (filePath: string) => {
+  watcher.on('change', function (filePath: string) {
     scheduleFileEvent('change', filePath)
   })
 
-  watcher.on('unlink', (filePath: string) => {
+  watcher.on('unlink', function (filePath: string) {
     // unlink 也需要文件类型过滤
     if (!isDocFile(filePath)) {
       return
@@ -224,7 +254,7 @@ async function createWatcher(key: VaultKey, vaultId: string): Promise<WatchEntry
     broadcastFileEvent(key, vaultId, baseDir, 'unlink', filePath)
   })
 
-  watcher.on('ready', () => {
+  watcher.on('ready', function () {
     log.info('watcher-ready', { key, baseDir })
     broadcast(key, {
       vaultId,
@@ -233,7 +263,7 @@ async function createWatcher(key: VaultKey, vaultId: string): Promise<WatchEntry
     })
   })
 
-  watcher.on('error', (error) => {
+  watcher.on('error', function (error) {
     log.error('watcher-error', { key, error: (error as Error)?.message })
     broadcast(key, {
       vaultId,
@@ -281,7 +311,7 @@ function scheduleWatcherClose(key: VaultKey): void {
   // 已有 TTL 定时器，不重复设置
   if (entry.ttlTimer) return
 
-  entry.ttlTimer = setTimeout(() => {
+  entry.ttlTimer = setTimeout(function () {
     // 再次检查是否还是无订阅
     if (entry.subscribers.size === 0) {
       void doStopWatcher(key)
@@ -310,7 +340,7 @@ async function doStopWatcher(key: VaultKey): Promise<void> {
   }
 
   watchers.delete(key)
-  await entry.watcher.close().catch((err) => {
+  await entry.watcher.close().catch(function (err) {
     log.warn('Failed to close file watcher', { key, error: err?.message })
   })
 }
@@ -326,7 +356,7 @@ export async function addDocsSubscriber(
 
   if (!contentsToProjects.has(contents.id)) {
     contentsToProjects.set(contents.id, new Set())
-    contents.once('destroyed', () => {
+    contents.once('destroyed', function () {
       cleanupContents(contents.id)
     })
   }

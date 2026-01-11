@@ -1,33 +1,35 @@
-import type winston from 'winston'
 import { getLogger } from '../logging'
 
-export type ModuleLogger = {
+export interface ModuleLogger {
   error: (message: string, meta?: Record<string, unknown>) => void
   warn: (message: string, meta?: Record<string, unknown>) => void
   info: (message: string, meta?: Record<string, unknown>) => void
   debug: (message: string, meta?: Record<string, unknown>) => void
 }
 
-class LoggerServiceImpl {
-  private base: winston.Logger
-  constructor() {
-    this.base = getLogger()
-  }
+type LogLevel = 'error' | 'warn' | 'info' | 'debug'
 
-  child(moduleName: string): ModuleLogger {
-    const log = this.base
-    const wrap =
-      (level: 'error' | 'warn' | 'info' | 'debug') =>
-      (message: string, meta?: Record<string, unknown>) => {
-        log.log(level, message, { module: moduleName, ...meta })
-      }
-    return {
-      error: wrap('error'),
-      warn: wrap('warn'),
-      info: wrap('info'),
-      debug: wrap('debug')
-    }
+function createLogMethod(
+  log: ReturnType<typeof getLogger>,
+  moduleName: string,
+  level: LogLevel
+): (message: string, meta?: Record<string, unknown>) => void {
+  return function (message: string, meta?: Record<string, unknown>): void {
+    log.log(level, message, { module: moduleName, ...meta })
   }
 }
 
-export const loggerService = new LoggerServiceImpl()
+function createModuleLogger(moduleName: string): ModuleLogger {
+  const log = getLogger()
+  return {
+    error: createLogMethod(log, moduleName, 'error'),
+    warn: createLogMethod(log, moduleName, 'warn'),
+    info: createLogMethod(log, moduleName, 'info'),
+    debug: createLogMethod(log, moduleName, 'debug')
+  }
+}
+
+export const loggerService = {
+  child: createModuleLogger
+}
+

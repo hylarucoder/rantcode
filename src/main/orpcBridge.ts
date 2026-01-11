@@ -1,106 +1,99 @@
-import { ipcMain, BrowserWindow } from 'electron'
+import { spawn } from 'node:child_process'
+import * as fs from 'node:fs/promises'
+
+import { BrowserWindow, ipcMain } from 'electron'
 import type { WebContents } from 'electron'
-import {
-  os,
-  setHiddenRouterContract,
-  type Context
-} from '@orpc/server'
+import { os, setHiddenRouterContract, type Context } from '@orpc/server'
 import { StandardRPCHandler } from '@orpc/server/standard'
 import { createServerPeerHandleRequestFn } from '@orpc/server/standard-peer'
 import { ServerPeer } from '@orpc/standard-server-peer'
 import type { EncodedMessage } from '@orpc/standard-server-peer'
-// Optionally import the shared contract for alignment (types only)
-import { contract as rantnoteContract } from '@shared/orpc/contract'
-import { SystemService } from './services/system'
-import { FsService } from './services/fs'
-import { VaultService, setActiveVault, getActiveVault } from './services/vaults'
-import { GitService } from './services/git'
-import { vaultContextManager } from './services/vaultContext'
-import { YouTubeService } from './services/youtube'
-import { skillsService } from './services/skills'
-import { agentsService } from './services/agents'
-import { mcpService } from './services/mcp'
-import { commandsService } from './services/commands'
-import { dbSessionService } from './db/services/sessionService'
-import { addDocsSubscriber, removeDocsSubscriber } from './docsWatcher'
-import { registerNotifyPort, unregisterNotifyPort } from './notifyBridge'
-import { loggerService } from './services/loggerService'
-import { getErrorMessage } from '@shared/utils/errorLike'
 import { z } from 'zod'
-import * as fs from 'node:fs/promises'
-import { SLOW_ORPC_THRESHOLD_MS, PROCESS_KILL_TIMEOUT } from '@shared/config/constants'
-import { IPC_ORPC_CONNECT, IPC_ORPC_NOTIFY_CONNECT, IPC_ORPC_ERROR } from '@shared/constants/ipc'
-import type { GeneralSettings } from '@shared/orpc/schemas'
-import type { MessagePortMainWithStart } from '@shared/types/electron'
+
+import { PROCESS_KILL_TIMEOUT, SLOW_ORPC_THRESHOLD_MS } from '@shared/config/constants'
+import { IPC_ORPC_CONNECT, IPC_ORPC_ERROR, IPC_ORPC_NOTIFY_CONNECT } from '@shared/constants/ipc'
+import { contract as rantnoteContract } from '@shared/orpc/contract'
 import {
+  appendLogInputSchema,
+  appendMessagesInputSchema,
+  agentsListSchema,
+  catalogSchema,
+  claudeTokensSchema,
+  claudeVendorConfigSchema,
+  claudeVendorRunInputSchema,
+  claudeVendorsCatalogSchema,
+  claudeVendorTestResultSchema,
+  codexRunnerConfigSchema,
+  codexRunnerTestResultSchema,
+  commandsListSchema,
+  createSessionInputSchema,
   createVaultInputSchema,
+  deleteSessionInputSchema,
   fsFileSchema,
   fsReadInputSchema,
-  fsWriteInputSchema,
   fsRemoveInputSchema,
   fsTreeInputSchema,
   fsTreeNodeSchema,
-  healthResponseSchema,
-  okResponseSchema,
-  vaultInfoSchema,
-  removeVaultInputSchema,
-  updateVaultInputSchema,
-  catalogSchema,
-  claudeVendorsCatalogSchema,
-  claudeVendorConfigSchema,
-  claudeVendorTestResultSchema,
-  claudeVendorRunInputSchema,
-  runnersCatalogSchema,
-  codexRunnerConfigSchema,
-  codexRunnerTestResultSchema,
+  fsWriteInputSchema,
   generalSettingsSchema,
-  runnerRunInputSchema,
-  gitStatusInputSchema,
-  gitStatusSchema,
+  getMessageLogsInputSchema,
+  getSessionInputSchema,
   gitDiffInputSchema,
   gitDiffSchema,
-  sessionSchema,
-  createSessionInputSchema,
-  updateSessionInputSchema,
-  deleteSessionInputSchema,
-  appendMessagesInputSchema,
-  updateMessageInputSchema,
+  gitStatusInputSchema,
+  gitStatusSchema,
+  healthResponseSchema,
   listSessionsInputSchema,
-  getSessionInputSchema,
-  getMessageLogsInputSchema,
   logsResultSchema,
-  appendLogInputSchema,
-  claudeTokensSchema,
+  mcpServersListSchema,
+  okResponseSchema,
+  removeVaultInputSchema,
+  runnerRunInputSchema,
+  runnersCatalogSchema,
   runnersInfoSchema,
-  updateStateSchema,
+  sessionSchema,
+  skillsListSchema,
   updateInfoSchema,
+  updateMessageInputSchema,
+  updateSessionInputSchema,
+  updateStateSchema,
+  updateVaultInputSchema,
+  vaultInfoSchema,
   youtubeDownloadInputSchema,
   youtubeDownloadResultSchema,
-  youtubeValidateUrlInputSchema,
-  youtubeValidateUrlResultSchema,
   youtubeFetchInfoInputSchema,
   youtubeFetchInfoResultSchema,
-  skillsListSchema,
-  agentsListSchema,
-  mcpServersListSchema,
-  commandsListSchema
+  youtubeValidateUrlInputSchema,
+  youtubeValidateUrlResultSchema
 } from '@shared/orpc/schemas'
-import { updateService } from './updater'
-import { spawn } from 'node:child_process'
-import {
-  runClaudeOnce as runClaudeOnceFromModule,
-  testClaudeVendor as testClaudeVendorFromModule
-} from './runners/claudecode-sdk'
-// Defer loading general settings module to avoid creating store before userData override
+import type { MessagePortMainWithStart } from '@shared/types/electron'
+import { getErrorMessage } from '@shared/utils/errorLike'
+
+import { dbSessionService } from './db/services/sessionService'
+import { registerNotifyPort, unregisterNotifyPort } from './notifyBridge'
+import { runClaudeOnce, testClaudeVendor } from './runners/claudecode-sdk'
+import { cancelCodex, runCodex } from './runners/codex'
 import { detectAll } from './runners/detect'
-import { runCodex, cancelCodex } from './runners/codex'
+import { agentsService } from './services/agents'
+import { commandsService } from './services/commands'
+import { addDocsSubscriber, removeDocsSubscriber } from './services/docsWatcher'
+import { FsService } from './services/fs'
+import { GitService } from './services/git'
+import { loggerService } from './services/loggerService'
+import { mcpService } from './services/mcp'
+import { skillsService } from './services/skills'
+import { SystemService } from './services/system'
+import { vaultContextManager } from './services/vaultContext'
+import { getActiveVault, setActiveVault, VaultService } from './services/vaults'
+import { YouTubeService } from './services/youtube'
 import { readGeneralSettings, writeGeneralSettings } from './settings/general'
-import { readClaudeTokens, writeClaudeTokens, type ClaudeTokens } from './settings/tokens'
 import { createJsonStore } from './settings/jsonStore'
+import { readClaudeTokens, writeClaudeTokens } from './settings/tokens'
+import { updateService } from './updater'
 
 /**
- * 记录已经为哪个 contentsId 注册过 destroyed 清理监听，
- * 避免同一个 WebContents 多次触发 `once('destroyed', ...)` 导致 MaxListeners 警告。
+ * Tracks which contentsId has already registered a destroyed cleanup listener,
+ * to avoid triggering `once('destroyed', ...)` multiple times for the same WebContents.
  */
 const notifyDestroyTracked = new Set<number>()
 
@@ -121,44 +114,54 @@ export function setupOrpcBridge(): void {
   const orpcLog = loggerService.child('orpc')
 
   function extractInputContext(input: unknown): Record<string, unknown> | undefined {
-    if (!input || typeof input !== 'object') return undefined
+    if (!input || typeof input !== 'object') {
+      return undefined
+    }
+
     const inputRecord = input as Record<string, unknown>
     const keys = ['vaultId', 'sessionId', 'messageId', 'traceId'] as const
     const ctx: Record<string, unknown> = {}
+
     for (const key of keys) {
       const value = inputRecord[key]
       if (typeof value === 'string') {
         ctx[key] = value
       }
     }
-    return Object.keys(ctx).length ? ctx : undefined
+
+    return Object.keys(ctx).length > 0 ? ctx : undefined
   }
 
-  /** 广播错误到所有窗口并记录日志 */
+  /** Broadcast error to all windows and log it */
   function broadcastError(label: string, error: unknown, input?: unknown): void {
     const errorWithStack = error as { stack?: string; message?: string }
     const msg = errorWithStack?.message || String(error)
     const inputCtx = extractInputContext(input)
+
     orpcLog.error(`call failed: ${label}`, {
       label,
       message: msg,
       stack: errorWithStack?.stack,
       ...inputCtx
     })
+
     try {
-      BrowserWindow.getAllWindows().forEach((w) => w.webContents.send(IPC_ORPC_ERROR, {
-        label,
-        stack: errorWithStack?.stack,
-        message: errorWithStack?.message
-      }))
+      const windows = BrowserWindow.getAllWindows()
+      for (const win of windows) {
+        win.webContents.send(IPC_ORPC_ERROR, {
+          label,
+          stack: errorWithStack?.stack,
+          message: errorWithStack?.message
+        })
+      }
     } catch {
-      // ignored - notification is best-effort
+      // Ignored - notification is best-effort
     }
   }
 
-  /** 包装处理函数，统一错误处理 */
+  /** Wrap handler with unified error handling */
   function withErrorHandler<T>(label: string, fn: () => Promise<T>): () => Promise<T> {
-    return async () => {
+    return async function (): Promise<T> {
       try {
         return await fn()
       } catch (err: unknown) {
@@ -168,12 +171,12 @@ export function setupOrpcBridge(): void {
     }
   }
 
-  /** 包装带输入的处理函数，统一错误处理 */
+  /** Wrap handler with input and unified error handling */
   function withInputErrorHandler<I, T>(
     label: string,
     fn: (input: I) => Promise<T>
   ): (ctx: { input: I }) => Promise<T> {
-    return async ({ input }) => {
+    return async function ({ input }): Promise<T> {
       try {
         return await fn(input)
       } catch (err: unknown) {
@@ -183,13 +186,13 @@ export function setupOrpcBridge(): void {
     }
   }
 
-  /** 包装 vault 感知的处理函数，自动注入活跃 vaultId */
+  /** Wrap vault-aware handler with automatic active vaultId injection */
   function withVaultContext<I extends { vaultId?: string }, T>(
     label: string,
     fn: (input: I & { vaultId: string }) => Promise<T>
   ): (ctx: { input: I }) => Promise<T> {
-    return async ({ input }) => {
-      // 如果未提供 vaultId，从活跃 vault 上下文获取
+    return async function ({ input }): Promise<T> {
+      // If vaultId not provided, get from active vault context
       let vaultId = input.vaultId
       if (!vaultId) {
         vaultId = vaultContextManager.getActiveVaultOrThrow()
@@ -206,14 +209,14 @@ export function setupOrpcBridge(): void {
   }
 
   /**
-   * 获取当前用于 oRPC 调用的 WebContents。
+   * Get the WebContents for the current oRPC call.
    *
-   * - 优先使用当前聚焦窗口；
-   * - 如果没有聚焦窗口，则回退到第一个可用窗口；
-   * - 如果仍然没有，则返回 null。
+   * - Prefers the currently focused window
+   * - Falls back to the first available window if no focused window
+   * - Returns null if no windows are available
    *
-   * 这样可以避免在某些平台 / 焦点边界情况下出现 "No active window" 报错，
-   * 同时在当前应用只存在单窗口的前提下也足够安全。
+   * This avoids "No active window" errors on certain platforms/focus edge cases,
+   * and is safe when the app has only a single window.
    */
   function getActiveWebContents(): WebContents | null {
     const focused = BrowserWindow.getFocusedWindow()
@@ -239,18 +242,6 @@ export function setupOrpcBridge(): void {
     schema: claudeVendorsCatalogSchema
   })
 
-  async function testClaudeVendor(
-    cfg: z.infer<typeof claudeVendorConfigSchema>
-  ): Promise<{ ok: boolean; error?: string; output?: string; command?: string }> {
-    return testClaudeVendorFromModule(cfg)
-  }
-
-  async function runClaudeOnce(
-    input: z.infer<typeof claudeVendorRunInputSchema>
-  ): Promise<{ ok: boolean; error?: string; output?: string; command?: string }> {
-    return runClaudeOnceFromModule(input)
-  }
-
   // Agents (Codex) store
   type RunnersCatalog = z.infer<typeof runnersCatalogSchema>
   const runnersStore = createJsonStore<RunnersCatalog>('runners.json')
@@ -259,42 +250,58 @@ export function setupOrpcBridge(): void {
     binPath?: string
     args?: string[]
   }): Promise<{ ok: boolean; error?: string; output?: string }> {
+    // Validate binary path exists and is executable
     try {
-      if (!cfg.binPath) return { ok: false, error: 'No binary path' }
+      if (!cfg.binPath) {
+        return { ok: false, error: 'No binary path' }
+      }
       await fs.access(cfg.binPath, fs.constants.X_OK)
     } catch (err: unknown) {
       const msg = getErrorMessage(err)
       return { ok: false, error: msg || 'Binary not accessible' }
     }
+
+    // Build args with --version if not already present
     const args = Array.isArray(cfg.args) ? cfg.args.slice() : []
     const withVersion = args.includes('--version') ? args : [...args, '--version']
+
+    // Spawn the process
     const child = spawn(cfg.binPath!, withVersion, {
       env: { ...process.env, NO_COLOR: '1' },
       stdio: ['ignore', 'pipe', 'pipe']
     })
+
     let out = ''
     let errOut = ''
     child.stdout.setEncoding('utf8')
     child.stderr.setEncoding('utf8')
-    child.stdout.on('data', (d) => (out += String(d)))
-    child.stderr.on('data', (d) => (errOut += String(d)))
-    return await new Promise((resolve) => {
+    child.stdout.on('data', (d) => {
+      out += String(d)
+    })
+    child.stderr.on('data', (d) => {
+      errOut += String(d)
+    })
+
+    return new Promise((resolve) => {
       const timer = setTimeout(() => {
         try {
           child.kill()
         } catch {
-          // ignore
+          // Ignore kill errors
         }
         resolve({ ok: true, output: out || errOut })
       }, PROCESS_KILL_TIMEOUT)
+
       child.on('close', (code) => {
         clearTimeout(timer)
+        const exitCode = code ?? 0
         resolve({
-          ok: (code ?? 0) === 0,
+          ok: exitCode === 0,
           output: out || errOut,
-          error: (code ?? 0) === 0 ? undefined : `exit ${code}`
+          error: exitCode === 0 ? undefined : `exit ${code}`
         })
       })
+
       child.on('error', (e: unknown) => {
         clearTimeout(timer)
         resolve({
@@ -383,7 +390,7 @@ export function setupOrpcBridge(): void {
         .output(catalogSchema)
         .handler(
           withInputErrorHandler('providers.set', async (input) => {
-            await providersStore.write(input as Catalog)
+            await providersStore.write(input)
             return input
           })
         )
@@ -397,7 +404,7 @@ export function setupOrpcBridge(): void {
         .output(claudeVendorsCatalogSchema)
         .handler(
           withInputErrorHandler('vendors.setClaudeCode', async (input) => {
-            await vendorsStore.write(input as ClaudeVendorsCatalog)
+            await vendorsStore.write(input)
             return input
           })
         ),
@@ -444,7 +451,7 @@ export function setupOrpcBridge(): void {
         .output(runnersCatalogSchema)
         .handler(
           withInputErrorHandler('runners.set', async (input) => {
-            await runnersStore.write(input as RunnersCatalog)
+            await runnersStore.write(input)
             return input
           })
         ),
@@ -470,34 +477,29 @@ export function setupOrpcBridge(): void {
         })
       ),
       getClaudeTokens: os.output(claudeTokensSchema).handler(
-        withErrorHandler('runners.getClaudeTokens', async () => {
-          return (await readClaudeTokens()) as ClaudeTokens
-        })
+        withErrorHandler('runners.getClaudeTokens', () => readClaudeTokens())
       ),
       setClaudeTokens: os
         .input(claudeTokensSchema)
         .output(claudeTokensSchema)
         .handler(
           withInputErrorHandler('runners.setClaudeTokens', async (input) => {
-            await writeClaudeTokens(input as ClaudeTokens)
+            await writeClaudeTokens(input)
             return input
           })
         )
     },
     app: {
       getGeneral: os.output(generalSettingsSchema).handler(
-        withErrorHandler('app.getGeneral', async () => {
-          return (await readGeneralSettings()) as GeneralSettings
-        })
+        withErrorHandler('app.getGeneral', async () => readGeneralSettings())
       ),
       setGeneral: os
         .input(generalSettingsSchema)
         .output(generalSettingsSchema)
         .handler(
           withInputErrorHandler('app.setGeneral', async (input) => {
-            const s = input as GeneralSettings
-            await writeGeneralSettings(s)
-            return s
+            await writeGeneralSettings(input)
+            return input
           })
         ),
       toggleMaximize: os.output(z.void()).handler(

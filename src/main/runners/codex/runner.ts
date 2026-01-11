@@ -1,16 +1,31 @@
-import { webContents, Notification, BrowserWindow } from 'electron'
-import type { WebContents } from 'electron'
+import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import type { ChildProcessWithoutNullStreams } from 'node:child_process'
-import type { RunnerEvent, RunnerRunOptions } from '@shared/types/webui'
-import { resolveVaultRoot } from '../../services/vaults'
-import { isErrorLike } from '@shared/utils/errorLike'
-import { buildCodexArgs } from './cli'
-import { findExecutable, RUNNER_CONFIGS } from '../detect'
-import { runClaudeCodeSDKStreaming, cancelClaudeCodeSDK } from '../claudecode-sdk'
+
+import { BrowserWindow, Notification, webContents } from 'electron'
+import type { WebContents } from 'electron'
+
 import { isAgentSDKRunner } from '@shared/runners'
+import type { RunnerEvent, RunnerRunOptions } from '@shared/types/webui'
 import { buildEnvWithCustom } from '@shared/utils/env'
+import { isErrorLike } from '@shared/utils/errorLike'
+
+import { notify } from '../../notifyBridge'
+import { loggerService } from '../../services/loggerService'
+import { resolveVaultRoot } from '../../services/vaults'
+import { cancelClaudeCodeSDK, runClaudeCodeSDKStreaming } from '../claudecode-sdk'
+import { findExecutable, RUNNER_CONFIGS } from '../detect'
+import { buildCodexArgs } from './cli'
+
+// Helper to dispatch codex events
+function notifyCodex(
+  contentsId: number,
+  payload: Parameters<typeof notify<'codex'>>[2]
+): void {
+  notify('codex', contentsId, payload)
+}
+
+const log = loggerService.child('codex-runner')
 
 type ExecRunner = NonNullable<RunnerRunOptions['runner']>
 
@@ -30,8 +45,6 @@ function getWebContents(targetId: number): WebContents | null {
   const contents = webContents.fromId(targetId)
   return contents ?? null
 }
-
-import { notifyCodex } from '../../notifyBridge'
 
 function notifyRunResult(
   targetId: number,
@@ -57,7 +70,7 @@ function notifyRunResult(
     if (options.cwd) parts.push(options.cwd)
     const body = parts.filter(Boolean).join(' · ')
     const notification = new Notification({ title, body, silent: false })
-    notification.on('click', () => {
+    notification.on('click', function () {
       const c = getWebContents(targetId)
       c?.focus()
     })
@@ -79,12 +92,8 @@ function buildRunnerEnv(runner: ExecRunner, _payload: RunnerRunOptions): NodeJS.
 
 // ============ 辅助函数：日志输出 ============
 function logSpawnCommand(runner: ExecRunner, bin: string, args: string[], repoRoot: string): void {
-  try {
-    const cmdStr = [bin, ...args].join(' ')
-    console.log(`[rantnote][${runner}] spawn:`, cmdStr, '\n cwd:', repoRoot)
-  } catch {
-    // ignored - debug logging is non-critical
-  }
+  const cmdStr = [bin, ...args].join(' ')
+  log.info('spawn', { runner, command: cmdStr, cwd: repoRoot })
 }
 
 // ============ 辅助函数：提取上下文标识 ============
@@ -225,6 +234,7 @@ export async function runCodex(
     typeof payload?.traceId === 'string' && payload.traceId.length > 0
       ? payload.traceId
       : randomUUID()
+
   const vaultId = payload?.vaultId
   if (!vaultId) {
     throw new Error('vaultId is required to run codex')
@@ -232,12 +242,17 @@ export async function runCodex(
 
   const repoRoot = await resolveVaultRoot(vaultId)
   const bin = await findExecutable(runner)
-  const args =
-    runner === 'codex'
-      ? buildCodexArgs({ extraArgs: payload?.extraArgs, contextId: payload?.contextId })
-      : Array.isArray(payload?.extraArgs)
-        ? payload!.extraArgs!.filter((s) => typeof s === 'string' && s.length > 0)
-        : []
+
+  let args: string[]
+  if (runner === 'codex') {
+    args = buildCodexArgs({ extraArgs: payload?.extraArgs, contextId: payload?.contextId })
+  } else if (Array.isArray(payload?.extraArgs)) {
+    args = payload!.extraArgs!.filter(function (s) {
+      return typeof s === 'string' && s.length > 0
+    })
+  } else {
+    args = []
+  }
 
   // 构建环境变量
   const env = buildRunnerEnv(runner, payload)
@@ -270,20 +285,20 @@ export async function runCodex(
 
   // 设置 stdout 事件监听
   child.stdout.setEncoding('utf8')
-  child.stdout.on('data', (chunk: string) => {
+  child.stdout.on('data', function (chunk: string) {
     const state = jobStates.get(traceId)
     handleStdoutData(targetContentsId, traceId, chunk.toString(), state)
   })
 
   // 设置 stderr 事件监听
   child.stderr.setEncoding('utf8')
-  child.stderr.on('data', (chunk: string) => {
+  child.stderr.on('data', function (chunk: string) {
     const state = jobStates.get(traceId)
     handleStderrData(targetContentsId, traceId, runner, chunk.toString(), state)
   })
 
   // 设置错误事件监听
-  child.on('error', (error) => {
+  child.on('error', function (error) {
     notifyCodex(targetContentsId, {
       type: 'error',
       traceId,
@@ -298,7 +313,7 @@ export async function runCodex(
   })
 
   // 设置关闭事件监听
-  child.on('close', (code, signal) => {
+  child.on('close', function (code, signal) {
     handleProcessClose(targetContentsId, traceId, runner, code, signal, startedAt, repoRoot)
   })
 

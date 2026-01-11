@@ -4,41 +4,48 @@
  * 显示选题看板，支持拖拽排序和状态更新。
  */
 
-import { useState, useRef } from 'react'
+import { useState } from 'react'
+
 import {
+  closestCorners,
   DndContext,
   DragOverlay,
-  closestCorners,
   KeyboardSensor,
   PointerSensor,
   useSensor,
   useSensors,
-  type DragStartEvent,
   type DragEndEvent,
-  type DragOverEvent
+  type DragOverEvent,
+  type DragStartEvent
 } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { RefreshCw } from 'lucide-react'
-import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
+
+import { useActiveVaultId } from '@/app/hooks/useActiveVault'
+import { Button } from '@/components/ui/button'
 import { fetchFile } from '@/features/docs/api/fs'
+import { useQuickAssistantStore } from '@/features/quick-assistant'
+import {
+  useEntityAutoLoad,
+  useEntityFileLoader,
+  useMdxFiles
+} from '@/features/shared/entity-file-loader'
+import type { Topic, TopicStatus } from '@/features/workspace/types'
+import { cn } from '@/lib/utils'
 import { orpc } from '@/lib/orpcQuery'
 import { FS_BASE_KEYS } from '@shared/constants'
-import { useTopicPoolStore, selectProjectTopics } from '../state/topicPoolStore'
-import type { Topic, TopicStatus } from '@/features/workspace/types'
-import { TOPIC_COLUMNS, canTransitionTo } from './constants'
-import { TopicColumn } from './TopicColumn'
-import { TopicCardOverlay } from './TopicCard'
-import { NewTopicDialog } from './NewTopicDialog'
-import { EditTopicDialog } from './EditTopicDialog'
-import { parseTopicMDX, generateTopicMDX } from '../utils/topicParser'
-import { useMdxFiles, useEntityFileLoader, useEntityAutoLoad } from '@/features/shared/entity-file-loader'
-import { useActiveVaultId } from '@/app/hooks/useActiveVault'
-import { useQuickAssistantStore } from '@/features/quick-assistant'
 import { getTopicAnalysisPrompt } from '@shared/prompts'
 
-export interface TopicPoolPanelProps {
+import { selectProjectTopics, useTopicPoolStore } from '../state/topicPoolStore'
+import { generateTopicMDX, parseTopicMDX } from '../utils/topicParser'
+import { canTransitionTo, TOPIC_COLUMNS } from './constants'
+import { EditTopicDialog } from './EditTopicDialog'
+import { NewTopicDialog } from './NewTopicDialog'
+import { TopicCardOverlay } from './TopicCard'
+import { TopicColumn } from './TopicColumn'
+
+interface Props {
   onManageThumbnails?: (topic: Topic) => void
 }
 
@@ -64,7 +71,7 @@ function isTopicStatus(v: unknown): v is TopicStatus {
   )
 }
 
-export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
+export function TopicPoolPanel({ onManageThumbnails }: Props) {
   const vaultId = useActiveVaultId()
 
   // 全局聊天 store
@@ -90,7 +97,7 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
     vaultId ? (s.projects[vaultId]?.activeId ?? null) : null
   )
 
-  const _lastVaultIdRef = useRef<string | null>(null)
+
 
   // 使用共享 hook 获取 topic 文件
   const { filesKey: topicFilesKey, filesRef: topicFilesRef } = useMdxFiles({
@@ -118,7 +125,7 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
     load: loadTopics,
     ensure: ensureTopicPool,
     setLoading: setTopicPoolLoading,
-    applyLoaded: applyLoadedTopics,
+    applyLoaded: applyLoadedTopics as (vaultId: string, items: unknown[], options?: { replaceOrder?: boolean }) => void,
     debug: true
   })
 
@@ -523,7 +530,7 @@ export function TopicPoolPanel({ onManageThumbnails }: TopicPoolPanelProps) {
           {TOPIC_COLUMNS.map((col) => (
             <TopicColumn
               key={col.id}
-              columnId={col.id}
+              columnId={col.id as 'idea' | 'validated' | 'scheduled' | 'in-progress' | 'published'}
               topics={topicsByStatus[col.id]}
               activeId={activeId}
               onEdit={handleEditTopic}

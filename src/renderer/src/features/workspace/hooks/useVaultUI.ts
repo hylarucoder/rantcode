@@ -1,11 +1,55 @@
-import { useEffect } from 'react'
-import type { RightPanelTab, ActivityView } from '@/features/workspace/types'
-import type { PreviewTocItem } from '@/features/preview/types'
-import { useVaultUIStore } from '../state/uiStore'
+import { useEffect, useMemo } from 'react'
+
+import { useShallow } from 'zustand/shallow'
+
 import { useActiveVaultIdOptional } from '@/app/hooks/useActiveVault'
+import type { PreviewTocItem } from '@/features/preview/types'
+import type { ActivityView, RightPanelTab } from '@/features/workspace/types'
+
+import { useVaultUIStore } from '../state/uiStore'
 
 // Stable empty array reference to avoid infinite loops in selectors
 const EMPTY_TOC: PreviewTocItem[] = []
+
+// Type definitions for default project state
+type TimeDisplayMode = 'relative' | 'absolute'
+type ChatPanelTab = 'sessions' | 'assistants'
+type GitViewMode = 'unified' | 'split'
+
+interface DefaultProjectState {
+  selectedDocPath: string | null
+  rightTab: RightPanelTab
+  previewTocOpen: boolean
+  activeView: ActivityView
+  previewHtml: string | null
+  previewRendering: boolean
+  previewToc: PreviewTocItem[]
+  timeDisplayMode: TimeDisplayMode
+  chatPanelTab: ChatPanelTab
+  showArchivedSessions: boolean
+  gitSelectedFile: string | null
+  gitViewMode: GitViewMode
+  gitStagedExpanded: boolean
+  gitUnstagedExpanded: boolean
+}
+
+// Default project state values
+const DEFAULT_PROJECT_STATE: DefaultProjectState = {
+  selectedDocPath: null,
+  rightTab: 'preview',
+  previewTocOpen: false,
+  activeView: 'docs',
+  previewHtml: null,
+  previewRendering: false,
+  previewToc: EMPTY_TOC,
+  timeDisplayMode: 'relative',
+  chatPanelTab: 'sessions',
+  showArchivedSessions: false,
+  gitSelectedFile: null,
+  gitViewMode: 'unified',
+  gitStagedExpanded: true,
+  gitUnstagedExpanded: true
+}
 
 /**
  * 完整的项目 UI hook，包含自动初始化
@@ -18,93 +62,86 @@ export function useVaultUI(vaultIdOverride?: string) {
   if (!vaultId) {
     throw new Error('useVaultUI requires vaultId via parameter or active vault from store')
   }
-  // 检查项目是否已存在，用于初始化判断
-  const projectExists = useVaultUIStore((s) => !!s.projects[vaultId])
 
-  const selectedDocPath = useVaultUIStore((s) => s.projects[vaultId]?.selectedDocPath ?? null)
-  const rightTab = useVaultUIStore((s) => s.projects[vaultId]?.rightTab ?? 'preview')
-  const previewTocOpen = useVaultUIStore((s) => s.projects[vaultId]?.previewTocOpen ?? false)
-  const activeView = useVaultUIStore((s) => s.projects[vaultId]?.activeView ?? 'docs')
-  // 文档预览状态
-  const previewHtml = useVaultUIStore((s) => s.projects[vaultId]?.previewHtml ?? null)
-  const previewRendering = useVaultUIStore((s) => s.projects[vaultId]?.previewRendering ?? false)
-  const previewToc = useVaultUIStore((s) => s.projects[vaultId]?.previewToc ?? EMPTY_TOC)
-  // 时间显示模式
-  const timeDisplayMode = useVaultUIStore((s) => s.projects[vaultId]?.timeDisplayMode ?? 'relative')
-  // Sessions/Assistants 面板状态
-  const chatPanelTab = useVaultUIStore((s) => s.projects[vaultId]?.chatPanelTab ?? 'sessions')
-  const showArchivedSessions = useVaultUIStore(
-    (s) => s.projects[vaultId]?.showArchivedSessions ?? false
+  // Consolidated state selector - single subscription for all state values
+  const projectState = useVaultUIStore(
+    useShallow((s) => {
+      const project = s.projects[vaultId]
+      if (!project) return null
+      return {
+        selectedDocPath: project.selectedDocPath ?? DEFAULT_PROJECT_STATE.selectedDocPath,
+        rightTab: project.rightTab ?? DEFAULT_PROJECT_STATE.rightTab,
+        previewTocOpen: project.previewTocOpen ?? DEFAULT_PROJECT_STATE.previewTocOpen,
+        activeView: project.activeView ?? DEFAULT_PROJECT_STATE.activeView,
+        previewHtml: project.previewHtml ?? DEFAULT_PROJECT_STATE.previewHtml,
+        previewRendering: project.previewRendering ?? DEFAULT_PROJECT_STATE.previewRendering,
+        previewToc: project.previewToc ?? DEFAULT_PROJECT_STATE.previewToc,
+        timeDisplayMode: project.timeDisplayMode ?? DEFAULT_PROJECT_STATE.timeDisplayMode,
+        chatPanelTab: project.chatPanelTab ?? DEFAULT_PROJECT_STATE.chatPanelTab,
+        showArchivedSessions: project.showArchivedSessions ?? DEFAULT_PROJECT_STATE.showArchivedSessions,
+        gitSelectedFile: project.gitSelectedFile ?? DEFAULT_PROJECT_STATE.gitSelectedFile,
+        gitViewMode: project.gitViewMode ?? DEFAULT_PROJECT_STATE.gitViewMode,
+        gitStagedExpanded: project.gitStagedExpanded ?? DEFAULT_PROJECT_STATE.gitStagedExpanded,
+        gitUnstagedExpanded: project.gitUnstagedExpanded ?? DEFAULT_PROJECT_STATE.gitUnstagedExpanded
+      }
+    })
   )
-  // Git 面板状态
-  const gitSelectedFile = useVaultUIStore((s) => s.projects[vaultId]?.gitSelectedFile ?? null)
-  const gitViewMode = useVaultUIStore((s) => s.projects[vaultId]?.gitViewMode ?? 'unified')
-  const gitStagedExpanded = useVaultUIStore((s) => s.projects[vaultId]?.gitStagedExpanded ?? true)
-  const gitUnstagedExpanded = useVaultUIStore(
-    (s) => s.projects[vaultId]?.gitUnstagedExpanded ?? true
+
+  // Consolidated actions selector - single subscription for all actions
+  const actions = useVaultUIStore(
+    useShallow((s) => ({
+      ensure: s.ensure,
+      setSelectedDocPath: s.setSelectedDocPath,
+      setRightTab: s.setRightTab,
+      setPreviewTocOpen: s.setPreviewTocOpen,
+      setActiveView: s.setActiveView,
+      setPreviewHtml: s.setPreviewHtml,
+      setPreviewRendering: s.setPreviewRendering,
+      setPreviewToc: s.setPreviewToc,
+      setTimeDisplayMode: s.setTimeDisplayMode,
+      setChatPanelTab: s.setChatPanelTab,
+      setShowArchivedSessions: s.setShowArchivedSessions,
+      setGitSelectedFile: s.setGitSelectedFile,
+      setGitViewMode: s.setGitViewMode,
+      setGitStagedExpanded: s.setGitStagedExpanded,
+      setGitUnstagedExpanded: s.setGitUnstagedExpanded
+    }))
   )
 
-  const setSelectedDocPath = useVaultUIStore((s) => s.setSelectedDocPath)
-  const setRightTab = useVaultUIStore((s) => s.setRightTab)
-  const setPreviewTocOpen = useVaultUIStore((s) => s.setPreviewTocOpen)
-  const setActiveView = useVaultUIStore((s) => s.setActiveView)
-  // 文档预览 actions
-  const setPreviewHtml = useVaultUIStore((s) => s.setPreviewHtml)
-  const setPreviewRendering = useVaultUIStore((s) => s.setPreviewRendering)
-  const setPreviewToc = useVaultUIStore((s) => s.setPreviewToc)
-  // 时间显示模式 actions
-  const setTimeDisplayMode = useVaultUIStore((s) => s.setTimeDisplayMode)
-  // Sessions/Assistants 面板
-  const setChatPanelTab = useVaultUIStore((s) => s.setChatPanelTab)
-  const setShowArchivedSessions = useVaultUIStore((s) => s.setShowArchivedSessions)
-  // Git 面板
-  const setGitSelectedFile = useVaultUIStore((s) => s.setGitSelectedFile)
-  const setGitViewMode = useVaultUIStore((s) => s.setGitViewMode)
-  const setGitStagedExpanded = useVaultUIStore((s) => s.setGitStagedExpanded)
-  const setGitUnstagedExpanded = useVaultUIStore((s) => s.setGitUnstagedExpanded)
-  const ensure = useVaultUIStore((s) => s.ensure)
-
+  // Auto-initialize project state if not exists
   useEffect(() => {
-    if (!projectExists) {
-      ensure(vaultId)
+    if (!projectState) {
+      actions.ensure(vaultId)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vaultId, projectExists])
+  }, [vaultId, projectState, actions])
+
+  // Use default state if project not initialized yet
+  const state = projectState ?? DEFAULT_PROJECT_STATE
+
+  // Memoize bound action functions
+  const boundActions = useMemo(
+    () => ({
+      setSelectedDocPath: (path: string | null) => actions.setSelectedDocPath(vaultId, path),
+      setRightTab: (tab: RightPanelTab) => actions.setRightTab(vaultId, tab),
+      setPreviewTocOpen: (open: boolean) => actions.setPreviewTocOpen(vaultId, open),
+      setActiveView: (view: ActivityView) => actions.setActiveView(vaultId, view),
+      setPreviewHtml: (html: string | null) => actions.setPreviewHtml(vaultId, html),
+      setPreviewRendering: (rendering: boolean) => actions.setPreviewRendering(vaultId, rendering),
+      setPreviewToc: (toc: PreviewTocItem[]) => actions.setPreviewToc(vaultId, toc),
+      setTimeDisplayMode: (mode: TimeDisplayMode) => actions.setTimeDisplayMode(vaultId, mode),
+      setChatPanelTab: (tab: ChatPanelTab) => actions.setChatPanelTab(vaultId, tab),
+      setShowArchivedSessions: (show: boolean) => actions.setShowArchivedSessions(vaultId, show),
+      setGitSelectedFile: (file: string | null) => actions.setGitSelectedFile(vaultId, file),
+      setGitViewMode: (mode: GitViewMode) => actions.setGitViewMode(vaultId, mode),
+      setGitStagedExpanded: (expanded: boolean) => actions.setGitStagedExpanded(vaultId, expanded),
+      setGitUnstagedExpanded: (expanded: boolean) => actions.setGitUnstagedExpanded(vaultId, expanded)
+    }),
+    [vaultId, actions]
+  )
 
   return {
-    selectedDocPath,
-    rightTab,
-    previewTocOpen,
-    activeView,
-    // 文档预览状态
-    previewHtml,
-    previewRendering,
-    previewToc,
-    // 时间显示模式
-    timeDisplayMode,
-    // Sessions/Assistants 面板
-    chatPanelTab,
-    showArchivedSessions,
-    // Git 面板
-    gitSelectedFile,
-    gitViewMode,
-    gitStagedExpanded,
-    gitUnstagedExpanded,
-    // Actions
-    setSelectedDocPath: (path: string | null) => setSelectedDocPath(vaultId, path),
-    setRightTab: (tab: RightPanelTab) => setRightTab(vaultId, tab),
-    setPreviewTocOpen: (open: boolean) => setPreviewTocOpen(vaultId, open),
-    setActiveView: (view: ActivityView) => setActiveView(vaultId, view),
-    setPreviewHtml: (html: string | null) => setPreviewHtml(vaultId, html),
-    setPreviewRendering: (rendering: boolean) => setPreviewRendering(vaultId, rendering),
-    setPreviewToc: (toc: PreviewTocItem[]) => setPreviewToc(vaultId, toc),
-    setTimeDisplayMode: (mode: 'relative' | 'absolute') => setTimeDisplayMode(vaultId, mode),
-    setChatPanelTab: (tab: 'sessions' | 'assistants') => setChatPanelTab(vaultId, tab),
-    setShowArchivedSessions: (show: boolean) => setShowArchivedSessions(vaultId, show),
-    setGitSelectedFile: (file: string | null) => setGitSelectedFile(vaultId, file),
-    setGitViewMode: (mode: 'unified' | 'split') => setGitViewMode(vaultId, mode),
-    setGitStagedExpanded: (expanded: boolean) => setGitStagedExpanded(vaultId, expanded),
-    setGitUnstagedExpanded: (expanded: boolean) => setGitUnstagedExpanded(vaultId, expanded)
+    ...state,
+    ...boundActions
   }
 }
 
@@ -113,8 +150,10 @@ export function useVaultUI(vaultIdOverride?: string) {
  * 用于频繁渲染的组件（如 MessageTimestamp），避免重复初始化和过多 selectors
  */
 export function useTimeDisplayMode(vaultId: string) {
-  const timeDisplayMode = useVaultUIStore((s) => s.projects[vaultId]?.timeDisplayMode ?? 'relative')
-  const setTimeDisplayMode = useVaultUIStore((s) => s.setTimeDisplayMode)
-
-  return { timeDisplayMode, setTimeDisplayMode }
+  return useVaultUIStore(
+    useShallow((s) => ({
+      timeDisplayMode: s.projects[vaultId]?.timeDisplayMode ?? 'relative',
+      setTimeDisplayMode: s.setTimeDisplayMode
+    }))
+  )
 }

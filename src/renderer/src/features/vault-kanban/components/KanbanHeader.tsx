@@ -1,13 +1,15 @@
-import { RefreshCw } from 'lucide-react'
-import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
-import { NewTaskDialog } from './NewTaskDialog'
-import type { TaskStatus, TaskPriority } from '@shared/schemas/task'
 import type { TFunction } from 'i18next'
+import { RefreshCw } from 'lucide-react'
+
+import type { TaskPriority, TaskStatus } from '@shared/schemas/task'
+
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+
+import { NewTaskDialog } from './NewTaskDialog'
 
 interface KanbanHeaderProps {
     t: TFunction
-    vaultId: string | undefined
     filteredCount: number
     totalCount: number
     loading: boolean
@@ -22,7 +24,6 @@ interface KanbanHeaderProps {
  */
 export function KanbanHeader({
     t,
-    vaultId,
     filteredCount,
     totalCount,
     loading,
@@ -41,7 +42,6 @@ export function KanbanHeader({
             </div>
             <div className="flex items-center gap-2">
                 <NewTaskDialog
-                    vaultId={vaultId ?? ''}
                     onCreateTask={onCreateTask}
                     t={t}
                     open={newTaskDialogOpen}

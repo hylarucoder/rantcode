@@ -29,7 +29,7 @@ export interface ScanOptions {
  * Scan a specific PARA directory and extract frontmatter
  */
 export async function scanParaDirectory(
-  vaultId: string,
+  _vaultId: string,
   paraType: ParaType,
   tree: FsTreeNode | null
 ): Promise<ParaScanResult | null> {

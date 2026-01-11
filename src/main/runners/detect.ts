@@ -1,9 +1,11 @@
-import path from 'node:path'
-import fs from 'node:fs/promises'
 import { constants as fsConstants } from 'node:fs'
-import type { Runner } from '@shared/runners'
-import { CLAUDE_VENDOR_CONFIGS } from '@shared/config/claudeVendors'
+import fs from 'node:fs/promises'
+import path from 'node:path'
 
+import { CLAUDE_VENDOR_CONFIGS } from '@shared/config/claudeVendors'
+import type { Runner } from '@shared/runners'
+
+import { getVersionWithFallback } from './utils/spawnUtils'
 
 export type { Runner }
 
@@ -164,16 +166,10 @@ async function resolveRealExecutable(candidate: string): Promise<string> {
   return candidate
 }
 
-import { getVersionWithFallback } from './utils/spawnUtils'
-
-async function getVersion(executablePath: string): Promise<string | undefined> {
-  return getVersionWithFallback(executablePath)
-}
-
 export async function detect(runner: Runner): Promise<DetectResult> {
   try {
     const bin = await findExecutable(runner)
-    const version = await getVersion(bin)
+    const version = await getVersionWithFallback(bin)
     return { name: runner, executablePath: bin, version }
   } catch {
     return { name: runner }

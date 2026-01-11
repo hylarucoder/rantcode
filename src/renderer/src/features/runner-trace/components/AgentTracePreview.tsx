@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+
 import { useActiveVaultId } from '@/app/hooks/useActiveVault'
 import { fetchFile } from '@/features/docs'
 import { parseAgentTrace, type TraceSession } from '@/lib/logParsers'
 import { useAutoScrollBottom } from '@/shared/hooks/useAutoScroll'
-import { TraceEventItem } from './TraceEventItem'
 import { FS_BASE_KEYS } from '@shared/constants'
+
+import { TraceEventItem } from './TraceEventItem'
+
+const SCROLL_THRESHOLD = 48
 
 export default function AgentTracePreview() {
   const vaultId = useActiveVaultId()
@@ -14,37 +18,38 @@ export default function AgentTracePreview() {
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const [stickToBottom, setStickToBottom] = useState(true)
 
-  async function load() {
-    if (!vaultId) return
-    setLoading(true)
-    setError(null)
-    try {
-      const file = await fetchFile({ base: FS_BASE_KEYS.VAULT_ROOT, path: 'conversation.log', vaultId })
-      const parsed = parseAgentTrace(file.content || '')
-      setSessions(parsed)
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err)
-      setError(msg || 'Failed to load conversation.log')
-      setSessions([])
-    } finally {
-      setLoading(false)
-    }
-  }
-
   useEffect(() => {
+    async function load(): Promise<void> {
+      if (!vaultId) return
+      setLoading(true)
+      setError(null)
+      try {
+        const file = await fetchFile({ base: FS_BASE_KEYS.VAULT_ROOT, path: 'conversation.log', vaultId })
+        const parsed = parseAgentTrace(file.content || '')
+        setSessions(parsed)
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err)
+        setError(msg || 'Failed to load conversation.log')
+        setSessions([])
+      } finally {
+        setLoading(false)
+      }
+    }
     void load()
   }, [vaultId])
 
   useEffect(() => {
     const el = scrollRef.current
     if (!el) return
+
     const onScroll = () => {
-      const threshold = 48
-      const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - threshold
+      const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - SCROLL_THRESHOLD
       setStickToBottom(atBottom)
     }
+
     el.addEventListener('scroll', onScroll, { passive: true })
     onScroll()
+
     return () => el.removeEventListener('scroll', onScroll)
   }, [])
 

@@ -1,8 +1,10 @@
 import type { MessagePortMain } from 'electron'
-import { loggerService } from './services/loggerService'
-import type { NotifyTopic, NotifyPayloadMap, NotifyMessage } from '@shared/notify'
+
+import type { NotifyMessage, NotifyPayloadMap, NotifyTopic } from '@shared/notify'
 import type { MessagePortMainWithStart } from '@shared/types/electron'
 import { isErrorLike } from '@shared/utils/errorLike'
+
+import { loggerService } from './services/loggerService'
 
 const ports = new Map<number, MessagePortMain>()
 const log = loggerService.child('notify')
@@ -21,9 +23,10 @@ export function unregisterNotifyPort(contentsId: number): void {
 }
 
 /**
- * 类型安全的 Notify 推送
+ * Type-safe notification sender for all topics.
+ * Posts a message to the registered port for the given contentsId.
  */
-function postNotify<T extends NotifyTopic>(
+export function notify<T extends NotifyTopic>(
   topic: T,
   contentsId: number,
   payload: NotifyPayloadMap[T]
@@ -33,6 +36,7 @@ function postNotify<T extends NotifyTopic>(
     log.debug('notify-skipped-no-port', { topic, contentsId })
     return
   }
+
   try {
     const message: NotifyMessage<T> = { topic, payload }
     port.postMessage(message)
@@ -44,19 +48,4 @@ function postNotify<T extends NotifyTopic>(
       stack: err instanceof Error ? err.stack : undefined
     })
   }
-}
-
-export function notifyDocs(contentsId: number, payload: NotifyPayloadMap['docs']): void {
-  postNotify('docs', contentsId, payload)
-}
-
-export function notifyCodex(contentsId: number, payload: NotifyPayloadMap['codex']): void {
-  postNotify('codex', contentsId, payload)
-}
-
-export function notifyRunnerEvent(
-  contentsId: number,
-  payload: NotifyPayloadMap['runner.event']
-): void {
-  postNotify('runner.event', contentsId, payload)
 }

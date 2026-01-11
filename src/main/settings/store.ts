@@ -1,7 +1,12 @@
-import { generalSettingsSchema } from '@shared/orpc/schemas'
 import { z } from 'zod'
+
 import type { GeneralSettings } from '@shared/orpc/schemas'
+import { generalSettingsSchema } from '@shared/orpc/schemas'
+
+import { loggerService } from '../services/loggerService'
 import { createJsonStore } from './jsonStore'
+
+const log = loggerService.child('store')
 
 const defaults: GeneralSettings = {
   language: 'zh-CN',
@@ -37,11 +42,15 @@ export function readGeneral(): GeneralSettings {
 export function writeGeneral(next: GeneralSettings): void {
   const oldVal = currentGeneral
   currentGeneral = next
+
   settingsStore.write({ general: next }).catch((err) => {
-    console.error('Failed to write settings:', err)
+    log.error('write-settings-failed', { error: err })
   })
+
   // 通知监听器
-  changeListeners.forEach((cb) => cb(next, oldVal))
+  for (const cb of changeListeners) {
+    cb(next, oldVal)
+  }
 }
 
 export function onGeneralChange(
@@ -50,7 +59,10 @@ export function onGeneralChange(
   changeListeners.add(cb)
   // 立即调用一次，通知当前值
   cb(currentGeneral, undefined)
-  return () => changeListeners.delete(cb)
+
+  return function unsubscribe(): void {
+    changeListeners.delete(cb)
+  }
 }
 
 // 初始化时加载设置
@@ -62,5 +74,5 @@ settingsStore
     }
   })
   .catch((err) => {
-    console.warn('Failed to load settings at startup:', err)
+    log.warn('load-settings-at-startup-failed', { error: err })
   })

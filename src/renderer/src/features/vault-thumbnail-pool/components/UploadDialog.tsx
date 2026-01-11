@@ -2,8 +2,10 @@
  * 上传缩略图对话框
  */
 
-import { memo, useState, useCallback, useRef } from 'react'
+import { memo, useCallback, useRef, useState } from 'react'
+
 import { Upload, X } from 'lucide-react'
+
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -24,7 +26,7 @@ import {
 } from '@/components/ui/select'
 import type { Topic } from '@/features/workspace/types'
 
-export interface UploadDialogProps {
+interface Props {
   open?: boolean
   onOpenChange?: (open: boolean) => void
   topics: Topic[]
@@ -36,7 +38,7 @@ export const UploadDialog = memo(function UploadDialog({
   onOpenChange: externalOnOpenChange,
   topics,
   onUpload
-}: UploadDialogProps) {
+}: Props) {
   const [internalOpen, setInternalOpen] = useState(false)
   const open = externalOpen !== undefined ? externalOpen : internalOpen
   const setOpen = externalOnOpenChange || setInternalOpen
@@ -67,11 +69,7 @@ export const UploadDialog = memo(function UploadDialog({
       return
     }
 
-    if (!selectedTopicId) {
-      // 如果没有选择选题，使用空字符串（未关联）
-    }
-
-    onUpload(selectedFiles, selectedTopicId)
+    onUpload(selectedFiles, selectedTopicId ?? '')
     setOpen(false)
     resetForm()
   }, [selectedFiles, selectedTopicId, onUpload, setOpen, resetForm])

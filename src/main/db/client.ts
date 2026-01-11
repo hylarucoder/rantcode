@@ -1,13 +1,16 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
+
 import { app } from 'electron'
-import { createClient, Client } from '@libsql/client'
-import { drizzle, LibSQLDatabase } from 'drizzle-orm/libsql'
+
+import { createClient, type Client } from '@libsql/client'
+import { drizzle, type LibSQLDatabase } from 'drizzle-orm/libsql'
 import { migrate } from 'drizzle-orm/libsql/migrator'
-import * as schema from './schema'
-import { getDbPath as getDbPathFromPaths, getConfigRoot } from '../paths'
+
 import { cleanupStaleRunningMessages } from './repositories/session'
+import * as schema from './schema'
 import { loggerService } from '../services/loggerService'
+import { getConfigRoot, getDbPath as getDbPathFromPaths } from '../services/paths'
 
 let db: LibSQLDatabase<typeof schema> | null = null
 let client: Client | null = null

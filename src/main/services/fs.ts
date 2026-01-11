@@ -1,9 +1,14 @@
-import * as fs from 'node:fs/promises'
 import type { Dirent } from 'node:fs'
+import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
-import type { FsTreeNode, FsFile } from '@shared/orpc/schemas'
-import { resolveBaseDir } from './vaults'
+
 import { DEFAULT_FS_BASE, type FsBase } from '@shared/constants'
+import type { FsFile, FsTreeNode } from '@shared/orpc/schemas'
+
+import { loggerService } from './loggerService'
+import { resolveBaseDir } from './vaults'
+
+const log = loggerService.child('fs')
 
 const IGNORED_DIRS = new Set<string>([
   'node_modules',
@@ -64,12 +69,12 @@ async function buildTree(rootDir: string, dir: string, depth: number): Promise<F
     return node
   }
 
-  const filtered = entries.filter((entry) => {
+  const filtered = entries.filter(function (entry) {
     if (entry.name.startsWith('.')) return false
     if (entry.isDirectory() && IGNORED_DIRS.has(entry.name)) return false
     return true
   })
-  filtered.sort((a, b) => {
+  filtered.sort(function (a, b) {
     if (a.isDirectory() !== b.isDirectory()) {
       return a.isDirectory() ? -1 : 1
     }
@@ -99,15 +104,15 @@ export class FsService {
     depth?: number
     vaultId?: string
   }): Promise<FsTreeNode> {
-    console.log('[FS-SERVICE] tree 方法调用:', { base: opts?.base, depth: opts?.depth, vaultId: opts?.vaultId })
+    log.debug('tree', { base: opts?.base, depth: opts?.depth, vaultId: opts?.vaultId })
     const baseKey = opts?.base ?? DEFAULT_FS_BASE
     let depth = typeof opts?.depth === 'number' ? opts.depth : 2
-    if (!depth || depth <= 0 || depth > 8) {
+    if (depth <= 0 || depth > 8) {
       depth = 2
     }
     const baseDir = await resolveBaseDir(baseKey, opts?.vaultId ?? '')
-    console.log('[FS-SERVICE] 解析后的 baseDir:', baseDir)
-    const stat = await fs.stat(baseDir).catch(() => null)
+    log.debug('tree resolved', { baseDir })
+    const stat = await fs.stat(baseDir).catch(function () { return null })
     if (!stat || !stat.isDirectory()) {
       throw new Error('base not found')
     }
@@ -124,7 +129,7 @@ export class FsService {
     }
     const baseDir = await resolveBaseDir(opts.base ?? DEFAULT_FS_BASE, opts?.vaultId ?? '')
     const absPath = resolvePathInBase(baseDir, opts.path)
-    const stat = await fs.stat(absPath).catch(() => null)
+    const stat = await fs.stat(absPath).catch(function () { return null })
     if (!stat || !stat.isFile()) {
       throw new Error('file not found')
     }

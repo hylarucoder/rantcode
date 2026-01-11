@@ -5,13 +5,16 @@
  */
 
 import { useQuery } from '@tanstack/react-query'
-import { fetchFile } from '@/features/docs/api/fs'
-import type { FsTreeNode } from '@/types'
-import type { CreatorStats } from '../types/para'
-import { isThisWeek, getParaStructure } from '@/features/vault-dashboard/utils/paraScanner'
-import { parseFrontmatter } from '@/features/workspace/utils/frontmatterParser'
-import { collectMarkdownFiles, findNodeByPath } from '@/features/workspace/utils/fileTreeUtils'
+
 import { FS_BASE_KEYS } from '@shared/constants'
+
+import { fetchFile } from '@/features/docs/api/fs'
+import { isThisWeek, getParaStructure } from '@/features/vault-dashboard/utils/paraScanner'
+import { collectMarkdownFiles, findNodeByPath } from '@/features/workspace/utils/fileTreeUtils'
+import { parseFrontmatter } from '@/features/workspace/utils/frontmatterParser'
+import type { FsTreeNode } from '@/types'
+
+import type { CreatorStats } from '../types/para'
 import { useParaTreeQuery } from './useParaTreeQuery'
 
 async function fetchCreatorStats(
@@ -71,8 +74,8 @@ async function fetchCreatorStats(
   // Scan Inbox for topic ideas
   const topicPoolSize = await processDirectory(paraStructure.inbox, (content) => {
     const fm = parseFrontmatter(content)
-    const tags = fm.tags as string[] | undefined
-    const hasTopicIdeaTag = tags?.some((tag) => tag.toLowerCase().includes('topic-idea'))
+    const tags = Array.isArray(fm.tags) ? (fm.tags as string[]) : []
+    const hasTopicIdeaTag = tags.some((tag) => tag.toLowerCase().includes('topic-idea'))
     const hasTopicIdeaInContent = content.toLowerCase().includes('#topic-idea')
     return hasTopicIdeaTag || hasTopicIdeaInContent
   })

@@ -2,13 +2,15 @@
  * 缩略图卡片组件
  */
 
-import { memo, useState, useEffect } from 'react'
-import { Image as ImageIcon, Check } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { memo, useEffect, useState } from 'react'
+
+import { Check, Image as ImageIcon } from 'lucide-react'
+
 import { Card } from '@/components/ui/card'
 import type { Thumbnail, ThumbnailStatus } from '@/features/workspace/types'
+import { cn } from '@/lib/utils'
 
-export interface ThumbnailCardProps {
+interface Props {
   thumbnail: Thumbnail
   isSelected?: boolean
   onClick?: () => void
@@ -38,15 +40,36 @@ export const ThumbnailCard = memo(function ThumbnailCard({
   onToggleSelect,
   onStatusChange: _onStatusChange,
   topicTitle
-}: ThumbnailCardProps) {
+}: Props) {
   const [imageSrc, setImageSrc] = useState<string | null>(null)
+  const [imageError, setImageError] = useState(false)
 
   // 加载图片
   useEffect(() => {
     // TODO: 使用 Electron API 加载本地图片
     // 目前使用占位符
     setImageSrc(null)
+    setImageError(false)
   }, [thumbnail.imagePath])
+
+  function renderImage() {
+    const hasValidImage = imageSrc && !imageError
+    if (hasValidImage) {
+      return (
+        <img
+          src={imageSrc}
+          alt={thumbnail.title || 'Thumbnail'}
+          className="w-full h-full object-cover"
+          onError={() => setImageError(true)}
+        />
+      )
+    }
+    return (
+      <div className="w-full h-full bg-muted flex items-center justify-center">
+        <ImageIcon className="h-12 w-12 text-muted-foreground/30" />
+      </div>
+    )
+  }
 
   return (
     <Card
@@ -57,18 +80,7 @@ export const ThumbnailCard = memo(function ThumbnailCard({
       onClick={onClick}
     >
       {/* 图片或占位符 */}
-      {imageSrc ? (
-        <img
-          src={imageSrc}
-          alt={thumbnail.title || 'Thumbnail'}
-          className="w-full h-full object-cover"
-          onError={() => setImageError(true)}
-        />
-      ) : (
-        <div className="w-full h-full bg-muted flex items-center justify-center">
-          <ImageIcon className="h-12 w-12 text-muted-foreground/30" />
-        </div>
-      )}
+      {renderImage()}
 
       {/* 悬浮遮罩 */}
       <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">

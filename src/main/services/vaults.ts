@@ -1,12 +1,15 @@
-import { BrowserWindow, dialog } from 'electron'
+import { randomUUID } from 'node:crypto'
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
-import { randomUUID } from 'node:crypto'
+
+import { BrowserWindow, dialog } from 'electron'
+
+import { DEFAULT_FS_BASE, FS_BASE_KEYS, type FsBase } from '@shared/constants'
+import type { CreateVaultInput, UpdateVaultInput, VaultInfo } from '@shared/orpc/schemas'
+import { getErrorMessage, isErrnoException } from '@shared/utils/errorLike'
+
 import { loggerService } from './loggerService'
-import { getProjectsStorePath as getProjectsStorePathFromPaths } from '../paths'
-import { isErrnoException, getErrorMessage } from '@shared/utils/errorLike'
-import type { VaultInfo, CreateVaultInput, UpdateVaultInput } from '@shared/orpc/schemas'
-import { FS_BASE_KEYS, DEFAULT_FS_BASE, type FsBase } from '@shared/constants'
+import { getProjectsStorePath as getProjectsStorePathFromPaths } from './paths'
 import { vaultContextManager } from './vaultContext'
 
 type VaultRecord = VaultInfo
@@ -122,7 +125,10 @@ class VaultStore {
    * 入队写入操作，保证顺序和并发安全
    */
   enqueueWrite(vaults: VaultRecord[]): Promise<void> {
-    this.writeQueue = this.writeQueue.then(() => this.writeAtomic(vaults))
+    const self = this
+    this.writeQueue = this.writeQueue.then(function () {
+      return self.writeAtomic(vaults)
+    })
     return this.writeQueue
   }
 
@@ -138,7 +144,7 @@ const vaultStore = new VaultStore()
 
 export async function resolveVaultById(id: string): Promise<VaultRecord | undefined> {
   const vaults = await vaultStore.read()
-  return vaults.find((v) => v.id === id)
+  return vaults.find(function (v) { return v.id === id })
 }
 
 function normalizeRepoPath(repoPath: string): string {
@@ -218,7 +224,9 @@ export class VaultService {
     const repoPath = normalizeRepoPath(input.repoPath)
     await ensureDirectoryExists(repoPath)
     const vaults = await vaultStore.read()
-    const duplicate = vaults.find((v) => normalizeRepoPath(v.repoPath) === repoPath)
+    const duplicate = vaults.find(function (v) {
+      return normalizeRepoPath(v.repoPath) === repoPath
+    })
     if (duplicate) {
       throw new Error('Vault already exists')
     }
@@ -240,7 +248,7 @@ export class VaultService {
       throw new Error('id is required')
     }
     const vaults = await vaultStore.read()
-    const idx = vaults.findIndex((v) => v.id === input.id)
+    const idx = vaults.findIndex(function (v) { return v.id === input.id })
     if (idx === -1) {
       throw new Error('Vault not found')
     }
@@ -248,9 +256,9 @@ export class VaultService {
     if (input.repoPath) {
       const repoPath = normalizeRepoPath(input.repoPath)
       await ensureDirectoryExists(repoPath)
-      const duplicate = vaults.find(
-        (v) => v.id !== input.id && normalizeRepoPath(v.repoPath) === repoPath
-      )
+      const duplicate = vaults.find(function (v) {
+        return v.id !== input.id && normalizeRepoPath(v.repoPath) === repoPath
+      })
       if (duplicate) {
         throw new Error('Another vault already uses this path')
       }
@@ -273,7 +281,7 @@ export class VaultService {
       throw new Error('id is required')
     }
     const vaults = await vaultStore.read()
-    const filtered = vaults.filter((v) => v.id !== opts.id)
+    const filtered = vaults.filter(function (v) { return v.id !== opts.id })
     if (filtered.length === vaults.length) {
       throw new Error('Vault not found')
     }
@@ -283,13 +291,12 @@ export class VaultService {
 
   async pickRepoPath(): Promise<{ path: string } | null> {
     const win = BrowserWindow.getFocusedWindow()
+    const dialogOptions: Electron.OpenDialogOptions = {
+      properties: ['openDirectory', 'createDirectory']
+    }
     const dialogResult = win
-      ? await dialog.showOpenDialog(win, {
-          properties: ['openDirectory', 'createDirectory']
-        })
-      : await dialog.showOpenDialog({
-          properties: ['openDirectory', 'createDirectory']
-        })
+      ? await dialog.showOpenDialog(win, dialogOptions)
+      : await dialog.showOpenDialog(dialogOptions)
     if (dialogResult.canceled || !dialogResult.filePaths.length) {
       return null
     }
