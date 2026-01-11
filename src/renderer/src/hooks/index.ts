@@ -16,6 +16,10 @@ export { useSessionEventStream, appendDeltaToMessage, applyEventToMessage } from
 export { useAgentRunner } from './useAgentRunner'
 export { useMessageLogs } from './useMessageLogs'
 
+// SessionTask architecture hooks
+export { useSessionTaskRunner, type SessionTaskRunOptions, type SessionTaskRunResult } from './useSessionTaskRunner'
+export { useSessionTaskChat, EMPTY_SESSION_TASKS } from './useSessionTaskChat'
+
 // UI hooks
 export { useVaultUI, useTimeDisplayMode } from './useVaultUI'
 export { usePromptsStore } from '@renderer/store'

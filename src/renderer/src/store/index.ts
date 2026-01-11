@@ -11,6 +11,7 @@ export * from './chatUIStore'
 export * from './docsStore'
 export * from './runnerLogStore'
 export * from './runnerTraceStore'
+export * from './sessionTaskStore'
 
 // Kanban store (explicit exports to avoid name conflicts)
 export {
