@@ -72,12 +72,26 @@ export interface SessionTaskStoreState {
 // Default State
 // ============================================================================
 
-const defaultVaultState = (): SessionTaskVaultState => ({
-  activeSessionTaskId: null,
-  streamingTurnId: null,
-  streamingOutput: null,
-  traceIndex: {}
-})
+function defaultVaultState(): SessionTaskVaultState {
+  return {
+    activeSessionTaskId: null,
+    streamingTurnId: null,
+    streamingOutput: null,
+    traceIndex: {}
+  }
+}
+
+/**
+ * Helper: Execute callback with vault state, no-op if vault doesn't exist
+ */
+function withVault(
+  state: { vaults: Record<string, SessionTaskVaultState> },
+  vaultId: string,
+  fn: (vault: SessionTaskVaultState) => void
+): void {
+  const vault = state.vaults[vaultId]
+  if (vault) fn(vault)
+}
 
 // ============================================================================
 // Store Implementation
@@ -101,91 +115,74 @@ export const useSessionTaskStore = create<SessionTaskStoreState>()(
         }),
 
       setActiveSessionTaskId: (vaultId, taskId) =>
-        set((state) => {
-          const vault = state.vaults[vaultId]
-          if (vault) vault.activeSessionTaskId = taskId
-        }),
+        set((state) => withVault(state, vaultId, (v) => (v.activeSessionTaskId = taskId))),
 
       startStreaming: (vaultId, turnId, traceId, taskId) =>
-        set((state) => {
-          const vault = state.vaults[vaultId]
-          if (!vault) return
-
-          vault.streamingTurnId = turnId
-          vault.streamingOutput = { content: '' }
-          vault.traceIndex[traceId] = { taskId, turnId }
-        }),
+        set((state) =>
+          withVault(state, vaultId, (v) => {
+            v.streamingTurnId = turnId
+            v.streamingOutput = { content: '' }
+            v.traceIndex[traceId] = { taskId, turnId }
+          })
+        ),
 
       applyRunnerEvent: (vaultId, event) =>
-        set((state) => {
-          const vault = state.vaults[vaultId]
-          if (!vault || !vault.streamingOutput) return
+        set((state) =>
+          withVault(state, vaultId, (v) => {
+            if (!v.streamingOutput) return
 
-          switch (event.type) {
-            case 'text_delta':
-              vault.streamingOutput.content = (vault.streamingOutput.content || '') + event.delta
-              break
-
-            case 'text_replace':
-              // Full content replacement (not incremental delta)
-              // Used when source sends cumulative content (non-delta snapshots)
-              vault.streamingOutput.content = event.text
-              break
-
-            case 'tool_call':
-              vault.streamingOutput.toolCalls = vault.streamingOutput.toolCalls || []
-              vault.streamingOutput.toolCalls.push({
-                id: event.id,
-                toolName: event.toolName,
-                input: event.input,
-                output: event.output
-              })
-              break
-
-            case 'artifact':
-              vault.streamingOutput.artifacts = vault.streamingOutput.artifacts || []
-              vault.streamingOutput.artifacts.push({
-                id: event.id,
-                kind: event.kind,
-                path: event.path,
-                preview: event.preview
-              })
-              break
-          }
-        }),
+            switch (event.type) {
+              case 'text_delta':
+                v.streamingOutput.content = (v.streamingOutput.content || '') + event.delta
+                break
+              case 'text_replace':
+                v.streamingOutput.content = event.text
+                break
+              case 'tool_call':
+                v.streamingOutput.toolCalls = v.streamingOutput.toolCalls || []
+                v.streamingOutput.toolCalls.push({
+                  id: event.id,
+                  toolName: event.toolName,
+                  input: event.input,
+                  output: event.output
+                })
+                break
+              case 'artifact':
+                v.streamingOutput.artifacts = v.streamingOutput.artifacts || []
+                v.streamingOutput.artifacts.push({
+                  id: event.id,
+                  kind: event.kind,
+                  path: event.path,
+                  preview: event.preview
+                })
+                break
+            }
+          })
+        ),
 
       stopStreaming: (vaultId) =>
-        set((state) => {
-          const vault = state.vaults[vaultId]
-          if (!vault) return
-
-          vault.streamingTurnId = null
-          vault.streamingOutput = null
-        }),
+        set((state) =>
+          withVault(state, vaultId, (v) => {
+            v.streamingTurnId = null
+            v.streamingOutput = null
+          })
+        ),
 
       updateTraceIndex: (vaultId, traceId, ref) =>
-        set((state) => {
-          const vault = state.vaults[vaultId]
-          if (vault) vault.traceIndex[traceId] = ref
-        }),
+        set((state) => withVault(state, vaultId, (v) => (v.traceIndex[traceId] = ref))),
 
       clearTraceIndex: (vaultId, taskId) =>
-        set((state) => {
-          const vault = state.vaults[vaultId]
-          if (!vault) return
-
-          if (taskId) {
-            // Clear only entries for specific task
-            const keysToDelete = Object.entries(vault.traceIndex)
-              .filter(([, ref]) => ref.taskId === taskId)
-              .map(([key]) => key)
-            for (const key of keysToDelete) {
-              delete vault.traceIndex[key]
+        set((state) =>
+          withVault(state, vaultId, (v) => {
+            if (!taskId) {
+              v.traceIndex = {}
+              return
             }
-          } else {
-            vault.traceIndex = {}
-          }
-        }),
+            for (const [key, ref] of Object.entries(v.traceIndex)) {
+              if (ref.taskId === taskId) delete v.traceIndex[key]
+            }
+          })
+        ),
 
       lookupByTraceId: (vaultId, traceId) => {
         const vault = get().vaults[vaultId]
@@ -210,48 +207,32 @@ export const EMPTY_SESSION_TASK_STATE: SessionTaskVaultState = {
 }
 
 /**
- * Select vault state with stable empty reference
+ * Helper: Create a vault selector with null/undefined handling
  */
-export const selectVaultState =
-  (vaultId: string | undefined) =>
-  (state: SessionTaskStoreState): SessionTaskVaultState => {
-    if (!vaultId) return EMPTY_SESSION_TASK_STATE
-    return state.vaults[vaultId] ?? EMPTY_SESSION_TASK_STATE
+function createVaultSelector<T>(
+  fallback: T,
+  fn: (vault: SessionTaskVaultState) => T
+): (vaultId: string | undefined) => (state: SessionTaskStoreState) => T {
+  return (vaultId) => (state) => {
+    if (!vaultId) return fallback
+    const vault = state.vaults[vaultId]
+    return vault ? fn(vault) : fallback
   }
+}
 
-/**
- * Select active session task ID
- */
-export const selectActiveSessionTaskId =
-  (vaultId: string | undefined) =>
-  (state: SessionTaskStoreState): string | null => {
-    if (!vaultId) return null
-    return state.vaults[vaultId]?.activeSessionTaskId ?? null
-  }
+/** Select vault state with stable empty reference */
+export const selectVaultState = createVaultSelector(EMPTY_SESSION_TASK_STATE, (v) => v)
 
-/**
- * Select streaming turn ID
- */
-export const selectStreamingTurnId =
-  (vaultId: string | undefined) =>
-  (state: SessionTaskStoreState): string | null => {
-    if (!vaultId) return null
-    return state.vaults[vaultId]?.streamingTurnId ?? null
-  }
+/** Select active session task ID */
+export const selectActiveSessionTaskId = createVaultSelector(null, (v) => v.activeSessionTaskId)
 
-/**
- * Select streaming output
- */
-export const selectStreamingOutput =
-  (vaultId: string | undefined) =>
-  (state: SessionTaskStoreState): SessionTurnOutput | null => {
-    if (!vaultId) return null
-    return state.vaults[vaultId]?.streamingOutput ?? null
-  }
+/** Select streaming turn ID */
+export const selectStreamingTurnId = createVaultSelector(null, (v) => v.streamingTurnId)
 
-/**
- * Check if a specific turn is currently streaming
- */
+/** Select streaming output */
+export const selectStreamingOutput = createVaultSelector(null, (v) => v.streamingOutput)
+
+/** Check if a specific turn is currently streaming */
 export const selectIsTurnStreaming =
   (vaultId: string | undefined, turnId: string) =>
   (state: SessionTaskStoreState): boolean => {

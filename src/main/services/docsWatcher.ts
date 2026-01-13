@@ -69,12 +69,19 @@ function isDocFile(filePath: string): boolean {
 }
 
 /**
+ * 规范化相对路径，返回 undefined 如果路径无效
+ */
+function normalizeRelPath(baseDir: string, filePath: string): string | undefined {
+  const rel = path.relative(baseDir, filePath)
+  if (!rel || rel.startsWith('..')) return undefined
+  return rel.split(path.sep).join('/')
+}
+
+/**
  * 读取文件内容（带大文件保护）
  */
 async function readFileContent(filePath: string): Promise<string | undefined> {
-  const fileStat = await fs.stat(filePath).catch(function () {
-    return null
-  })
+  const fileStat = await fs.stat(filePath).catch(() => null)
   if (!fileStat || !fileStat.isFile()) {
     return undefined
   }
@@ -85,9 +92,7 @@ async function readFileContent(filePath: string): Promise<string | undefined> {
     return undefined
   }
 
-  return fs.readFile(filePath, 'utf8').catch(function () {
-    return undefined
-  })
+  return fs.readFile(filePath, 'utf8').catch(() => undefined)
 }
 
 // ============ 模块状态 ============
@@ -107,12 +112,8 @@ function broadcastFileEvent(
   changeType: 'add' | 'change' | 'unlink',
   filePath: string
 ): void {
-  const rel = path.relative(baseDir, filePath)
-  if (!rel || rel.startsWith('..')) {
-    return
-  }
-
-  const normalized = rel.split(path.sep).join('/')
+  const normalized = normalizeRelPath(baseDir, filePath)
+  if (!normalized) return
 
   broadcast(key, {
     vaultId,
@@ -141,17 +142,15 @@ async function handleFileChange(
     return
   }
 
-  const content = await readFileContent(filePath)
-  const rel = path.relative(baseDir, filePath)
-  if (!rel || rel.startsWith('..')) {
-    return
-  }
+  const normalized = normalizeRelPath(baseDir, filePath)
+  if (!normalized) return
 
+  const content = await readFileContent(filePath)
   broadcast(key, {
     vaultId,
     kind: 'file',
     changeType,
-    path: rel.split(path.sep).join('/'),
+    path: normalized,
     updatedAt: Date.now(),
     content
   })
@@ -190,9 +189,7 @@ async function emitFileEventWithErrorHandling(
  */
 async function createWatcher(key: VaultKey, vaultId: string): Promise<WatchEntry> {
   const baseDir = await resolveBaseDir(FS_BASE_KEYS.RANTNOTE, vaultId)
-  const stat = await fs.stat(baseDir).catch(function () {
-    return null
-  })
+  const stat = await fs.stat(baseDir).catch(() => null)
   if (!stat || !stat.isDirectory()) {
     throw new Error(`${FS_BASE_KEYS.RANTNOTE} directory not found at ${baseDir}`)
   }
@@ -222,19 +219,12 @@ async function createWatcher(key: VaultKey, vaultId: string): Promise<WatchEntry
    * Debounce 包装：同一文件短时间内多次变更只发一次事件
    */
   function scheduleFileEvent(changeType: 'add' | 'change' | 'unlink', filePath: string): void {
-    // 文件类型过滤：只处理文档文件
-    if (!isDocFile(filePath)) {
-      return
-    }
+    if (!isDocFile(filePath)) return
 
-    // 清除之前的 debounce 定时器
     const existingTimer = entry.debounceTimers.get(filePath)
-    if (existingTimer) {
-      clearTimeout(existingTimer)
-    }
+    if (existingTimer) clearTimeout(existingTimer)
 
-    // 设置新的 debounce 定时器
-    const timer = setTimeout(function () {
+    const timer = setTimeout(() => {
       entry.debounceTimers.delete(filePath)
       void emitFileEventWithErrorHandling(key, vaultId, baseDir, changeType, filePath)
     }, DOCS_DEBOUNCE_MS)
@@ -243,33 +233,19 @@ async function createWatcher(key: VaultKey, vaultId: string): Promise<WatchEntry
   }
 
   // 设置事件监听器
-  watcher.on('add', function (filePath: string) {
-    scheduleFileEvent('add', filePath)
-  })
-
-  watcher.on('change', function (filePath: string) {
-    scheduleFileEvent('change', filePath)
-  })
-
-  watcher.on('unlink', function (filePath: string) {
-    // unlink 也需要文件类型过滤
-    if (!isDocFile(filePath)) {
-      return
-    }
-    // unlink 不需要 debounce，直接发送
+  watcher.on('add', (filePath) => scheduleFileEvent('add', filePath))
+  watcher.on('change', (filePath) => scheduleFileEvent('change', filePath))
+  watcher.on('unlink', (filePath) => {
+    if (!isDocFile(filePath)) return
     broadcastFileEvent(key, vaultId, baseDir, 'unlink', filePath)
   })
 
-  watcher.on('ready', function () {
+  watcher.on('ready', () => {
     log.info('watcher-ready', { key, baseDir })
-    broadcast(key, {
-      vaultId,
-      kind: 'ready',
-      root: baseDir
-    })
+    broadcast(key, { vaultId, kind: 'ready', root: baseDir })
   })
 
-  watcher.on('error', function (error) {
+  watcher.on('error', (error) => {
     log.error('watcher-error', { key, error: (error as Error)?.message })
     broadcast(key, {
       vaultId,
@@ -312,16 +288,10 @@ function broadcast(key: VaultKey, payload: DocsWatcherEvent): void {
  */
 function scheduleWatcherClose(key: VaultKey): void {
   const entry = watchers.get(key)
-  if (!entry) return
+  if (!entry || entry.ttlTimer) return
 
-  // 已有 TTL 定时器，不重复设置
-  if (entry.ttlTimer) return
-
-  entry.ttlTimer = setTimeout(function () {
-    // 再次检查是否还是无订阅
-    if (entry.subscribers.size === 0) {
-      void doStopWatcher(key)
-    }
+  entry.ttlTimer = setTimeout(() => {
+    if (entry.subscribers.size === 0) void doStopWatcher(key)
   }, DOCS_WATCHER_TTL_MS)
 }
 
@@ -334,19 +304,13 @@ async function doStopWatcher(key: VaultKey): Promise<void> {
 
   log.info('watcher-closing', { key })
 
-  // 清理所有 debounce 定时器
-  for (const timer of entry.debounceTimers.values()) {
-    clearTimeout(timer)
-  }
+  for (const timer of entry.debounceTimers.values()) clearTimeout(timer)
   entry.debounceTimers.clear()
 
-  // 清理 TTL 定时器
-  if (entry.ttlTimer) {
-    clearTimeout(entry.ttlTimer)
-  }
+  if (entry.ttlTimer) clearTimeout(entry.ttlTimer)
 
   watchers.delete(key)
-  await entry.watcher.close().catch(function (err) {
+  await entry.watcher.close().catch((err) => {
     log.warn('Failed to close file watcher', { key, error: err?.message })
   })
 }
@@ -359,48 +323,49 @@ export async function addDocsSubscriber(vaultId: string, contents: WebContents):
 
   if (!contentsToProjects.has(contents.id)) {
     contentsToProjects.set(contents.id, new Set())
-    contents.once('destroyed', function () {
-      cleanupContents(contents.id)
-    })
+    contents.once('destroyed', () => cleanupContents(contents.id))
   }
 
   contentsToProjects.get(contents.id)?.add(key)
+}
+
+/**
+ * 从 entry 移除订阅者，如果无订阅者则调度关闭
+ */
+function removeSubscriberFromEntry(entry: WatchEntry, key: VaultKey, contentsId: number): void {
+  entry.subscribers.delete(contentsId)
+  if (entry.subscribers.size === 0) {
+    scheduleWatcherClose(key)
+  }
 }
 
 export function removeDocsSubscriber(vaultId: string, contentsId: number): void {
   const key = toVaultKey(vaultId)
   const entry = watchers.get(key)
   if (!entry) return
+
   const currentCount = entry.subscribers.get(contentsId)
   if (!currentCount) return
 
   if (currentCount <= 1) {
-    entry.subscribers.delete(contentsId)
+    removeSubscriberFromEntry(entry, key, contentsId)
     const mapping = contentsToProjects.get(contentsId)
     mapping?.delete(key)
-    if (mapping && mapping.size === 0) {
+    if (mapping?.size === 0) {
       contentsToProjects.delete(contentsId)
     }
   } else {
     entry.subscribers.set(contentsId, currentCount - 1)
-  }
-
-  // 使用 TTL 机制延迟关闭，而不是立即关闭
-  if (entry.subscribers.size === 0) {
-    scheduleWatcherClose(key)
   }
 }
 
 function cleanupContents(contentsId: number): void {
   const keys = contentsToProjects.get(contentsId)
   if (!keys) return
+
   for (const key of keys) {
     const entry = watchers.get(key)
-    entry?.subscribers.delete(contentsId)
-    // 使用 TTL 机制延迟关闭
-    if (entry && entry.subscribers.size === 0) {
-      scheduleWatcherClose(key)
-    }
+    if (entry) removeSubscriberFromEntry(entry, key, contentsId)
   }
   contentsToProjects.delete(contentsId)
 }
