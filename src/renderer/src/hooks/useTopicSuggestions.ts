@@ -4,8 +4,8 @@
  */
 
 import { useState, useCallback } from 'react'
-import { useFsTreeQuery } from '@/features/docs/api/hooks'
-import { fetchFile } from '@/features/docs/api/fs'
+import { useFsTreeQuery } from '@/features/docs/api/docsHooks'
+import { fetchFile } from '@/features/docs/api/fsApi'
 import type { FsTreeNode } from '@/types'
 import type { TopicSuggestion } from '@/features/vault-dashboard/types/para'
 import { getParaStructure } from '@/features/vault-dashboard/utils/paraScanner'

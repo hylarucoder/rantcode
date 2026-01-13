@@ -4,7 +4,7 @@ import * as path from 'node:path'
 
 import type { CommandInfo } from '@shared/orpc/schemas'
 
-import { loggerService } from './loggerService'
+import { loggerService } from './logger'
 import { parseFrontmatter } from './utils/frontmatter'
 
 const USER_COMMANDS_DIR = path.join(os.homedir(), '.claude', 'commands')
@@ -19,10 +19,7 @@ interface CommandFrontmatter {
 /**
  * Read commands from a directory
  */
-async function readCommandsFromDir(
-  dir: string,
-  scope: 'project' | 'user'
-): Promise<CommandInfo[]> {
+async function readCommandsFromDir(dir: string, scope: 'project' | 'user'): Promise<CommandInfo[]> {
   const commands: CommandInfo[] = []
 
   try {
@@ -75,7 +72,10 @@ export class CommandsService {
    * List all commands from project and user directories
    */
   async list(): Promise<CommandInfo[]> {
-    log.debug('listing commands', { userDir: USER_COMMANDS_DIR, projectDir: this.projectCommandsDir })
+    log.debug('listing commands', {
+      userDir: USER_COMMANDS_DIR,
+      projectDir: this.projectCommandsDir
+    })
     const commands: CommandInfo[] = []
 
     // Load user commands
@@ -102,7 +102,11 @@ export class CommandsService {
    */
   async get(id: string): Promise<CommandInfo | null> {
     const commands = await this.list()
-    return commands.find(function (c) { return c.id === id }) ?? null
+    return (
+      commands.find(function (c) {
+        return c.id === id
+      }) ?? null
+    )
   }
 }
 

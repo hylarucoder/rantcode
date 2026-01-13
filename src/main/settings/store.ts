@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { GeneralSettings } from '@shared/orpc/schemas'
 import { generalSettingsSchema } from '@shared/orpc/schemas'
 
-import { loggerService } from '../services/loggerService'
+import { loggerService } from '../services/logger'
 import { createJsonStore } from './jsonStore'
 
 const log = loggerService.child('store')

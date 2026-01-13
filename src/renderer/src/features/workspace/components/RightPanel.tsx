@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { fetchFile } from '@/features/docs/api/fs'
+import { fetchFile } from '@/features/docs/api/fsApi'
 import { FS_BASE_KEYS } from '@shared/constants'
 import type { DocMeta } from '@/types'
 import PreviewPanel from '@/features/workspace/components/PreviewPanel'

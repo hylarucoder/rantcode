@@ -5,7 +5,7 @@ export * from './components'
 export * from '@/hooks'
 
 // API hooks
-export * from './api/hooks'
+export * from './api/providersHooks'
 export * from './api/runnersHooks'
 export * from './api/generalHooks'
 

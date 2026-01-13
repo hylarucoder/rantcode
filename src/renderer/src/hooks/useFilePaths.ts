@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useFsTreeQuery } from '@/features/docs/api/hooks'
+import { useFsTreeQuery } from '@/features/docs/api/docsHooks'
 import { useActiveVaultId } from '@/hooks/useActiveVault'
 import { FS_BASE_KEYS } from '@shared/constants'
 

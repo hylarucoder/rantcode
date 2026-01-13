@@ -8,7 +8,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { FS_BASE_KEYS } from '@shared/constants'
 
-import { fetchFile } from '@/features/docs/api/fs'
+import { fetchFile } from '@/features/docs/api/fsApi'
 import { isThisWeek, getParaStructure } from '@/features/vault-dashboard/utils/paraScanner'
 import { collectMarkdownFiles, findNodeByPath } from '@/features/workspace/utils/fileTreeUtils'
 import { parseFrontmatter } from '@/features/workspace/utils/frontmatterParser'

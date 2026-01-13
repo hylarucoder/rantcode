@@ -4,7 +4,7 @@ import * as path from 'node:path'
 
 import type { AgentInfo } from '@shared/orpc/schemas'
 
-import { loggerService } from './loggerService'
+import { loggerService } from './logger'
 import { parseFrontmatter, parseStringList } from './utils/frontmatter'
 
 const USER_AGENTS_DIR = path.join(os.homedir(), '.claude', 'agents')
@@ -150,7 +150,11 @@ export class AgentsService {
    */
   async get(id: string): Promise<AgentInfo | null> {
     const agents = await this.list()
-    return agents.find(function (a) { return a.id === id }) ?? null
+    return (
+      agents.find(function (a) {
+        return a.id === id
+      }) ?? null
+    )
   }
 
   /**

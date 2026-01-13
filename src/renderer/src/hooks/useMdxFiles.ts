@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useMemo, useRef } from 'react'
-import { useFsTreeQuery } from '@/features/docs/api/hooks'
+import { useFsTreeQuery } from '@/features/docs/api/docsHooks'
 import { FS_BASE_KEYS } from '@shared/constants'
 import { isFsTreeNode, type FsTreeNode } from '@shared/orpc/schemas'
 import type { FsBase } from '@shared/constants'

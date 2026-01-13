@@ -7,7 +7,7 @@
  * 3. Parsing PARA structure from tree
  */
 
-import { useFsTreeQuery } from '@/features/docs/api/hooks'
+import { useFsTreeQuery } from '@/features/docs/api/docsHooks'
 import { useActiveVaultIdOptional } from '@/hooks/useActiveVault'
 import { getParaStructure } from '@/features/vault-dashboard/utils/paraScanner'
 import { FS_BASE_KEYS } from '@shared/constants'
@@ -27,9 +27,7 @@ interface UseParaTreeQueryResult {
   refetch: () => void
 }
 
-export function useParaTreeQuery(
-  options: UseParaTreeQueryOptions = {}
-): UseParaTreeQueryResult {
+export function useParaTreeQuery(options: UseParaTreeQueryOptions = {}): UseParaTreeQueryResult {
   const { vaultIdOverride, depth = 3 } = options
 
   const activeVaultId = useActiveVaultIdOptional()

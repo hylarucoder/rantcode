@@ -10,7 +10,7 @@ export * from './assistantStore'
 export * from './docsStore'
 export * from './runnerLogStore'
 export * from './runnerTraceStore'
-export * from './sessionTaskStore'
+export * from './sessionTasksStore'
 
 // Kanban store (explicit exports to avoid name conflicts)
 export {
@@ -37,7 +37,7 @@ export {
 } from './topicPoolStore'
 
 export * from './uiStore'
-export * from './usePromptsStore'
+export * from './promptsStore'
 
 // Base utilities
 export * from './baseVaultStore'

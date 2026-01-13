@@ -8,7 +8,7 @@
  */
 import { app } from 'electron'
 
-import { loggerService } from '../../services/loggerService'
+import { loggerService } from '../../services/logger'
 
 import type { OpenCodeClient } from './types'
 

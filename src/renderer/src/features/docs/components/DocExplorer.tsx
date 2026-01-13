@@ -17,8 +17,8 @@ import {
   type TreeViewElement
 } from '@/components/ui/file-tree'
 import { Card } from '@/components/ui/card'
-import { fetchFile } from '@/features/docs/api/fs'
-import { useFsTreeQuery } from '@/features/docs/api/hooks'
+import { fetchFile } from '@/features/docs/api/fsApi'
+import { useFsTreeQuery } from '@/features/docs/api/docsHooks'
 import { buildLocalFileUrl, rewriteDocImageSources } from '@/features/docs/utils/docAssets'
 import { usePreviewDocument } from '@/features/preview'
 import { cn } from '@/lib/utils'
@@ -422,11 +422,7 @@ export default function DocExplorer({
     }
 
     return (
-      <Tree
-        elements={treeElements}
-        className="h-full"
-        initialExpandedItems={[treeElements[0]?.id]}
-      >
+      <Tree elements={treeElements} className="h-full" initialExpandedItems={[treeElements[0]?.id]}>
         {treeElements.map(renderTreeNode)}
       </Tree>
     )

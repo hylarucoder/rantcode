@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 
 import type { ClaudeVendorRunInput, ClaudeVendorTestResult } from '@shared/orpc/schemas'
 
-import { loggerService } from '../../services/loggerService'
+import { loggerService } from '../../services/logger'
 import { getActiveVault, resolveVaultRoot } from '../../services/vaults'
 
 import { ensureOpenCodeServer } from './server'

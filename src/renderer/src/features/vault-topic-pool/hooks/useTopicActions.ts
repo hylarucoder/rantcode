@@ -6,7 +6,7 @@
 
 import { toast } from 'sonner'
 
-import { fetchFile } from '@/features/docs/api/fs'
+import { fetchFile } from '@/features/docs/api/fsApi'
 import { useQuickAssistantStore } from '@/features/quick-assistant'
 import type { Topic, TopicStatus } from '@/features/workspace/types'
 import { orpc } from '@/lib/orpcQuery'

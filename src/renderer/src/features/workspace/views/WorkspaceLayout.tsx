@@ -19,7 +19,7 @@ import { ActivityBar } from '@/features/workspace/components/ActivityBar'
 import { ProjectSettingsPanel } from '@/features/workspace/components/ProjectSettingsPanel'
 import { DocExplorer } from '@/features/docs'
 import DocCommandPalette from '@/features/docs/components/DocCommandPalette'
-import { fetchFile } from '@/features/docs/api/fs'
+import { fetchFile } from '@/features/docs/api/fsApi'
 import type { DocMeta } from '@/types'
 import { useQuickAssistantStore } from '@/features/quick-assistant'
 import { FS_BASE_KEYS } from '@shared/constants'
@@ -32,19 +32,11 @@ import { useActiveVaultId } from '@/hooks'
  * 简化后的布局，聊天功能已移至全局对话面板。
  * 主要提供：工作台、文档浏览、看板、Git、项目设置视图。
  */
-export function WorkspaceLayout({
-  onDocChange
-}: {
-  onDocChange: (doc: DocMeta | null) => void
-}) {
+export function WorkspaceLayout({ onDocChange }: { onDocChange: (doc: DocMeta | null) => void }) {
   const vaultId = useActiveVaultId()
 
   // 从 store 读取 UI 状态（包括预览状态）
-  const {
-    activeView,
-    setActiveView,
-    setSelectedDocPath
-  } = useVaultUI(vaultId)
+  const { activeView, setActiveView, setSelectedDocPath } = useVaultUI(vaultId)
 
   // 缓存待打开的文档路径，用于视图切换后打开文档
   const pendingDocPathRef = useRef<string | null>(null)
@@ -117,7 +109,12 @@ export function WorkspaceLayout({
   // 全屏视图配置表
   const fullscreenViews: Record<string, { component: React.ReactNode; overflow?: string }> = {
     dashboard: {
-      component: <DashboardPanel onOpenInDocs={handleOpenInDocs} onNavigateToProjects={() => setActiveView('projects')} />
+      component: (
+        <DashboardPanel
+          onOpenInDocs={handleOpenInDocs}
+          onNavigateToProjects={() => setActiveView('projects')}
+        />
+      )
     },
     projects: { component: <ProjectsPanel /> },
     git: { component: <GitPanel /> },

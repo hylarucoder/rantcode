@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { useRunClaudePromptMutation } from '@/features/settings/api/hooks'
+import { useRunClaudePromptMutation } from '@/features/settings/api/providersHooks'
 import type { ClaudeVendorConfig } from '@/features/settings/lib/vendorConfig'
 import { getPrompt } from '@shared/prompts'
 

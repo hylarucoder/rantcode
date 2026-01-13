@@ -1,11 +1,9 @@
 /**
- * QuickAssistantContentV2 - SessionTask-based Quick Assistant
+ * QuickAssistantContent - SessionTask-based Quick Assistant
  *
- * New implementation using SessionTask architecture:
+ * Implementation using SessionTask architecture:
  * - useSessionTaskChat for data and actions
  * - SessionTask/SessionTurn entities instead of Session/Message
- *
- * This is the migration target for QuickAssistantContent.
  */
 
 import { useEffect, useRef, useState, useCallback } from 'react'
@@ -35,13 +33,14 @@ import { buildAgentPrompt, getPresetAgent } from '@shared/agents'
 import type { RunnerRunOptions } from '@shared/types/webui'
 import type { SessionTurn, SessionTurnOutput } from '@shared/schemas/session'
 
-import {
-  getSettingsRouteForRunner,
-  getTokenKeyForRunner
-} from '../utils/runnerUtils'
+import { getSettingsRouteForRunner, getTokenKeyForRunner } from '../utils/runnerUtils'
 
 // Renders both user input and assistant output for a SessionTurn
-function TurnBubble({ turn, isStreaming, streamingOutput }: {
+function TurnBubble({
+  turn,
+  isStreaming,
+  streamingOutput
+}: {
   turn: SessionTurn
   isStreaming: boolean
   streamingOutput: SessionTurnOutput | null
@@ -60,15 +59,18 @@ function TurnBubble({ turn, isStreaming, streamingOutput }: {
   })
 
   // Show skeleton loader when streaming/running but no content yet
-  const showSkeleton = (isStreaming || turn.status === 'running') && !assistantContent && toolCalls.length === 0
+  const showSkeleton =
+    (isStreaming || turn.status === 'running') && !assistantContent && toolCalls.length === 0
 
   return (
     <>
       {/* User Input Bubble */}
-      <div className={cn(
-        'mb-4 max-w-[85%] rounded-lg p-3',
-        'ml-auto bg-primary text-primary-foreground'
-      )}>
+      <div
+        className={cn(
+          'mb-4 max-w-[85%] rounded-lg p-3',
+          'ml-auto bg-primary text-primary-foreground'
+        )}
+      >
         <p className="text-sm whitespace-pre-wrap">{turn.input.content}</p>
       </div>
 
@@ -102,10 +104,7 @@ function TurnBubble({ turn, isStreaming, streamingOutput }: {
 
       {/* Assistant Output Bubble */}
       {(showSkeleton || hasAssistantContent) && (
-        <div className={cn(
-          'mb-4 max-w-[85%] rounded-lg p-3',
-          'bg-muted'
-        )}>
+        <div className={cn('mb-4 max-w-[85%] rounded-lg p-3', 'bg-muted')}>
           {showSkeleton ? (
             // Elegant skeleton loading placeholder
             <div className="space-y-2">
@@ -118,15 +117,14 @@ function TurnBubble({ turn, isStreaming, streamingOutput }: {
               </div>
               <div className="space-y-1.5">
                 <div className="h-3 w-3/4 rounded bg-muted-foreground/10 animate-pulse" />
-                <div className="h-3 w-1/2 rounded bg-muted-foreground/10 animate-pulse" style={{ animationDelay: '0.15s' }} />
+                <div
+                  className="h-3 w-1/2 rounded bg-muted-foreground/10 animate-pulse"
+                  style={{ animationDelay: '0.15s' }}
+                />
               </div>
             </div>
           ) : assistantMarkdown.html ? (
-            <MarkdownContent
-              html={assistantMarkdown.html}
-              className="text-sm"
-              flexMode={true}
-            />
+            <MarkdownContent html={assistantMarkdown.html} className="text-sm" flexMode={true} />
           ) : (
             <p className="text-sm whitespace-pre-wrap">{assistantContent}</p>
           )}
@@ -139,7 +137,7 @@ function TurnBubble({ turn, isStreaming, streamingOutput }: {
   )
 }
 
-export interface QuickAssistantContentV2Props {
+export interface QuickAssistantContentProps {
   project: { id: string; name?: string; repoPath: string }
   onClose: () => void
   referenceFilePath?: string | null
@@ -148,14 +146,14 @@ export interface QuickAssistantContentV2Props {
   onInitialPromptConsumed?: () => void
 }
 
-export function QuickAssistantContentV2({
+export function QuickAssistantContent({
   project,
   onClose,
   referenceFilePath,
   onReferenceConsumed,
   initialPrompt,
   onInitialPromptConsumed
-}: QuickAssistantContentV2Props) {
+}: QuickAssistantContentProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
 
@@ -213,66 +211,66 @@ export function QuickAssistantContentV2({
   }, [activeTurns, streamingOutput])
 
   // === Send Handler ===
-  const handleSend = useCallback(async (options?: ComposerSendOptions) => {
-    if (isRunning || !project) return
-    const value = input.trim()
-    if (!value) return
+  const handleSend = useCallback(
+    async (options?: ComposerSendOptions) => {
+      if (isRunning || !project) return
+      const value = input.trim()
+      if (!value) return
 
-    // Check API key
-    const currentTokenKey = getTokenKeyForRunner(runner)
-    if (currentTokenKey && !tokens[currentTokenKey]) {
-      const settingsRoute = getSettingsRouteForRunner(runner)
-      toast.error(t('globalChat.noApiKey', '请先配置 API Key'), {
-        description: t('globalChat.noApiKeyDesc', '当前选择的 Runner 需要配置 API Key'),
-        action: {
-          label: t('globalChat.goToSettings', '去设置'),
-          onClick: () => void navigate(settingsRoute)
-        }
-      })
-      return
-    }
+      // Check API key
+      const currentTokenKey = getTokenKeyForRunner(runner)
+      if (currentTokenKey && !tokens[currentTokenKey]) {
+        const settingsRoute = getSettingsRouteForRunner(runner)
+        toast.error(t('globalChat.noApiKey', '请先配置 API Key'), {
+          description: t('globalChat.noApiKeyDesc', '当前选择的 Runner 需要配置 API Key'),
+          action: {
+            label: t('globalChat.goToSettings', '去设置'),
+            onClick: () => void navigate(settingsRoute)
+          }
+        })
+        return
+      }
 
-    // Build prompt
-    const agent = getPresetAgent(agentId)
-    let finalPrompt = agent ? buildAgentPrompt(agent, value) : value
+      // Build prompt
+      const agent = getPresetAgent(agentId)
+      let finalPrompt = agent ? buildAgentPrompt(agent, value) : value
 
-    if (options?.skillContext) {
-      finalPrompt = `[Using skill: ${options.skillName}]\n\n${options.skillContext}\n\n---\n\nUser request:\n${finalPrompt}`
-    }
+      if (options?.skillContext) {
+        finalPrompt = `[Using skill: ${options.skillName}]\n\n${options.skillContext}\n\n---\n\nUser request:\n${finalPrompt}`
+      }
 
-    playAudioFx('start')
-    setInput('')
+      playAudioFx('start')
+      setInput('')
 
-    try {
-      const result = await createAndRunTask({
-        title: value.slice(0, 50),
-        content: finalPrompt,
-        runner,
-        model: runner,
-        provider: 'claude',
-        onEvent: () => {
-          // Event handling is automatic via store
-        },
-        onComplete: () => {
-          playAudioFx('end')
-          toast.success(t('globalChat.execDone', '执行完成'))
-          playSfx('notify')
-          setCurrentTraceId(null)
-        },
-        onError: (error: Error) => {
-          playAudioFx('end')
-          toast.error(error.message || t('globalChat.execError', '执行出错'))
-          setCurrentTraceId(null)
-        }
-      })
-      setCurrentTraceId(result.traceId)
-    } catch (error) {
-      toast.error(t('globalChat.execError', '执行出错'))
-    }
-  }, [
-    isRunning, project, input, runner, tokens, agentId, t, navigate,
-    createAndRunTask, playSfx
-  ])
+      try {
+        const result = await createAndRunTask({
+          title: value.slice(0, 50),
+          content: finalPrompt,
+          runner,
+          model: runner,
+          provider: 'claude',
+          onEvent: () => {
+            // Event handling is automatic via store
+          },
+          onComplete: () => {
+            playAudioFx('end')
+            toast.success(t('globalChat.execDone', '执行完成'))
+            playSfx('notify')
+            setCurrentTraceId(null)
+          },
+          onError: (error: Error) => {
+            playAudioFx('end')
+            toast.error(error.message || t('globalChat.execError', '执行出错'))
+            setCurrentTraceId(null)
+          }
+        })
+        setCurrentTraceId(result.traceId)
+      } catch (error) {
+        toast.error(t('globalChat.execError', '执行出错'))
+      }
+    },
+    [isRunning, project, input, runner, tokens, agentId, t, navigate, createAndRunTask, playSfx]
+  )
 
   // === New Task Handler ===
   const handleNewTask = useCallback(async () => {
@@ -315,29 +313,31 @@ export function QuickAssistantContentV2({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-56">
-            {tasks.filter(t => !t.archived).map((task) => (
-              <DropdownMenuItem
-                key={task.id}
-                onClick={() => setActiveTaskId(task.id)}
-                className={cn(task.id === activeTaskId && 'bg-accent')}
-              >
-                <div className="flex items-center gap-2 flex-1 min-w-0">
-                  <div className={getTaskIndicatorClass(task.id)} />
-                  <span className="truncate flex-1">{task.title}</span>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-5 w-5 opacity-50 hover:opacity-100"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      void deleteTask(task.id)
-                    }}
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </Button>
-                </div>
-              </DropdownMenuItem>
-            ))}
+            {tasks
+              .filter((t) => !t.archived)
+              .map((task) => (
+                <DropdownMenuItem
+                  key={task.id}
+                  onClick={() => setActiveTaskId(task.id)}
+                  className={cn(task.id === activeTaskId && 'bg-accent')}
+                >
+                  <div className="flex items-center gap-2 flex-1 min-w-0">
+                    <div className={getTaskIndicatorClass(task.id)} />
+                    <span className="truncate flex-1">{task.title}</span>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-5 w-5 opacity-50 hover:opacity-100"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        void deleteTask(task.id)
+                      }}
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+                  </div>
+                </DropdownMenuItem>
+              ))}
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => void handleNewTask()}>
               <Plus className="h-4 w-4 mr-2" />
@@ -373,7 +373,9 @@ export function QuickAssistantContentV2({
       <div className="flex flex-1 flex-col min-h-0 overflow-auto px-3 pt-3">
         {!activeTask && tasks.length === 0 && (
           <div className="flex-1 flex items-center justify-center text-muted-foreground">
-            <p className="text-sm">{t('globalChat.welcome', '你可以询问关于这个项目的任何问题。')}</p>
+            <p className="text-sm">
+              {t('globalChat.welcome', '你可以询问关于这个项目的任何问题。')}
+            </p>
           </div>
         )}
         {activeTurns.map((turn) => (

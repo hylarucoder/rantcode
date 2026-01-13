@@ -8,7 +8,7 @@ import { drizzle, type LibSQLDatabase } from 'drizzle-orm/libsql'
 import { migrate } from 'drizzle-orm/libsql/migrator'
 
 import * as schema from './schema'
-import { loggerService } from '../services/loggerService'
+import { loggerService } from '../services/logger'
 import { getConfigRoot, getDbPath as getDbPathFromPaths } from '../services/paths'
 
 let db: LibSQLDatabase<typeof schema> | null = null

@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useClaudeVendorsQuery, useSetClaudeVendorsMutation } from '@/features/settings/api/hooks'
+import {
+  useClaudeVendorsQuery,
+  useSetClaudeVendorsMutation
+} from '@/features/settings/api/providersHooks'
 import {
   useRunnersInfoQuery,
   useClaudeTokensQuery,

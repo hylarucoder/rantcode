@@ -14,7 +14,7 @@ import {
   updateSessionTurn as repoUpdateSessionTurn,
   getSessionTask as repoGetSessionTask,
   getSessionTurns
-} from '../db/repositories/sessionTaskRepo'
+} from '../db/repositories/sessionTasksRepo'
 import {
   createSessionTask as factoryCreateSessionTask,
   createSessionRun as factoryCreateSessionRun,
@@ -27,7 +27,7 @@ import {
   type RunnerSnapshot,
   type RunnerEvent
 } from '@shared/schemas/session'
-import { loggerService } from './loggerService'
+import { loggerService } from './logger'
 
 const log = loggerService.child('sessionTask')
 
@@ -392,8 +392,8 @@ export async function applyRunnerEvent(
 // Query Operations
 // ============================================================================
 
-export { listSessionTasks } from '../db/repositories/sessionTaskRepo'
-export { getSessionTask } from '../db/repositories/sessionTaskRepo'
-export { getSessionRuns } from '../db/repositories/sessionTaskRepo'
-export { getSessionTurns } from '../db/repositories/sessionTaskRepo'
-export { deleteSessionTask } from '../db/repositories/sessionTaskRepo'
+export { listSessionTasks } from '../db/repositories/sessionTasksRepo'
+export { getSessionTask } from '../db/repositories/sessionTasksRepo'
+export { getSessionRuns } from '../db/repositories/sessionTasksRepo'
+export { getSessionTurns } from '../db/repositories/sessionTasksRepo'
+export { deleteSessionTask } from '../db/repositories/sessionTasksRepo'

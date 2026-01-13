@@ -3,7 +3,7 @@ import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
 import { promisify } from 'node:util'
 import { resolveBaseDir } from './vaults'
-import { loggerService } from './loggerService'
+import { loggerService } from './logger'
 
 const execFileAsync = promisify(execFile)
 
@@ -26,9 +26,7 @@ export class YouTubeService {
    * Saves to {vaultRoot}/.rantnote/youtube/{videoId}/
    * Uses the currently active vault if no vaultId is provided
    */
-  async download(input: {
-    url: string
-  }): Promise<{ videoId: string; markdownPath: string }> {
+  async download(input: { url: string }): Promise<{ videoId: string; markdownPath: string }> {
     // Validate URL and extract video ID
     const videoId = this.extractVideoId(input.url)
     if (!videoId) {
@@ -108,14 +106,10 @@ export class YouTubeService {
    */
   private async fetchMetadata(url: string): Promise<YouTubeMetadata> {
     try {
-      const { stdout } = await execFileAsync(
-        'yt-dlp',
-        ['--dump-json', '--no-playlist', url],
-        {
-          maxBuffer: 10 * 1024 * 1024,
-          env: { ...process.env, NO_COLOR: '1' }
-        }
-      )
+      const { stdout } = await execFileAsync('yt-dlp', ['--dump-json', '--no-playlist', url], {
+        maxBuffer: 10 * 1024 * 1024,
+        env: { ...process.env, NO_COLOR: '1' }
+      })
 
       const data = JSON.parse(stdout)
       return {

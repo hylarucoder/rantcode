@@ -11,9 +11,12 @@ import { toast } from 'sonner'
 import i18n from '@/lib/i18n'
 import { orpc } from '@/lib/orpcQuery'
 import { FS_BASE_KEYS } from '@shared/constants'
-import { useFsTreeQuery } from '@/features/docs/api/hooks'
-import { fetchFile } from '@/features/docs/api/fs'
-import { parseThumbnailMDX, generateThumbnailMDX } from '@/features/vault-topic-pool/utils/topicParser'
+import { useFsTreeQuery } from '@/features/docs/api/docsHooks'
+import { fetchFile } from '@/features/docs/api/fsApi'
+import {
+  parseThumbnailMDX,
+  generateThumbnailMDX
+} from '@/features/vault-topic-pool/utils/topicParser'
 import type { Thumbnail, ThumbnailStatus } from '@/features/workspace/types'
 import { isFsTreeNode, type FsTreeNode } from '@shared/orpc/schemas'
 
@@ -87,7 +90,9 @@ export function useThumbnailsQuery(vaultId: string | null) {
     if (!root?.children) return []
 
     const targetDir = root.children.find((child): child is FsTreeNode => {
-      return child.dir === true && (child.name === 'thumbnail' || child.path?.endsWith('/thumbnail'))
+      return (
+        child.dir === true && (child.name === 'thumbnail' || child.path?.endsWith('/thumbnail'))
+      )
     })
     if (!targetDir?.children) return []
 
@@ -124,13 +129,7 @@ export function useUploadThumbnailMutation(vaultId: string | null) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async ({
-      file,
-      topicId
-    }: {
-      file: File
-      topicId: string
-    }) => {
+    mutationFn: async ({ file, topicId }: { file: File; topicId: string }) => {
       if (!vaultId) throw new Error('No vault selected')
 
       const imagesPath = 'thumbnail/images'

@@ -9,7 +9,7 @@ import { useVaults, VaultProvider } from '@/app/providers'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 
-import { QuickAssistantContentV2 } from './components/QuickAssistantContentV2'
+import { QuickAssistantContent } from './components/QuickAssistantContent'
 import { useQuickAssistantStore } from '@renderer/store'
 
 /**
@@ -91,7 +91,7 @@ export function QuickAssistantSheet() {
         showCloseButton={false}
       >
         <VaultProvider vaultId={selectedProject.id}>
-          <QuickAssistantContentV2
+          <QuickAssistantContent
             project={selectedProject}
             onClose={close}
             referenceFilePath={referenceFilePath}

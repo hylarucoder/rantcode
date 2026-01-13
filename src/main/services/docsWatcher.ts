@@ -15,9 +15,9 @@ import {
 import { FS_BASE_KEYS } from '@shared/constants'
 import type { DocsWatcherEvent } from '@shared/types/webui'
 
-import { loggerService } from './loggerService'
+import { loggerService } from './logger'
 import { resolveBaseDir } from './vaults'
-import { notify } from '../notifyBridge'
+import { notify } from '../bridges/notify'
 
 const log = loggerService.child('docs-watcher')
 
@@ -72,7 +72,9 @@ function isDocFile(filePath: string): boolean {
  * 读取文件内容（带大文件保护）
  */
 async function readFileContent(filePath: string): Promise<string | undefined> {
-  const fileStat = await fs.stat(filePath).catch(function () { return null })
+  const fileStat = await fs.stat(filePath).catch(function () {
+    return null
+  })
   if (!fileStat || !fileStat.isFile()) {
     return undefined
   }
@@ -83,7 +85,9 @@ async function readFileContent(filePath: string): Promise<string | undefined> {
     return undefined
   }
 
-  return fs.readFile(filePath, 'utf8').catch(function () { return undefined })
+  return fs.readFile(filePath, 'utf8').catch(function () {
+    return undefined
+  })
 }
 
 // ============ 模块状态 ============
@@ -186,7 +190,9 @@ async function emitFileEventWithErrorHandling(
  */
 async function createWatcher(key: VaultKey, vaultId: string): Promise<WatchEntry> {
   const baseDir = await resolveBaseDir(FS_BASE_KEYS.RANTNOTE, vaultId)
-  const stat = await fs.stat(baseDir).catch(function () { return null })
+  const stat = await fs.stat(baseDir).catch(function () {
+    return null
+  })
   if (!stat || !stat.isDirectory()) {
     throw new Error(`${FS_BASE_KEYS.RANTNOTE} directory not found at ${baseDir}`)
   }
@@ -345,10 +351,7 @@ async function doStopWatcher(key: VaultKey): Promise<void> {
   })
 }
 
-export async function addDocsSubscriber(
-  vaultId: string,
-  contents: WebContents
-): Promise<void> {
+export async function addDocsSubscriber(vaultId: string, contents: WebContents): Promise<void> {
   const key = toVaultKey(vaultId)
   const entry = await ensureWatcher(key, vaultId)
   const currentCount = entry.subscribers.get(contents.id) ?? 0

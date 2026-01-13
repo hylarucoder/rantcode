@@ -20,7 +20,7 @@ import {
 } from '@shared/config/constants'
 import { applyDockIcon, getVibrancyConfig, getWindowConfig, isMacOS } from '@shared/utils/platform'
 
-import { loggerService } from './loggerService'
+import { loggerService } from './logger'
 import { getConfigRoot } from './paths'
 
 import icon from '../../../resources/icon.png?asset'

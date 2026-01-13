@@ -5,7 +5,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query'
-import { fetchFile } from '@/features/docs/api/fs'
+import { fetchFile } from '@/features/docs/api/fsApi'
 import type { FsTreeNode } from '@/types'
 import type { RecentCollection } from '@/features/vault-dashboard/types/para'
 import { parseFrontmatter, titleFromFilename } from '@/features/workspace/utils/frontmatterParser'

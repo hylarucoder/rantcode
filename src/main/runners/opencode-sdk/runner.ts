@@ -12,9 +12,9 @@ import { app } from 'electron'
 import type { Runner } from '@shared/runners'
 import type { RunnerEvent, RunnerRunOptions } from '@shared/types/webui'
 
-import { notify } from '../../notifyBridge'
+import { notify } from '../../bridges/notify'
 import { resolveVaultRoot } from '../../services/vaults'
-import { loggerService } from '../../services/loggerService'
+import { loggerService } from '../../services/logger'
 
 import { ensureOpenCodeServer } from './server'
 import { getOpenCodeSessionId, mapOpenCodeEventToRunnerEvents, type OpenCodeEvent } from './events'

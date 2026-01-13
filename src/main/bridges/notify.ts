@@ -4,7 +4,7 @@ import type { NotifyMessage, NotifyPayloadMap, NotifyTopic } from '@shared/notif
 import type { MessagePortMainWithStart } from '@shared/types/electron'
 import { isErrorLike } from '@shared/utils/errorLike'
 
-import { loggerService } from './services/loggerService'
+import { loggerService } from '../services/logger'
 
 const ports = new Map<number, MessagePortMain>()
 const log = loggerService.child('notify')

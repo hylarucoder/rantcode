@@ -10,18 +10,15 @@ import type { RunnerEvent, RunnerRunOptions } from '@shared/types/webui'
 import { buildEnvWithCustom } from '@shared/utils/env'
 import { isErrorLike } from '@shared/utils/errorLike'
 
-import { notify } from '../../notifyBridge'
-import { loggerService } from '../../services/loggerService'
+import { notify } from '../../bridges/notify'
+import { loggerService } from '../../services/logger'
 import { resolveVaultRoot } from '../../services/vaults'
 import { cancelOpenCodeSDK, runOpenCodeSDKStreaming } from '../opencode-sdk'
 import { findExecutable, RUNNER_CONFIGS } from '../detect'
 import { buildCodexArgs } from './cli'
 
 // Helper to dispatch runner events
-function notifyRunner(
-  contentsId: number,
-  payload: Parameters<typeof notify<'runner'>>[2]
-): void {
+function notifyRunner(contentsId: number, payload: Parameters<typeof notify<'runner'>>[2]): void {
   notify('runner', contentsId, payload)
 }
 

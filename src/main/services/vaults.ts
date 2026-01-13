@@ -8,15 +8,13 @@ import { DEFAULT_FS_BASE, FS_BASE_KEYS, type FsBase } from '@shared/constants'
 import type { CreateVaultInput, UpdateVaultInput, VaultInfo } from '@shared/orpc/schemas'
 import { getErrorMessage, isErrnoException } from '@shared/utils/errorLike'
 
-import { loggerService } from './loggerService'
+import { loggerService } from './logger'
 import { getProjectsStorePath as getProjectsStorePathFromPaths } from './paths'
 import { vaultContextManager } from './vaultContext'
 
 type VaultRecord = VaultInfo
 
 const vaultStoreLog = loggerService.child('vaults.store')
-
-
 
 function getVaultsStorePath(): string {
   return getProjectsStorePathFromPaths()
@@ -141,7 +139,9 @@ const vaultStore = new VaultStore()
 
 export async function resolveVaultById(id: string): Promise<VaultRecord | undefined> {
   const vaults = await vaultStore.read()
-  return vaults.find(function (v) { return v.id === id })
+  return vaults.find(function (v) {
+    return v.id === id
+  })
 }
 
 function normalizeRepoPath(repoPath: string): string {
@@ -245,7 +245,9 @@ export class VaultService {
       throw new Error('id is required')
     }
     const vaults = await vaultStore.read()
-    const idx = vaults.findIndex(function (v) { return v.id === input.id })
+    const idx = vaults.findIndex(function (v) {
+      return v.id === input.id
+    })
     if (idx === -1) {
       throw new Error('Vault not found')
     }
@@ -278,7 +280,9 @@ export class VaultService {
       throw new Error('id is required')
     }
     const vaults = await vaultStore.read()
-    const filtered = vaults.filter(function (v) { return v.id !== opts.id })
+    const filtered = vaults.filter(function (v) {
+      return v.id !== opts.id
+    })
     if (filtered.length === vaults.length) {
       throw new Error('Vault not found')
     }

@@ -11,9 +11,9 @@ import { IPC_ORPC_CONNECT, IPC_ORPC_NOTIFY_CONNECT } from '@shared/constants/ipc
 import { contract as rantnoteContract } from '@shared/orpc/contract'
 import type { MessagePortMainWithStart } from '@shared/types/electron'
 
-import { orpcLog } from './api/context'
-import { router } from './api/router'
-import { registerNotifyPort, unregisterNotifyPort } from './notifyBridge'
+import { orpcLog } from '../api/context'
+import { router } from '../api/router'
+import { registerNotifyPort, unregisterNotifyPort } from './notify'
 
 /**
  * Tracks which contentsId has already registered a destroyed cleanup listener,

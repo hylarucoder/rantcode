@@ -6,20 +6,25 @@ import type { Task, TaskStatus, TaskPriority } from '@shared/schemas/task'
 import type { FsTreeNode } from '@shared/orpc/schemas'
 import { FS_BASE_KEYS } from '@shared/constants'
 import { getLogger } from '@/lib/logger'
-import { useFsTreeQuery } from '@/features/docs/api/hooks'
-import { fetchFile } from '@/features/docs/api/fs'
+import { useFsTreeQuery } from '@/features/docs/api/docsHooks'
+import { fetchFile } from '@/features/docs/api/fsApi'
 import { orpc } from '@/lib/orpcQuery'
-import { parseFrontmatter, updateFrontmatter, titleFromFilename } from '@/features/workspace/utils/frontmatterParser'
+import {
+  parseFrontmatter,
+  updateFrontmatter,
+  titleFromFilename
+} from '@/features/workspace/utils/frontmatterParser'
 import { safeParseTaskFrontmatter } from '@shared/schemas/task'
 import { useQuickAssistantStore } from '@/features/quick-assistant'
 import { getTaskCreatePrompt } from '@shared/prompts'
-import {
-  useProjectKanbanStore,
-  selectProjectTasks,
-  selectProjectLoading
-} from '@renderer/store'
+import { useProjectKanbanStore, selectProjectTasks, selectProjectLoading } from '@renderer/store'
 import { TASK_COLUMNS } from '@/features/vault-kanban/components/constants'
-import { withTimeout, isFsTreeNode, isTaskStatus, isTaskPriority } from '@/features/vault-kanban/utils/kanbanHelpers'
+import {
+  withTimeout,
+  isFsTreeNode,
+  isTaskStatus,
+  isTaskPriority
+} from '@/features/vault-kanban/utils/kanbanHelpers'
 
 export interface UseKanbanTasksOptions {
   vaultId: string | undefined
@@ -32,7 +37,12 @@ export interface UseKanbanTasksReturn {
   loadTasks: (options?: { showSpinner?: boolean }) => Promise<void>
   handleRefresh: () => Promise<void>
   updateTaskStatus: (task: Task, newStatus: TaskStatus) => Promise<void>
-  handleCreateTask: (params: { prompt: string; status: TaskStatus; priority: TaskPriority; owner: string }) => void
+  handleCreateTask: (params: {
+    prompt: string
+    status: TaskStatus
+    priority: TaskPriority
+    owner: string
+  }) => void
   handleDeleteTask: (task: Task) => Promise<void>
   tasksRef: React.MutableRefObject<Task[]>
 }
@@ -56,7 +66,11 @@ export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTas
   const loading = useProjectKanbanStore(selectProjectLoading(vaultId))
 
   // Quick Assistant store
-  const { setInitialPrompt, setSelectedProjectId, open: openQuickAssistant } = useQuickAssistantStore()
+  const {
+    setInitialPrompt,
+    setSelectedProjectId,
+    open: openQuickAssistant
+  } = useQuickAssistantStore()
 
   // Refs
   const spinnerTokenRef = useRef(0)
@@ -79,11 +93,11 @@ export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTas
     const root = taskTreeQuery.data as FsTreeNode | null
     if (!root?.children) return []
 
-    const taskDir = root.children.find(
-      (child): child is FsTreeNode => {
-        return isFsTreeNode(child) && child.dir && (child.name === 'task' || child.path.endsWith('/task'))
-      }
-    )
+    const taskDir = root.children.find((child): child is FsTreeNode => {
+      return (
+        isFsTreeNode(child) && child.dir && (child.name === 'task' || child.path.endsWith('/task'))
+      )
+    })
     if (!taskDir?.children) return []
 
     return taskDir.children
@@ -103,7 +117,11 @@ export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTas
 
   // 稳定的文件列表 key (用于 effect 依赖)
   const taskFilesKey = vaultId
-    ? taskFiles.map((f) => f.path).slice().sort().join('\n')
+    ? taskFiles
+        .map((f) => f.path)
+        .slice()
+        .sort()
+        .join('\n')
     : ''
 
   useEffect(() => {
@@ -248,11 +266,7 @@ export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTas
 
       await (
         orpc.fs.write as {
-          call: (opts: {
-            base: string
-            path: string
-            content: string
-          }) => Promise<{ ok: boolean }>
+          call: (opts: { base: string; path: string; content: string }) => Promise<{ ok: boolean }>
         }
       ).call({
         base: FS_BASE_KEYS.RANTNOTE,
@@ -278,7 +292,12 @@ export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTas
   }
 
   // 创建新任务 (React Compiler 自动 memoize)
-  const handleCreateTask = (params: { prompt: string; status: TaskStatus; priority: TaskPriority; owner: string }) => {
+  const handleCreateTask = (params: {
+    prompt: string
+    status: TaskStatus
+    priority: TaskPriority
+    owner: string
+  }) => {
     const fullPrompt = getTaskCreatePrompt({
       status: params.status,
       priority: params.priority,

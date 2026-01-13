@@ -14,10 +14,10 @@ import { humanizeDuration } from '@shared/utils/humanize'
 
 import { closeDatabase, initDatabase } from './db/client'
 import { logRendererTelemetry, setupLoggingIPC, setupProductionExceptionHandlers } from './logging'
-import { setupOrpcBridge } from './orpcBridge'
-import { loggerService } from './services/loggerService'
+import { setupOrpcBridge } from './bridges/orpc'
+import { loggerService } from './services/logger'
 import { resolveBaseDir } from './services/vaults'
-import { windowService } from './services/windowService'
+import { windowService } from './services/window'
 import { applyAutoLaunch } from './settings/autoLaunch'
 import type { GeneralSettings } from './settings/general'
 import { readGeneralSettings } from './settings/general'
@@ -281,7 +281,10 @@ if (!gotTheLock) {
 
         return net.fetch(`file://${absPath}`)
       } catch (err) {
-        lifeLog.error('local-file protocol error', { error: (err as Error).message, url: request.url })
+        lifeLog.error('local-file protocol error', {
+          error: (err as Error).message,
+          url: request.url
+        })
         return new Response('Not found', { status: 404 })
       }
     })
@@ -376,17 +379,20 @@ if (!gotTheLock) {
         lifeLog.warn('renderer-unresponsive', { id: window.id })
       })
 
-      window.webContents.on('render-process-gone', function (_event, details: RenderProcessGoneDetails) {
-        try {
-          crashReporter.addExtraParameter('renderer_gone_reason', `${details.reason}`)
-          if (details.exitCode !== undefined) {
-            crashReporter.addExtraParameter('renderer_exit_code', String(details.exitCode))
+      window.webContents.on(
+        'render-process-gone',
+        function (_event, details: RenderProcessGoneDetails) {
+          try {
+            crashReporter.addExtraParameter('renderer_gone_reason', `${details.reason}`)
+            if (details.exitCode !== undefined) {
+              crashReporter.addExtraParameter('renderer_exit_code', String(details.exitCode))
+            }
+          } catch {
+            // Ignore crash reporter errors
           }
-        } catch {
-          // Ignore crash reporter errors
+          lifeLog.warn('render-process-gone', { reason: details.reason, code: details.exitCode })
         }
-        lifeLog.warn('render-process-gone', { reason: details.reason, code: details.exitCode })
-      })
+      )
 
       window.webContents.on('before-input-event', function (event, input) {
         const isF12 = input.code === 'F12'

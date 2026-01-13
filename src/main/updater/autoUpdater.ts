@@ -1,7 +1,7 @@
 import { autoUpdater } from 'electron-updater'
 import type { UpdateInfo, ProgressInfo } from 'electron-updater'
 import { app, BrowserWindow } from 'electron'
-import { loggerService } from '../services/loggerService'
+import { loggerService } from '../services/logger'
 import { detectChannel, getUpdateConfig, type UpdateChannel } from './channel'
 import { getErrorMessage } from '@shared/utils/errorLike'
 

@@ -5,7 +5,7 @@ import * as path from 'node:path'
 import { DEFAULT_FS_BASE, type FsBase } from '@shared/constants'
 import type { FsFile, FsTreeNode } from '@shared/orpc/schemas'
 
-import { loggerService } from './loggerService'
+import { loggerService } from './logger'
 import { resolveBaseDir } from './vaults'
 
 const log = loggerService.child('fs')
@@ -99,11 +99,7 @@ async function buildTree(rootDir: string, dir: string, depth: number): Promise<F
 }
 
 export class FsService {
-  async tree(opts?: {
-    base?: FsBase
-    depth?: number
-    vaultId?: string
-  }): Promise<FsTreeNode> {
+  async tree(opts?: { base?: FsBase; depth?: number; vaultId?: string }): Promise<FsTreeNode> {
     log.debug('tree', { base: opts?.base, depth: opts?.depth, vaultId: opts?.vaultId })
     const baseKey = opts?.base ?? DEFAULT_FS_BASE
     let depth = typeof opts?.depth === 'number' ? opts.depth : 2
@@ -112,24 +108,24 @@ export class FsService {
     }
     const baseDir = await resolveBaseDir(baseKey, opts?.vaultId ?? '')
     log.debug('tree resolved', { baseDir })
-    const stat = await fs.stat(baseDir).catch(function () { return null })
+    const stat = await fs.stat(baseDir).catch(function () {
+      return null
+    })
     if (!stat || !stat.isDirectory()) {
       throw new Error('base not found')
     }
     return buildTree(baseDir, baseDir, depth)
   }
 
-  async read(opts: {
-    base?: FsBase
-    path: string
-    vaultId?: string
-  }): Promise<FsFile> {
+  async read(opts: { base?: FsBase; path: string; vaultId?: string }): Promise<FsFile> {
     if (!opts?.path) {
       throw new Error('path is required')
     }
     const baseDir = await resolveBaseDir(opts.base ?? DEFAULT_FS_BASE, opts?.vaultId ?? '')
     const absPath = resolvePathInBase(baseDir, opts.path)
-    const stat = await fs.stat(absPath).catch(function () { return null })
+    const stat = await fs.stat(absPath).catch(function () {
+      return null
+    })
     if (!stat || !stat.isFile()) {
       throw new Error('file not found')
     }
@@ -161,11 +157,7 @@ export class FsService {
     return { ok: true }
   }
 
-  async remove(opts: {
-    base?: FsBase
-    path: string
-    vaultId?: string
-  }): Promise<{ ok: boolean }> {
+  async remove(opts: { base?: FsBase; path: string; vaultId?: string }): Promise<{ ok: boolean }> {
     if (!opts?.path) {
       throw new Error('path is required')
     }

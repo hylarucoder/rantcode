@@ -3,7 +3,7 @@ import type { WebContents } from 'electron'
 
 import { IPC_ORPC_ERROR } from '@shared/constants/ipc'
 
-import { loggerService } from '../services/loggerService'
+import { loggerService } from '../services/logger'
 import { vaultContextManager } from '../services/vaultContext'
 
 export const orpcLog = loggerService.child('orpc')

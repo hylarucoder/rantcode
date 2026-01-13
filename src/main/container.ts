@@ -116,7 +116,7 @@ export async function setupContainer(): Promise<void> {
   const { GitService } = await import('./services/git')
   const { YouTubeService } = await import('./services/youtube')
   const { VaultService } = await import('./services/vaults')
-  const { loggerService } = await import('./services/loggerService')
+  const { loggerService } = await import('./services/logger')
 
   container
     .register(ServiceTokens.SYSTEM, () => new SystemService())

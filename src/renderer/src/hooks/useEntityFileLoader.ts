@@ -6,7 +6,7 @@
 
 import { useEffect, useCallback, useRef } from 'react'
 import { toast } from 'sonner'
-import { fetchFile } from '@/features/docs/api/fs'
+import { fetchFile } from '@/features/docs/api/fsApi'
 import { FS_BASE_KEYS } from '@shared/constants'
 
 export interface EntityFileLoaderOptions<T> {
@@ -21,11 +21,7 @@ export interface EntityFileLoaderOptions<T> {
   /** Store 操作：setLoading */
   setLoading: (vaultId: string, loading: boolean) => void
   /** Store 操作：applyLoaded */
-  applyLoaded: (
-    vaultId: string,
-    items: T[],
-    options?: { replaceOrder?: boolean }
-  ) => void
+  applyLoaded: (vaultId: string, items: T[], options?: { replaceOrder?: boolean }) => void
   /** 加载失败时的错误提示 */
   errorMessage?: string
   /** 是否显示调试日志 */
@@ -162,11 +158,7 @@ export interface UseEntityAutoLoadOptions<T = unknown> {
   /** Store 操作：setLoading */
   setLoading: (vaultId: string, loading: boolean) => void
   /** Store 操作：applyLoaded (用于清空) */
-  applyLoaded: (
-    vaultId: string,
-    items: T[],
-    options?: { replaceOrder?: boolean }
-  ) => void
+  applyLoaded: (vaultId: string, items: T[], options?: { replaceOrder?: boolean }) => void
   /** 是否显示调试日志 */
   debug?: boolean
 }

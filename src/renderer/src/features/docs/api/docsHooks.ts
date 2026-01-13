@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { orpc } from '@/lib/orpcQuery'
-import type { FsBase } from './fs'
+import type { FsBase } from './fsApi'
 
 export function useFsTreeQuery(opts: {
   base?: FsBase
