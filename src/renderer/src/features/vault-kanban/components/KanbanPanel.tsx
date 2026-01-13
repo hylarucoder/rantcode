@@ -13,9 +13,14 @@ import type { Task } from '@shared/schemas/task'
 
 import { useActiveVaultId } from '@/hooks/useActiveVault'
 import { DocDrawer } from '@/components/DocDrawer'
-import { useDocsTreeAutoRefetch, useDocsWatcher } from '@/hooks'
+import {
+  useDocsTreeAutoRefetch,
+  useDocsWatcher,
+  useKanbanDnd,
+  useKanbanFilters,
+  useKanbanTasks
+} from '@/hooks'
 
-import { useKanbanDnd, useKanbanFilters, useKanbanTasks } from '@/hooks'
 import { KanbanBoard } from './KanbanBoard'
 import { KanbanEmptyState } from './KanbanEmptyState'
 import { KanbanFilterBar } from './KanbanFilterBar'
