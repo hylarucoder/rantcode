@@ -21,7 +21,7 @@ import { windowService } from './services/window'
 import { applyAutoLaunch } from './settings/autoLaunch'
 import type { GeneralSettings } from './settings/general'
 import { readGeneralSettings } from './settings/general'
-import { onGeneralChange } from './settings/store'
+import { onGeneralChange, initSettings } from './settings/store'
 import { updateService } from './updater'
 
 /**
@@ -213,15 +213,17 @@ if (!gotTheLock) {
     // Set app user model id for Windows to match electron-builder appId
     electronApp.setAppUserModelId('com.electron.app')
 
-    // Initialize SQLite database
-    try {
-      const tDb = Date.now()
-      await initDatabase()
-      console.log(`[perf] initDatabase: ${Date.now() - tDb}ms`)
-      lifeLog.info('database-initialized')
-    } catch (err) {
-      lifeLog.error('database initialization failed', { error: (err as Error).message })
-    }
+    // Initialize SQLite database (critical - app cannot function without it)
+    const tDb = Date.now()
+    await initDatabase()
+    console.log(`[perf] initDatabase: ${Date.now() - tDb}ms`)
+    lifeLog.info('database-initialized')
+
+    // Initialize settings (critical - app needs settings to function)
+    const tSettings = Date.now()
+    await initSettings()
+    console.log(`[perf] initSettings: ${Date.now() - tSettings}ms`)
+    lifeLog.info('settings-initialized')
 
     // Setup RPC bridge between renderer and main process (synchronous, must be first)
     const tIpc = Date.now()

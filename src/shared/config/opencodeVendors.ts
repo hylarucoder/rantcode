@@ -1,16 +1,16 @@
 /**
- * Unified Claude Vendor Configuration
+ * Unified OpenCode Vendor Configuration
  *
- * Centralized configuration for third-party Claude API providers:
+ * Centralized configuration for third-party API providers:
  * - Kimi (Moonshot AI)
  * - GLM (智谱 AI)
  * - Minimax
  */
 
 export type VendorKey = 'anthropic' | 'kimi' | 'glm' | 'minimax' | 'custom'
-export type ClaudeVendorConfigKey = 'kimi' | 'glm' | 'minimax'
+export type VendorConfigKey = 'kimi' | 'glm' | 'minimax'
 
-interface ClaudeVendorConfig {
+interface VendorConfig {
   /** Unique identifier for this vendor configuration */
   id: string
   /** Display name shown in UI */
@@ -37,10 +37,10 @@ interface ClaudeVendorConfig {
   active: boolean
 }
 
-export const CLAUDE_VENDOR_CONFIGS: Record<ClaudeVendorConfigKey, ClaudeVendorConfig> = {
+export const OPENCODE_VENDOR_CONFIGS: Record<VendorConfigKey, VendorConfig> = {
   kimi: {
-    id: 'claude-kimi',
-    displayName: 'Claude Code · Kimi',
+    id: 'opencode-kimi',
+    displayName: 'OpenCode · Kimi',
     vendorKey: 'kimi',
     baseUrl: 'https://api.moonshot.cn/anthropic',
     models: {
@@ -60,8 +60,8 @@ export const CLAUDE_VENDOR_CONFIGS: Record<ClaudeVendorConfigKey, ClaudeVendorCo
     active: true
   },
   glm: {
-    id: 'claude-glm',
-    displayName: 'Claude Code · GLM',
+    id: 'opencode-glm',
+    displayName: 'OpenCode · GLM',
     vendorKey: 'glm',
     baseUrl: 'https://open.bigmodel.cn/api/anthropic',
     models: {
@@ -76,8 +76,8 @@ export const CLAUDE_VENDOR_CONFIGS: Record<ClaudeVendorConfigKey, ClaudeVendorCo
     active: false
   },
   minimax: {
-    id: 'claude-minimax',
-    displayName: 'Claude Code · Minimax',
+    id: 'opencode-minimax',
+    displayName: 'OpenCode · Minimax',
     vendorKey: 'minimax',
     baseUrl: 'https://api.minimaxi.com/anthropic',
     models: {
@@ -93,4 +93,4 @@ export const CLAUDE_VENDOR_CONFIGS: Record<ClaudeVendorConfigKey, ClaudeVendorCo
   }
 } as const
 
-export type ClaudeVendorConfigValue = (typeof CLAUDE_VENDOR_CONFIGS)[ClaudeVendorConfigKey]
+export type VendorConfigValue = (typeof OPENCODE_VENDOR_CONFIGS)[VendorConfigKey]

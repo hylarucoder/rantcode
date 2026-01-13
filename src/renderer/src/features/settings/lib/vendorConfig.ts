@@ -1,10 +1,10 @@
 /**
- * Claude vendor configuration constants
+ * OpenCode vendor configuration constants
  */
 
-import { CLAUDE_VENDOR_CONFIGS, type VendorKey } from '@shared/config/claudeVendors'
+import { OPENCODE_VENDOR_CONFIGS, type VendorKey } from '@shared/config/opencodeVendors'
 
-export type ClaudeVendorConfig = {
+export type VendorConfig = {
   id: string
   displayName?: string
   vendorKey: VendorKey
@@ -20,7 +20,7 @@ export type ClaudeVendorConfig = {
   lastTestOk?: boolean
 }
 
-export type VendorCatalog = Record<string, ClaudeVendorConfig>
+export type VendorCatalog = Record<string, VendorConfig>
 
 export type TokenKey = 'official' | 'kimi' | 'glm' | 'minimax'
 
@@ -42,9 +42,9 @@ export const VENDOR_LABELS: Record<VendorKey, string> = {
 
 export const MODEL_OPTIONS: Record<VendorKey, readonly string[]> = {
   anthropic: ['claude-3-5-sonnet-latest', 'claude-3-haiku-latest'] as const,
-  kimi: CLAUDE_VENDOR_CONFIGS.kimi.models.options,
-  glm: CLAUDE_VENDOR_CONFIGS.glm.models.options,
-  minimax: CLAUDE_VENDOR_CONFIGS.minimax.models.options,
+  kimi: OPENCODE_VENDOR_CONFIGS.kimi.models.options,
+  glm: OPENCODE_VENDOR_CONFIGS.glm.models.options,
+  minimax: OPENCODE_VENDOR_CONFIGS.minimax.models.options,
   custom: []
 }
 
@@ -57,8 +57,8 @@ export const TOKEN_KEYS: Record<VendorKey, TokenKey> = {
 }
 
 export const ENV_KEY_NAMES: Record<TokenKey, string> = {
-  kimi: CLAUDE_VENDOR_CONFIGS.kimi.apiKeyEnv,
-  glm: CLAUDE_VENDOR_CONFIGS.glm.apiKeyEnv,
-  minimax: CLAUDE_VENDOR_CONFIGS.minimax.apiKeyEnv,
+  kimi: OPENCODE_VENDOR_CONFIGS.kimi.apiKeyEnv,
+  glm: OPENCODE_VENDOR_CONFIGS.glm.apiKeyEnv,
+  minimax: OPENCODE_VENDOR_CONFIGS.minimax.apiKeyEnv,
   official: 'ANTHROPIC_API_KEY'
 }

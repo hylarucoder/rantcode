@@ -5,7 +5,7 @@
  */
 import { randomUUID } from 'node:crypto'
 
-import type { ClaudeVendorRunInput, ClaudeVendorTestResult } from '@shared/orpc/schemas'
+import type { VendorRunInput, VendorTestResult } from '@shared/orpc/schemas'
 
 import { loggerService } from '../../services/logger'
 import { getActiveVault, resolveVaultRoot } from '../../services/vaults'
@@ -85,9 +85,7 @@ async function pollForOutput(
 // Main Test Function
 // ============================================================================
 
-export async function runOpenCodeSDKTest(
-  input: ClaudeVendorRunInput
-): Promise<ClaudeVendorTestResult> {
+export async function runOpenCodeSDKTest(input: VendorRunInput): Promise<VendorTestResult> {
   const prompt = input.prompt?.trim()
   if (!prompt) {
     return { ok: false, error: 'Prompt is required' }

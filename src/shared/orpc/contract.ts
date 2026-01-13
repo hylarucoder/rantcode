@@ -14,14 +14,12 @@ import {
   removeVaultInputSchema,
   okResponseSchema,
   catalogSchema,
-  claudeVendorsCatalogSchema,
-  claudeVendorTestResultSchema,
-  claudeVendorRunInputSchema,
+  vendorsCatalogSchema,
+  vendorTestResultSchema,
+  vendorRunInputSchema,
   generalSettingsSchema,
   runnerRunInputSchema,
   runnersCatalogSchema,
-  codexRunnerConfigSchema,
-  codexRunnerTestResultSchema,
   gitStatusInputSchema,
   gitStatusSchema,
   gitDiffInputSchema,
@@ -68,11 +66,11 @@ export const contract = oc.router({
     set: oc.input(catalogSchema).output(catalogSchema)
   },
   vendors: {
-    getClaudeCode: oc.output(claudeVendorsCatalogSchema),
-    setClaudeCode: oc.input(claudeVendorsCatalogSchema).output(claudeVendorsCatalogSchema),
-    runClaudePrompt: oc.input(claudeVendorRunInputSchema).output(claudeVendorTestResultSchema)
+    get: oc.output(vendorsCatalogSchema),
+    set: oc.input(vendorsCatalogSchema).output(vendorsCatalogSchema),
+    runPrompt: oc.input(vendorRunInputSchema).output(vendorTestResultSchema)
   },
-  // Runner 配置和执行（底层 AI 执行器）
+  // Runner 配置和执行（底层 AI 执行器）- All-in OpenCode
   runners: {
     // 执行 runner
     run: oc.input(runnerRunInputSchema).output(z.object({ traceId: z.string() })),
@@ -80,20 +78,14 @@ export const contract = oc.router({
     // 配置管理
     get: oc.output(runnersCatalogSchema),
     set: oc.input(runnersCatalogSchema).output(runnersCatalogSchema),
-    testCodex: oc.input(codexRunnerConfigSchema).output(codexRunnerTestResultSchema),
     info: oc.output(
       z.object({
-        codex: z.object({ executablePath: z.string().optional(), version: z.string().optional() }),
-        claudeCode: z.object({
-          executablePath: z.string().optional(),
+        opencode: z.object({
           version: z.string().optional()
-        }),
-        kimiCli: z
-          .object({ executablePath: z.string().optional(), version: z.string().optional() })
-          .optional()
+        })
       })
     ),
-    getClaudeTokens: oc.output(
+    getVendorTokens: oc.output(
       z.object({
         official: z.string().optional(),
         kimi: z.string().optional(),
@@ -101,7 +93,7 @@ export const contract = oc.router({
         minimax: z.string().optional()
       })
     ),
-    setClaudeTokens: oc
+    setVendorTokens: oc
       .input(
         z.object({
           official: z.string().optional(),
@@ -222,7 +214,7 @@ export const contract = oc.router({
     fetchInfo: oc.input(youtubeFetchInfoInputSchema).output(youtubeFetchInfoResultSchema)
   },
   skills: {
-    /** 获取所有 Claude Code skills */
+    /** 获取所有 OpenCode skills */
     list: oc.output(skillsListSchema)
   },
   agents: {

@@ -10,15 +10,15 @@ export function useSetProvidersMutation() {
   return useMutation(orpc.providers.set.mutationOptions())
 }
 
-// Claude Code vendors
-export function useClaudeVendorsQuery() {
-  return useQuery(orpc.vendors.getClaudeCode.queryOptions())
+// OpenCode vendors
+export function useVendorsQuery() {
+  return useQuery(orpc.vendors.get.queryOptions())
 }
 
-export function useSetClaudeVendorsMutation() {
-  return useMutation(orpc.vendors.setClaudeCode.mutationOptions())
+export function useSetVendorsMutation() {
+  return useMutation(orpc.vendors.set.mutationOptions())
 }
 
-export function useRunClaudePromptMutation() {
-  return useMutation(orpc.vendors.runClaudePrompt.mutationOptions())
+export function useRunVendorPromptMutation() {
+  return useMutation(orpc.vendors.runPrompt.mutationOptions())
 }

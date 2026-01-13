@@ -22,7 +22,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { useClaudeTokensQuery } from '@/features/settings/api/runnersHooks'
+import { useVendorTokensQuery } from '@/features/settings/api/runnersHooks'
 import { Composer, type ComposerSendOptions } from '@/features/workspace/components/Composer'
 import { useSessionTaskChat } from '@/hooks/useSessionTaskChat'
 import { useMarkdownRenderer } from '@/hooks/useMarkdownRenderer'
@@ -183,7 +183,7 @@ export function QuickAssistantContent({
   const { play: playSfx } = useSfx()
 
   // === Token Check ===
-  const tokensQuery = useClaudeTokensQuery()
+  const tokensQuery = useVendorTokensQuery()
   const tokens = tokensQuery.data ?? {}
   const tokenKey = getTokenKeyForRunner(runner)
   const runnerConfigured = !tokenKey || !!tokens[tokenKey]

@@ -81,7 +81,8 @@ export function usePreviewDocument(options?: UsePreviewDocumentOptions) {
       .then((rendered) => {
         if (!cancelled) setHtml(rendered)
       })
-      .catch(() => {
+      .catch((err: unknown) => {
+        console.error('[usePreviewDocument] markdown rendering failed:', err)
         if (!cancelled) setHtml(null)
       })
       .finally(() => {

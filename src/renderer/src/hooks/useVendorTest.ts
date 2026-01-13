@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { useRunClaudePromptMutation } from '@/features/settings/api/providersHooks'
-import type { ClaudeVendorConfig } from '@/features/settings/lib/vendorConfig'
+import { useRunVendorPromptMutation } from '@/features/settings/api/providersHooks'
+import type { VendorConfig } from '@/features/settings/lib/vendorConfig'
 import { getPrompt } from '@shared/prompts'
 
 interface UseVendorTestOptions {
-  config: ClaudeVendorConfig
+  config: VendorConfig
   binForSave: string
   canPersist: boolean
   tokenValue: string
@@ -26,7 +26,7 @@ export function useVendorTest({
   tokenValue,
   onTestComplete
 }: UseVendorTestOptions) {
-  const runPromptMutation = useRunClaudePromptMutation()
+  const runPromptMutation = useRunVendorPromptMutation()
 
   const [testing, setTesting] = useState(false)
   const [testOutput, setTestOutput] = useState<string | null>(null)

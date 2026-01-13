@@ -149,17 +149,33 @@ function normalizeRepoPath(repoPath: string): string {
 }
 
 async function ensureDirectoryExists(dirPath: string): Promise<void> {
-  const stat = await fs.stat(dirPath).catch(() => null)
-  if (!stat || !stat.isDirectory()) {
-    throw new Error(`Directory not found: ${dirPath}`)
+  let stat: Awaited<ReturnType<typeof fs.stat>> | null = null
+  try {
+    stat = await fs.stat(dirPath)
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code
+    if (code === 'ENOENT') {
+      throw new Error(`Directory not found: ${dirPath}`)
+    }
+    throw new Error(`Directory not accessible: ${dirPath} (${code ?? 'unknown'})`)
+  }
+  if (!stat.isDirectory()) {
+    throw new Error(`Path is not a directory: ${dirPath}`)
   }
 }
 
 async function ensureOrCreateDirectory(dirPath: string): Promise<void> {
-  const stat = await fs.stat(dirPath).catch(() => null)
-  if (!stat) {
-    await fs.mkdir(dirPath, { recursive: true })
-    return
+  let stat: Awaited<ReturnType<typeof fs.stat>> | null = null
+  try {
+    stat = await fs.stat(dirPath)
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code
+    if (code === 'ENOENT') {
+      // 目录不存在，创建它
+      await fs.mkdir(dirPath, { recursive: true })
+      return
+    }
+    throw new Error(`Path not accessible: ${dirPath} (${code ?? 'unknown'})`)
   }
   if (!stat.isDirectory()) {
     throw new Error(`Path is not a directory: ${dirPath}`)

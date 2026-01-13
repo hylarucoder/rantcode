@@ -1,22 +1,11 @@
 import { z } from 'zod'
 import { RUNNER_VALUES } from '../../runners'
 
-// Runners: Codex CLI config
-export const codexRunnerConfigSchema = z.object({
-  binPath: z.string().optional(),
-  args: z.array(z.string()).optional(),
-  defaultModel: z.string().optional()
-})
-
-export const runnersCatalogSchema = z.object({
-  codex: codexRunnerConfigSchema.optional()
-})
-
-export const codexRunnerTestResultSchema = z.object({
-  ok: z.boolean(),
-  error: z.string().optional(),
-  output: z.string().optional()
-})
+/**
+ * All-in OpenCode: Runners 配置 Schema
+ * 现在所有 runner 都使用 OpenCode SDK，不再需要单独的配置
+ */
+export const runnersCatalogSchema = z.object({})
 
 /** Runner 执行输入 */
 export const runnerRunInputSchema = z.object({
@@ -31,21 +20,17 @@ export const runnerRunInputSchema = z.object({
   contextId: z.string().optional()
 })
 
-// Runner detection info (CLI path & version)
+// Runner detection info (CLI path & version) - simplified for OpenCode only
 export const runnerInfoSchema = z.object({
-  name: z.string().optional(),
-  executablePath: z.string().optional(),
   version: z.string().optional()
 })
 
 export const runnersInfoSchema = z.object({
-  codex: runnerInfoSchema,
-  claudeCode: runnerInfoSchema,
-  kimiCli: runnerInfoSchema.optional()
+  opencode: runnerInfoSchema
 })
 
-// Claude Code provider tokens
-export const claudeTokensSchema = z.object({
+// Vendor tokens (used by OpenCode SDK)
+export const vendorTokensSchema = z.object({
   official: z.string().optional(),
   kimi: z.string().optional(),
   glm: z.string().optional(),

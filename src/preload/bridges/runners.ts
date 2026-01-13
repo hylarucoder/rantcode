@@ -16,7 +16,7 @@ export function createRunnersBridge(
 ): RunnersBridge {
   return {
     run(opts) {
-      const runner: Runner = opts.runner || 'codex'
+      const runner: Runner = opts.runner || 'opencode'
       const input: RunnerRunOptions = { ...opts, runner }
       return client.runners.run(input)
     },

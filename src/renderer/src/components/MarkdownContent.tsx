@@ -67,7 +67,10 @@ export function MarkdownContent({
 
     // 等待下一帧，确保 DOM 已完全渲染后再调用 mermaid
     const frameId = requestAnimationFrame(() => {
-      void renderMermaidIn(container, themeMode).catch(() => { })
+      void renderMermaidIn(container, themeMode).catch((err: unknown) => {
+        // renderMermaidIn 内部已处理并显示错误，这里仅记录到控制台
+        console.warn('[MarkdownContent] mermaid rendering failed:', err)
+      })
     })
     return () => cancelAnimationFrame(frameId)
   }, [html, themeMode, onAfterRender, resolvedKey])
@@ -127,7 +130,10 @@ export function MarkdownContentWithRef({
 
     // 等待下一帧，确保 DOM 已完全渲染后再调用 mermaid
     const frameId = requestAnimationFrame(() => {
-      void renderMermaidIn(container, themeMode).catch(() => { })
+      void renderMermaidIn(container, themeMode).catch((err: unknown) => {
+        // renderMermaidIn 内部已处理并显示错误，这里仅记录到控制台
+        console.warn('[MarkdownContentWithRef] mermaid rendering failed:', err)
+      })
     })
     return () => cancelAnimationFrame(frameId)
   }, [html, themeMode, containerRef, onAfterRender, resolvedKey])

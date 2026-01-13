@@ -17,16 +17,9 @@ import {
   useArchiveSessionTaskMutation,
   useDeleteSessionTaskMutation
 } from '@/features/workspace/api/sessionTasksQuery'
-import {
-  useSessionTaskStore,
-  EMPTY_SESSION_TASK_STATE
-} from '@/store'
+import { useSessionTaskStore, EMPTY_SESSION_TASK_STATE } from '@/store'
 import { useSessionTaskRunner } from './useSessionTaskRunner'
-import type {
-  SessionTask,
-  SessionTurnOutput,
-  RunnerEvent
-} from '@shared/schemas/session'
+import type { SessionTask, SessionTurnOutput, RunnerEvent } from '@shared/schemas/session'
 
 // Stable empty arrays
 export const EMPTY_SESSION_TASKS: SessionTask[] = []
@@ -101,7 +94,7 @@ export function useSessionTaskChat(vaultIdOverride?: string) {
     async (options: {
       title: string
       content: string
-      runner: 'codex' | 'opencode' | 'opencode-glm' | 'opencode-kimi' | 'opencode-minimax' | 'kimi-cli'
+      runner: 'opencode' | 'opencode-glm' | 'opencode-kimi' | 'opencode-minimax'
       model: string
       provider: string
       source?: 'manual' | 'playbook' | 'skill' | 'command' | 'automation'

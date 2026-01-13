@@ -3,9 +3,9 @@ import { z } from 'zod'
 
 import {
   catalogSchema,
-  claudeVendorRunInputSchema,
-  claudeVendorsCatalogSchema,
-  claudeVendorTestResultSchema
+  vendorRunInputSchema,
+  vendorsCatalogSchema,
+  vendorTestResultSchema
 } from '@shared/orpc/schemas'
 
 import { runOpenCodeSDKTest } from '../../runners/opencode-sdk'
@@ -16,10 +16,10 @@ import { withErrorHandler, withInputErrorHandler } from '../context'
 type Catalog = z.infer<typeof catalogSchema>
 const providersStore = createJsonStore<Catalog>('providers.json')
 
-// Vendors store (Claude Code)
-type ClaudeVendorsCatalog = z.infer<typeof claudeVendorsCatalogSchema>
-const vendorsStore = createJsonStore<ClaudeVendorsCatalog>('vendors.json', {
-  schema: claudeVendorsCatalogSchema
+// Vendors store
+type VendorsCatalog = z.infer<typeof vendorsCatalogSchema>
+const vendorsStore = createJsonStore<VendorsCatalog>('vendors.json', {
+  schema: vendorsCatalogSchema
 })
 
 export const providersRouter = os.router({
@@ -38,22 +38,20 @@ export const providersRouter = os.router({
 })
 
 export const vendorsRouter = os.router({
-  getClaudeCode: os
-    .output(claudeVendorsCatalogSchema)
-    .handler(withErrorHandler('vendors.getClaudeCode', () => vendorsStore.read())),
-  setClaudeCode: os
-    .input(claudeVendorsCatalogSchema)
-    .output(claudeVendorsCatalogSchema)
+  get: os
+    .output(vendorsCatalogSchema)
+    .handler(withErrorHandler('vendors.get', () => vendorsStore.read())),
+  set: os
+    .input(vendorsCatalogSchema)
+    .output(vendorsCatalogSchema)
     .handler(
-      withInputErrorHandler('vendors.setClaudeCode', async (input) => {
+      withInputErrorHandler('vendors.set', async (input) => {
         await vendorsStore.write(input)
         return input
       })
     ),
-  runClaudePrompt: os
-    .input(claudeVendorRunInputSchema)
-    .output(claudeVendorTestResultSchema)
-    .handler(
-      withInputErrorHandler('vendors.runClaudePrompt', async (input) => runOpenCodeSDKTest(input))
-    )
+  runPrompt: os
+    .input(vendorRunInputSchema)
+    .output(vendorTestResultSchema)
+    .handler(withInputErrorHandler('vendors.runPrompt', async (input) => runOpenCodeSDKTest(input)))
 })

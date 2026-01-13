@@ -2,24 +2,24 @@ import { z } from 'zod'
 
 import { createJsonStore } from './jsonStore'
 
-export const claudeTokensSchema = z.object({
+export const vendorTokensSchema = z.object({
   official: z.string().optional(),
   kimi: z.string().optional(),
   glm: z.string().optional(),
   minimax: z.string().optional()
 })
 
-export type ClaudeTokens = z.infer<typeof claudeTokensSchema>
+export type VendorTokens = z.infer<typeof vendorTokensSchema>
 
-const tokensStore = createJsonStore<ClaudeTokens>('claude.tokens.json', {
+const tokensStore = createJsonStore<VendorTokens>('vendor.tokens.json', {
   defaultValue: {},
-  schema: claudeTokensSchema
+  schema: vendorTokensSchema
 })
 
-export function readClaudeTokens(): Promise<ClaudeTokens> {
+export function readVendorTokens(): Promise<VendorTokens> {
   return tokensStore.read()
 }
 
-export function writeClaudeTokens(data: ClaudeTokens): Promise<void> {
+export function writeVendorTokens(data: VendorTokens): Promise<void> {
   return tokensStore.write(data)
 }

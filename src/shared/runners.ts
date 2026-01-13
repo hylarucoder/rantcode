@@ -2,6 +2,8 @@
  * Runner 配置 - 统一管理所有 runner（底层 AI 执行器）的元信息
  *
  * 使用 Zod-first 模式：Schema 定义在 @shared/schemas/runners.ts
+ *
+ * All-in OpenCode: 只支持 OpenCode SDK 相关的 runners
  */
 
 import {
@@ -28,20 +30,10 @@ export interface RunnerMeta {
 
 /**
  * Runner 统一注册表 - Single Source of Truth
- * 新增 runner 只需在此处添加配置
  *
- * 迁移说明：
- * - claude-code -> opencode (使用 OpenCode SDK)
- * - claude-code-glm -> opencode-glm
- * - claude-code-kimi -> opencode-kimi
- * - claude-code-minimax -> opencode-minimax
+ * All-in OpenCode: 只保留 OpenCode SDK 相关的 runners
  */
 export const RUNNER_REGISTRY: Record<Runner, RunnerMeta> = {
-  codex: {
-    label: 'codex',
-    tokenKey: null,
-    settingsTab: 'codex'
-  },
   opencode: {
     label: 'opencode',
     tokenKey: 'official',
@@ -61,11 +53,6 @@ export const RUNNER_REGISTRY: Record<Runner, RunnerMeta> = {
     label: 'opencode · minimax',
     tokenKey: 'minimax',
     settingsTab: 'minimax'
-  },
-  'kimi-cli': {
-    label: 'kimi cli',
-    tokenKey: 'kimi',
-    settingsTab: 'kimi'
   }
 }
 
@@ -77,9 +64,9 @@ export const RUNNER_UI_LIST: RunnerUIConfig[] = (Object.keys(RUNNER_REGISTRY) as
 /** 所有 runner 值的数组，用于 zod schema */
 export const RUNNER_VALUES = Object.keys(RUNNER_REGISTRY) as [Runner, ...Runner[]]
 
-/** 检查 runner 是否使用 OpenCode SDK */
-export function isOpenCodeRunner(runner: Runner): boolean {
-  return runner.startsWith('opencode')
+/** 检查 runner 是否使用 OpenCode SDK (现在全部都是) */
+export function isOpenCodeRunner(_runner: Runner): boolean {
+  return true
 }
 
 /** 获取 runner 对应的 token key */

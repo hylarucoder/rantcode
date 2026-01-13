@@ -3,6 +3,12 @@ import path from 'node:path'
 
 const rootDir = import.meta.dirname
 
+// 共享的路径别名
+const sharedAliases = {
+  '@shared': path.resolve(rootDir, 'src/shared'),
+  '@test': path.resolve(rootDir, 'src/test')
+}
+
 /**
  * Vitest Multi-Project Configuration
  *
@@ -16,6 +22,11 @@ const rootDir = import.meta.dirname
  *   pnpm test:shared       # Run shared layer tests only
  *   pnpm test:main         # Run main layer tests only
  *   pnpm test:renderer     # Run renderer layer tests only
+ *
+ * Test Infrastructure:
+ *   src/test/fixtures/     # 测试数据工厂
+ *   src/test/mocks/        # 共享 mocks
+ *   src/test/utils/        # 测试辅助函数
  */
 export default defineConfig({
   test: {
@@ -32,7 +43,7 @@ export default defineConfig({
         },
         resolve: {
           alias: {
-            '@shared': path.resolve(rootDir, 'src/shared')
+            ...sharedAliases
           }
         }
       }),
@@ -50,7 +61,7 @@ export default defineConfig({
         },
         resolve: {
           alias: {
-            '@shared': path.resolve(rootDir, 'src/shared'),
+            ...sharedAliases,
             '@main': path.resolve(rootDir, 'src/main')
           }
         }
@@ -69,9 +80,9 @@ export default defineConfig({
         },
         resolve: {
           alias: {
+            ...sharedAliases,
             '@': path.resolve(rootDir, 'src/renderer/src'),
-            '@renderer': path.resolve(rootDir, 'src/renderer/src'),
-            '@shared': path.resolve(rootDir, 'src/shared')
+            '@renderer': path.resolve(rootDir, 'src/renderer/src')
           }
         }
       })

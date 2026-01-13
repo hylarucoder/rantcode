@@ -4,10 +4,10 @@
  * 共享工具函数，被 runner.ts, test.ts, events.ts 复用
  */
 
-import { CLAUDE_VENDOR_CONFIGS, type VendorKey } from '@shared/config/claudeVendors'
+import { OPENCODE_VENDOR_CONFIGS, type VendorKey } from '@shared/config/opencodeVendors'
 import type { Runner } from '@shared/runners'
 
-import { readClaudeTokens, type ClaudeTokens } from '../../settings/tokens'
+import { readVendorTokens, type VendorTokens } from '../../settings/tokens'
 import { RUNNER_CONFIGS } from '../detect'
 
 import type { OpenCodeClient, ProviderConfig } from './types'
@@ -66,8 +66,8 @@ export function getProviderConfig(vendorKey?: string, modelOverride?: string): P
   // 获取 model ID
   let modelId = modelOverride?.trim() || ''
 
-  if (!modelId && vendorKey && vendorKey in CLAUDE_VENDOR_CONFIGS) {
-    const vendorConfig = CLAUDE_VENDOR_CONFIGS[vendorKey as keyof typeof CLAUDE_VENDOR_CONFIGS]
+  if (!modelId && vendorKey && vendorKey in OPENCODE_VENDOR_CONFIGS) {
+    const vendorConfig = OPENCODE_VENDOR_CONFIGS[vendorKey as keyof typeof OPENCODE_VENDOR_CONFIGS]
     modelId = vendorConfig.models.primary
   }
 
@@ -124,8 +124,8 @@ export async function configureAuthForRunner(
 
   if (!runnerConfig.tokenEnvKey) return
 
-  const tokens = await readClaudeTokens()
-  const tokenValue = tokens[runnerConfig.tokenEnvKey as keyof ClaudeTokens]
+  const tokens = await readVendorTokens()
+  const tokenValue = tokens[runnerConfig.tokenEnvKey as keyof VendorTokens]
 
   if (!tokenValue) return
 

@@ -1,7 +1,7 @@
 /**
  * oRPC Schema 模块索引
  *
- * 将所有 schema 按领域拆分后统一导出，保持向后兼容。
+ * 将所有 schema 按领域拆分后统一导出。
  */
 
 // Common
@@ -58,32 +58,30 @@ export {
 // Settings
 export { generalSettingsSchema, type GeneralSettings } from './settings'
 
-// Provider
+// Provider & Vendor
 export {
   modelSchema,
   providerSchema,
   catalogSchema,
-  claudeVendorKeySchema,
-  claudeVendorConfigSchema,
-  claudeVendorsCatalogSchema,
-  claudeVendorTestResultSchema,
-  claudeVendorRunInputSchema,
+  vendorKeySchema,
+  vendorConfigSchema,
+  vendorsCatalogSchema,
+  vendorTestResultSchema,
+  vendorRunInputSchema,
   type Catalog,
-  type ClaudeVendorConfig,
-  type ClaudeVendorsCatalog,
-  type ClaudeVendorTestResult,
-  type ClaudeVendorRunInput
+  type VendorConfig,
+  type VendorsCatalog,
+  type VendorTestResult,
+  type VendorRunInput
 } from './provider'
 
 // Runner
 export {
-  codexRunnerConfigSchema,
   runnersCatalogSchema,
-  codexRunnerTestResultSchema,
   runnerRunInputSchema,
   runnerInfoSchema,
   runnersInfoSchema,
-  claudeTokensSchema,
+  vendorTokensSchema,
   type RunnersCatalog,
   type RunnerRunInput
 } from './runner'

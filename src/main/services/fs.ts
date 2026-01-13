@@ -108,11 +108,17 @@ export class FsService {
     }
     const baseDir = await resolveBaseDir(baseKey, opts?.vaultId ?? '')
     log.debug('tree resolved', { baseDir })
-    const stat = await fs.stat(baseDir).catch(function () {
-      return null
-    })
-    if (!stat || !stat.isDirectory()) {
-      throw new Error('base not found')
+
+    let stat: Awaited<ReturnType<typeof fs.stat>> | null = null
+    try {
+      stat = await fs.stat(baseDir)
+    } catch (err) {
+      throw new Error(
+        `base directory not accessible: ${baseDir} (${(err as NodeJS.ErrnoException).code ?? 'unknown'})`
+      )
+    }
+    if (!stat.isDirectory()) {
+      throw new Error(`base path is not a directory: ${baseDir}`)
     }
     return buildTree(baseDir, baseDir, depth)
   }
@@ -123,11 +129,19 @@ export class FsService {
     }
     const baseDir = await resolveBaseDir(opts.base ?? DEFAULT_FS_BASE, opts?.vaultId ?? '')
     const absPath = resolvePathInBase(baseDir, opts.path)
-    const stat = await fs.stat(absPath).catch(function () {
-      return null
-    })
-    if (!stat || !stat.isFile()) {
-      throw new Error('file not found')
+
+    let stat: Awaited<ReturnType<typeof fs.stat>> | null = null
+    try {
+      stat = await fs.stat(absPath)
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code
+      if (code === 'ENOENT') {
+        throw new Error(`file not found: ${opts.path}`)
+      }
+      throw new Error(`file not accessible: ${opts.path} (${code ?? 'unknown'})`)
+    }
+    if (!stat.isFile()) {
+      throw new Error(`path is not a file: ${opts.path}`)
     }
     const content = await fs.readFile(absPath, 'utf8')
     return {

@@ -13,7 +13,8 @@ const renderMarkdownToHtml = vi.fn(async (...args: unknown[]) => {
 })
 
 vi.mock('@/lib/markdown', () => ({
-  renderMarkdownToHtml: (markdown: string, mode?: string) => renderMarkdownToHtml(markdown, mode)
+  renderMarkdownToHtml: (markdown: string, mode?: string) => renderMarkdownToHtml(markdown, mode),
+  stripFrontmatter: (content: string) => content
 }))
 
 describe('usePreviewDocument', () => {

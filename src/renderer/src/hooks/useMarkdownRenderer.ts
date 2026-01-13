@@ -52,7 +52,8 @@ export function useMarkdownRenderer(
         .then((result) => {
           if (!cancelled) setHtml(result)
         })
-        .catch(() => {
+        .catch((err: unknown) => {
+          console.error('[useMarkdownRenderer] markdown rendering failed:', err)
           if (!cancelled) setHtml(null)
         })
         .finally(() => {

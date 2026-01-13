@@ -201,9 +201,7 @@ export type RunnerEvent = z.infer<typeof runnerEventSchema>
  * 这里使用 z.enum() 的内联形式
  */
 export const runnerRunOptionsSchema = z.object({
-  runner: z
-    .enum(['codex', 'opencode', 'opencode-glm', 'opencode-kimi', 'opencode-minimax', 'kimi-cli'])
-    .optional(),
+  runner: z.enum(['opencode', 'opencode-glm', 'opencode-kimi', 'opencode-minimax']).optional(),
   vaultId: z.string().optional(),
   prompt: z.string(),
   extraArgs: z.array(z.string()).optional(),
