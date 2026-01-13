@@ -12,7 +12,12 @@ import {
   type Runner,
   type RunnerUIConfig
 } from './schemas/runners'
-import type { TokenKey } from './config/opencodeVendors'
+import {
+  OPENCODE_VENDOR_CONFIGS,
+  VENDOR_CONFIG_KEYS,
+  type TokenKey,
+  type VendorConfigKey
+} from './config/opencodeVendors'
 
 export { runnerSchema, runnerUIConfigSchema, type Runner, type RunnerUIConfig }
 export type { TokenKey }
@@ -28,32 +33,34 @@ export interface RunnerMeta {
 }
 
 /**
- * Runner 统一注册表 - Single Source of Truth
- *
- * All-in OpenCode: 只保留 OpenCode SDK 相关的 runners
+ * 从 OPENCODE_VENDOR_CONFIGS 派生 vendor runners 配置
+ */
+function buildVendorRunnerRegistry(): Record<string, RunnerMeta> {
+  const registry: Record<string, RunnerMeta> = {}
+  for (const key of VENDOR_CONFIG_KEYS) {
+    const config = OPENCODE_VENDOR_CONFIGS[key]
+    registry[config.id] = {
+      label: `opencode · ${key}`,
+      tokenKey: config.tokenEnvKey,
+      settingsTab: key
+    }
+  }
+  return registry
+}
+
+/**
+ * Runner 统一注册表 - 从 OPENCODE_VENDOR_CONFIGS 派生
  */
 export const RUNNER_REGISTRY: Record<Runner, RunnerMeta> = {
+  // 默认的 OpenCode runner (Anthropic)
   opencode: {
     label: 'opencode',
     tokenKey: 'official',
     settingsTab: 'claude'
   },
-  'opencode-glm': {
-    label: 'opencode · glm',
-    tokenKey: 'glm',
-    settingsTab: 'glm'
-  },
-  'opencode-kimi': {
-    label: 'opencode · kimi',
-    tokenKey: 'kimi',
-    settingsTab: 'kimi'
-  },
-  'opencode-minimax': {
-    label: 'opencode · minimax',
-    tokenKey: 'minimax',
-    settingsTab: 'minimax'
-  }
-}
+  // 从 vendor 配置派生的 runners
+  ...buildVendorRunnerRegistry()
+} as Record<Runner, RunnerMeta>
 
 /** UI 选择器使用的 runner 列表（从 registry 派生） */
 export const RUNNER_UI_LIST: RunnerUIConfig[] = (Object.keys(RUNNER_REGISTRY) as Runner[]).map(
@@ -77,4 +84,14 @@ export function getTokenKeyForRunner(runner: Runner): TokenKey | null {
 export function getSettingsRouteForRunner(runner: Runner): string {
   const tab = RUNNER_REGISTRY[runner]?.settingsTab
   return tab ? `/settings?agents=${tab}` : '/settings'
+}
+
+/** 从 runner ID 获取 vendor key (如果是 vendor runner) */
+export function getVendorKeyFromRunner(runner: Runner): VendorConfigKey | null {
+  for (const key of VENDOR_CONFIG_KEYS) {
+    if (OPENCODE_VENDOR_CONFIGS[key].id === runner) {
+      return key
+    }
+  }
+  return null
 }

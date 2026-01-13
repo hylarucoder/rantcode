@@ -2,47 +2,51 @@
  * Runner Detection - OpenCode SDK Only
  *
  * All-in OpenCode: 所有 runners 都使用 OpenCode SDK Client-Server 模式
+ * 配置从 OPENCODE_VENDOR_CONFIGS 派生，不再重复定义
  */
 
-import { OPENCODE_VENDOR_CONFIGS } from '@shared/config/opencodeVendors'
+import {
+  OPENCODE_VENDOR_CONFIGS,
+  VENDOR_CONFIG_KEYS,
+  type VendorConfigKey
+} from '@shared/config/opencodeVendors'
 import type { Runner } from '@shared/runners'
 
 export type { Runner }
 
 /** Runner 配置：显示名称、API 基础 URL、Token 环境变量 */
-interface RunnerConfig {
+export interface RunnerConfig {
   displayName: string
   baseUrl?: string
   tokenEnvKey?: string
 }
 
 /**
- * OpenCode SDK Runner 配置
- * 所有 runners 都使用 SDK 的 Client-Server 模式，不需要本地二进制
+ * 从 OPENCODE_VENDOR_CONFIGS 动态构建 RUNNER_CONFIGS
  */
-const RUNNER_CONFIGS: Record<Runner, RunnerConfig> = {
-  opencode: {
-    displayName: 'OpenCode',
-    tokenEnvKey: 'official'
-  },
-  'opencode-glm': {
-    displayName: 'OpenCode (GLM)',
-    baseUrl: OPENCODE_VENDOR_CONFIGS.glm.baseUrl,
-    tokenEnvKey: OPENCODE_VENDOR_CONFIGS.glm.tokenEnvKey
-  },
-  'opencode-kimi': {
-    displayName: 'OpenCode (Kimi)',
-    baseUrl: OPENCODE_VENDOR_CONFIGS.kimi.baseUrl,
-    tokenEnvKey: OPENCODE_VENDOR_CONFIGS.kimi.tokenEnvKey
-  },
-  'opencode-minimax': {
-    displayName: 'OpenCode (Minimax)',
-    baseUrl: OPENCODE_VENDOR_CONFIGS.minimax.baseUrl,
-    tokenEnvKey: OPENCODE_VENDOR_CONFIGS.minimax.tokenEnvKey
+function buildRunnerConfigs(): Record<Runner, RunnerConfig> {
+  const configs: Record<string, RunnerConfig> = {
+    // 默认 OpenCode runner
+    opencode: {
+      displayName: 'OpenCode',
+      tokenEnvKey: 'official'
+    }
   }
+
+  // 从 vendor 配置派生
+  for (const key of VENDOR_CONFIG_KEYS) {
+    const vendor = OPENCODE_VENDOR_CONFIGS[key]
+    configs[vendor.id] = {
+      displayName: vendor.displayName,
+      baseUrl: vendor.baseUrl,
+      tokenEnvKey: vendor.tokenEnvKey
+    }
+  }
+
+  return configs as Record<Runner, RunnerConfig>
 }
 
-export { RUNNER_CONFIGS }
+export const RUNNER_CONFIGS = buildRunnerConfigs()
 
 export interface DetectResult {
   name: Runner
@@ -66,4 +70,16 @@ export async function detectAll(): Promise<{
 }> {
   const opencode = await detect('opencode')
   return { opencode }
+}
+
+/**
+ * 根据 runner ID 获取 vendor key
+ */
+export function getVendorKeyFromRunnerId(runnerId: string): VendorConfigKey | null {
+  for (const key of VENDOR_CONFIG_KEYS) {
+    if (OPENCODE_VENDOR_CONFIGS[key].id === runnerId) {
+      return key
+    }
+  }
+  return null
 }

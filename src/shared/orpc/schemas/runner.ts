@@ -46,3 +46,6 @@ export type RunnersCatalog = z.infer<typeof runnersCatalogSchema>
 
 /** Runner 执行输入 */
 export type RunnerRunInput = z.infer<typeof runnerRunInputSchema>
+
+/** Vendor tokens */
+export type VendorTokens = z.infer<typeof vendorTokensSchema>

@@ -42,32 +42,24 @@ export function resolveErrorMessage(error: unknown): string {
 // ============================================================================
 
 const DEFAULT_MODEL = 'claude-sonnet-4-20250514'
-
-/**
- * Vendor Key 到 Provider ID 的映射
- */
-const VENDOR_TO_PROVIDER: Record<string, string> = {
-  glm: 'zhipuai',
-  kimi: 'moonshotai',
-  minimax: 'minimax'
-}
-
-/**
- * 需要将 model ID 转为小写的 vendor
- */
-const LOWERCASE_MODEL_VENDORS = new Set(['glm', 'minimax'])
+const DEFAULT_PROVIDER = 'anthropic'
 
 /**
  * 根据 vendor key 和可选的 model override 获取 provider 配置
  */
 export function getProviderConfig(vendorKey?: string, modelOverride?: string): ProviderConfig {
-  const providerId = (vendorKey && VENDOR_TO_PROVIDER[vendorKey]) || 'anthropic'
+  // 获取 vendor 配置
+  const vendorConfig =
+    vendorKey && vendorKey in OPENCODE_VENDOR_CONFIGS
+      ? OPENCODE_VENDOR_CONFIGS[vendorKey as keyof typeof OPENCODE_VENDOR_CONFIGS]
+      : null
+
+  const providerId = vendorConfig?.providerId || DEFAULT_PROVIDER
 
   // 获取 model ID
   let modelId = modelOverride?.trim() || ''
 
-  if (!modelId && vendorKey && vendorKey in OPENCODE_VENDOR_CONFIGS) {
-    const vendorConfig = OPENCODE_VENDOR_CONFIGS[vendorKey as keyof typeof OPENCODE_VENDOR_CONFIGS]
+  if (!modelId && vendorConfig) {
     modelId = vendorConfig.models.primary
   }
 
@@ -76,7 +68,7 @@ export function getProviderConfig(vendorKey?: string, modelOverride?: string): P
   }
 
   // 某些 vendor 需要小写 model ID
-  if (vendorKey && LOWERCASE_MODEL_VENDORS.has(vendorKey)) {
+  if (vendorConfig?.lowercaseModel) {
     modelId = modelId.toLowerCase()
   }
 

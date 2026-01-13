@@ -1,15 +1,7 @@
-import { z } from 'zod'
-
 import { createJsonStore } from './jsonStore'
+import { vendorTokensSchema, type VendorTokens } from '@shared/orpc/schemas/runner'
 
-export const vendorTokensSchema = z.object({
-  official: z.string().optional(),
-  kimi: z.string().optional(),
-  glm: z.string().optional(),
-  minimax: z.string().optional()
-})
-
-export type VendorTokens = z.infer<typeof vendorTokensSchema>
+export { vendorTokensSchema, type VendorTokens }
 
 const tokensStore = createJsonStore<VendorTokens>('vendor.tokens.json', {
   defaultValue: {},

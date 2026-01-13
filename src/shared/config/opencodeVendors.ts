@@ -44,6 +44,10 @@ export interface VendorConfig {
   colorClass: string
   /** 是否默认启用 */
   active: boolean
+  /** OpenCode SDK Provider ID (用于认证) */
+  providerId: string
+  /** 是否需要小写 model ID */
+  lowercaseModel: boolean
 }
 
 // =============================================================================
@@ -70,7 +74,9 @@ export const OPENCODE_VENDOR_CONFIGS: Record<VendorConfigKey, VendorConfig> = {
     tokenEnvKey: 'kimi',
     vendorLabel: 'Moonshot AI',
     colorClass: 'text-blue-500 bg-blue-500/10',
-    active: true
+    active: true,
+    providerId: 'moonshotai',
+    lowercaseModel: false
   },
   glm: {
     id: 'opencode-glm',
@@ -86,7 +92,9 @@ export const OPENCODE_VENDOR_CONFIGS: Record<VendorConfigKey, VendorConfig> = {
     tokenEnvKey: 'glm',
     vendorLabel: '智谱 AI',
     colorClass: 'text-green-500 bg-green-500/10',
-    active: false
+    active: false,
+    providerId: 'zhipuai',
+    lowercaseModel: true
   },
   minimax: {
     id: 'opencode-minimax',
@@ -102,7 +110,9 @@ export const OPENCODE_VENDOR_CONFIGS: Record<VendorConfigKey, VendorConfig> = {
     tokenEnvKey: 'minimax',
     vendorLabel: 'Minimax AI',
     colorClass: 'text-purple-500 bg-purple-500/10',
-    active: false
+    active: false,
+    providerId: 'minimax',
+    lowercaseModel: true
   }
 } as const
 
