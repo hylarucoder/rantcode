@@ -125,10 +125,7 @@ class VaultStore {
    * 入队写入操作，保证顺序和并发安全
    */
   enqueueWrite(vaults: VaultRecord[]): Promise<void> {
-    const self = this
-    this.writeQueue = this.writeQueue.then(function () {
-      return self.writeAtomic(vaults)
-    })
+    this.writeQueue = this.writeQueue.then(() => this.writeAtomic(vaults))
     return this.writeQueue
   }
 

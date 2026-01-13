@@ -43,40 +43,15 @@ export async function spawnWithTimeout(
   spawnFn: (resolve: (value: string | undefined) => void, reject: (err?: unknown) => void) => void,
   timeoutMs: number
 ): Promise<string | undefined> {
-  return new Promise((resolve) => {
-    let timer: NodeJS.Timeout | null = null
-    let completed = false
-
-    const cleanup = () => {
-      if (timer) {
-        clearTimeout(timer)
-        timer = null
-      }
-      completed = true
-    }
-
-    timer = setTimeout(() => {
-      if (!completed) {
-        cleanup()
-        resolve(undefined)
-      }
-    }, timeoutMs)
-
-    spawnFn(
-      (value) => {
-        if (!completed) {
-          cleanup()
-          resolve(value)
-        }
-      },
-      () => {
-        if (!completed) {
-          cleanup()
-          resolve(undefined)
-        }
-      }
-    )
-  })
+  return withTimeout(
+    new Promise((resolve) => {
+      spawnFn(
+        (value) => resolve(value),
+        () => resolve(undefined)
+      )
+    }),
+    timeoutMs
+  )
 }
 
 /**
@@ -88,19 +63,5 @@ export async function killWithTimeout(
   killFn: () => void | Promise<void>,
   timeoutMs: number = 1500
 ): Promise<void> {
-  let timer: NodeJS.Timeout | null = null
-
-  const timeoutPromise = new Promise<void>((resolve) => {
-    timer = setTimeout(() => {
-      resolve()
-    }, timeoutMs)
-  })
-
-  try {
-    await Promise.race([Promise.resolve(killFn()), timeoutPromise])
-  } finally {
-    if (timer) {
-      clearTimeout(timer)
-    }
-  }
+  await withTimeout(Promise.resolve(killFn()), timeoutMs)
 }

@@ -52,6 +52,36 @@ export interface SubmitSessionTaskOptions {
   runnerSnapshot: RunnerSnapshot
 }
 
+async function updateTask(
+  sessionTaskId: string,
+  patch: Partial<SessionTask>,
+  logEvent: string,
+  logFields: Record<string, unknown> = {}
+): Promise<void> {
+  await repoUpdateSessionTask(sessionTaskId, patch)
+  log.info(logEvent, { taskId: sessionTaskId, ...logFields })
+}
+
+async function updateRun(
+  sessionRunId: string,
+  patch: Partial<SessionRun>,
+  logEvent: string,
+  logFields: Record<string, unknown> = {}
+): Promise<void> {
+  await repoUpdateSessionRun(sessionRunId, patch)
+  log.info(logEvent, { runId: sessionRunId, ...logFields })
+}
+
+async function updateTurn(
+  sessionTurnId: string,
+  patch: Partial<SessionTurn>,
+  logEvent: string,
+  logFields: Record<string, unknown> = {}
+): Promise<void> {
+  await repoUpdateSessionTurn(sessionTurnId, patch)
+  log.info(logEvent, { turnId: sessionTurnId, ...logFields })
+}
+
 // ============================================================================
 // SessionTask Manager
 // ============================================================================
@@ -89,6 +119,9 @@ export async function submitTask(options: SubmitSessionTaskOptions): Promise<{
 }> {
   const { sessionTaskId, input, runnerSnapshot } = options
 
+  const existingTurns = await getSessionTurns(sessionTaskId)
+  const nextIndex = existingTurns.length
+
   // Create run
   const run = factoryCreateSessionRun({
     sessionTaskId,
@@ -96,11 +129,11 @@ export async function submitTask(options: SubmitSessionTaskOptions): Promise<{
   })
   await repoCreateSessionRun(run)
 
-  // Create first turn
+  // Create turn
   const turn = factoryCreateSessionTurn({
     sessionTaskId,
     sessionRunId: run.id,
-    index: 0,
+    index: nextIndex,
     input
   })
   await repoCreateSessionTurn(turn)
@@ -146,33 +179,42 @@ export async function appendTurn(
  * Start execution of a task
  */
 export async function startTask(sessionTaskId: string): Promise<void> {
-  await repoUpdateSessionTask(sessionTaskId, {
-    status: 'running',
-    startedAt: Date.now()
-  })
-  log.info('task-started', { taskId: sessionTaskId })
+  await updateTask(
+    sessionTaskId,
+    {
+      status: 'running',
+      startedAt: Date.now()
+    },
+    'task-started'
+  )
 }
 
 /**
  * Start execution of a run
  */
 export async function startRun(sessionRunId: string): Promise<void> {
-  await repoUpdateSessionRun(sessionRunId, {
-    status: 'running',
-    startedAt: Date.now()
-  })
-  log.info('run-started', { runId: sessionRunId })
+  await updateRun(
+    sessionRunId,
+    {
+      status: 'running',
+      startedAt: Date.now()
+    },
+    'run-started'
+  )
 }
 
 /**
  * Start execution of a turn
  */
 export async function startTurn(sessionTurnId: string): Promise<void> {
-  await repoUpdateSessionTurn(sessionTurnId, {
-    status: 'running',
-    startedAt: Date.now()
-  })
-  log.info('turn-started', { turnId: sessionTurnId })
+  await updateTurn(
+    sessionTurnId,
+    {
+      status: 'running',
+      startedAt: Date.now()
+    },
+    'turn-started'
+  )
 }
 
 /**
@@ -182,12 +224,15 @@ export async function completeTurn(
   sessionTurnId: string,
   output: SessionTurn['output']
 ): Promise<void> {
-  await repoUpdateSessionTurn(sessionTurnId, {
-    status: 'success',
-    finishedAt: Date.now(),
-    output
-  })
-  log.info('turn-completed', { turnId: sessionTurnId })
+  await updateTurn(
+    sessionTurnId,
+    {
+      status: 'success',
+      finishedAt: Date.now(),
+      output
+    },
+    'turn-completed'
+  )
 }
 
 /**
@@ -197,78 +242,100 @@ export async function failTurn(
   sessionTurnId: string,
   error: { code: string; message: string }
 ): Promise<void> {
-  await repoUpdateSessionTurn(sessionTurnId, {
-    status: 'error',
-    finishedAt: Date.now(),
-    error
-  })
-  log.info('turn-failed', { turnId: sessionTurnId, error })
+  await updateTurn(
+    sessionTurnId,
+    {
+      status: 'error',
+      finishedAt: Date.now(),
+      error
+    },
+    'turn-failed',
+    { error }
+  )
 }
 
 /**
  * Complete a run
  */
 export async function completeRun(sessionRunId: string, contextId?: string): Promise<void> {
-  await repoUpdateSessionRun(sessionRunId, {
-    status: 'success',
-    finishedAt: Date.now(),
-    contextId
-  })
-  log.info('run-completed', { runId: sessionRunId })
+  await updateRun(
+    sessionRunId,
+    {
+      status: 'success',
+      finishedAt: Date.now(),
+      contextId
+    },
+    'run-completed'
+  )
 }
 
 /**
  * Fail a run
  */
 export async function failRun(sessionRunId: string): Promise<void> {
-  await repoUpdateSessionRun(sessionRunId, {
-    status: 'error',
-    finishedAt: Date.now()
-  })
-  log.info('run-failed', { runId: sessionRunId })
+  await updateRun(
+    sessionRunId,
+    {
+      status: 'error',
+      finishedAt: Date.now()
+    },
+    'run-failed'
+  )
 }
 
 /**
  * Complete a task successfully
  */
 export async function completeTask(sessionTaskId: string): Promise<void> {
-  await repoUpdateSessionTask(sessionTaskId, {
-    status: 'success',
-    finishedAt: Date.now()
-  })
-  log.info('task-completed', { taskId: sessionTaskId })
+  await updateTask(
+    sessionTaskId,
+    {
+      status: 'success',
+      finishedAt: Date.now()
+    },
+    'task-completed'
+  )
 }
 
 /**
  * Fail a task
  */
 export async function failTask(sessionTaskId: string): Promise<void> {
-  await repoUpdateSessionTask(sessionTaskId, {
-    status: 'error',
-    finishedAt: Date.now()
-  })
-  log.info('task-failed', { taskId: sessionTaskId })
+  await updateTask(
+    sessionTaskId,
+    {
+      status: 'error',
+      finishedAt: Date.now()
+    },
+    'task-failed'
+  )
 }
 
 /**
  * Cancel a task
  */
 export async function cancelTask(sessionTaskId: string): Promise<void> {
-  await repoUpdateSessionTask(sessionTaskId, {
-    status: 'cancelled',
-    finishedAt: Date.now()
-  })
-  log.info('task-cancelled', { taskId: sessionTaskId })
+  await updateTask(
+    sessionTaskId,
+    {
+      status: 'cancelled',
+      finishedAt: Date.now()
+    },
+    'task-cancelled'
+  )
 }
 
 /**
  * Archive a task
  */
 export async function archiveTask(sessionTaskId: string): Promise<void> {
-  await repoUpdateSessionTask(sessionTaskId, {
-    archived: true
-  })
-  log.info('task-archived', { taskId: sessionTaskId })
+  await updateTask(
+    sessionTaskId,
+    {
+      archived: true
+    },
+    'task-archived'
+  )
 }
 
 /**
