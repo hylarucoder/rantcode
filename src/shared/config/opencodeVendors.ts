@@ -1,41 +1,54 @@
 /**
- * Unified OpenCode Vendor Configuration
+ * Unified OpenCode Vendor Configuration - Single Source of Truth
  *
- * Centralized configuration for third-party API providers:
- * - Kimi (Moonshot AI)
- * - GLM (智谱 AI)
- * - Minimax
+ * 所有 vendor (kimi/glm/minimax) 相关配置的唯一来源
+ * 其他文件应从这里导入，不要重复定义
  */
 
+// =============================================================================
+// Types
+// =============================================================================
+
+/** 所有支持的 vendor key */
 export type VendorKey = 'anthropic' | 'kimi' | 'glm' | 'minimax' | 'custom'
+
+/** 有完整配置的 vendor key (不含 anthropic/custom) */
 export type VendorConfigKey = 'kimi' | 'glm' | 'minimax'
 
-interface VendorConfig {
-  /** Unique identifier for this vendor configuration */
+/** Token 存储使用的 key */
+export type TokenKey = 'official' | 'kimi' | 'glm' | 'minimax'
+
+/** 单个 vendor 的完整配置 */
+export interface VendorConfig {
+  /** Runner ID, 例如 'opencode-kimi' */
   id: string
-  /** Display name shown in UI */
+  /** UI 显示名称 */
   displayName: string
-  /** Vendor key used internally */
+  /** 内部标识 key */
   vendorKey: VendorKey
-  /** Base URL for the Anthropic API proxy */
+  /** Anthropic 兼容 API 地址 */
   baseUrl: string
-  /** Model configuration */
+  /** 模型配置 */
   models: {
     primary: string
     fast: string
     options: readonly string[]
   }
-  /** Environment variable name for API key */
+  /** API Key 环境变量名 */
   apiKeyEnv: string
-  /** Token key for internal mapping */
-  tokenEnvKey: 'kimi' | 'glm' | 'minimax'
-  /** Vendor label shown in UI */
+  /** Token 存储 key */
+  tokenEnvKey: TokenKey
+  /** 厂商显示名称 */
   vendorLabel: string
-  /** CSS color classes for UI badges */
+  /** UI 颜色类名 */
   colorClass: string
-  /** Default active state */
+  /** 是否默认启用 */
   active: boolean
 }
+
+// =============================================================================
+// Core Configuration - Single Source of Truth
+// =============================================================================
 
 export const OPENCODE_VENDOR_CONFIGS: Record<VendorConfigKey, VendorConfig> = {
   kimi: {
@@ -94,3 +107,68 @@ export const OPENCODE_VENDOR_CONFIGS: Record<VendorConfigKey, VendorConfig> = {
 } as const
 
 export type VendorConfigValue = (typeof OPENCODE_VENDOR_CONFIGS)[VendorConfigKey]
+
+// =============================================================================
+// Derived Constants - 从核心配置派生，避免重复定义
+// =============================================================================
+
+/** 所有 vendor config key 列表 */
+export const VENDOR_CONFIG_KEYS = Object.keys(OPENCODE_VENDOR_CONFIGS) as VendorConfigKey[]
+
+/** Vendor 颜色映射 (包含 anthropic/custom) */
+export const VENDOR_COLORS: Record<VendorKey, string> = {
+  kimi: OPENCODE_VENDOR_CONFIGS.kimi.colorClass,
+  glm: OPENCODE_VENDOR_CONFIGS.glm.colorClass,
+  minimax: OPENCODE_VENDOR_CONFIGS.minimax.colorClass,
+  anthropic: 'text-orange-500 bg-orange-500/10',
+  custom: 'text-gray-500 bg-gray-500/10'
+}
+
+/** Vendor 显示名称映射 */
+export const VENDOR_LABELS: Record<VendorKey, string> = {
+  kimi: OPENCODE_VENDOR_CONFIGS.kimi.vendorLabel,
+  glm: OPENCODE_VENDOR_CONFIGS.glm.vendorLabel,
+  minimax: OPENCODE_VENDOR_CONFIGS.minimax.vendorLabel,
+  anthropic: 'Anthropic',
+  custom: 'Custom'
+}
+
+/** Vendor 模型选项映射 */
+export const VENDOR_MODEL_OPTIONS: Record<VendorKey, readonly string[]> = {
+  kimi: OPENCODE_VENDOR_CONFIGS.kimi.models.options,
+  glm: OPENCODE_VENDOR_CONFIGS.glm.models.options,
+  minimax: OPENCODE_VENDOR_CONFIGS.minimax.models.options,
+  anthropic: ['claude-sonnet-4-20250514', 'claude-3-5-sonnet-latest'] as const,
+  custom: []
+}
+
+/** VendorKey 到 TokenKey 的映射 */
+export const VENDOR_TOKEN_KEYS: Record<VendorKey, TokenKey> = {
+  kimi: 'kimi',
+  glm: 'glm',
+  minimax: 'minimax',
+  anthropic: 'official',
+  custom: 'official'
+}
+
+/** TokenKey 到环境变量名的映射 */
+export const TOKEN_ENV_NAMES: Record<TokenKey, string> = {
+  kimi: OPENCODE_VENDOR_CONFIGS.kimi.apiKeyEnv,
+  glm: OPENCODE_VENDOR_CONFIGS.glm.apiKeyEnv,
+  minimax: OPENCODE_VENDOR_CONFIGS.minimax.apiKeyEnv,
+  official: 'ANTHROPIC_API_KEY'
+}
+
+// =============================================================================
+// Helper Functions
+// =============================================================================
+
+/** 通过 runner ID 获取 vendor config */
+export function getVendorConfigById(runnerId: string): VendorConfig | undefined {
+  return VENDOR_CONFIG_KEYS.map((k) => OPENCODE_VENDOR_CONFIGS[k]).find((v) => v.id === runnerId)
+}
+
+/** 通过 vendorKey 获取 vendor config */
+export function getVendorConfig(vendorKey: VendorConfigKey): VendorConfig {
+  return OPENCODE_VENDOR_CONFIGS[vendorKey]
+}

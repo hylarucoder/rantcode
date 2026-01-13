@@ -12,11 +12,10 @@ import {
   type Runner,
   type RunnerUIConfig
 } from './schemas/runners'
+import type { TokenKey } from './config/opencodeVendors'
 
 export { runnerSchema, runnerUIConfigSchema, type Runner, type RunnerUIConfig }
-
-/** Token key 类型 */
-export type TokenKey = 'official' | 'kimi' | 'glm' | 'minimax'
+export type { TokenKey }
 
 /** Runner 完整配置 */
 export interface RunnerMeta {
