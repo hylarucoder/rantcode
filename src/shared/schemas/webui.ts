@@ -102,28 +102,26 @@ export const runnerEventContextSchema = z.object({
 export const runnerEventErrorSchema = z.object({
   type: z.literal('error'),
   traceId: z.string(),
+  code: z.string(),
   message: z.string()
 })
 
 /**
- * Runner Event Text Schema
+ * Runner Event Text Delta Schema
  */
-export const runnerEventTextSchema = z.object({
-  type: z.literal('text'),
+export const runnerEventTextDeltaSchema = z.object({
+  type: z.literal('text_delta'),
   traceId: z.string(),
-  text: z.string(),
-  delta: z.boolean().optional()
+  delta: z.string()
 })
 
 /**
- * Runner Event Claude Message Schema
+ * Runner Event Text Replace Schema
  */
-export const runnerEventClaudeMessageSchema = z.object({
-  type: z.literal('claude_message'),
+export const runnerEventTextReplaceSchema = z.object({
+  type: z.literal('text_replace'),
   traceId: z.string(),
-  messageType: z.enum(['init', 'assistant', 'result', 'user', 'system']),
-  content: z.string().optional(),
-  raw: z.unknown().optional()
+  text: z.string()
 })
 
 /**
@@ -136,6 +134,28 @@ export const runnerEventTraceSchema = z.object({
 })
 
 /**
+ * Runner Event Tool Call Schema - for streaming tool usage
+ */
+export const runnerEventToolCallSchema = z.object({
+  type: z.literal('tool_call'),
+  traceId: z.string(),
+  toolName: z.string(),
+  input: z.record(z.string(), z.unknown()),
+  output: z.record(z.string(), z.unknown()).optional()
+})
+
+/**
+ * Runner Event Artifact Schema
+ */
+export const runnerEventArtifactSchema = z.object({
+  type: z.literal('artifact'),
+  traceId: z.string(),
+  path: z.string(),
+  kind: z.enum(['file', 'image', 'log']),
+  preview: z.string().optional()
+})
+
+/**
  * Runner Event Schema (Discriminated Union)
  */
 export const runnerEventSchema = z.discriminatedUnion('type', [
@@ -144,9 +164,11 @@ export const runnerEventSchema = z.discriminatedUnion('type', [
   runnerEventExitSchema,
   runnerEventContextSchema,
   runnerEventErrorSchema,
-  runnerEventTextSchema,
-  runnerEventClaudeMessageSchema,
-  runnerEventTraceSchema
+  runnerEventTextDeltaSchema,
+  runnerEventTextReplaceSchema,
+  runnerEventTraceSchema,
+  runnerEventToolCallSchema,
+  runnerEventArtifactSchema
 ])
 
 export type RunnerEvent = z.infer<typeof runnerEventSchema>
@@ -164,10 +186,10 @@ export const runnerRunOptionsSchema = z.object({
   runner: z
     .enum([
       'codex',
-      'claude-code',
-      'claude-code-glm',
-      'claude-code-kimi',
-      'claude-code-minimax',
+      'opencode',
+      'opencode-glm',
+      'opencode-kimi',
+      'opencode-minimax',
       'kimi-cli'
     ])
     .optional(),

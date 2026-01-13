@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { BrowserWindow, Notification, webContents } from 'electron'
 import type { WebContents } from 'electron'
 
-import { isAgentSDKRunner } from '@shared/runners'
+import { isOpenCodeRunner } from '@shared/runners'
 import type { RunnerEvent, RunnerRunOptions } from '@shared/types/webui'
 import { buildEnvWithCustom } from '@shared/utils/env'
 import { isErrorLike } from '@shared/utils/errorLike'
@@ -13,16 +13,16 @@ import { isErrorLike } from '@shared/utils/errorLike'
 import { notify } from '../../notifyBridge'
 import { loggerService } from '../../services/loggerService'
 import { resolveVaultRoot } from '../../services/vaults'
-import { cancelClaudeCodeSDK, runClaudeCodeSDKStreaming } from '../claudecode-sdk'
+import { cancelOpenCodeSDK, runOpenCodeSDKStreaming } from '../opencode-sdk'
 import { findExecutable, RUNNER_CONFIGS } from '../detect'
 import { buildCodexArgs } from './cli'
 
-// Helper to dispatch codex events
-function notifyCodex(
+// Helper to dispatch runner events
+function notifyRunner(
   contentsId: number,
-  payload: Parameters<typeof notify<'codex'>>[2]
+  payload: Parameters<typeof notify<'runner'>>[2]
 ): void {
-  notify('codex', contentsId, payload)
+  notify('runner', contentsId, payload)
 }
 
 const log = loggerService.child('codex-runner')
@@ -111,7 +111,7 @@ function dispatchLogLines(
 ): void {
   for (const line of lines) {
     const text = line + '\n'
-    notifyCodex(targetId, {
+    notifyRunner(targetId, {
       type: 'log',
       traceId,
       stream,
@@ -128,7 +128,7 @@ function handleStdoutData(
   state: CodexJobState | undefined
 ): void {
   if (!state) {
-    notifyCodex(targetId, { type: 'log', traceId, stream: 'stdout', data: chunk })
+    notifyRunner(targetId, { type: 'log', traceId, stream: 'stdout', data: chunk })
     return
   }
 
@@ -147,7 +147,7 @@ function handleStderrData(
   state: CodexJobState | undefined
 ): void {
   if (!state) {
-    notifyCodex(targetId, { type: 'log', traceId, stream: 'stderr', data: chunk })
+    notifyRunner(targetId, { type: 'log', traceId, stream: 'stderr', data: chunk })
     return
   }
 
@@ -157,7 +157,7 @@ function handleStderrData(
     const contextId = extractContextId(state.stderrBuffer)
     if (contextId) {
       state.contextId = contextId
-      notifyCodex(targetId, { type: 'context', traceId, contextId } as RunnerEvent)
+      notifyRunner(targetId, { type: 'context', traceId, contextId } as RunnerEvent)
     }
   }
 
@@ -183,7 +183,7 @@ function handleProcessClose(
   // 刷新剩余的日志行
   if (state) {
     if (state.stdoutLineBuffer) {
-      notifyCodex(targetId, {
+      notifyRunner(targetId, {
         type: 'log',
         traceId,
         stream: 'stdout',
@@ -191,7 +191,7 @@ function handleProcessClose(
       })
     }
     if (state.stderrLineBuffer) {
-      notifyCodex(targetId, {
+      notifyRunner(targetId, {
         type: 'log',
         traceId,
         stream: 'stderr',
@@ -204,7 +204,7 @@ function handleProcessClose(
   jobStates.delete(traceId)
 
   const durationMs = Date.now() - startedAt
-  notifyCodex(targetId, { type: 'exit', traceId, code, signal, durationMs })
+  notifyRunner(targetId, { type: 'exit', traceId, code, signal, durationMs })
   notifyRunResult(targetId, {
     ok: (code ?? 1) === 0,
     durationMs,
@@ -224,9 +224,9 @@ export async function runCodex(
 
   const runner: ExecRunner = (payload.runner as ExecRunner) ?? 'codex'
 
-  // 所有 claude-code 相关 runner 都使用 Agent SDK 模式
-  if (isAgentSDKRunner(runner)) {
-    return runClaudeCodeSDKStreaming(targetContentsId, payload)
+  // 所有 opencode 相关 runner 都使用 OpenCode SDK 模式
+  if (isOpenCodeRunner(runner)) {
+    return runOpenCodeSDKStreaming(targetContentsId, payload)
   }
 
   // 以下是 Codex / kimi-cli 原生 CLI 逻辑
@@ -276,7 +276,7 @@ export async function runCodex(
   runningProcesses.set(traceId, child)
 
   const startedAt = Date.now()
-  notifyCodex(targetContentsId, {
+  notifyRunner(targetContentsId, {
     type: 'start',
     traceId,
     command: [bin, ...args],
@@ -299,9 +299,10 @@ export async function runCodex(
 
   // 设置错误事件监听
   child.on('error', function (error) {
-    notifyCodex(targetContentsId, {
+    notifyRunner(targetContentsId, {
       type: 'error',
       traceId,
+      code: 'RUNNER_ERROR',
       message: isErrorLike(error) ? error.message : `${runner} process error`
     })
     notifyRunResult(targetContentsId, {
@@ -322,9 +323,10 @@ export async function runCodex(
     child.stdin.write(prompt)
     child.stdin.end()
   } catch (err) {
-    notifyCodex(targetContentsId, {
+    notifyRunner(targetContentsId, {
       type: 'error',
       traceId,
+      code: 'RUNNER_ERROR',
       message: err instanceof Error ? err.message : `Failed to pass prompt to ${runner}`
     })
     try {
@@ -349,6 +351,6 @@ export function cancelCodex(traceId: string): { ok: boolean } {
     }
   }
 
-  // 尝试在 Agent SDK runner 中取消
-  return cancelClaudeCodeSDK(traceId)
+  // 尝试在 OpenCode SDK runner 中取消
+  return cancelOpenCodeSDK(traceId)
 }

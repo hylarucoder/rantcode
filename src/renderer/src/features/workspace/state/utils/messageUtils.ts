@@ -88,22 +88,16 @@ export function applyEventToMessage(msg: Message, event: RunnerEvent): Message {
         timestamp: Date.now()
       } as const
       const nextLogs = [...(msg.logs ?? []), entry]
-      // 不再用 log 事件更新 output，改用 text 事件
+      // 不再用 log 事件更新 output，改用 text_* 事件
       return { ...msg, logs: nextLogs }
     }
-    case 'text': {
-      // 流式文本内容事件
-      const nextOutput = event.delta ? `${msg.output ?? ''}${event.text}` : event.text
+    case 'text_delta': {
+      // 流式文本增量
+      const nextOutput = `${msg.output ?? ''}${event.delta}`
       return { ...msg, output: nextOutput }
     }
-    case 'claude_message': {
-      // 可选：保存原始消息用于调试或其他用途
-      // 这里主要处理 assistant 消息的内容
-      if (event.messageType === 'assistant' && event.content) {
-        return { ...msg, output: event.content }
-      }
-      return msg
-    }
+    case 'text_replace':
+      return { ...msg, output: event.text }
     case 'error':
       return { ...msg, status: 'error', errorMessage: event.message }
     case 'exit':

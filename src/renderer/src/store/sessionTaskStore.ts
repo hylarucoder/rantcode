@@ -117,10 +117,21 @@ export const useSessionTaskStore = create<SessionTaskStoreState>()(
           const vault = state.vaults[vaultId]
           if (!vault || !vault.streamingOutput) return
 
+          // DEBUG: Log every event applied
+          console.log('[SessionTaskStore] applyRunnerEvent:', event.type, event)
+
           switch (event.type) {
             case 'text_delta':
+              // DEBUG: Log the delta being added
+              console.log('[SessionTaskStore] Adding delta:', JSON.stringify(event.delta).slice(0, 100))
               vault.streamingOutput.content = 
                 (vault.streamingOutput.content || '') + event.delta
+              break
+
+            case 'text_replace':
+              // Full content replacement (not incremental delta)
+              // Used when source sends cumulative content (non-delta snapshots)
+              vault.streamingOutput.content = event.text
               break
 
             case 'tool_call':

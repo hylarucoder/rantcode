@@ -10,16 +10,20 @@
  */
 
 import { useCallback, useRef } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useAgentRunner } from './useAgentRunner'
 import { useSessionTaskStore } from '@/store'
 import {
   useCreateSessionTaskMutation,
   useSubmitSessionTaskMutation,
   useCancelSessionTaskMutation,
-  useInvalidateSessionTasks
+  useInvalidateSessionTasks,
+  useUpdateTurnOutputMutation,
+  sessionTaskKeys
 } from '@/features/workspace/api/sessionTasksQuery'
 import type {
   SessionTask,
+  SessionTurn,
   SessionTurnInput,
   RunnerSnapshot,
   SessionTurnOutput
@@ -34,6 +38,8 @@ import type { RunnerEvent as SessionRunnerEvent } from '@shared/schemas/session'
 export interface SessionTaskRunOptions {
   /** Vault ID */
   vaultId: string
+  /** Existing task ID to append a turn */
+  sessionTaskId?: string
   /** Task title */
   title: string
   /** Source of the task */
@@ -69,10 +75,12 @@ export interface SessionTaskRunResult {
 
 export function useSessionTaskRunner(vaultId: string) {
   const { run: runnerRun, subscribe: runnerSubscribe, cancel: runnerCancel } = useAgentRunner()
+  const queryClient = useQueryClient()
 
   const createMutation = useCreateSessionTaskMutation(vaultId)
   const submitMutation = useSubmitSessionTaskMutation(vaultId)
   const cancelMutation = useCancelSessionTaskMutation(vaultId)
+  const updateTurnOutputMutation = useUpdateTurnOutputMutation()
   const invalidateTasks = useInvalidateSessionTasks(vaultId)
 
   const store = useSessionTaskStore
@@ -80,8 +88,23 @@ export function useSessionTaskRunner(vaultId: string) {
   // Track active subscriptions for cleanup
   const unsubscribeRef = useRef<(() => void) | null>(null)
 
+  const updateTurnCache = useCallback(
+    (taskId: string, turnId: string, updater: (turn: SessionTurn) => SessionTurn) => {
+      const patch = (task: SessionTask | null | undefined): SessionTask | null | undefined => {
+        if (!task || !task.turns) return task
+        const nextTurns = task.turns.map((turn) => (turn.id === turnId ? updater(turn) : turn))
+        return nextTurns === task.turns ? task : { ...task, turns: nextTurns }
+      }
+
+      queryClient.setQueryData(sessionTaskKeys.detail(taskId), patch)
+      queryClient.setQueryData(sessionTaskKeys.withRuns(taskId), patch)
+      queryClient.setQueryData(sessionTaskKeys.withTurns(taskId), patch)
+    },
+    [queryClient]
+  )
+
   /**
-   * Run a new session task from scratch
+   * Run a session task (new or existing)
    */
   const runTask = useCallback(
     async (options: SessionTaskRunOptions): Promise<SessionTaskRunResult> => {
@@ -99,20 +122,22 @@ export function useSessionTaskRunner(vaultId: string) {
         onError
       } = options
 
-      let taskId: string | undefined
+      let taskId = options.sessionTaskId
 
       try {
         // 1. Create task
-        const task = await createMutation.mutateAsync({
-          title,
-          source,
-          queuePolicy: 'direct' // Execute immediately
-        })
-        taskId = task.id
+        if (!taskId) {
+          const task = await createMutation.mutateAsync({
+            title,
+            source,
+            queuePolicy: 'direct' // Execute immediately
+          })
+          taskId = task.id
+        }
 
         // 2. Build runner snapshot
         const runnerSnapshot: RunnerSnapshot = {
-          runnerId: runner ?? 'claude-code',
+          runnerId: runner ?? 'opencode',
           provider,
           model
         }
@@ -123,15 +148,20 @@ export function useSessionTaskRunner(vaultId: string) {
         }
 
         // 4. Submit task (creates run + turn)
-        const { turn } = await submitMutation.mutateAsync({
-          sessionTaskId: taskId,
+        const { task: submittedTask, turn } = await submitMutation.mutateAsync({
+          sessionTaskId: taskId!,
           input,
           runnerSnapshot
         })
 
         // 5. Start streaming state
         store.getState().ensure(vaultId)
-        store.getState().startStreaming(vaultId, turn.id, turn.traceId, taskId)
+        store.getState().startStreaming(vaultId, turn.id, turn.traceId, taskId!)
+        updateTurnCache(taskId!, turn.id, (current) => ({
+          ...current,
+          status: 'running',
+          startedAt: current.startedAt ?? Date.now()
+        }))
 
         // 6. Build runner options
         const fullRunnerOptions: RunnerRunOptions = {
@@ -147,21 +177,68 @@ export function useSessionTaskRunner(vaultId: string) {
           // Filter to this specific trace
           if (event.traceId !== turn.traceId) return
 
+          // DEBUG: Log raw event
+          console.log('[SessionTaskRunner] Raw event:', event.type, event)
+
           // Map WebUI event to SessionTask event format
-          const sessionEvent = mapWebUIEventToSessionEvent(event, turn.sessionRunId, turn.id)
-          if (!sessionEvent) return
+          const sessionEventOrEvents = mapWebUIEventToSessionEvent(event, turn.sessionRunId, turn.id)
 
-          // Apply to store
-          store.getState().applyRunnerEvent(vaultId, sessionEvent)
+          if (!sessionEventOrEvents) return
 
-          // Get current output
-          const currentOutput = store.getState().vaults[vaultId]?.streamingOutput ?? { content: '' }
+          // Normalize to array for uniform processing
+          const sessionEvents = Array.isArray(sessionEventOrEvents) ? sessionEventOrEvents : [sessionEventOrEvents]
 
-          // Callback
-          onEvent?.(sessionEvent, currentOutput)
+          // DEBUG: Log mapped events
+          console.log('[SessionTaskRunner] Mapped events:', sessionEvents.map(e => e.type), sessionEvents)
+
+          // Process each event
+          for (const sessionEvent of sessionEvents) {
+            // Apply to store
+            store.getState().applyRunnerEvent(vaultId, sessionEvent)
+
+            // Get current output
+            const currentOutput = store.getState().vaults[vaultId]?.streamingOutput ?? { content: '' }
+
+            // DEBUG: Log current output
+            console.log('[SessionTaskRunner] Current output:', currentOutput.content.slice(-100))
+
+            // Callback
+            onEvent?.(sessionEvent, currentOutput)
+          }
 
           // Handle completion
           if (event.type === 'exit' || event.type === 'error') {
+            // Persist streaming output to database BEFORE clearing
+            const finalOutput = store.getState().vaults[vaultId]?.streamingOutput
+            const finalContent = finalOutput?.content ?? ''
+            updateTurnCache(taskId!, turn.id, (current) => ({
+              ...current,
+              status: event.type === 'error' ? 'error' : 'success',
+              finishedAt: Date.now(),
+              output: {
+                ...current.output,
+                content: finalContent || current.output.content,
+                toolCalls: finalOutput?.toolCalls ?? current.output.toolCalls,
+                artifacts: finalOutput?.artifacts ?? current.output.artifacts
+              }
+            }))
+
+            // Create a promise for persistence if we have output to save
+            let persistPromise: Promise<void> = Promise.resolve()
+            if (finalOutput && turn.id) {
+              // Wait for persistence to complete before invalidating
+              persistPromise = updateTurnOutputMutation.mutateAsync({
+                sessionTurnId: turn.id,
+                output: {
+                  content: finalOutput.content || '',
+                  toolCalls: finalOutput.toolCalls,
+                  artifacts: finalOutput.artifacts
+                }
+              }).then(() => {}).catch((err) => {
+                console.error('[SessionTaskRunner] Failed to persist turn output:', err)
+              })
+            }
+
             store.getState().stopStreaming(vaultId)
             unsubscribeRef.current?.()
             unsubscribeRef.current = null
@@ -172,17 +249,19 @@ export function useSessionTaskRunner(vaultId: string) {
               onComplete?.(taskId!)
             }
 
-            // Invalidate to sync with backend
-            invalidateTasks()
+            // Wait for persistence, then invalidate to sync with backend
+            persistPromise.then(() => {
+              invalidateTasks()
+            })
           }
         })
 
         // 8. Start the run
-        onStreamStart?.(taskId, turn.id, turn.traceId)
+        onStreamStart?.(taskId!, turn.id, turn.traceId)
         await runnerRun(fullRunnerOptions)
 
         return {
-          task: { ...task, status: 'running' },
+          task: { ...submittedTask, status: 'running' },
           traceId: turn.traceId
         }
       } catch (error) {
@@ -195,7 +274,16 @@ export function useSessionTaskRunner(vaultId: string) {
         throw error
       }
     },
-    [vaultId, createMutation, submitMutation, runnerRun, runnerSubscribe, invalidateTasks, store]
+    [
+      vaultId,
+      createMutation,
+      submitMutation,
+      runnerRun,
+      runnerSubscribe,
+      invalidateTasks,
+      store,
+      updateTurnCache
+    ]
   )
 
   /**
@@ -235,13 +323,15 @@ export function useSessionTaskRunner(vaultId: string) {
 
 /**
  * Map WebUI RunnerEvent to SessionTask RunnerEvent format
- * Returns null for events we don't need to handle
+ * Returns null or an array of events for events we need to handle
+ *
+ * RunnerEvent 已在 main 侧完成标准化，这里只做 session 绑定与转译。
  */
 function mapWebUIEventToSessionEvent(
   event: WebUIRunnerEvent,
   sessionRunId: string,
   sessionTurnId: string
-): SessionRunnerEvent | null {
+): SessionRunnerEvent | SessionRunnerEvent[] | null {
   const base = {
     id: crypto.randomUUID(),
     sessionRunId,
@@ -250,18 +340,18 @@ function mapWebUIEventToSessionEvent(
   }
 
   switch (event.type) {
-    case 'text':
+    case 'text_delta':
       return {
         ...base,
         type: 'text_delta',
-        delta: event.text ?? ''
+        delta: event.delta
       }
 
-    case 'log':
+    case 'text_replace':
       return {
         ...base,
-        type: 'text_delta',
-        delta: event.data ?? ''
+        type: 'text_replace',
+        text: event.text
       }
 
     case 'context':
@@ -275,25 +365,35 @@ function mapWebUIEventToSessionEvent(
       return {
         ...base,
         type: 'error',
-        code: 'RUNNER_ERROR',
-        message: event.message ?? 'Unknown error'
+        code: event.code,
+        message: event.message
       }
 
-    case 'claude_message':
-      // Claude messages with content are treated as text deltas
-      if (event.content) {
-        return {
-          ...base,
-          type: 'text_delta',
-          delta: event.content
-        }
+    case 'tool_call':
+      return {
+        ...base,
+        type: 'tool_call',
+        id: crypto.randomUUID(),
+        toolName: event.toolName,
+        input: event.input,
+        output: event.output
       }
-      return null
 
+    case 'artifact':
+      return {
+        ...base,
+        type: 'artifact',
+        id: crypto.randomUUID(),
+        path: event.path,
+        kind: event.kind,
+        preview: event.preview
+      }
+
+    case 'log':
     case 'start':
     case 'exit':
     case 'trace':
-      // These events don't produce output content
+      // These events don't produce displayable content
       return null
 
     default:

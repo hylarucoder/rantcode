@@ -24,15 +24,12 @@ function applyEventToMessage(msg: Message, event: RunnerEvent): Message {
       } as const
       return { ...msg, logs: [...(msg.logs ?? []), entry] }
     }
-    case 'text': {
-      const nextOutput = event.delta ? `${msg.output ?? ''}${event.text}` : event.text
+    case 'text_delta': {
+      const nextOutput = `${msg.output ?? ''}${event.delta}`
       return { ...msg, output: nextOutput }
     }
-    case 'claude_message':
-      if (event.messageType === 'assistant' && event.content) {
-        return { ...msg, output: event.content }
-      }
-      return msg
+    case 'text_replace':
+      return { ...msg, output: event.text }
     case 'error':
       return { ...msg, status: 'error', errorMessage: event.message }
     case 'exit':

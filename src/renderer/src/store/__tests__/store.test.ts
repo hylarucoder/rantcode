@@ -74,12 +74,11 @@ describe('applyEventToMessage', () => {
     expect(result.logs?.[0].text).toBe('echo')
   })
 
-  it('applies text event to message', () => {
+  it('applies text_replace event to message', () => {
     const textEvent: RunnerEvent = {
-      type: 'text',
+      type: 'text_replace',
       traceId: 'job-1',
-      text: 'Hello world',
-      delta: false
+      text: 'Hello world'
     }
 
     const result = applyEventToMessage(baseMessage, textEvent)
@@ -116,9 +115,9 @@ describe('applyEventToMessage', () => {
 describe('appendDeltaToMessage', () => {
   it('returns undefined when sessions is undefined', () => {
     const event: RunnerEvent = {
-      type: 'text',
+      type: 'text_delta',
       traceId: 'job-1',
-      text: 'test'
+      delta: 'test'
     }
 
     const result = appendDeltaToMessage(undefined, event)
@@ -128,10 +127,9 @@ describe('appendDeltaToMessage', () => {
   it('merges event into correct session and message', () => {
     const sessions: Session[] = [baseSession]
     const event: RunnerEvent = {
-      type: 'text',
+      type: 'text_replace',
       traceId: 'job-1',
-      text: 'Hello',
-      delta: false
+      text: 'Hello'
     }
 
     const result = appendDeltaToMessage(sessions, event)
@@ -142,7 +140,7 @@ describe('appendDeltaToMessage', () => {
   it('returns unchanged session if traceId not found', () => {
     const sessions: Session[] = [baseSession]
     const event: RunnerEvent = {
-      type: 'text',
+      type: 'text_replace',
       traceId: 'unknown-trace',
       text: 'Hello'
     }
