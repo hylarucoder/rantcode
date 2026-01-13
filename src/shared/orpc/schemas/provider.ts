@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { VENDOR_CONFIG_KEYS } from '../../config/opencodeVendors'
 
 // Providers config schemas
 export const modelSchema = z.object({
@@ -17,14 +18,9 @@ export const providerSchema = z.object({
 
 export const catalogSchema = z.record(z.string(), providerSchema)
 
-// OpenCode vendor configuration schemas
-export const vendorKeySchema = z.union([
-  z.literal('anthropic'),
-  z.literal('kimi'),
-  z.literal('glm'),
-  z.literal('minimax'),
-  z.literal('custom')
-])
+// OpenCode vendor key schema - 从 VENDOR_CONFIG_KEYS 派生
+const vendorConfigKeyValues = VENDOR_CONFIG_KEYS as [string, ...string[]]
+export const vendorKeySchema = z.enum(['anthropic', ...vendorConfigKeyValues, 'custom'] as const)
 
 export const vendorConfigSchema = z.object({
   id: z.string(),
