@@ -1,0 +1,407 @@
+---
+status: planning
+---
+
+# 迁移至 OpenCode SDK
+
+> 将 RantNote 的 Agent 执行层从 `@anthropic-ai/claude-agent-sdk` 切换至 `@opencode-ai/sdk`，以获得更灵活的 Client-Server 架构和社区生态支持。
+
+## 1. 背景
+
+### 1.1 当前实现
+
+RantNote 目前使用 Anthropic 官方的 `@anthropic-ai/claude-agent-sdk` 来驱动 Claude Code 相关的 runner：
+
+```typescript
+// src/main/runners/claudecode-sdk/runner.ts
+import { query } from '@anthropic-ai/claude-agent-sdk'
+
+const result = query({ prompt, options: { cwd, env, permissionMode: 'bypassPermissions' } })
+for await (const message of result) {
+  processSDKMessage(targetId, traceId, message, contextIdRef)
+}
+```
+
+**当前架构特点**：
+- **内嵌 SDK 调用**：SDK 直接运行在 Electron main process 中
+- **自定义事件协议**：`SDKMessage` → 内部 `sdk_message` 事件 → 前端渲染
+- **第三方兼容**：通过 `ANTHROPIC_BASE_URL` 支持 GLM/Kimi/MiniMax
+
+### 1.2 OpenCode SDK 架构
+
+[OpenCode](https://opencode.ai) 采用 **Client-Server** 架构：
+
+```
+┌─────────────────┐        HTTP/SSE         ┌─────────────────┐
+│   SDK Client    │ ◄─────────────────────► │  OpenCode Server │
+│  (RantNote)     │                         │  (opencode serve)│
+└─────────────────┘                         └─────────────────┘
+        │                                           │
+        │  @opencode-ai/sdk                        │  OpenAPI 3.1
+        │  Type-safe client                        │  REST + Events
+```
+
+**关键 API**：
+- `createOpencode()` - 启动本地 server + 创建 client
+- `client.session.create()` / `client.session.prompt()` - Session 管理
+- `client.event.subscribe()` - 实时事件流
+- `client.auth.set()` - Provider 认证
+
+---
+
+## 2. 迁移动机
+
+### 2.1 OpenCode 优势
+
+| 方面 | Claude Code SDK | OpenCode SDK |
+|------|-----------------|--------------|
+| **架构** | 内嵌调用 | Client-Server 分离 |
+| **协议** | 自定义 `SDKMessage` | 标准 OpenAPI + SSE |
+| **扩展性** | 有限 | 支持 MCP、LSP、Formatters |
+| **远程能力** | 无 | 可连接远程 server |
+| **社区生态** | Anthropic 官方 | 活跃社区 + 插件 |
+| **TUI 控制** | 无 | 完整 TUI API |
+| **Multi-Provider** | 需手动配置 | 原生多 Provider 支持 |
+
+### 2.2 潜在收益
+
+1. **更清晰的职责分离**：Server 管理会话，Client 只负责调用
+2. **Remote Server 能力**：未来可支持云端 Agent 执行
+3. **Plugin 生态**：利用 OpenCode 社区的 Plugin 和工具
+4. **调试友好**：标准 HTTP API，可用 curl/Postman 调试
+
+### 2.3 风险评估
+
+| 风险 | 影响 | 缓解措施 |
+|------|------|----------|
+| Server 生命周期管理 | 中 | Electron app 启动时创建，退出时关闭 |
+| 事件格式不兼容 | 中 | 在 bridge 层做映射 |
+| 第三方 Provider 支持 | 高 | 需验证 OpenCode 对 GLM/Kimi 的兼容性 |
+| API 稳定性 | 低 | OpenCode SDK 已发布 1.x 稳定版 |
+
+---
+
+## 3. 技术方案
+
+### 3.1 架构变更
+
+```
+                              Before
+┌──────────────────────────────────────────────────────────────────┐
+│  Electron Main Process                                          │
+│  ┌────────────────────────────────────────────────────────────┐ │
+│  │  claudecode-sdk/runner.ts                                  │ │
+│  │  ├─ query({ prompt, options })                            │ │
+│  │  ├─ for await (message of result)                         │ │
+│  │  └─ dispatchEvent('sdk_message', message)                 │ │
+│  └────────────────────────────────────────────────────────────┘ │
+└──────────────────────────────────────────────────────────────────┘
+
+                              After
+┌──────────────────────────────────────────────────────────────────┐
+│  Electron Main Process                                          │
+│  ┌────────────────────────────────────────────────────────────┐ │
+│  │  opencode-sdk/server.ts (NEW)                              │ │
+│  │  └─ const { client, server } = createOpencode({ port })   │ │
+│  ├────────────────────────────────────────────────────────────┤ │
+│  │  opencode-sdk/runner.ts (NEW)                              │ │
+│  │  ├─ client.session.create()                               │ │
+│  │  ├─ client.session.prompt({ parts })                      │ │
+│  │  └─ client.event.subscribe() → dispatchEvent(...)         │ │
+│  └────────────────────────────────────────────────────────────┘ │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+### 3.2 Server 生命周期管理
+
+```typescript
+// src/main/runners/opencode-sdk/server.ts (NEW)
+import { createOpencode, type Client } from '@opencode-ai/sdk'
+import { app } from 'electron'
+
+let opencodeServer: { client: Client; server: { url: string; close: () => void } } | null = null
+
+export async function ensureOpenCodeServer(): Promise<Client> {
+  if (opencodeServer) return opencodeServer.client
+
+  const { client, server } = await createOpencode({
+    port: 4096,
+    hostname: '127.0.0.1',
+    config: {
+      // 可从 RantNote 设置中读取默认 model
+    }
+  })
+
+  opencodeServer = { client, server }
+  console.log(`[OpenCode Server] Running at ${server.url}`)
+
+  // 应用退出时关闭 server
+  app.on('before-quit', () => {
+    server.close()
+    opencodeServer = null
+  })
+
+  return client
+}
+```
+
+### 3.3 Runner 实现
+
+```typescript
+// src/main/runners/opencode-sdk/runner.ts (NEW)
+import { ensureOpenCodeServer } from './server'
+import type { RunnerRunOptions } from '@shared/types/webui'
+import { notify } from '../../notifyBridge'
+
+export async function runOpenCodeSDKStreaming(
+  targetContentsId: number,
+  payload: RunnerRunOptions
+): Promise<{ traceId: string }> {
+  const client = await ensureOpenCodeServer()
+  const traceId = payload.traceId || randomUUID()
+
+  // 创建 session
+  const session = await client.session.create({
+    body: { title: `RantNote-${traceId}` }
+  })
+
+  // 订阅事件流
+  const events = await client.event.subscribe()
+
+  // 异步处理事件
+  void (async () => {
+    for await (const event of events.stream) {
+      dispatchOpenCodeEvent(targetContentsId, traceId, event)
+    }
+  })()
+
+  // 发送 prompt
+  await client.session.prompt({
+    path: { id: session.id },
+    body: {
+      model: { providerID: 'anthropic', modelID: payload.model || 'claude-sonnet-4-20250514' },
+      parts: [{ type: 'text', text: payload.prompt }]
+    }
+  })
+
+  return { traceId }
+}
+```
+
+### 3.4 事件映射
+
+OpenCode 事件与现有 `RunnerEvent` 的映射：
+
+| OpenCode Event | RantNote Event | 说明 |
+|----------------|----------------|------|
+| `session.created` | `start` | 会话创建 |
+| `message.*` | `sdk_message` | 透传给前端处理 |
+| `part.*` | `sdk_message` | 消息片段 |
+| `session.completed` | `exit` | 会话结束 |
+| `error` | `error` | 错误事件 |
+
+```typescript
+function dispatchOpenCodeEvent(
+  targetId: number,
+  traceId: string,
+  event: OpenCodeEvent
+): void {
+  // 映射 OpenCode 事件到现有协议
+  switch (event.type) {
+    case 'message.created':
+    case 'part.updated':
+      notify('runner', targetId, { type: 'sdk_message', traceId, message: event })
+      break
+    case 'session.completed':
+      notify('runner', targetId, { type: 'exit', traceId, code: 0, signal: null })
+      break
+    // ...
+  }
+}
+```
+
+### 3.5 Provider 配置
+
+OpenCode 支持通过 `auth.set()` 配置多个 Provider：
+
+```typescript
+// 配置第三方 Provider
+await client.auth.set({
+  path: { id: 'zhipu' },
+  body: { type: 'api', key: process.env.ZHIPU_API_KEY }
+})
+
+// 在 prompt 中指定 Provider
+await client.session.prompt({
+  path: { id: session.id },
+  body: {
+    model: { providerID: 'zhipu', modelID: 'glm-4' },
+    parts: [{ type: 'text', text: prompt }]
+  }
+})
+```
+
+---
+
+## 4. 实施计划
+
+### Phase 0：验证可行性 (~2h) - 高优先级
+
+- [ ] 0.1 安装并启动 OpenCode CLI
+  ```bash
+  npm install -g @opencode-ai/cli
+  opencode serve --port 4096
+  ```
+- [ ] 0.2 使用 SDK 发送测试请求
+- [ ] 0.3 验证 GLM/Kimi 等第三方 Provider 的支持情况
+- [ ] 0.4 评估 OpenCode 事件格式与现有协议的兼容性
+
+### Phase 1：基础设施 (~3h)
+
+- [ ] 1.1 创建 `src/main/runners/opencode-sdk/` 目录结构
+  ```
+  opencode-sdk/
+  ├── index.ts        # 模块导出
+  ├── server.ts       # Server 生命周期管理
+  ├── runner.ts       # 核心 runner 实现
+  └── events.ts       # 事件映射逻辑
+  ```
+- [ ] 1.2 实现 `ensureOpenCodeServer()` - Server 单例管理
+- [ ] 1.3 在 `src/main/index.ts` 中集成 Server 启动逻辑
+- [ ] 1.4 添加 OpenCode 相关的配置项到 `electron-store`
+
+### Phase 2：Runner 实现 (~4h)
+
+- [ ] 2.1 实现 `runOpenCodeSDKStreaming()` 核心流程
+- [ ] 2.2 实现事件订阅和映射 (`dispatchOpenCodeEvent`)
+- [ ] 2.3 实现 `cancelOpenCodeSession()` 取消逻辑
+- [ ] 2.4 实现 Session 恢复（context/resume）逻辑
+
+### Phase 3：集成调度 (~2h)
+
+- [ ] 3.1 在 `src/shared/runners.ts` 中添加 OpenCode runner 类型
+  ```typescript
+  export const RUNNER_VALUES = [
+    'claude-code',
+    'claude-code-glm',
+    // ...
+    'opencode',           // NEW
+    'opencode-glm',       // NEW (如果支持)
+  ] as const
+  ```
+- [ ] 3.2 扩展 `isAgentSDKRunner()` 逻辑或创建新的 `isOpenCodeRunner()`
+- [ ] 3.3 在 `src/main/runners/codex/runner.ts` 调度层添加 OpenCode 分支
+- [ ] 3.4 更新 `RUNNER_CONFIGS` 添加 OpenCode 配置
+
+### Phase 4：前端适配 (~2h)
+
+- [ ] 4.1 在 `mapWebUIEventToSessionEvent` 中添加 OpenCode 事件支持
+- [ ] 4.2 更新 Runner 选择器 UI（Composer 组件）
+- [ ] 4.3 确认消息气泡渲染兼容性
+
+### Phase 5：测试与文档 (~2h)
+
+- [ ] 5.1 添加 OpenCode runner 单元测试
+- [ ] 5.2 手动测试完整流程（创建会话、发送消息、取消、恢复）
+- [ ] 5.3 验证第三方 Provider 集成
+- [ ] 5.4 更新 Knowledge Item 文档
+
+---
+
+## 5. 文件变更清单
+
+### 新增文件
+
+| 文件 | 说明 |
+|------|------|
+| `src/main/runners/opencode-sdk/index.ts` | 模块导出 |
+| `src/main/runners/opencode-sdk/server.ts` | Server 生命周期管理 |
+| `src/main/runners/opencode-sdk/runner.ts` | Runner 核心实现 |
+| `src/main/runners/opencode-sdk/events.ts` | 事件映射 |
+
+### 修改文件
+
+| 文件 | 变更内容 |
+|------|----------|
+| `src/shared/runners.ts` | 添加 OpenCode runner 类型 |
+| `src/main/runners/codex/runner.ts` | 添加 OpenCode 调度分支 |
+| `src/main/runners/detect.ts` | 添加 OpenCode 配置 |
+| `src/main/index.ts` | 集成 Server 启动 |
+| `src/renderer/src/hooks/useSessionTaskRunner.ts` | 事件映射扩展 |
+
+### 可选移除（完全迁移后）
+
+| 文件 | 说明 |
+|------|------|
+| `src/main/runners/claudecode-sdk/` | 原 Claude Code SDK 实现 |
+
+---
+
+## 6. 迁移策略
+
+### 6.1 推荐：渐进式双轨并行
+
+```
+                     ┌────────────────────┐
+                     │  Runner Dispatcher │
+                     │  (codex/runner.ts) │
+                     └─────────┬──────────┘
+                               │
+              ┌────────────────┼────────────────┐
+              ▼                ▼                ▼
+  ┌──────────────────┐ ┌──────────────┐ ┌──────────────┐
+  │ Claude Code SDK  │ │  OpenCode    │ │  CLI Spawn   │
+  │ (claude-code-*)  │ │  (opencode)  │ │  (codex)     │
+  └──────────────────┘ └──────────────┘ └──────────────┘
+         保留                新增              保留
+```
+
+**优点**：
+- 用户可自由选择 runner
+- 降低迁移风险
+- 便于 A/B 对比
+
+### 6.2 完全切换（未来可选）
+
+当 OpenCode 成熟稳定后，可考虑：
+1. 将所有 `claude-code-*` runner 的底层实现切换到 OpenCode
+2. 移除 `claudecode-sdk/` 目录
+3. 统一到 OpenCode 单一实现
+
+---
+
+## 7. 决策点
+
+在实施前需要确认：
+
+1. **第三方 Provider 支持**
+   - OpenCode Server 是否支持自定义 base URL？
+   - GLM/Kimi/MiniMax 的 API 格式是否兼容？
+
+2. **事件格式兼容性**
+   - OpenCode 的 `Part` 类型是否与现有 `SDKMessage` 对齐？
+   - Tool Call 的表示方式是否一致？
+
+3. **Server 资源占用**
+   - OpenCode Server 的内存/CPU 开销？
+   - 是否支持按需启停？
+
+4. **Skills/MCP 兼容性**
+   - 现有 `.claude` 目录下的 Skills 配置是否能被 OpenCode 识别？
+
+---
+
+## 8. 参考资料
+
+- [OpenCode SDK Documentation](https://opencode.ai/docs/sdk/)
+- [OpenCode Server Documentation](https://opencode.ai/docs/server)
+- [OpenCode GitHub Repository](https://github.com/anomalyco/opencode)
+- [OpenCode Discord Community](https://opencode.ai/discord)
+
+---
+
+## 9. 更新日志
+
+| 日期 | 版本 | 变更 |
+|------|------|------|
+| 2026-01-13 | v0.1 | 初始规划 |

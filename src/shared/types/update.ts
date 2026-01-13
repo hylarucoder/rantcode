@@ -6,8 +6,3 @@
  */
 
 export type UpdateChannel = 'stable' | 'nightly'
-
-/**
- * @deprecated Use UpdateChannel instead. This alias is kept for backwards compatibility.
- */
-export type Channel = UpdateChannel

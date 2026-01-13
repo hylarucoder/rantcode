@@ -8,7 +8,7 @@ import { useVaults, VaultProvider } from '@/app/providers'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-import { QuickAssistantContent } from './components/QuickAssistantContent'
+import { QuickAssistantContentV2 } from './components/QuickAssistantContentV2'
 import { useQuickAssistantStore } from '@renderer/store'
 
 const MIN_PANEL_WIDTH = 320
@@ -158,7 +158,7 @@ export function QuickAssistantPanel() {
     >
       {dragHandle}
       <VaultProvider key={selectedProject.id} vaultId={selectedProject.id}>
-        <QuickAssistantContent
+        <QuickAssistantContentV2
           project={selectedProject}
           onClose={close}
           referenceFilePath={referenceFilePath}

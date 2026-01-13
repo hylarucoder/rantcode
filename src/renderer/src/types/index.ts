@@ -9,13 +9,18 @@ export type {
   GitFileStatus,
   GitStatus,
   GitDiff,
-  Session,
-  Message,
-  LogEntry,
-  LogMeta,
-  LogsResult,
   GeneralSettings
 } from '@shared/orpc/schemas'
+
+// Re-export SessionTask types from shared schemas
+export type {
+  SessionTask,
+  SessionRun,
+  SessionTurn,
+  SessionTurnInput,
+  SessionTurnOutput,
+  RunnerSnapshot
+} from '@shared/schemas/session'
 
 // Pure UI types (not related to RPC)
 

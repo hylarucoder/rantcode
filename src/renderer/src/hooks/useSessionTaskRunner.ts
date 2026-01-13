@@ -26,10 +26,10 @@ import type {
   SessionTurn,
   SessionTurnInput,
   RunnerSnapshot,
-  SessionTurnOutput
+  SessionTurnOutput,
+  RunnerEvent as SessionRunnerEvent
 } from '@shared/schemas/session'
 import type { RunnerEvent as WebUIRunnerEvent, RunnerRunOptions } from '@shared/types/webui'
-import type { RunnerEvent as SessionRunnerEvent } from '@shared/schemas/session'
 
 // ============================================================================
 // Types
@@ -148,7 +148,11 @@ export function useSessionTaskRunner(vaultId: string) {
         }
 
         // 4. Submit task (creates run + turn)
-        const { task: submittedTask, turn } = await submitMutation.mutateAsync({
+        const {
+          task: submittedTask,
+          run,
+          turn
+        } = await submitMutation.mutateAsync({
           sessionTaskId: taskId!,
           input,
           runnerSnapshot
@@ -163,12 +167,14 @@ export function useSessionTaskRunner(vaultId: string) {
           startedAt: current.startedAt ?? Date.now()
         }))
 
-        // 6. Build runner options
+        // 6. Build runner options with session binding
         const fullRunnerOptions: RunnerRunOptions = {
           runner,
           prompt: content,
           vaultId,
           traceId: turn.traceId,
+          sessionRunId: run.id,
+          sessionTurnId: turn.id,
           ...runnerOptions
         }
 
@@ -177,19 +183,19 @@ export function useSessionTaskRunner(vaultId: string) {
           // Filter to this specific trace
           if (event.traceId !== turn.traceId) return
 
-          // DEBUG: Log raw event
-          console.log('[SessionTaskRunner] Raw event:', event.type, event)
-
           // Map WebUI event to SessionTask event format
-          const sessionEventOrEvents = mapWebUIEventToSessionEvent(event, turn.sessionRunId, turn.id)
+          const sessionEventOrEvents = mapWebUIEventToSessionEvent(
+            event,
+            turn.sessionRunId,
+            turn.id
+          )
 
           if (!sessionEventOrEvents) return
 
           // Normalize to array for uniform processing
-          const sessionEvents = Array.isArray(sessionEventOrEvents) ? sessionEventOrEvents : [sessionEventOrEvents]
-
-          // DEBUG: Log mapped events
-          console.log('[SessionTaskRunner] Mapped events:', sessionEvents.map(e => e.type), sessionEvents)
+          const sessionEvents = Array.isArray(sessionEventOrEvents)
+            ? sessionEventOrEvents
+            : [sessionEventOrEvents]
 
           // Process each event
           for (const sessionEvent of sessionEvents) {
@@ -197,10 +203,9 @@ export function useSessionTaskRunner(vaultId: string) {
             store.getState().applyRunnerEvent(vaultId, sessionEvent)
 
             // Get current output
-            const currentOutput = store.getState().vaults[vaultId]?.streamingOutput ?? { content: '' }
-
-            // DEBUG: Log current output
-            console.log('[SessionTaskRunner] Current output:', currentOutput.content.slice(-100))
+            const currentOutput = store.getState().vaults[vaultId]?.streamingOutput ?? {
+              content: ''
+            }
 
             // Callback
             onEvent?.(sessionEvent, currentOutput)
@@ -227,16 +232,19 @@ export function useSessionTaskRunner(vaultId: string) {
             let persistPromise: Promise<void> = Promise.resolve()
             if (finalOutput && turn.id) {
               // Wait for persistence to complete before invalidating
-              persistPromise = updateTurnOutputMutation.mutateAsync({
-                sessionTurnId: turn.id,
-                output: {
-                  content: finalOutput.content || '',
-                  toolCalls: finalOutput.toolCalls,
-                  artifacts: finalOutput.artifacts
-                }
-              }).then(() => {}).catch((err) => {
-                console.error('[SessionTaskRunner] Failed to persist turn output:', err)
-              })
+              persistPromise = updateTurnOutputMutation
+                .mutateAsync({
+                  sessionTurnId: turn.id,
+                  output: {
+                    content: finalOutput.content || '',
+                    toolCalls: finalOutput.toolCalls,
+                    artifacts: finalOutput.artifacts
+                  }
+                })
+                .then(() => {})
+                .catch((err) => {
+                  console.error('[SessionTaskRunner] Failed to persist turn output:', err)
+                })
             }
 
             store.getState().stopStreaming(vaultId)
@@ -322,16 +330,35 @@ export function useSessionTaskRunner(vaultId: string) {
 // ============================================================================
 
 /**
+ * Check if an event already has session binding from Main layer
+ */
+function hasSessionBinding(
+  event: WebUIRunnerEvent
+): event is WebUIRunnerEvent & { sessionRunId: string; sessionTurnId: string } {
+  return (
+    'sessionRunId' in event &&
+    'sessionTurnId' in event &&
+    typeof event.sessionRunId === 'string' &&
+    typeof event.sessionTurnId === 'string'
+  )
+}
+
+/**
  * Map WebUI RunnerEvent to SessionTask RunnerEvent format
- * Returns null or an array of events for events we need to handle
+ * If event already has session binding from Main layer, use it directly.
+ * Otherwise, add the binding from the current turn context.
  *
- * RunnerEvent 已在 main 侧完成标准化，这里只做 session 绑定与转译。
+ * Returns null for events that don't produce displayable content.
  */
 function mapWebUIEventToSessionEvent(
   event: WebUIRunnerEvent,
-  sessionRunId: string,
-  sessionTurnId: string
+  fallbackSessionRunId: string,
+  fallbackSessionTurnId: string
 ): SessionRunnerEvent | SessionRunnerEvent[] | null {
+  // Use session binding from event if available, otherwise use fallback
+  const sessionRunId = hasSessionBinding(event) ? event.sessionRunId : fallbackSessionRunId
+  const sessionTurnId = hasSessionBinding(event) ? event.sessionTurnId : fallbackSessionTurnId
+
   const base = {
     id: crypto.randomUUID(),
     sessionRunId,

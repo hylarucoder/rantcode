@@ -1,5 +1,10 @@
 // Vault-related hooks
-export { useActiveVault, useActiveVaultId, useActiveVaultIdOptional, useActiveVaultOptional } from './useActiveVault'
+export {
+  useActiveVault,
+  useActiveVaultId,
+  useActiveVaultIdOptional,
+  useActiveVaultOptional
+} from './useActiveVault'
 
 // Thumbnails
 export {
@@ -10,23 +15,20 @@ export {
   thumbnailKeys
 } from './useThumbnailsQuery'
 
-// Chat/Session hooks
-export { useVaultChat, EMPTY_SESSIONS } from './useVaultChat'
-export { useSessionEventStream, appendDeltaToMessage, applyEventToMessage } from './useSessionEventStream'
-export { useAgentRunner } from './useAgentRunner'
-export { useMessageLogs } from './useMessageLogs'
-
-// SessionTask architecture hooks
-export { useSessionTaskRunner, type SessionTaskRunOptions, type SessionTaskRunResult } from './useSessionTaskRunner'
+// Chat/Session hooks (SessionTask architecture)
+export {
+  useSessionTaskRunner,
+  type SessionTaskRunOptions,
+  type SessionTaskRunResult
+} from './useSessionTaskRunner'
 export { useSessionTaskChat, EMPTY_SESSION_TASKS } from './useSessionTaskChat'
+export { useAgentRunner } from './useAgentRunner'
 
 // UI hooks
 export { useVaultUI, useTimeDisplayMode } from './useVaultUI'
 export { usePromptsStore } from '@renderer/store'
-export { useIsMobile } from './useMobile'
 export { useThemeMode } from './useThemeMode'
 export { useAutoScrollBottom } from './useAutoScroll'
-export { useRunningTasks, type RunningTask } from './useRunningTasks'
 export { useLanguageSync } from './useLanguageSync'
 export { useSfx } from './useSfx'
 export { useSharedNow } from './useSharedNow'
@@ -41,9 +43,17 @@ export { useMenuState, type MenuState } from './useMenuState'
 export { useFilePaths } from './useFilePaths'
 
 // Kanban hooks
-export { useKanbanTasks, type UseKanbanTasksOptions, type UseKanbanTasksReturn } from './useKanbanTasks'
+export {
+  useKanbanTasks,
+  type UseKanbanTasksOptions,
+  type UseKanbanTasksReturn
+} from './useKanbanTasks'
 export { useKanbanDnd, type UseKanbanDndOptions, type UseKanbanDndReturn } from './useKanbanDnd'
-export { useKanbanFilters, type KanbanFiltersState, type UseKanbanFiltersReturn } from './useKanbanFilters'
+export {
+  useKanbanFilters,
+  type KanbanFiltersState,
+  type UseKanbanFiltersReturn
+} from './useKanbanFilters'
 
 // Dashboard hooks
 export { useCreatorStats } from './useCreatorStats'
@@ -53,7 +63,7 @@ export { useTopicSuggestions } from './useTopicSuggestions'
 export { useProjects } from './useProjects'
 export { useParaTreeQuery } from './useParaTreeQuery'
 
-// Entity file loader hooks  
+// Entity file loader hooks
 export { useEntityFileLoader, useEntityAutoLoad } from './useEntityFileLoader'
 export { useMdxFiles } from './useMdxFiles'
 
@@ -66,4 +76,3 @@ export { useVendorTest, type TestResult } from './useVendorTest'
 
 // Docs hooks
 export { useDocsWatcher, useDocContent, useDocsTreeAutoRefetch } from './useDocs'
-

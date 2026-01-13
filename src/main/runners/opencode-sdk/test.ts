@@ -1,111 +1,29 @@
+/**
+ * OpenCode SDK Test Runner
+ *
+ * 用于测试 API 密钥和模型配置是否有效
+ */
 import { randomUUID } from 'node:crypto'
 
-import { CLAUDE_VENDOR_CONFIGS, type VendorKey } from '@shared/config/claudeVendors'
 import type { ClaudeVendorRunInput, ClaudeVendorTestResult } from '@shared/orpc/schemas'
 
 import { loggerService } from '../../services/loggerService'
 import { getActiveVault, resolveVaultRoot } from '../../services/vaults'
 
 import { ensureOpenCodeServer } from './server'
-
-interface OpenCodeClient {
-  auth: {
-    set: (options: { path: { id: string }; body: { type: string; key: string } }) => Promise<unknown>
-  }
-  session: {
-    create: (options: {
-      body: { title: string }
-      query?: { directory?: string }
-    }) => Promise<{ data?: { id?: string }; error?: unknown }>
-    prompt: (options: {
-      path: { id: string }
-      query?: { directory?: string }
-      body: {
-        model: { providerID: string; modelID: string }
-        parts: Array<{ type: string; text: string }>
-      }
-    }) => Promise<{
-      data?: {
-        info?: { error?: unknown; role?: string; time?: { completed?: number } }
-        parts?: Array<OpenCodePart>
-      }
-      error?: unknown
-    }>
-    messages: (options: {
-      path: { id: string }
-      query?: { directory?: string }
-    }) => Promise<{ data?: Array<SessionMessage>; error?: unknown }>
-    delete: (options: { path: { id: string }; query?: { directory?: string } }) => Promise<unknown>
-  }
-}
-
-interface OpenCodePart {
-  type?: string
-  text?: string
-}
-
-interface SessionMessage {
-  info?: { id?: string; role?: string; time?: { completed?: number }; error?: unknown }
-  parts?: Array<OpenCodePart>
-}
+import {
+  getProviderConfig,
+  configureAuthWithToken,
+  resolveErrorMessage,
+  extractTextFromParts
+} from './utils'
+import type { OpenCodeClient, SessionMessage } from './types'
 
 const log = loggerService.child('opencode-test')
 
-const DEFAULT_MODEL = 'claude-3-5-sonnet-latest'
-
-function getProviderConfig(config: ClaudeVendorRunInput['config']): {
-  providerId: string
-  modelId: string
-} {
-  const vendorKey = config.vendorKey as VendorKey
-  let providerId = 'anthropic'
-
-  switch (vendorKey) {
-    case 'glm':
-      providerId = 'zhipuai'
-      break
-    case 'kimi':
-      providerId = 'moonshotai'
-      break
-    case 'minimax':
-      providerId = 'minimax'
-      break
-    default:
-      providerId = 'anthropic'
-  }
-
-  const modelId = (
-    config.modelPrimary?.trim() ||
-    (vendorKey in CLAUDE_VENDOR_CONFIGS
-      ? CLAUDE_VENDOR_CONFIGS[vendorKey as keyof typeof CLAUDE_VENDOR_CONFIGS].models.primary
-      : DEFAULT_MODEL)
-  ).trim()
-
-  const normalizedModelId = vendorKey === 'glm' || vendorKey === 'minimax' ? modelId.toLowerCase() : modelId
-
-  return { providerId, modelId: normalizedModelId }
-}
-
-function resolveErrorMessage(error: unknown): string {
-  if (typeof error === 'string') return error
-  if (!error || typeof error !== 'object') return 'Unknown error'
-
-  const errorRecord = error as { data?: { message?: string }; message?: string; name?: string }
-
-  if (errorRecord.data?.message) return errorRecord.data.message
-  if (errorRecord.message) return errorRecord.message
-  if (errorRecord.name) return errorRecord.name
-
-  return 'Unknown error'
-}
-
-function extractTextFromParts(parts?: Array<OpenCodePart>): string {
-  if (!parts?.length) return ''
-  return parts
-    .filter((part) => part && part.type === 'text' && typeof part.text === 'string')
-    .map((part) => part.text ?? '')
-    .join('')
-}
+// ============================================================================
+// Helpers
+// ============================================================================
 
 function getLatestAssistantMessage(messages?: Array<SessionMessage>): SessionMessage | null {
   if (!messages?.length) return null
@@ -163,6 +81,10 @@ async function pollForOutput(
   return { output }
 }
 
+// ============================================================================
+// Main Test Function
+// ============================================================================
+
 export async function runOpenCodeSDKTest(
   input: ClaudeVendorRunInput
 ): Promise<ClaudeVendorTestResult> {
@@ -176,8 +98,11 @@ export async function runOpenCodeSDKTest(
     return { ok: false, error: 'API key is required' }
   }
 
-  const client = (await ensureOpenCodeServer()) as OpenCodeClient
-  const { providerId, modelId } = getProviderConfig(input.config)
+  const client = await ensureOpenCodeServer()
+  const { providerId, modelId } = getProviderConfig(
+    input.config.vendorKey,
+    input.config.modelPrimary
+  )
   const command = `opencode-sdk ${providerId}/${modelId}`
 
   let repoRoot: string | undefined
@@ -195,10 +120,7 @@ export async function runOpenCodeSDKTest(
   let sessionId: string | null = null
 
   try {
-    await client.auth.set({
-      path: { id: providerId },
-      body: { type: 'api', key: token }
-    })
+    await configureAuthWithToken(client, providerId, token)
 
     const sessionResult = await client.session.create({
       body: { title: `RantNote-Test-${Date.now()}` },

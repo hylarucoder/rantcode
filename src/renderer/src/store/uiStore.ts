@@ -70,7 +70,7 @@ export const defaultUIProjectState = (): UIProjectState => ({
   gitUnstagedExpanded: true
 })
 
-export const useVaultUIStore = create<UIStoreState>()(
+export const useUIStore = create<UIStoreState>()(
   persist(
     subscribeWithSelector(
       immer<UIStoreState>((set) => ({
@@ -113,7 +113,7 @@ export const useVaultUIStore = create<UIStoreState>()(
           }),
         // 文档预览 actions
         setPreviewHtml: (vaultId, html) => {
-          const current = useVaultUIStore.getState().projects[vaultId]?.previewHtml
+          const current = useUIStore.getState().projects[vaultId]?.previewHtml
           if (current === html) return
           set((state) => {
             const ws = state.projects[vaultId]
@@ -122,7 +122,7 @@ export const useVaultUIStore = create<UIStoreState>()(
           })
         },
         setPreviewRendering: (vaultId, rendering) => {
-          const current = useVaultUIStore.getState().projects[vaultId]?.previewRendering
+          const current = useUIStore.getState().projects[vaultId]?.previewRendering
           if (current === rendering) return
           set((state) => {
             const ws = state.projects[vaultId]
@@ -132,7 +132,7 @@ export const useVaultUIStore = create<UIStoreState>()(
         },
         setPreviewToc: (vaultId, toc) => {
           // 浅比较数组，避免因新数组引用触发无限循环
-          const currentToc = useVaultUIStore.getState().projects[vaultId]?.previewToc
+          const currentToc = useUIStore.getState().projects[vaultId]?.previewToc
           if (currentToc && currentToc.length === toc.length) {
             let equal = true
             for (let i = 0; i < toc.length; i++) {

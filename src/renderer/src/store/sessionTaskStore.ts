@@ -14,10 +14,7 @@
 import { create } from 'zustand'
 import { subscribeWithSelector } from 'zustand/middleware'
 import { immer } from 'zustand/middleware/immer'
-import type {
-  SessionTurnOutput,
-  RunnerEvent
-} from '@shared/schemas/session'
+import type { SessionTurnOutput, RunnerEvent } from '@shared/schemas/session'
 
 // ============================================================================
 // Types
@@ -29,13 +26,13 @@ import type {
 export interface SessionTaskVaultState {
   /** Currently active/selected session task ID */
   activeSessionTaskId: string | null
-  
+
   /** ID of the turn currently receiving streaming updates */
   streamingTurnId: string | null
-  
+
   /** Optimistic output for streaming turn (accumulated from events) */
   streamingOutput: SessionTurnOutput | null
-  
+
   /** Fast lookup: traceId → { taskId, turnId } */
   traceIndex: Record<string, { taskId: string; turnId: string }>
 }
@@ -45,23 +42,30 @@ export interface SessionTaskVaultState {
  */
 export interface SessionTaskStoreState {
   vaults: Record<string, SessionTaskVaultState>
-  
+
   // Vault initialization
   ensure: (vaultId: string) => void
   reset: (vaultId: string) => void
-  
+
   // Active task management
   setActiveSessionTaskId: (vaultId: string, taskId: string | null) => void
-  
+
   // Streaming state management
   startStreaming: (vaultId: string, turnId: string, traceId: string, taskId: string) => void
   applyRunnerEvent: (vaultId: string, event: RunnerEvent) => void
   stopStreaming: (vaultId: string) => void
-  
+
   // Trace index management
-  updateTraceIndex: (vaultId: string, traceId: string, ref: { taskId: string; turnId: string }) => void
+  updateTraceIndex: (
+    vaultId: string,
+    traceId: string,
+    ref: { taskId: string; turnId: string }
+  ) => void
   clearTraceIndex: (vaultId: string, taskId?: string) => void
-  lookupByTraceId: (vaultId: string, traceId: string) => { taskId: string; turnId: string } | undefined
+  lookupByTraceId: (
+    vaultId: string,
+    traceId: string
+  ) => { taskId: string; turnId: string } | undefined
 }
 
 // ============================================================================
@@ -106,7 +110,7 @@ export const useSessionTaskStore = create<SessionTaskStoreState>()(
         set((state) => {
           const vault = state.vaults[vaultId]
           if (!vault) return
-          
+
           vault.streamingTurnId = turnId
           vault.streamingOutput = { content: '' }
           vault.traceIndex[traceId] = { taskId, turnId }
@@ -117,15 +121,9 @@ export const useSessionTaskStore = create<SessionTaskStoreState>()(
           const vault = state.vaults[vaultId]
           if (!vault || !vault.streamingOutput) return
 
-          // DEBUG: Log every event applied
-          console.log('[SessionTaskStore] applyRunnerEvent:', event.type, event)
-
           switch (event.type) {
             case 'text_delta':
-              // DEBUG: Log the delta being added
-              console.log('[SessionTaskStore] Adding delta:', JSON.stringify(event.delta).slice(0, 100))
-              vault.streamingOutput.content = 
-                (vault.streamingOutput.content || '') + event.delta
+              vault.streamingOutput.content = (vault.streamingOutput.content || '') + event.delta
               break
 
             case 'text_replace':
@@ -160,7 +158,7 @@ export const useSessionTaskStore = create<SessionTaskStoreState>()(
         set((state) => {
           const vault = state.vaults[vaultId]
           if (!vault) return
-          
+
           vault.streamingTurnId = null
           vault.streamingOutput = null
         }),
@@ -214,7 +212,8 @@ export const EMPTY_SESSION_TASK_STATE: SessionTaskVaultState = {
 /**
  * Select vault state with stable empty reference
  */
-export const selectVaultState = (vaultId: string | undefined) => 
+export const selectVaultState =
+  (vaultId: string | undefined) =>
   (state: SessionTaskStoreState): SessionTaskVaultState => {
     if (!vaultId) return EMPTY_SESSION_TASK_STATE
     return state.vaults[vaultId] ?? EMPTY_SESSION_TASK_STATE
@@ -223,7 +222,8 @@ export const selectVaultState = (vaultId: string | undefined) =>
 /**
  * Select active session task ID
  */
-export const selectActiveSessionTaskId = (vaultId: string | undefined) =>
+export const selectActiveSessionTaskId =
+  (vaultId: string | undefined) =>
   (state: SessionTaskStoreState): string | null => {
     if (!vaultId) return null
     return state.vaults[vaultId]?.activeSessionTaskId ?? null
@@ -232,7 +232,8 @@ export const selectActiveSessionTaskId = (vaultId: string | undefined) =>
 /**
  * Select streaming turn ID
  */
-export const selectStreamingTurnId = (vaultId: string | undefined) =>
+export const selectStreamingTurnId =
+  (vaultId: string | undefined) =>
   (state: SessionTaskStoreState): string | null => {
     if (!vaultId) return null
     return state.vaults[vaultId]?.streamingTurnId ?? null
@@ -241,7 +242,8 @@ export const selectStreamingTurnId = (vaultId: string | undefined) =>
 /**
  * Select streaming output
  */
-export const selectStreamingOutput = (vaultId: string | undefined) =>
+export const selectStreamingOutput =
+  (vaultId: string | undefined) =>
   (state: SessionTaskStoreState): SessionTurnOutput | null => {
     if (!vaultId) return null
     return state.vaults[vaultId]?.streamingOutput ?? null
@@ -250,7 +252,8 @@ export const selectStreamingOutput = (vaultId: string | undefined) =>
 /**
  * Check if a specific turn is currently streaming
  */
-export const selectIsTurnStreaming = (vaultId: string | undefined, turnId: string) =>
+export const selectIsTurnStreaming =
+  (vaultId: string | undefined, turnId: string) =>
   (state: SessionTaskStoreState): boolean => {
     if (!vaultId) return false
     return state.vaults[vaultId]?.streamingTurnId === turnId

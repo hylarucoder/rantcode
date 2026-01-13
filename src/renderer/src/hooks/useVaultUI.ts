@@ -6,7 +6,7 @@ import { useActiveVaultIdOptional } from '@/hooks/useActiveVault'
 import type { PreviewTocItem } from '@/features/preview/types'
 import type { ActivityView, RightPanelTab } from '@/features/workspace/types'
 
-import { useVaultUIStore } from '@renderer/store'
+import { useUIStore } from '@renderer/store'
 
 // Stable empty array reference to avoid infinite loops in selectors
 const EMPTY_TOC: PreviewTocItem[] = []
@@ -64,7 +64,7 @@ export function useVaultUI(vaultIdOverride?: string) {
   }
 
   // Consolidated state selector - single subscription for all state values
-  const projectState = useVaultUIStore(
+  const projectState = useUIStore(
     useShallow((s) => {
       const project = s.projects[vaultId]
       if (!project) return null
@@ -78,17 +78,19 @@ export function useVaultUI(vaultIdOverride?: string) {
         previewToc: project.previewToc ?? DEFAULT_PROJECT_STATE.previewToc,
         timeDisplayMode: project.timeDisplayMode ?? DEFAULT_PROJECT_STATE.timeDisplayMode,
         chatPanelTab: project.chatPanelTab ?? DEFAULT_PROJECT_STATE.chatPanelTab,
-        showArchivedSessions: project.showArchivedSessions ?? DEFAULT_PROJECT_STATE.showArchivedSessions,
+        showArchivedSessions:
+          project.showArchivedSessions ?? DEFAULT_PROJECT_STATE.showArchivedSessions,
         gitSelectedFile: project.gitSelectedFile ?? DEFAULT_PROJECT_STATE.gitSelectedFile,
         gitViewMode: project.gitViewMode ?? DEFAULT_PROJECT_STATE.gitViewMode,
         gitStagedExpanded: project.gitStagedExpanded ?? DEFAULT_PROJECT_STATE.gitStagedExpanded,
-        gitUnstagedExpanded: project.gitUnstagedExpanded ?? DEFAULT_PROJECT_STATE.gitUnstagedExpanded
+        gitUnstagedExpanded:
+          project.gitUnstagedExpanded ?? DEFAULT_PROJECT_STATE.gitUnstagedExpanded
       }
     })
   )
 
   // Consolidated actions selector - single subscription for all actions
-  const actions = useVaultUIStore(
+  const actions = useUIStore(
     useShallow((s) => ({
       ensure: s.ensure,
       setSelectedDocPath: s.setSelectedDocPath,
@@ -134,7 +136,8 @@ export function useVaultUI(vaultIdOverride?: string) {
       setGitSelectedFile: (file: string | null) => actions.setGitSelectedFile(vaultId, file),
       setGitViewMode: (mode: GitViewMode) => actions.setGitViewMode(vaultId, mode),
       setGitStagedExpanded: (expanded: boolean) => actions.setGitStagedExpanded(vaultId, expanded),
-      setGitUnstagedExpanded: (expanded: boolean) => actions.setGitUnstagedExpanded(vaultId, expanded)
+      setGitUnstagedExpanded: (expanded: boolean) =>
+        actions.setGitUnstagedExpanded(vaultId, expanded)
     }),
     [vaultId, actions]
   )
@@ -150,7 +153,7 @@ export function useVaultUI(vaultIdOverride?: string) {
  * 用于频繁渲染的组件（如 MessageTimestamp），避免重复初始化和过多 selectors
  */
 export function useTimeDisplayMode(vaultId: string) {
-  return useVaultUIStore(
+  return useUIStore(
     useShallow((s) => ({
       timeDisplayMode: s.projects[vaultId]?.timeDisplayMode ?? 'relative',
       setTimeDisplayMode: s.setTimeDisplayMode

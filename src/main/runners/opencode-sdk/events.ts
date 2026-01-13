@@ -6,30 +6,14 @@
  */
 import type { RunnerEvent } from '@shared/types/webui'
 
+import { resolveErrorMessage } from './utils'
+import type { OpenCodePart } from './types'
+
 // OpenCode 事件类型定义（基于 SDK 事件结构）
 export interface OpenCodeEvent {
   type: string
   properties?: Record<string, unknown>
   [key: string]: unknown
-}
-
-type OpenCodePart = {
-  id?: string
-  sessionID?: string
-  messageID?: string
-  type?: string
-  text?: string
-  callID?: string
-  tool?: string
-  state?: {
-    status?: string
-    input?: Record<string, unknown>
-    output?: string
-    error?: string
-  }
-  filename?: string
-  url?: string
-  source?: { text?: { value?: string } }
 }
 
 type OpenCodeMessageInfo = {
@@ -42,18 +26,16 @@ type OpenCodePermission = {
   sessionID?: string
 }
 
-function formatThinking(text: string): string {
-  return text
-}
+function buildToolOutput(state?: OpenCodePart['state']): Record<string, unknown> | undefined {
+  if (!state) return undefined
 
-function resolveErrorMessage(error: unknown): string {
-  if (typeof error === 'string') return error
-  if (!error || typeof error !== 'object') return 'Unknown error'
-  const errorRecord = error as { data?: { message?: string }; message?: string; name?: string }
-  if (errorRecord.data?.message) return errorRecord.data.message
-  if (errorRecord.message) return errorRecord.message
-  if (errorRecord.name) return errorRecord.name
-  return 'Unknown error'
+  if (state.status === 'completed') {
+    return { text: state.output ?? '' }
+  }
+  if (state.status === 'error') {
+    return { error: state.error ?? 'Unknown error' }
+  }
+  return undefined
 }
 
 export function getOpenCodeSessionId(event: OpenCodeEvent): string | undefined {
@@ -90,18 +72,6 @@ export function getOpenCodeSessionId(event: OpenCodeEvent): string | undefined {
   }
 }
 
-function buildToolOutput(state?: OpenCodePart['state']): Record<string, unknown> | undefined {
-  if (!state) return undefined
-
-  if (state.status === 'completed') {
-    return { text: state.output ?? '' }
-  }
-  if (state.status === 'error') {
-    return { error: state.error ?? 'Unknown error' }
-  }
-  return undefined
-}
-
 function mapPartToRunnerEvents(traceId: string, part: OpenCodePart, delta?: string): RunnerEvent[] {
   if (!part.type) return []
 
@@ -117,10 +87,10 @@ function mapPartToRunnerEvents(traceId: string, part: OpenCodePart, delta?: stri
     }
     case 'reasoning': {
       if (typeof delta === 'string') {
-        return [{ type: 'text_delta', traceId, delta: formatThinking(delta) }]
+        return [{ type: 'text_delta', traceId, delta }]
       }
       if (typeof part.text === 'string') {
-        return [{ type: 'text_replace', traceId, text: formatThinking(part.text) }]
+        return [{ type: 'text_replace', traceId, text: part.text }]
       }
       return []
     }

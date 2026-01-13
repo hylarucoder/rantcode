@@ -129,6 +129,18 @@
   max-width: 100%;
 }
 
+/* 减少 markdown-body-flex 内段落的间距，适配 text-sm 场景 */
+.markdown-body-flex p {
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
+}
+.markdown-body-flex p:first-child {
+  margin-top: 0;
+}
+.markdown-body-flex p:last-child {
+  margin-bottom: 0;
+}
+
 /* Mermaid SVG 自适应宽度 */
 .markdown-body svg {
   max-width: 100%;

@@ -15,6 +15,7 @@ import type {
   SessionTurn,
   SessionTaskSource,
   SessionTurnInput,
+  SessionTurnOutput,
   RunnerSnapshot
 } from '@shared/schemas/session'
 
@@ -41,6 +42,7 @@ type SessionTasksAPI = {
   cancel: { call: (input: { sessionTaskId: string }) => Promise<{ ok: boolean }> }
   archive: { call: (input: { sessionTaskId: string }) => Promise<{ ok: boolean }> }
   delete: { call: (input: { sessionTaskId: string }) => Promise<{ ok: boolean }> }
+  updateTurnOutput: { call: (input: { sessionTurnId: string; output: SessionTurnOutput }) => Promise<{ ok: boolean }> }
 }
 
 interface CreateTaskInput {
@@ -150,12 +152,26 @@ export function useSubmitSessionTaskMutation(vaultId: string) {
       return api.submit.call(input)
     },
     onSuccess: (result) => {
-      // Update task in list
+      // Update task in list with new status
       queryClient.setQueryData<SessionTask[]>(sessionTaskKeys.all(vaultId), (old) =>
         old?.map((t) => (t.id === result.task.id ? result.task : t))
       )
-      // Update detail cache
-      queryClient.setQueryData(sessionTaskKeys.detail(result.task.id), result.task)
+      
+      // Get existing task data to preserve previous runs/turns
+      const existingTask = queryClient.getQueryData<SessionTask>(sessionTaskKeys.withTurns(result.task.id))
+      
+      // Append new run and turn to existing ones instead of replacing
+      const existingRuns = existingTask?.runs ?? []
+      const existingTurns = existingTask?.turns ?? []
+      
+      const taskWithTurns = {
+        ...result.task,
+        runs: [...existingRuns, result.run],
+        turns: [...existingTurns, result.turn]
+      }
+      queryClient.setQueryData(sessionTaskKeys.detail(result.task.id), taskWithTurns)
+      queryClient.setQueryData(sessionTaskKeys.withRuns(result.task.id), taskWithTurns)
+      queryClient.setQueryData(sessionTaskKeys.withTurns(result.task.id), taskWithTurns)
     }
   })
 }
@@ -261,4 +277,17 @@ export function useInvalidateSessionTasks(vaultId: string) {
 export function useInvalidateSessionTaskDetail(taskId: string) {
   const queryClient = useQueryClient()
   return () => queryClient.invalidateQueries({ queryKey: sessionTaskKeys.detail(taskId) })
+}
+
+/**
+ * Update turn output (persist streaming content to database)
+ */
+export function useUpdateTurnOutputMutation() {
+  return useMutation({
+    mutationFn: async (input: { sessionTurnId: string; output: SessionTurnOutput }) => {
+      const api = getSessionTasksApi()
+      if (!api) throw new Error('SessionTasks API unavailable')
+      return api.updateTurnOutput.call(input)
+    }
+  })
 }

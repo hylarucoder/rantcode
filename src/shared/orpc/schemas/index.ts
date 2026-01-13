@@ -55,30 +55,6 @@ export {
   type GitDiff
 } from './git'
 
-// Session
-export {
-  logEntrySchema,
-  logMetaSchema,
-  messageSchema,
-  runnerContextMapSchema,
-  sessionSchema,
-  createSessionInputSchema,
-  updateSessionInputSchema,
-  deleteSessionInputSchema,
-  appendMessagesInputSchema,
-  updateMessageInputSchema,
-  listSessionsInputSchema,
-  getSessionInputSchema,
-  getMessageLogsInputSchema,
-  logsResultSchema,
-  appendLogInputSchema,
-  type Session,
-  type Message,
-  type LogEntry,
-  type LogMeta,
-  type LogsResult
-} from './session'
-
 // Settings
 export { generalSettingsSchema, type GeneralSettings } from './settings'
 
@@ -135,12 +111,7 @@ export {
 export { skillInfoSchema, skillsListSchema, type SkillInfo, type SkillsList } from './skills'
 
 // Agents
-export {
-  agentInfoSchema,
-  agentsListSchema,
-  type AgentInfo,
-  type AgentsList
-} from './agents'
+export { agentInfoSchema, agentsListSchema, type AgentInfo, type AgentsList } from './agents'
 
 // MCP
 export {

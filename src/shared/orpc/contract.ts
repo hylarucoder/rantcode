@@ -26,17 +26,6 @@ import {
   gitStatusSchema,
   gitDiffInputSchema,
   gitDiffSchema,
-  sessionSchema,
-  createSessionInputSchema,
-  updateSessionInputSchema,
-  deleteSessionInputSchema,
-  appendMessagesInputSchema,
-  updateMessageInputSchema,
-  listSessionsInputSchema,
-  getSessionInputSchema,
-  getMessageLogsInputSchema,
-  logsResultSchema,
-  appendLogInputSchema,
   updateStateSchema,
   updateInfoSchema,
   youtubeDownloadInputSchema,
@@ -145,18 +134,74 @@ export const contract = oc.router({
     status: oc.input(gitStatusInputSchema).output(gitStatusSchema),
     diff: oc.input(gitDiffInputSchema).output(gitDiffSchema)
   },
-  sessions: {
-    list: oc.input(listSessionsInputSchema).output(sessionSchema.array()),
-    get: oc.input(getSessionInputSchema).output(sessionSchema.nullable()),
-    create: oc.input(createSessionInputSchema).output(sessionSchema),
-    update: oc.input(updateSessionInputSchema).output(sessionSchema),
-    delete: oc.input(deleteSessionInputSchema).output(okResponseSchema),
-    appendMessages: oc.input(appendMessagesInputSchema).output(sessionSchema),
-    updateMessage: oc.input(updateMessageInputSchema).output(sessionSchema),
-    /** 按需加载消息日志 */
-    getMessageLogs: oc.input(getMessageLogsInputSchema).output(logsResultSchema),
-    /** 追加单条日志（Runner 执行时调用） */
-    appendLog: oc.input(appendLogInputSchema).output(okResponseSchema)
+  // SessionTask architecture - replaces legacy sessions
+  sessionTasks: {
+    list: oc
+      .input(
+        z.object({
+          vaultId: z.string().optional(),
+          includeArchived: z.boolean().optional(),
+          status: z.string().optional()
+        })
+      )
+      .output(z.array(z.any())),
+    get: oc
+      .input(
+        z.object({
+          sessionTaskId: z.string(),
+          includeRuns: z.boolean().optional(),
+          includeTurns: z.boolean().optional()
+        })
+      )
+      .output(z.any().nullable()),
+    create: oc
+      .input(
+        z.object({
+          title: z.string(),
+          source: z.enum(['manual', 'playbook', 'skill', 'command', 'automation']),
+          sourceRef: z.string().optional(),
+          vaultId: z.string().optional(),
+          workingDir: z.string().optional(),
+          defaultAgentId: z.string().optional(),
+          defaultRunnerId: z.string().optional(),
+          queuePolicy: z.enum(['queue', 'direct']).optional()
+        })
+      )
+      .output(z.any()),
+    submit: oc
+      .input(
+        z.object({
+          sessionTaskId: z.string(),
+          input: z.object({
+            content: z.string(),
+            mentions: z.array(z.any()).optional(),
+            attachments: z.array(z.any()).optional()
+          }),
+          runnerSnapshot: z.object({
+            runnerId: z.string(),
+            provider: z.string(),
+            model: z.string(),
+            version: z.string().optional(),
+            params: z.record(z.string(), z.unknown()).optional()
+          })
+        })
+      )
+      .output(z.any()),
+    cancel: oc.input(z.object({ sessionTaskId: z.string() })).output(okResponseSchema),
+    archive: oc.input(z.object({ sessionTaskId: z.string() })).output(okResponseSchema),
+    delete: oc.input(z.object({ sessionTaskId: z.string() })).output(okResponseSchema),
+    updateTurnOutput: oc
+      .input(
+        z.object({
+          sessionTurnId: z.string(),
+          output: z.object({
+            content: z.string(),
+            toolCalls: z.array(z.any()).optional(),
+            artifacts: z.array(z.any()).optional()
+          })
+        })
+      )
+      .output(okResponseSchema)
   },
   updater: {
     /** 获取更新信息（渠道、版本、状态） */

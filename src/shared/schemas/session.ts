@@ -245,11 +245,20 @@ export const RunnerEventBaseSchema = z.object({
 })
 
 /**
- * Text delta event - streaming text output
+ * Text delta event - streaming text output (incremental)
  */
 export const RunnerEventTextDeltaSchema = RunnerEventBaseSchema.extend({
   type: z.literal('text_delta'),
   delta: z.string()
+})
+
+/**
+ * Text replace event - full content replacement (not delta)
+ * Used when the source sends cumulative content rather than increments
+ */
+export const RunnerEventTextReplaceSchema = RunnerEventBaseSchema.extend({
+  type: z.literal('text_replace'),
+  text: z.string()
 })
 
 /**
@@ -294,6 +303,7 @@ export const RunnerEventContextSchema = RunnerEventBaseSchema.extend({
  */
 export const RunnerEventSchema = z.discriminatedUnion('type', [
   RunnerEventTextDeltaSchema,
+  RunnerEventTextReplaceSchema,
   RunnerEventToolCallSchema,
   RunnerEventArtifactSchema,
   RunnerEventErrorSchema,
@@ -325,6 +335,7 @@ export type SessionTask = z.infer<typeof SessionTaskSchema>
 
 export type RunnerEventBase = z.infer<typeof RunnerEventBaseSchema>
 export type RunnerEventTextDelta = z.infer<typeof RunnerEventTextDeltaSchema>
+export type RunnerEventTextReplace = z.infer<typeof RunnerEventTextReplaceSchema>
 export type RunnerEventToolCall = z.infer<typeof RunnerEventToolCallSchema>
 export type RunnerEventArtifact = z.infer<typeof RunnerEventArtifactSchema>
 export type RunnerEventError = z.infer<typeof RunnerEventErrorSchema>

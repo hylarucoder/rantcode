@@ -93,7 +93,10 @@ export const runnerEventExitSchema = z.object({
 export const runnerEventContextSchema = z.object({
   type: z.literal('context'),
   traceId: z.string(),
-  contextId: z.string()
+  contextId: z.string(),
+  // Optional session binding
+  sessionRunId: z.string().optional(),
+  sessionTurnId: z.string().optional()
 })
 
 /**
@@ -103,7 +106,10 @@ export const runnerEventErrorSchema = z.object({
   type: z.literal('error'),
   traceId: z.string(),
   code: z.string(),
-  message: z.string()
+  message: z.string(),
+  // Optional session binding
+  sessionRunId: z.string().optional(),
+  sessionTurnId: z.string().optional()
 })
 
 /**
@@ -112,7 +118,10 @@ export const runnerEventErrorSchema = z.object({
 export const runnerEventTextDeltaSchema = z.object({
   type: z.literal('text_delta'),
   traceId: z.string(),
-  delta: z.string()
+  delta: z.string(),
+  // Optional session binding
+  sessionRunId: z.string().optional(),
+  sessionTurnId: z.string().optional()
 })
 
 /**
@@ -121,7 +130,10 @@ export const runnerEventTextDeltaSchema = z.object({
 export const runnerEventTextReplaceSchema = z.object({
   type: z.literal('text_replace'),
   traceId: z.string(),
-  text: z.string()
+  text: z.string(),
+  // Optional session binding
+  sessionRunId: z.string().optional(),
+  sessionTurnId: z.string().optional()
 })
 
 /**
@@ -141,7 +153,10 @@ export const runnerEventToolCallSchema = z.object({
   traceId: z.string(),
   toolName: z.string(),
   input: z.record(z.string(), z.unknown()),
-  output: z.record(z.string(), z.unknown()).optional()
+  output: z.record(z.string(), z.unknown()).optional(),
+  // Optional session binding
+  sessionRunId: z.string().optional(),
+  sessionTurnId: z.string().optional()
 })
 
 /**
@@ -152,7 +167,10 @@ export const runnerEventArtifactSchema = z.object({
   traceId: z.string(),
   path: z.string(),
   kind: z.enum(['file', 'image', 'log']),
-  preview: z.string().optional()
+  preview: z.string().optional(),
+  // Optional session binding
+  sessionRunId: z.string().optional(),
+  sessionTurnId: z.string().optional()
 })
 
 /**
@@ -184,21 +202,17 @@ export type RunnerEvent = z.infer<typeof runnerEventSchema>
  */
 export const runnerRunOptionsSchema = z.object({
   runner: z
-    .enum([
-      'codex',
-      'opencode',
-      'opencode-glm',
-      'opencode-kimi',
-      'opencode-minimax',
-      'kimi-cli'
-    ])
+    .enum(['codex', 'opencode', 'opencode-glm', 'opencode-kimi', 'opencode-minimax', 'kimi-cli'])
     .optional(),
   vaultId: z.string().optional(),
   prompt: z.string(),
   extraArgs: z.array(z.string()).optional(),
   timeoutMs: z.number().optional(),
   traceId: z.string().optional(),
-  contextId: z.string().optional()
+  contextId: z.string().optional(),
+  // Session binding - when provided, events will carry these IDs
+  sessionRunId: z.string().optional(),
+  sessionTurnId: z.string().optional()
 })
 
 export type RunnerRunOptions = z.infer<typeof runnerRunOptionsSchema>

@@ -10,39 +10,27 @@ import { app } from 'electron'
 
 import { loggerService } from '../../services/loggerService'
 
+import type { OpenCodeClient } from './types'
+
 const log = loggerService.child('opencode-server')
 
-// Server 单例 - 使用 any 类型因为我们动态加载 SDK
+// Server 单例
 let opencodeInstance: {
-  client: unknown
+  client: OpenCodeClient
   server: { url: string; close: () => void }
 } | null = null
 
 // Server 启动中的 Promise（防止重复启动）
-let startingPromise: Promise<unknown> | null = null
+let startingPromise: Promise<OpenCodeClient> | null = null
 
 const DEFAULT_PORT = 4096
 const DEFAULT_HOST = '127.0.0.1'
 
 /**
- * 动态加载 OpenCode SDK (ESM 包)
- */
-async function loadOpenCodeSDK(): Promise<{
-  createOpencode: (options?: { port?: number; hostname?: string }) => Promise<{
-    client: unknown
-    server: { url: string; close: () => void }
-  }>
-}> {
-  // 使用动态 import 加载 ESM 包
-  const sdk = await import('@opencode-ai/sdk')
-  return sdk
-}
-
-/**
- * 确保 OpenCode Server 运行中，返回 Client 实例
+ * 获取 OpenCode Client，确保 Server 运行中
  * 如果 Server 未启动，则启动它
  */
-export async function ensureOpenCodeServer(): Promise<unknown> {
+export async function ensureOpenCodeServer(): Promise<OpenCodeClient> {
   // 已有实例，直接返回
   if (opencodeInstance) {
     return opencodeInstance.client
@@ -54,42 +42,37 @@ export async function ensureOpenCodeServer(): Promise<unknown> {
   }
 
   // 启动新实例
-  startingPromise = startOpenCodeServer()
+  startingPromise = (async () => {
+    log.info('Starting OpenCode Server...')
+
+    try {
+      // 动态加载 ESM 包
+      const { createOpencode } = await import('@opencode-ai/sdk')
+
+      const { client, server } = await createOpencode({
+        port: DEFAULT_PORT,
+        hostname: DEFAULT_HOST
+      })
+
+      opencodeInstance = { client: client as OpenCodeClient, server }
+      log.info(`OpenCode Server running at ${server.url}`)
+
+      // 注册 app 退出时的清理逻辑 (使用 once 防止重复注册)
+      app.once('before-quit', () => {
+        closeOpenCodeServer()
+      })
+
+      return client as OpenCodeClient
+    } catch (error: unknown) {
+      log.error('Failed to start OpenCode Server:', error as Record<string, unknown>)
+      throw error
+    }
+  })()
 
   try {
-    const client = await startingPromise
-    return client
+    return await startingPromise
   } finally {
     startingPromise = null
-  }
-}
-
-/**
- * 启动 OpenCode Server
- */
-async function startOpenCodeServer(): Promise<unknown> {
-  log.info('Starting OpenCode Server...')
-
-  try {
-    const { createOpencode } = await loadOpenCodeSDK()
-
-    const { client, server } = await createOpencode({
-      port: DEFAULT_PORT,
-      hostname: DEFAULT_HOST
-    })
-
-    opencodeInstance = { client, server }
-    log.info(`OpenCode Server running at ${server.url}`)
-
-    // 注册 app 退出时的清理逻辑 (使用 once 防止重复注册)
-    app.once('before-quit', () => {
-      closeOpenCodeServer()
-    })
-
-    return client
-  } catch (error: unknown) {
-    log.error('Failed to start OpenCode Server:', error as Record<string, unknown>)
-    throw error
   }
 }
 

@@ -44,10 +44,10 @@ export async function spawnWithTimeout(
   timeoutMs: number
 ): Promise<string | undefined> {
   return withTimeout(
-    new Promise((resolve) => {
+    new Promise<string>((resolve, reject) => {
       spawnFn(
-        (value) => resolve(value),
-        () => resolve(undefined)
+        (value) => (value !== undefined ? resolve(value) : reject()),
+        () => reject()
       )
     }),
     timeoutMs

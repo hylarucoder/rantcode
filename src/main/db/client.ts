@@ -7,7 +7,6 @@ import { createClient, type Client } from '@libsql/client'
 import { drizzle, type LibSQLDatabase } from 'drizzle-orm/libsql'
 import { migrate } from 'drizzle-orm/libsql/migrator'
 
-import { cleanupStaleRunningMessages } from './repositories/session'
 import * as schema from './schema'
 import { loggerService } from '../services/loggerService'
 import { getConfigRoot, getDbPath as getDbPathFromPaths } from '../services/paths'
@@ -50,10 +49,6 @@ export async function initDatabase(): Promise<LibSQLDatabase<typeof schema>> {
 
   // 运行迁移（如果需要）
   await runMigrations()
-
-  // 清理遗留的 running 状态消息
-  // 应用启动时，之前运行的任务不可能还在运行
-  await cleanupStaleRunningMessages()
 
   log.info('database-initialized')
   return db

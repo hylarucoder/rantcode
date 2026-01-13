@@ -7,7 +7,6 @@ export * from './vaultStore'
 
 // Feature stores
 export * from './assistantStore'
-export * from './chatUIStore'
 export * from './docsStore'
 export * from './runnerLogStore'
 export * from './runnerTraceStore'

@@ -11,12 +11,7 @@ import {
   type RunnerUIConfig
 } from './schemas/runners'
 
-export {
-  runnerSchema,
-  runnerUIConfigSchema,
-  type Runner,
-  type RunnerUIConfig
-}
+export { runnerSchema, runnerUIConfigSchema, type Runner, type RunnerUIConfig }
 
 /** Token key 类型 */
 export type TokenKey = 'official' | 'kimi' | 'glm' | 'minimax'
@@ -34,30 +29,36 @@ export interface RunnerMeta {
 /**
  * Runner 统一注册表 - Single Source of Truth
  * 新增 runner 只需在此处添加配置
+ *
+ * 迁移说明：
+ * - claude-code -> opencode (使用 OpenCode SDK)
+ * - claude-code-glm -> opencode-glm
+ * - claude-code-kimi -> opencode-kimi
+ * - claude-code-minimax -> opencode-minimax
  */
 export const RUNNER_REGISTRY: Record<Runner, RunnerMeta> = {
-  'codex': {
+  codex: {
     label: 'codex',
     tokenKey: null,
     settingsTab: 'codex'
   },
-  'claude-code': {
-    label: 'claude code',
+  opencode: {
+    label: 'opencode',
     tokenKey: 'official',
     settingsTab: 'claude'
   },
-  'claude-code-glm': {
-    label: 'claude code · glm',
+  'opencode-glm': {
+    label: 'opencode · glm',
     tokenKey: 'glm',
     settingsTab: 'glm'
   },
-  'claude-code-kimi': {
-    label: 'claude code · kimi',
+  'opencode-kimi': {
+    label: 'opencode · kimi',
     tokenKey: 'kimi',
     settingsTab: 'kimi'
   },
-  'claude-code-minimax': {
-    label: 'claude code · minimax',
+  'opencode-minimax': {
+    label: 'opencode · minimax',
     tokenKey: 'minimax',
     settingsTab: 'minimax'
   },
@@ -76,9 +77,9 @@ export const RUNNER_UI_LIST: RunnerUIConfig[] = (Object.keys(RUNNER_REGISTRY) as
 /** 所有 runner 值的数组，用于 zod schema */
 export const RUNNER_VALUES = Object.keys(RUNNER_REGISTRY) as [Runner, ...Runner[]]
 
-/** 检查 runner 是否使用 Agent SDK */
-export function isAgentSDKRunner(runner: Runner): boolean {
-  return runner.startsWith('claude-code')
+/** 检查 runner 是否使用 OpenCode SDK */
+export function isOpenCodeRunner(runner: Runner): boolean {
+  return runner.startsWith('opencode')
 }
 
 /** 获取 runner 对应的 token key */

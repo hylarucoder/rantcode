@@ -52,7 +52,25 @@ export function useSessionTaskChat(vaultIdOverride?: string) {
   // === UI State from Zustand ===
   const store = useSessionTaskStore
   const uiState = store((s) => s.vaults[vaultId] ?? EMPTY_SESSION_TASK_STATE)
-  const activeTaskId = uiState.activeSessionTaskId ?? tasks[0]?.id ?? null
+  const activeTaskId = uiState.activeSessionTaskId ?? null
+
+  const setActiveTaskId = useCallback(
+    (taskId: string | null) => {
+      store.getState().setActiveSessionTaskId(vaultId, taskId)
+    },
+    [vaultId, store]
+  )
+
+  const autoSelectedRef = useRef(false)
+  useEffect(() => {
+    autoSelectedRef.current = false
+  }, [vaultId])
+
+  useEffect(() => {
+    if (autoSelectedRef.current || activeTaskId !== null || tasks.length === 0) return
+    setActiveTaskId(tasks[0].id)
+    autoSelectedRef.current = true
+  }, [activeTaskId, tasks, setActiveTaskId])
 
   // Ensure UI state exists
   const ensuredRef = useRef(false)
@@ -79,27 +97,22 @@ export function useSessionTaskChat(vaultIdOverride?: string) {
 
   // === Actions ===
 
-  const setActiveTaskId = useCallback(
-    (taskId: string | null) => {
-      store.getState().setActiveSessionTaskId(vaultId, taskId)
-    },
-    [vaultId, store]
-  )
-
   const createAndRunTask = useCallback(
     async (options: {
       title: string
       content: string
-      runner: 'codex' | 'claude-code' | 'claude-code-glm' | 'claude-code-kimi' | 'claude-code-minimax' | 'kimi-cli'
+      runner: 'codex' | 'opencode' | 'opencode-glm' | 'opencode-kimi' | 'opencode-minimax' | 'kimi-cli'
       model: string
       provider: string
       source?: 'manual' | 'playbook' | 'skill' | 'command' | 'automation'
+      sessionTaskId?: string
       onEvent?: (event: RunnerEvent, output: SessionTurnOutput) => void
       onComplete?: (taskId: string) => void
       onError?: (error: Error) => void
     }) => {
       const result = await runner.runTask({
         vaultId,
+        sessionTaskId: options.sessionTaskId ?? activeTaskId ?? undefined,
         title: options.title,
         source: options.source ?? 'manual',
         content: options.content,
@@ -116,7 +129,7 @@ export function useSessionTaskChat(vaultIdOverride?: string) {
 
       return result
     },
-    [vaultId, runner, setActiveTaskId]
+    [vaultId, runner, activeTaskId, setActiveTaskId]
   )
 
   const cancelTask = useCallback(

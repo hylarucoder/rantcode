@@ -25,22 +25,22 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
-import type { Session } from '@/features/workspace/types'
+import type { SessionTask } from '@shared/schemas/session'
 import { PRESET_AGENTS, type AgentConfig } from '@shared/agents'
 import { toast } from 'sonner'
 
 type TabType = 'sessions' | 'assistants'
 
 interface SessionsAssistantsPanelProps {
-  // Sessions
-  sessions: Session[]
-  activeSessionId?: string | null
-  onSelectSession: (id: string) => void
-  onNewSession: () => void
-  // Session 操作
-  onRenameSession?: (sessionId: string, newTitle: string) => void
-  onArchiveSession?: (sessionId: string, archived: boolean) => void
-  onDeleteSession?: (sessionId: string) => void
+  // SessionTasks (renamed from sessions)
+  tasks: SessionTask[]
+  activeTaskId?: string | null
+  onSelectTask: (id: string) => void
+  onNewTask: () => void
+  // Task 操作
+  onRenameTask?: (taskId: string, newTitle: string) => void
+  onArchiveTask?: (taskId: string, archived: boolean) => void
+  onDeleteTask?: (taskId: string) => void
   // Assistants
   agentId: string
   onAgentIdChange: (id: string) => void
@@ -68,15 +68,15 @@ function getAgentIcon(id: string, className?: string) {
   }
 }
 
-function SessionItem({
-  session,
+function TaskItem({
+  task,
   isActive,
   onClick,
   onRename,
   onArchive,
   onDelete
 }: {
-  session: Session
+  task: SessionTask
   isActive: boolean
   onClick: () => void
   onRename?: (newTitle: string) => void
@@ -84,9 +84,12 @@ function SessionItem({
   onDelete?: () => void
 }) {
   const [isEditing, setIsEditing] = useState(false)
-  const [editTitle, setEditTitle] = useState(session.title)
+  const [editTitle, setEditTitle] = useState(task.title)
   const inputRef = useRef<HTMLInputElement>(null)
-  const last = session.messages[session.messages.length - 1]
+
+  // Get last turn content for preview
+  const lastTurn = task.turns?.[task.turns.length - 1]
+  const previewText = lastTurn?.output?.content || lastTurn?.input?.content
 
   useEffect(() => {
     if (isEditing && inputRef.current) {
@@ -96,13 +99,13 @@ function SessionItem({
   }, [isEditing])
 
   const handleStartEdit = () => {
-    setEditTitle(session.title)
+    setEditTitle(task.title)
     setIsEditing(true)
   }
 
   const handleSaveEdit = () => {
     const trimmed = editTitle.trim()
-    if (trimmed && trimmed !== session.title) {
+    if (trimmed && trimmed !== task.title) {
       onRename?.(trimmed)
       toast.success('会话已重命名')
     }
@@ -110,7 +113,7 @@ function SessionItem({
   }
 
   const handleCancelEdit = () => {
-    setEditTitle(session.title)
+    setEditTitle(task.title)
     setIsEditing(false)
   }
 
@@ -125,8 +128,8 @@ function SessionItem({
   }
 
   const handleArchiveClick = () => {
-    onArchive?.(!session.archived)
-    toast.success(session.archived ? '会话已取消归档' : '会话已归档')
+    onArchive?.(!task.archived)
+    toast.success(task.archived ? '会话已取消归档' : '会话已归档')
   }
 
   const handleDeleteClick = () => {
@@ -168,16 +171,16 @@ function SessionItem({
               className={cn(
                 'text-sm font-medium truncate',
                 isActive && 'text-primary',
-                session.archived && 'text-muted-foreground'
+                task.archived && 'text-muted-foreground'
               )}
             >
-              {session.title}
+              {task.title}
             </span>
-            {session.archived && <Archive className="h-3 w-3 text-muted-foreground/60 shrink-0" />}
+            {task.archived && <Archive className="h-3 w-3 text-muted-foreground/60 shrink-0" />}
           </div>
-          {last && (
+          {previewText && (
             <span className="block max-w-full truncate text-xs text-muted-foreground/70">
-              {last.content}
+              {previewText}
             </span>
           )}
         </div>
@@ -205,7 +208,7 @@ function SessionItem({
             重命名
           </DropdownMenuItem>
           <DropdownMenuItem onClick={handleArchiveClick}>
-            {session.archived ? (
+            {task.archived ? (
               <>
                 <ArchiveRestore className="h-3.5 w-3.5" />
                 取消归档
@@ -267,13 +270,13 @@ function AgentItem({
 }
 
 export function SessionsAssistantsPanel({
-  sessions,
-  activeSessionId,
-  onSelectSession,
-  onNewSession,
-  onRenameSession,
-  onArchiveSession,
-  onDeleteSession,
+  tasks,
+  activeTaskId,
+  onSelectTask,
+  onNewTask,
+  onRenameTask,
+  onArchiveTask,
+  onDeleteTask,
   agentId,
   onAgentIdChange,
   activeTab,
@@ -281,11 +284,11 @@ export function SessionsAssistantsPanel({
   showArchived,
   onShowArchivedChange
 }: SessionsAssistantsPanelProps) {
-  const activeSession = sessions.find((s) => s.id === activeSessionId) ?? sessions[0]
+  const activeTask = tasks.find((t) => t.id === activeTaskId) ?? tasks[0]
 
-  // 过滤会话列表
-  const filteredSessions = showArchived ? sessions : sessions.filter((s) => !s.archived)
-  const archivedCount = sessions.filter((s) => s.archived).length
+  // 过滤任务列表
+  const filteredTasks = showArchived ? tasks : tasks.filter((t) => !t.archived)
+  const archivedCount = tasks.filter((t) => t.archived).length
 
   return (
     <div className="flex h-full flex-col">
@@ -331,7 +334,7 @@ export function SessionsAssistantsPanel({
         <div className="flex flex-1 flex-col overflow-hidden">
           <div className="flex items-center justify-between px-3 py-2">
             <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/60">
-              {filteredSessions.length} 个会话
+              {filteredTasks.length} 个会话
               {archivedCount > 0 && !showArchived && (
                 <span className="ml-1 text-muted-foreground/40">({archivedCount} 已归档)</span>
               )}
@@ -355,7 +358,7 @@ export function SessionsAssistantsPanel({
                 size="sm"
                 variant="ghost"
                 className="h-6 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
-                onClick={onNewSession}
+                onClick={onNewTask}
               >
                 <Plus className="h-3 w-3" />
                 新建
@@ -364,26 +367,22 @@ export function SessionsAssistantsPanel({
           </div>
           <div className="flex-1 overflow-y-auto px-2 pb-2">
             <div className="flex flex-col gap-1">
-              {filteredSessions.map((session) => (
-                <SessionItem
-                  key={session.id}
-                  session={session}
-                  isActive={session.id === activeSession?.id}
-                  onClick={() => onSelectSession(session.id)}
+              {filteredTasks.map((task) => (
+                <TaskItem
+                  key={task.id}
+                  task={task}
+                  isActive={task.id === activeTask?.id}
+                  onClick={() => onSelectTask(task.id)}
                   onRename={
-                    onRenameSession
-                      ? (newTitle) => onRenameSession(session.id, newTitle)
-                      : undefined
+                    onRenameTask ? (newTitle) => onRenameTask(task.id, newTitle) : undefined
                   }
                   onArchive={
-                    onArchiveSession
-                      ? (archived) => onArchiveSession(session.id, archived)
-                      : undefined
+                    onArchiveTask ? (archived) => onArchiveTask(task.id, archived) : undefined
                   }
-                  onDelete={onDeleteSession ? () => onDeleteSession(session.id) : undefined}
+                  onDelete={onDeleteTask ? () => onDeleteTask(task.id) : undefined}
                 />
               ))}
-              {filteredSessions.length === 0 && (
+              {filteredTasks.length === 0 && (
                 <div className="py-8 text-center text-xs text-muted-foreground/60">
                   {showArchived ? '没有会话' : '没有活跃会话'}
                 </div>
