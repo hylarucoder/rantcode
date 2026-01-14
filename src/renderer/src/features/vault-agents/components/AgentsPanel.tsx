@@ -2,12 +2,12 @@
  * AgentsPanel Component
  *
  * Panel for managing custom subagents from .claude/agents/ and ~/.claude/agents/
- * Refactored to use MasterDetailPanel and useMarkdownRenderer
+ * Refactored to use MasterDetailPanel and MarkdownContent
  */
 
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Bot, ChevronRight, Folder, Home, Loader2 } from 'lucide-react'
+import { Bot, ChevronRight, Folder, Home } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Badge } from '@/components/ui/badge'
@@ -15,7 +15,6 @@ import { cn } from '@/lib/utils'
 import { orpc } from '@/lib/orpcQuery'
 import { MarkdownContent } from '@/components/MarkdownContent'
 import { MasterDetailPanel } from '@/components/layout/MasterDetailPanel'
-import { useMarkdownRenderer } from '@/hooks/useMarkdownRenderer'
 import type { AgentInfo } from '@shared/orpc/schemas'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -38,7 +37,11 @@ function AgentCard({ agent, isSelected }: { agent: AgentInfo; isSelected: boolea
           <div className="flex items-center gap-1.5 flex-wrap">
             <h3 className="truncate text-sm font-medium">{agent.name}</h3>
             <Badge variant="outline" className="gap-1 text-xs shrink-0">
-              {agent.scope === 'project' ? <Folder className="h-3 w-3" /> : <Home className="h-3 w-3" />}
+              {agent.scope === 'project' ? (
+                <Folder className="h-3 w-3" />
+              ) : (
+                <Home className="h-3 w-3" />
+              )}
             </Badge>
             <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground ml-auto" />
           </div>
@@ -59,8 +62,6 @@ function AgentCard({ agent, isSelected }: { agent: AgentInfo; isSelected: boolea
 }
 
 function AgentPreview({ agent }: { agent: AgentInfo }) {
-  const { html, isLoading } = useMarkdownRenderer(agent.systemPrompt)
-
   return (
     <div className="flex h-full flex-col">
       <div className="border-b border-border/50 px-6 py-4">
@@ -120,20 +121,11 @@ function AgentPreview({ agent }: { agent: AgentInfo }) {
       <ScrollArea className="flex-1 p-6">
         <div className="mb-4">
           <h3 className="mb-2 text-sm font-medium">System Prompt</h3>
-          {isLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-            </div>
-          ) : html ? (
-            <MarkdownContent
-              html={html}
-              className="prose prose-sm dark:prose-invert max-w-none [&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
-            />
-          ) : (
-            <pre className="whitespace-pre-wrap text-sm text-foreground/90">
-              {agent.systemPrompt}
-            </pre>
-          )}
+          <MarkdownContent
+            markdown={agent.systemPrompt}
+            stripFrontmatter={false}
+            className="prose prose-sm dark:prose-invert max-w-none [&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
+          />
         </div>
       </ScrollArea>
     </div>

@@ -25,7 +25,6 @@ import {
 import { useVendorTokensQuery } from '@/features/settings/api/runnersHooks'
 import { Composer, type ComposerSendOptions } from '@/features/workspace/components/Composer'
 import { useSessionTaskChat } from '@/hooks/useSessionTaskChat'
-import { useMarkdownRenderer } from '@/hooks/useMarkdownRenderer'
 import { playAudioFx } from '@/lib/audioFx'
 import { cn } from '@/lib/utils'
 import { useSfx } from '@/hooks/useSfx'
@@ -53,10 +52,6 @@ function TurnBubble({
   const toolCalls = isStreaming
     ? (streamingOutput?.toolCalls ?? [])
     : (turn.output?.toolCalls ?? [])
-
-  const assistantMarkdown = useMarkdownRenderer(assistantContent, {
-    debounceMs: isStreaming ? 300 : 0
-  })
 
   // Show skeleton loader when streaming/running but no content yet
   const showSkeleton =
@@ -123,10 +118,14 @@ function TurnBubble({
                 />
               </div>
             </div>
-          ) : assistantMarkdown.html ? (
-            <MarkdownContent html={assistantMarkdown.html} className="text-sm" flexMode={true} />
           ) : (
-            <p className="text-sm whitespace-pre-wrap">{assistantContent}</p>
+            <MarkdownContent
+              markdown={assistantContent}
+              stripFrontmatter={false}
+              className="text-sm"
+              flexMode={true}
+              debounceMs={isStreaming ? 300 : 0}
+            />
           )}
           {turn.status === 'running' && hasAssistantContent && (
             <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-primary ml-1" />

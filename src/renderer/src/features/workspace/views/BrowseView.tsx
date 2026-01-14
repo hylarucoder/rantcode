@@ -13,16 +13,10 @@ import { useVault } from '@/app/providers'
 export default function BrowseView() {
   const { vaultId } = useVault()
 
-  const {
-    setSelectedDocPath,
-    setPreviewHtml,
-    setPreviewRendering,
-    setPreviewToc
-  } = useVaultUI(vaultId)
+  const { setSelectedDocPath, setPreviewContent, setPreviewToc } = useVaultUI(vaultId)
 
   const {
-    html: previewHtml,
-    rendering: previewRendering,
+    content: previewContent,
     toc: previewToc,
     onDocChange: handlePreviewDocChange
   } = usePreviewDocument({
@@ -31,12 +25,9 @@ export default function BrowseView() {
 
   // 同步预览状态到 store（让其他组件可以访问）
   useEffect(() => {
-    setPreviewHtml(previewHtml)
-    setPreviewRendering(previewRendering)
+    setPreviewContent(previewContent)
     setPreviewToc(previewToc)
-  }, [previewHtml, previewRendering, previewToc, setPreviewHtml, setPreviewRendering, setPreviewToc])
+  }, [previewContent, previewToc, setPreviewContent, setPreviewToc])
 
-  return (
-    <WorkspaceLayout onDocChange={handlePreviewDocChange} />
-  )
+  return <WorkspaceLayout onDocChange={handlePreviewDocChange} />
 }

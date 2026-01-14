@@ -3,26 +3,12 @@ import { vi, describe, it, expect, beforeEach } from 'vitest'
 import { usePreviewDocument } from '@/hooks/usePreviewDocument'
 import type { DocMeta } from '@/types'
 
-vi.mock('@/hooks/useThemeMode', () => ({
-  useThemeMode: () => 'light'
-}))
-
-const renderMarkdownToHtml = vi.fn(async (...args: unknown[]) => {
-  void args
-  return '<h1>Title</h1>'
-})
-
-vi.mock('@/lib/markdown', () => ({
-  renderMarkdownToHtml: (markdown: string, mode?: string) => renderMarkdownToHtml(markdown, mode),
-  stripFrontmatter: (content: string) => content
-}))
-
 describe('usePreviewDocument', () => {
   beforeEach(() => {
-    renderMarkdownToHtml.mockClear()
+    vi.clearAllMocks()
   })
 
-  it('renders markdown and notifies path change when doc updates', async () => {
+  it('notifies path change when doc updates', async () => {
     const onDocPathChange = vi.fn()
     const { result } = renderHook(() => usePreviewDocument({ onDocPathChange }))
     const doc: DocMeta = { path: 'docs/demo.mdx', content: '# Title' }
@@ -33,10 +19,8 @@ describe('usePreviewDocument', () => {
 
     expect(onDocPathChange).toHaveBeenCalledWith('docs/demo.mdx')
     await waitFor(() => {
-      expect(result.current.html).toContain('<h1>')
-      expect(result.current.rendering).toBe(false)
+      expect(result.current.content).toBe('# Title')
     })
-    expect(renderMarkdownToHtml).toHaveBeenCalledWith('# Title', 'light')
   })
 
   it('setDoc can skip notifying path changes', async () => {
@@ -51,7 +35,7 @@ describe('usePreviewDocument', () => {
     expect(onDocPathChange).not.toHaveBeenCalled()
   })
 
-  it('renders image html for image docs', async () => {
+  it('returns content for image docs', async () => {
     const { result } = renderHook(() => usePreviewDocument())
     const doc: DocMeta = {
       path: 'assets/demo.png',
@@ -64,10 +48,8 @@ describe('usePreviewDocument', () => {
     })
 
     await waitFor(() => {
-      expect(result.current.html).toContain('<img')
-      expect(result.current.rendering).toBe(false)
+      expect(result.current.content).toContain('local-file://')
     })
-    expect(renderMarkdownToHtml).not.toHaveBeenCalled()
   })
 
   it('scrolls heading when onTocClick is triggered', () => {

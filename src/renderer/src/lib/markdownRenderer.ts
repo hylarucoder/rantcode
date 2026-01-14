@@ -59,8 +59,7 @@ function rehypeProtectMermaid() {
  * Emoji Unicode 范围正则表达式
  * 覆盖常见 emoji 范围（表情、符号、修饰符等）
  */
-const EMOJI_REGEX =
-  /(\p{Emoji_Presentation}|\p{Extended_Pictographic})/gu
+const EMOJI_REGEX = /(\p{Emoji_Presentation}|\p{Extended_Pictographic})/gu
 
 /**
  * rehype 插件：将 emoji 字符包裹在 <span class="emoji"> 中
@@ -166,6 +165,41 @@ const REHYPE_LANGS = SUPPORTED_LANGS as unknown as (BundledLanguage | LanguageIn
 // Cache sanitize schema at module level - same for all theme modes
 type AttrMap = Record<string, string[] | true>
 const ds = defaultSchema as unknown as { tagNames?: string[]; attributes?: AttrMap }
+
+// Helper to get default attributes for a tag
+const getDefaultAttrs = (tag: string): string[] =>
+  ((ds.attributes as AttrMap)?.[tag] ?? []) as string[]
+
+// Shared SVG attribute sets to reduce duplication
+const SVG_CORE_ATTRS = ['className', 'style']
+const SVG_PAINT_ATTRS = ['fill', 'stroke', 'stroke-width', 'opacity']
+const SVG_SHAPE_ATTRS = [...SVG_CORE_ATTRS, ...SVG_PAINT_ATTRS]
+const SVG_MARKER_REFS = ['marker-start', 'marker-mid', 'marker-end']
+
+// Table tags that need no extra attributes beyond defaults
+const TABLE_TAGS = ['table', 'thead', 'tbody', 'tfoot', 'tr', 'colgroup'] as const
+
+// SVG tags for Mermaid diagrams
+const SVG_TAGS = [
+  'svg',
+  'g',
+  'path',
+  'rect',
+  'circle',
+  'ellipse',
+  'line',
+  'polyline',
+  'polygon',
+  'text',
+  'defs',
+  'marker',
+  'clipPath',
+  'pattern',
+  'style',
+  'title',
+  'desc'
+] as const
+
 const SANITIZE_SCHEMA: SanitizeSchema = {
   ...defaultSchema,
   tagNames: [
@@ -180,155 +214,56 @@ const SANITIZE_SCHEMA: SanitizeSchema = {
     'caption',
     'colgroup',
     'col',
-    // Allow SVG tags for Mermaid diagrams
-    'svg',
-    'g',
-    'path',
-    'rect',
-    'circle',
-    'ellipse',
-    'line',
-    'polyline',
-    'polygon',
-    'text',
-    'defs',
-    'marker',
-    'clipPath',
-    'pattern',
-    'style',
-    'title',
-    'desc'
+    ...SVG_TAGS
   ],
   attributes: {
     ...ds.attributes,
-    a: [...((ds.attributes?.a ?? []) as string[]), 'href', 'rel', 'target'],
-    img: [...((ds.attributes?.img ?? []) as string[]), 'src', 'alt'],
-    code: [...((ds.attributes?.code ?? []) as string[]), 'className'],
-    pre: [...((ds.attributes?.pre ?? []) as string[]), 'className'],
-    span: [...((ds.attributes?.span ?? []) as string[]), 'className', 'style'],
-    h1: [...((ds.attributes?.h1 ?? []) as string[]), 'id'],
-    h2: [...((ds.attributes?.h2 ?? []) as string[]), 'id'],
-    h3: [...((ds.attributes?.h3 ?? []) as string[]), 'id'],
-    h4: [...((ds.attributes?.h4 ?? []) as string[]), 'id'],
-    table: [...(((ds.attributes as AttrMap)?.table ?? []) as string[])],
-    thead: [...(((ds.attributes as AttrMap)?.thead ?? []) as string[])],
-    tbody: [...(((ds.attributes as AttrMap)?.tbody ?? []) as string[])],
-    tfoot: [...(((ds.attributes as AttrMap)?.tfoot ?? []) as string[])],
-    tr: [...(((ds.attributes as AttrMap)?.tr ?? []) as string[])],
-    th: [...(((ds.attributes as AttrMap)?.th ?? []) as string[]), 'colspan', 'rowspan', 'align'],
-    td: [...(((ds.attributes as AttrMap)?.td ?? []) as string[]), 'colspan', 'rowspan', 'align'],
-    col: [...(((ds.attributes as AttrMap)?.col ?? []) as string[]), 'span'],
-    colgroup: [...(((ds.attributes as AttrMap)?.colgroup ?? []) as string[])],
-    // SVG tag attributes for Mermaid output
+    // HTML elements
+    a: [...getDefaultAttrs('a'), 'href', 'rel', 'target'],
+    img: [...getDefaultAttrs('img'), 'src', 'alt'],
+    code: [...getDefaultAttrs('code'), 'className'],
+    pre: [...getDefaultAttrs('pre'), 'className'],
+    span: [...getDefaultAttrs('span'), 'className', 'style'],
+    h1: [...getDefaultAttrs('h1'), 'id'],
+    h2: [...getDefaultAttrs('h2'), 'id'],
+    h3: [...getDefaultAttrs('h3'), 'id'],
+    h4: [...getDefaultAttrs('h4'), 'id'],
+    // Table elements
+    ...Object.fromEntries(TABLE_TAGS.map((tag) => [tag, getDefaultAttrs(tag)])),
+    th: [...getDefaultAttrs('th'), 'colspan', 'rowspan', 'align'],
+    td: [...getDefaultAttrs('td'), 'colspan', 'rowspan', 'align'],
+    col: [...getDefaultAttrs('col'), 'span'],
+    // SVG elements for Mermaid output
     svg: [
-      ...(((ds.attributes as AttrMap)?.svg ?? []) as string[]),
+      ...getDefaultAttrs('svg'),
       'xmlns',
       'viewBox',
       'width',
       'height',
       'preserveAspectRatio',
-      'className',
-      'style',
+      ...SVG_CORE_ATTRS,
       'aria-label',
       'role'
     ],
-    g: [
-      ...(((ds.attributes as AttrMap)?.g ?? []) as string[]),
-      'id',
-      'transform',
-      'className',
-      'style'
-    ],
-    path: [
-      ...(((ds.attributes as AttrMap)?.path ?? []) as string[]),
-      'd',
-      'transform',
-      'className',
-      'style',
-      'fill',
-      'stroke',
-      'stroke-width',
-      'opacity',
-      'marker-start',
-      'marker-mid',
-      'marker-end'
-    ],
-    rect: [
-      ...(((ds.attributes as AttrMap)?.rect ?? []) as string[]),
-      'x',
-      'y',
-      'width',
-      'height',
-      'rx',
-      'ry',
-      'className',
-      'style',
-      'fill',
-      'stroke',
-      'stroke-width',
-      'opacity'
-    ],
-    circle: [
-      ...(((ds.attributes as AttrMap)?.circle ?? []) as string[]),
-      'cx',
-      'cy',
-      'r',
-      'className',
-      'style',
-      'fill',
-      'stroke',
-      'stroke-width',
-      'opacity'
-    ],
-    ellipse: [
-      ...(((ds.attributes as AttrMap)?.ellipse ?? []) as string[]),
-      'cx',
-      'cy',
-      'rx',
-      'ry',
-      'className',
-      'style',
-      'fill',
-      'stroke',
-      'stroke-width',
-      'opacity'
-    ],
+    g: [...getDefaultAttrs('g'), 'id', 'transform', ...SVG_CORE_ATTRS],
+    path: [...getDefaultAttrs('path'), 'd', 'transform', ...SVG_SHAPE_ATTRS, ...SVG_MARKER_REFS],
+    rect: [...getDefaultAttrs('rect'), 'x', 'y', 'width', 'height', 'rx', 'ry', ...SVG_SHAPE_ATTRS],
+    circle: [...getDefaultAttrs('circle'), 'cx', 'cy', 'r', ...SVG_SHAPE_ATTRS],
+    ellipse: [...getDefaultAttrs('ellipse'), 'cx', 'cy', 'rx', 'ry', ...SVG_SHAPE_ATTRS],
     line: [
-      ...(((ds.attributes as AttrMap)?.line ?? []) as string[]),
+      ...getDefaultAttrs('line'),
       'x1',
       'y1',
       'x2',
       'y2',
-      'className',
-      'style',
-      'stroke',
-      'stroke-width',
-      'opacity',
-      'marker-end',
-      'marker-start'
+      ...SVG_SHAPE_ATTRS,
+      'marker-start',
+      'marker-end'
     ],
-    polyline: [
-      ...(((ds.attributes as AttrMap)?.polyline ?? []) as string[]),
-      'points',
-      'className',
-      'style',
-      'fill',
-      'stroke',
-      'stroke-width',
-      'opacity'
-    ],
-    polygon: [
-      ...(((ds.attributes as AttrMap)?.polygon ?? []) as string[]),
-      'points',
-      'className',
-      'style',
-      'fill',
-      'stroke',
-      'stroke-width',
-      'opacity'
-    ],
+    polyline: [...getDefaultAttrs('polyline'), 'points', ...SVG_SHAPE_ATTRS],
+    polygon: [...getDefaultAttrs('polygon'), 'points', ...SVG_SHAPE_ATTRS],
     text: [
-      ...(((ds.attributes as AttrMap)?.text ?? []) as string[]),
+      ...getDefaultAttrs('text'),
       'x',
       'y',
       'dx',
@@ -338,13 +273,11 @@ const SANITIZE_SCHEMA: SanitizeSchema = {
       'font-family',
       'font-size',
       'font-weight',
-      'className',
-      'style',
-      'fill',
-      'transform'
+      'transform',
+      ...SVG_SHAPE_ATTRS
     ],
     marker: [
-      ...(((ds.attributes as AttrMap)?.marker ?? []) as string[]),
+      ...getDefaultAttrs('marker'),
       'id',
       'viewBox',
       'refX',
@@ -353,21 +286,12 @@ const SANITIZE_SCHEMA: SanitizeSchema = {
       'markerHeight',
       'orient',
       'markerUnits',
-      'className',
-      'style'
+      ...SVG_CORE_ATTRS
     ],
-    defs: [...(((ds.attributes as AttrMap)?.defs ?? []) as string[])],
-    clipPath: [...(((ds.attributes as AttrMap)?.clipPath ?? []) as string[]), 'id'],
-    pattern: [
-      ...(((ds.attributes as AttrMap)?.pattern ?? []) as string[]),
-      'id',
-      'patternUnits',
-      'width',
-      'height',
-      'x',
-      'y'
-    ],
-    style: [...(((ds.attributes as AttrMap)?.style ?? []) as string[]), 'type']
+    defs: getDefaultAttrs('defs'),
+    clipPath: [...getDefaultAttrs('clipPath'), 'id'],
+    pattern: [...getDefaultAttrs('pattern'), 'id', 'patternUnits', 'width', 'height', 'x', 'y'],
+    style: [...getDefaultAttrs('style'), 'type']
   }
 }
 

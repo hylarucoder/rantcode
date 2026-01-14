@@ -11,28 +11,26 @@ interface MermaidAPI {
   render(id: string, chart: string, element?: HTMLElement): Promise<{ svg: string }>
 }
 
+/** 等待下一帧 */
+const nextFrame = (): Promise<void> =>
+  new Promise((resolve) => requestAnimationFrame(() => resolve()))
+
+/** 括号配对表 */
+const BRACKET_PAIRS: Record<string, string> = { '[': ']', '(': ')' }
+
+/**
+ * 在标签括号内将换行替换为 <br/>，避免 Mermaid parser 误判
+ */
 function normalizeMermaid(chart: string): string {
-  // 在标签括号内将换行替换为 <br/>，避免 Mermaid parser 误判
   const stack: string[] = []
   let out = ''
-  for (let i = 0; i < chart.length; i++) {
-    const ch = chart[i]
-    if (ch === '[' || ch === '(') {
+
+  for (const ch of chart) {
+    if (ch in BRACKET_PAIRS) {
       stack.push(ch)
-      out += ch
-      continue
-    }
-    if (ch === ']' && stack[stack.length - 1] === '[') {
+    } else if (stack.length > 0 && ch === BRACKET_PAIRS[stack[stack.length - 1]]) {
       stack.pop()
-      out += ch
-      continue
-    }
-    if (ch === ')' && stack[stack.length - 1] === '(') {
-      stack.pop()
-      out += ch
-      continue
-    }
-    if (ch === '\n' && stack.length > 0) {
+    } else if (ch === '\n' && stack.length > 0) {
       out += '<br/>'
       continue
     }
@@ -48,17 +46,11 @@ function ensureMermaidLightboxRoot(): HTMLDivElement {
     return mermaidLightboxRoot
   }
   const root = document.createElement('div')
+  root.className = 'mermaid-lightbox'
   root.setAttribute('role', 'dialog')
   root.setAttribute('aria-modal', 'true')
-  root.style.position = 'fixed'
-  root.style.inset = '0'
-  root.style.display = 'none'
-  root.style.alignItems = 'center'
-  root.style.justifyContent = 'center'
-  root.style.backgroundColor = 'rgba(15,23,42,0.8)' // 近似 bg-slate-900/80
-  root.style.zIndex = '9999'
   root.addEventListener('click', () => {
-    root.style.display = 'none'
+    root.dataset.open = 'false'
     root.innerHTML = ''
   })
   document.body.appendChild(root)
@@ -72,53 +64,30 @@ function openMermaidLightbox(svg: string): void {
   root.innerHTML = ''
 
   const inner = document.createElement('div')
-  inner.style.width = '90vw'
-  inner.style.maxWidth = '1200px'
-  inner.style.maxHeight = '90vh'
-  inner.style.backgroundColor = 'rgba(15,23,42,1)' // 近似 bg-slate-900
-  inner.style.borderRadius = '0.75rem'
-  inner.style.padding = '1rem'
-  inner.style.boxShadow = '0 20px 45px rgba(0,0,0,0.45)'
-  inner.style.overflow = 'auto'
-  inner.style.position = 'relative'
+  inner.className = 'mermaid-lightbox-inner'
   inner.addEventListener('click', (e) => {
     e.stopPropagation()
   })
 
   const close = document.createElement('button')
   close.type = 'button'
+  close.className = 'mermaid-lightbox-close'
   close.textContent = '×'
   close.setAttribute('aria-label', 'Close')
-  close.style.position = 'absolute'
-  close.style.top = '0.25rem'
-  close.style.right = '0.5rem'
-  close.style.fontSize = '1.25rem'
-  close.style.lineHeight = '1'
-  close.style.background = 'transparent'
-  close.style.border = 'none'
-  close.style.color = '#e5e7eb' // slate-200
-  close.style.cursor = 'pointer'
   close.addEventListener('click', (e) => {
     e.stopPropagation()
-    root.style.display = 'none'
+    root.dataset.open = 'false'
     root.innerHTML = ''
   })
 
   const content = document.createElement('div')
+  content.className = 'mermaid-lightbox-content'
   content.innerHTML = svg
-
-  const svgEl = content.querySelector('svg')
-  if (svgEl instanceof SVGElement) {
-    svgEl.style.width = '100%'
-    svgEl.style.height = 'auto'
-    svgEl.style.maxHeight = '80vh'
-    svgEl.style.display = 'block'
-  }
 
   inner.appendChild(close)
   inner.appendChild(content)
   root.appendChild(inner)
-  root.style.display = 'flex'
+  root.dataset.open = 'true'
 }
 
 function collectMermaidBlocks(root: HTMLElement): HTMLDivElement[] {
@@ -175,7 +144,7 @@ async function waitForElementVisible(el: HTMLElement, timeout = 500): Promise<bo
 
   const start = Date.now()
   while (Date.now() - start < timeout) {
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+    await nextFrame()
     if (isElementVisible(el)) return true
   }
   return false
@@ -184,7 +153,12 @@ async function waitForElementVisible(el: HTMLElement, timeout = 500): Promise<bo
 // 每一帧最多渲染的 Mermaid 图数量，避免一次性阻塞主线程
 const MERMAID_BATCH_SIZE = 4
 
-function renderMermaidError(el: HTMLElement, error: unknown, chartRaw: string, isInit = false): void {
+function renderMermaidError(
+  el: HTMLElement,
+  error: unknown,
+  chartRaw: string,
+  isInit = false
+): void {
   const title = isInit ? 'Mermaid 初始化失败：' : 'Mermaid 解析失败：'
   const message = (error instanceof Error ? error.message : String(error)) || 'Unknown error'
   const stack = error instanceof Error && error.stack ? error.stack : message
@@ -252,7 +226,7 @@ async function renderMermaidWithRetry(
     if (err1 instanceof Error && err1.message === 'Element not visible in DOM') return
 
     console.warn('Mermaid first attempt failed, retrying…', err1)
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+    await nextFrame()
     if (!isElementVisible(el)) return
 
     try {
@@ -265,7 +239,10 @@ async function renderMermaidWithRetry(
   }
 }
 
-function createRenderTasks(mermaid: MermaidAPI, containers: HTMLDivElement[]): (() => Promise<void>)[] {
+function createRenderTasks(
+  mermaid: MermaidAPI,
+  containers: HTMLDivElement[]
+): (() => Promise<void>)[] {
   let sequenceIndex = 0
   return containers.map((el) => {
     const id = `mmd-${Date.now()}-${sequenceIndex++}`
@@ -280,7 +257,7 @@ async function renderBatch(tasks: (() => Promise<void>)[]): Promise<void> {
     const batch = tasks.slice(i, i + MERMAID_BATCH_SIZE)
     await Promise.all(batch.map((fn) => fn()))
     if (i + MERMAID_BATCH_SIZE < tasks.length) {
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+      await nextFrame()
     }
   }
 }

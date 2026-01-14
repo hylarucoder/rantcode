@@ -10,8 +10,7 @@ export type UIProjectState = {
   previewTocOpen: boolean
   activeView: ActivityView
   // 文档预览状态
-  previewHtml: string | null
-  previewRendering: boolean
+  previewContent: string | null
   previewToc: PreviewTocItem[]
   // 时间显示模式
   timeDisplayMode: 'relative' | 'absolute'
@@ -33,8 +32,7 @@ export interface UIStoreState {
   setPreviewTocOpen: (vaultId: string, open: boolean) => void
   setActiveView: (vaultId: string, view: ActivityView) => void
   // 文档预览 actions
-  setPreviewHtml: (vaultId: string, html: string | null) => void
-  setPreviewRendering: (vaultId: string, rendering: boolean) => void
+  setPreviewContent: (vaultId: string, content: string | null) => void
   setPreviewToc: (vaultId: string, toc: PreviewTocItem[]) => void
   // 时间显示模式
   setTimeDisplayMode: (vaultId: string, mode: 'relative' | 'absolute') => void
@@ -55,8 +53,7 @@ export const defaultUIProjectState = (): UIProjectState => ({
   previewTocOpen: false,
   activeView: 'docs',
   // 文档预览状态
-  previewHtml: null,
-  previewRendering: false,
+  previewContent: null,
   previewToc: [],
   // 时间显示模式
   timeDisplayMode: 'relative',
@@ -112,22 +109,13 @@ export const useUIStore = create<UIStoreState>()(
             ws.activeView = view
           }),
         // 文档预览 actions
-        setPreviewHtml: (vaultId, html) => {
-          const current = useUIStore.getState().projects[vaultId]?.previewHtml
-          if (current === html) return
+        setPreviewContent: (vaultId, content) => {
+          const current = useUIStore.getState().projects[vaultId]?.previewContent
+          if (current === content) return
           set((state) => {
             const ws = state.projects[vaultId]
             if (!ws) return
-            ws.previewHtml = html
-          })
-        },
-        setPreviewRendering: (vaultId, rendering) => {
-          const current = useUIStore.getState().projects[vaultId]?.previewRendering
-          if (current === rendering) return
-          set((state) => {
-            const ws = state.projects[vaultId]
-            if (!ws) return
-            ws.previewRendering = rendering
+            ws.previewContent = content
           })
         },
         setPreviewToc: (vaultId, toc) => {
@@ -201,7 +189,7 @@ export const useUIStore = create<UIStoreState>()(
     ),
     {
       name: 'rantnote.workspace.ui',
-      version: 2,
+      version: 3,
       storage: createJSONStorage(() => localStorage),
       // Only persist preference fields, exclude transient/large data
       partialize: (state) => ({
@@ -221,10 +209,10 @@ export const useUIStore = create<UIStoreState>()(
           ])
         )
       }),
-      // Migration from v1 (full state) to v2 (preferences only)
+      // Migration from older versions
       migrate: (persistedState: unknown, version: number) => {
-        if (version === 1) {
-          // v1 stored everything, we need to strip transient fields
+        if (version < 3) {
+          // v1/v2 stored previewHtml/previewRendering, we remove those
           const state = persistedState as { projects: Record<string, UIProjectState> }
           const migratedProjects: Record<string, Partial<UIProjectState>> = {}
           for (const [vaultId, project] of Object.entries(state.projects || {})) {

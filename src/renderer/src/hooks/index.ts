@@ -32,7 +32,6 @@ export { useLanguageSync } from './useLanguageSync'
 export { useSfx } from './useSfx'
 export { useSharedNow } from './useSharedNow'
 export { useCopyToClipboard } from './useCopyToClipboard'
-export { useMarkdownRenderer } from './useMarkdownRenderer'
 export { usePreviewDocument } from './usePreviewDocument'
 export { usePreviewRefManager } from './usePreviewRefManager'
 

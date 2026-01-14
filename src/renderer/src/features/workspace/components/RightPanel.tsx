@@ -18,11 +18,11 @@ export function RightPanel({
   // 从 store 读取预览状态
   const {
     selectedDocPath: docPath,
-    previewHtml,
-    previewRendering,
+    previewContent,
     previewToc,
     previewTocOpen: tocOpen,
-    setPreviewTocOpen: onToggleToc
+    setPreviewTocOpen: onToggleToc,
+    setPreviewToc
   } = useVaultUI(vaultId)
 
   // 使用 ref 管理器获取 ref 和 TOC 点击处理
@@ -46,18 +46,36 @@ export function RightPanel({
     [vaultId, onDocChange]
   )
 
+  // 处理渲染完成后的回调（提取 TOC）
+  const handleRendered = useCallback(
+    (container: HTMLDivElement) => {
+      const headings = Array.from(
+        container.querySelectorAll('h1, h2, h3') as NodeListOf<HTMLHeadingElement>
+      )
+      const items = headings
+        .map((el, index) => ({
+          text: (el.textContent || '').trim(),
+          level: Number(el.tagName.substring(1)) || 2,
+          index
+        }))
+        .filter((item) => item.text.length > 0)
+      setPreviewToc(items)
+    },
+    [setPreviewToc]
+  )
+
   return (
     <>
       <PreviewPanel
         docPath={docPath}
-        html={previewHtml}
-        rendering={previewRendering}
+        markdown={previewContent}
         previewRef={previewRef}
         toc={previewToc}
         tocOpen={tocOpen}
         onToggleToc={onToggleToc}
         onTocClick={onTocClick}
         onNavigate={(path) => void (handlePreviewNavigate ?? onNavigate)(path)}
+        onRendered={handleRendered}
         vaultId={vaultId}
       />
     </>

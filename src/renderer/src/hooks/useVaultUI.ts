@@ -21,8 +21,7 @@ interface DefaultProjectState {
   rightTab: RightPanelTab
   previewTocOpen: boolean
   activeView: ActivityView
-  previewHtml: string | null
-  previewRendering: boolean
+  previewContent: string | null
   previewToc: PreviewTocItem[]
   timeDisplayMode: TimeDisplayMode
   chatPanelTab: ChatPanelTab
@@ -39,8 +38,7 @@ const DEFAULT_PROJECT_STATE: DefaultProjectState = {
   rightTab: 'preview',
   previewTocOpen: false,
   activeView: 'docs',
-  previewHtml: null,
-  previewRendering: false,
+  previewContent: null,
   previewToc: EMPTY_TOC,
   timeDisplayMode: 'relative',
   chatPanelTab: 'sessions',
@@ -73,8 +71,7 @@ export function useVaultUI(vaultIdOverride?: string) {
         rightTab: project.rightTab ?? DEFAULT_PROJECT_STATE.rightTab,
         previewTocOpen: project.previewTocOpen ?? DEFAULT_PROJECT_STATE.previewTocOpen,
         activeView: project.activeView ?? DEFAULT_PROJECT_STATE.activeView,
-        previewHtml: project.previewHtml ?? DEFAULT_PROJECT_STATE.previewHtml,
-        previewRendering: project.previewRendering ?? DEFAULT_PROJECT_STATE.previewRendering,
+        previewContent: project.previewContent ?? DEFAULT_PROJECT_STATE.previewContent,
         previewToc: project.previewToc ?? DEFAULT_PROJECT_STATE.previewToc,
         timeDisplayMode: project.timeDisplayMode ?? DEFAULT_PROJECT_STATE.timeDisplayMode,
         chatPanelTab: project.chatPanelTab ?? DEFAULT_PROJECT_STATE.chatPanelTab,
@@ -97,8 +94,7 @@ export function useVaultUI(vaultIdOverride?: string) {
       setRightTab: s.setRightTab,
       setPreviewTocOpen: s.setPreviewTocOpen,
       setActiveView: s.setActiveView,
-      setPreviewHtml: s.setPreviewHtml,
-      setPreviewRendering: s.setPreviewRendering,
+      setPreviewContent: s.setPreviewContent,
       setPreviewToc: s.setPreviewToc,
       setTimeDisplayMode: s.setTimeDisplayMode,
       setChatPanelTab: s.setChatPanelTab,
@@ -127,8 +123,7 @@ export function useVaultUI(vaultIdOverride?: string) {
       setRightTab: (tab: RightPanelTab) => actions.setRightTab(vaultId, tab),
       setPreviewTocOpen: (open: boolean) => actions.setPreviewTocOpen(vaultId, open),
       setActiveView: (view: ActivityView) => actions.setActiveView(vaultId, view),
-      setPreviewHtml: (html: string | null) => actions.setPreviewHtml(vaultId, html),
-      setPreviewRendering: (rendering: boolean) => actions.setPreviewRendering(vaultId, rendering),
+      setPreviewContent: (content: string | null) => actions.setPreviewContent(vaultId, content),
       setPreviewToc: (toc: PreviewTocItem[]) => actions.setPreviewToc(vaultId, toc),
       setTimeDisplayMode: (mode: TimeDisplayMode) => actions.setTimeDisplayMode(vaultId, mode),
       setChatPanelTab: (tab: ChatPanelTab) => actions.setChatPanelTab(vaultId, tab),

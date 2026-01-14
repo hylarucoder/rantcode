@@ -2,10 +2,10 @@
  * SkillsPanel Component
  *
  * Panel for viewing Claude Code skills from ~/.claude/skills/
- * Refactored to use MasterDetailPanel and useMarkdownRenderer
+ * Refactored to use MasterDetailPanel and MarkdownContent
  */
 
-import { Sparkles, ChevronRight, ChevronDown, Loader2, FileText, Folder } from 'lucide-react'
+import { Sparkles, ChevronRight, ChevronDown, FileText, Folder } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { Card } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -13,7 +13,6 @@ import { cn } from '@/lib/utils'
 import { orpc } from '@/lib/orpcQuery'
 import { MarkdownContent } from '@/components/MarkdownContent'
 import { MasterDetailPanel } from '@/components/layout/MasterDetailPanel'
-import { useMarkdownRenderer } from '@/hooks/useMarkdownRenderer'
 import { useState } from 'react'
 import type { SkillInfo, SkillFile } from '@shared/orpc/schemas'
 
@@ -128,16 +127,6 @@ function SkillPreview({ skill }: { skill: SkillInfo }) {
   const contentToRender = selectedFilePath ? (fileContent ?? '') : skill.content
   const displayFileName = selectedFilePath ?? 'SKILL.md'
 
-  const {
-    html,
-    isLoading: isRendering,
-    processedContent
-  } = useMarkdownRenderer(contentToRender, {
-    stripFrontmatter: true
-  })
-
-  const isLoading = isFileLoading || isRendering
-
   // 切换 skill 时重置选中文件
   const handleSelectFile = (path: string) => {
     // 如果点击 SKILL.md，清除选中（显示默认内容）
@@ -190,19 +179,15 @@ function SkillPreview({ skill }: { skill: SkillInfo }) {
           {/* 文件内容 (下方) */}
           <div>
             <h3 className="text-sm font-medium mb-3">{displayFileName}</h3>
-            {isLoading ? (
+            {isFileLoading ? (
               <div className="flex items-center justify-center py-12">
-                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                <div className="h-6 w-6 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
               </div>
-            ) : html ? (
+            ) : (
               <MarkdownContent
-                html={html}
+                markdown={contentToRender}
                 className="prose prose-sm dark:prose-invert max-w-none [&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
               />
-            ) : (
-              <pre className="whitespace-pre-wrap text-sm text-foreground/90">
-                {processedContent}
-              </pre>
             )}
           </div>
         </div>

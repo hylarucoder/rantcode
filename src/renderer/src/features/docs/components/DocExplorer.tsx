@@ -17,6 +17,7 @@ import {
   type TreeViewElement
 } from '@/components/ui/file-tree'
 import { Card } from '@/components/ui/card'
+import { MarkdownContentWithRef } from '@/components/MarkdownContent'
 import { fetchFile } from '@/features/docs/api/fsApi'
 import { useFsTreeQuery } from '@/features/docs/api/docsHooks'
 import { buildLocalFileUrl, rewriteDocImageSources } from '@/features/docs/utils/docAssets'
@@ -59,13 +60,13 @@ export default function DocExplorer({
 
   const {
     doc,
-    html: renderedHtml,
-    rendering,
+    content,
     toc,
     previewRef,
     onDocChange: setPreviewDoc,
     setDoc: updatePreviewDoc,
-    onTocClick: handlePreviewTocClick
+    onTocClick: handlePreviewTocClick,
+    onContainerRendered
   } = usePreviewDocument()
 
   const initialDocOpenedRef = useRef(false)
@@ -222,6 +223,21 @@ export default function DocExplorer({
     [doc?.path, openPath]
   )
 
+  // 渲染完成后重写图片路径
+  const handleRendered = useCallback(
+    (container: HTMLDivElement) => {
+      if (doc?.path && vaultId) {
+        rewriteDocImageSources(container, {
+          docPath: doc.path,
+          vaultId,
+          base: docBaseRef.current
+        })
+      }
+      onContainerRendered(container)
+    },
+    [doc?.path, vaultId, onContainerRendered]
+  )
+
   useEffect(() => {
     if (!vaultId) return
     if (docsTree.isSuccess && docsTree.data) {
@@ -276,11 +292,10 @@ export default function DocExplorer({
     console.log('[DOCPANEL] 文档变更:', {
       path: sig.path,
       hasContent: !!sig.content,
-      contentLength: sig.content?.length || 0,
-      rendering
+      contentLength: sig.content?.length || 0
     })
     onDocChange?.(doc)
-  }, [doc, onDocChange, rendering])
+  }, [doc, onDocChange])
 
   useEffect(() => {
     if (!doc?.path || typeof liveDocEntry?.content !== 'string') {
@@ -296,25 +311,6 @@ export default function DocExplorer({
       { notifyPath: false }
     )
   }, [doc?.path, liveDocEntry?.content, updatePreviewDoc])
-
-  // [DOCPANEL-LOG] 渲染完成追踪
-  useEffect(() => {
-    if (!rendering && renderedHtml && doc?.path) {
-      console.log('[DOCPANEL] 预览渲染完成:', {
-        path: doc.path,
-        htmlLength: renderedHtml.length,
-        tocCount: toc.length
-      })
-
-      if (previewRef.current && vaultId) {
-        rewriteDocImageSources(previewRef.current, {
-          docPath: doc.path,
-          vaultId,
-          base: docBaseRef.current
-        })
-      }
-    }
-  }, [rendering, renderedHtml, doc?.path, toc.length, vaultId, previewRef.current])
 
   const decoratedRoot = useMemo(() => root, [root])
 
@@ -460,29 +456,15 @@ export default function DocExplorer({
       )
     }
 
-    if (rendering) {
+    if (content) {
       return (
-        <div className="absolute inset-0 flex items-center justify-center bg-background/80 text-xs text-muted-foreground">
-          Rendering preview...
-        </div>
-      )
-    }
-
-    if (renderedHtml) {
-      return (
-        <div
-          className="markdown-body [&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
+        <MarkdownContentWithRef
           ref={previewRef}
-          role="presentation"
-          tabIndex={0}
-          dangerouslySetInnerHTML={{ __html: renderedHtml }}
-          onClick={handlePreviewLinkClick}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
-              event.preventDefault()
-              event.currentTarget.click()
-            }
-          }}
+          markdown={content}
+          onLinkClick={handlePreviewLinkClick}
+          onRendered={handleRendered}
+          renderKey={doc.path}
+          className="[&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
         />
       )
     }

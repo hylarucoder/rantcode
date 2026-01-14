@@ -5,9 +5,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { fetchFile } from '@/features/docs/api/fsApi'
-import { renderMarkdownToHtml, stripFrontmatter } from '@/lib/markdown'
 import { MarkdownContent } from '@/components/MarkdownContent'
-import { useThemeMode } from '@/hooks/useThemeMode'
 import type { FsBase } from '@shared/constants'
 import { DEFAULT_FS_BASE } from '@shared/constants'
 import { rewriteDocImageSources } from '@/features/docs/utils/docAssets'
@@ -57,7 +55,7 @@ export function DocDrawer({
   side = 'left',
   inset
 }: DocDrawerProps) {
-  const [htmlContent, setHtmlContent] = useState<string>('')
+  const [markdownContent, setMarkdownContent] = useState<string>('')
   const [loading, setLoading] = useState(false)
   const [currentPath, setCurrentPath] = useState<string>('')
   const [currentTitle, setCurrentTitle] = useState<string>('')
@@ -65,10 +63,25 @@ export function DocDrawer({
   const [toc, setToc] = useState<TocItem[]>([])
   const [tocOpen, setTocOpen] = useState(false)
   const contentRef = useRef<HTMLDivElement>(null)
-  const themeMode = useThemeMode()
-  const handleAfterRender = useCallback(
+
+  // 渲染完成后处理：图片重写 + TOC 提取
+  const handleRendered = useCallback(
     (container: HTMLDivElement) => {
+      // 重写图片路径
       rewriteDocImageSources(container, { docPath: currentPath, vaultId, base })
+
+      // 提取 TOC
+      const headings = Array.from(
+        container.querySelectorAll('h1, h2, h3') as NodeListOf<HTMLHeadingElement>
+      )
+      const tocEntries: TocItem[] = headings
+        .map((el, index) => ({
+          text: (el.textContent || '').trim(),
+          level: Number(el.tagName.substring(1)) || 2,
+          index
+        }))
+        .filter((tocEntry) => tocEntry.text.length > 0)
+      setToc(tocEntries)
     },
     [currentPath, vaultId, base]
   )
@@ -77,22 +90,6 @@ export function DocDrawer({
   const extractTitle = (path: string): string => {
     return path.split('/').pop()?.replace(/\.md$/, '').replace(/-/g, ' ') || path
   }
-
-  // 提取 TOC
-  const extractToc = useCallback(() => {
-    if (!contentRef.current) return
-    const headings = Array.from(
-      contentRef.current.querySelectorAll('h1, h2, h3') as NodeListOf<HTMLHeadingElement>
-    )
-    const tocEntries: TocItem[] = headings
-      .map((el, index) => ({
-        text: (el.textContent || '').trim(),
-        level: Number(el.tagName.substring(1)) || 2,
-        index
-      }))
-      .filter((tocEntry) => tocEntry.text.length > 0)
-    setToc(tocEntries)
-  }, [])
 
   // 加载文档内容的函数
   const loadDocument = useCallback(
@@ -116,24 +113,16 @@ export function DocDrawer({
           path: docPath,
           vaultId
         })
-
-        // 渲染 Markdown（去除 frontmatter）
-        const html = await renderMarkdownToHtml(stripFrontmatter(fileContent), themeMode)
-        setHtmlContent(html)
-
-        // 延迟提取 TOC，等待 DOM 更新
-        requestAnimationFrame(() => {
-          extractToc()
-        })
+        setMarkdownContent(fileContent)
       } catch (err: unknown) {
         console.error('Failed to load document:', err)
-        setHtmlContent('<p class="text-muted-foreground">加载文档失败</p>')
+        setMarkdownContent('加载文档失败')
         setToc([])
       } finally {
         setLoading(false)
       }
     },
-    [base, vaultId, themeMode, currentPath, currentTitle, extractToc]
+    [base, vaultId, currentPath, currentTitle]
   )
 
   // 返回上一个文档
@@ -209,7 +198,7 @@ export function DocDrawer({
   // 加载初始文档内容
   useEffect(() => {
     if (!isOpen || !filePath) {
-      setHtmlContent('')
+      setMarkdownContent('')
       setCurrentPath('')
       setCurrentTitle('')
       setHistory([])
@@ -310,15 +299,15 @@ export function DocDrawer({
                     <div className="flex items-center justify-center py-12">
                       <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                     </div>
-                  ) : (
+                  ) : markdownContent ? (
                     <MarkdownContent
-                      html={htmlContent}
+                      markdown={markdownContent}
                       onLinkClick={handleContentClick}
-                      onAfterRender={handleAfterRender}
+                      onRendered={handleRendered}
                       renderKey={currentPath}
                       className="prose prose-sm dark:prose-invert max-w-none [&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
                     />
-                  )}
+                  ) : null}
                 </div>
               </ScrollArea>
 
