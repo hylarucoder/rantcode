@@ -2,9 +2,10 @@ import { execFile } from 'node:child_process'
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
 import { promisify } from 'node:util'
-import { resolveVaultRoot } from './vaults'
+import { getActiveVaultRoot } from './vaults'
 import { paraConfigService } from './paraConfig'
 import { loggerService } from './logger'
+import { getErrorMessage } from '@shared/utils/errorLike'
 
 const execFileAsync = promisify(execFile)
 
@@ -34,19 +35,12 @@ export class YouTubeService {
       throw new Error('Invalid YouTube URL')
     }
 
-    // Get active vault from context
-    const { vaultContextManager } = await import('./vaultContext')
-    const vaultId = vaultContextManager.getActiveVault()
-    if (!vaultId) {
-      throw new Error('No active vault. Please select a vault first.')
-    }
-
-    // Get PARA config for resource directory
-    const paraConfig = await paraConfigService.getConfig(vaultId)
+    // Get PARA config for resource directory (uses active vault automatically)
+    const paraConfig = await paraConfigService.getConfig()
     const resourceDir = paraConfig.resource
 
     // Resolve output directory - use vault root and put in {resource}/youtube
-    const vaultRoot = await resolveVaultRoot(vaultId)
+    const vaultRoot = await getActiveVaultRoot()
     const outputDir = path.join(vaultRoot, resourceDir, 'youtube', videoId)
 
     // Create directory if it doesn't exist
@@ -132,7 +126,7 @@ export class YouTubeService {
         webpageUrl: readString(data.webpage_url)
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err)
+      const msg = getErrorMessage(err)
       this.log.error('Failed to fetch metadata', { url, error: msg })
       throw new Error(`Failed to fetch metadata: ${msg}`)
     }
@@ -178,7 +172,7 @@ export class YouTubeService {
         }
       )
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err)
+      const msg = getErrorMessage(err)
       this.log.error('yt-dlp failed', { url, error: msg })
       throw new Error(`yt-dlp download failed: ${msg}`)
     }

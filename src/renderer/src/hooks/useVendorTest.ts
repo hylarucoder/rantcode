@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { useRunVendorPromptMutation } from '@/features/settings/api/providersHooks'
 import type { VendorConfig } from '@/features/settings/lib/vendorConfig'
 import { getPrompt } from '@shared/prompts'
+import { getErrorMessage } from '@shared/utils/errorLike'
 
 interface UseVendorTestOptions {
   config: VendorConfig
@@ -65,7 +66,7 @@ export function useVendorTest({
         toast.error(res.error || '连接测试失败')
       }
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : '连接测试失败'
+      const errorMessage = getErrorMessage(err) || '连接测试失败'
       toast.error(errorMessage)
       setTestError(errorMessage)
     } finally {

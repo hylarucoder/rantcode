@@ -9,6 +9,8 @@ import { MarkdownContent } from '@/components/MarkdownContent'
 import type { FsBase } from '@shared/constants'
 import { DEFAULT_FS_BASE } from '@shared/constants'
 import { rewriteDocImageSources } from '@/features/docs/utils/docAssets'
+import { getFileBaseName } from '@shared/utils/path'
+import { useActiveVaultId } from '@/hooks'
 
 interface TocItem {
   text: string
@@ -25,8 +27,6 @@ export interface DocDrawerProps {
   filePath?: string | null
   /** 初始标题（可选，默认从路径提取） */
   title?: string
-  /** 项目 ID */
-  vaultId: string
   /** 文件基础目录，默认 '.rantnote' */
   base?: FsBase
   /** 抽屉宽度，默认 720px */
@@ -49,12 +49,12 @@ export function DocDrawer({
   onClose,
   filePath,
   title,
-  vaultId,
   base = DEFAULT_FS_BASE,
   width = 720,
   side = 'left',
   inset
 }: DocDrawerProps) {
+  const vaultId = useActiveVaultId()
   const [markdownContent, setMarkdownContent] = useState<string>('')
   const [loading, setLoading] = useState(false)
   const [currentPath, setCurrentPath] = useState<string>('')
@@ -88,7 +88,7 @@ export function DocDrawer({
 
   // 从路径提取标题
   const extractTitle = (path: string): string => {
-    return path.split('/').pop()?.replace(/\.md$/, '').replace(/-/g, ' ') || path
+    return getFileBaseName(path).replace(/-/g, ' ') || path
   }
 
   // 加载文档内容的函数
@@ -110,8 +110,7 @@ export function DocDrawer({
       try {
         const { content: fileContent } = await fetchFile({
           base,
-          path: docPath,
-          vaultId
+          path: docPath
         })
         setMarkdownContent(fileContent)
       } catch (err: unknown) {
@@ -122,7 +121,7 @@ export function DocDrawer({
         setLoading(false)
       }
     },
-    [base, vaultId, currentPath, currentTitle]
+    [base, currentPath, currentTitle]
   )
 
   // 返回上一个文档

@@ -3,22 +3,32 @@ import { z } from 'zod'
 
 import { okResponseSchema } from '@shared/orpc/schemas'
 
-import { withInputErrorHandler, withVaultContext } from '../context'
+import { withInputErrorHandler } from '../context'
+import { vaultContextManager } from '../../services/vaultContext'
+import {
+  listSessionTasks,
+  getSessionTask,
+  createTask,
+  submitTask,
+  cancelTask,
+  archiveTask,
+  deleteSessionTask
+} from '../../services/sessionTasks'
+import { updateSessionTurn } from '../../db/repositories/sessionTasksRepo'
 
 export const sessionTasksRouter = os.router({
   list: os
     .input(
       z.object({
-        vaultId: z.string().optional(),
         includeArchived: z.boolean().optional(),
         status: z.string().optional()
       })
     )
     .output(z.array(z.any()))
     .handler(
-      withVaultContext('sessionTasks.list', async (input) => {
-        const { listSessionTasks } = await import('../../services/sessionTasks')
-        return listSessionTasks(input.vaultId, {
+      withInputErrorHandler('sessionTasks.list', async (input) => {
+        const vaultId = vaultContextManager.getActiveVaultOrThrow()
+        return listSessionTasks(vaultId, {
           includeArchived: input.includeArchived,
           status: input.status as
             | 'draft'
@@ -43,7 +53,6 @@ export const sessionTasksRouter = os.router({
     .output(z.any().nullable())
     .handler(
       withInputErrorHandler('sessionTasks.get', async (input) => {
-        const { getSessionTask } = await import('../../services/sessionTasks')
         return getSessionTask(input.sessionTaskId, {
           includeRuns: input.includeRuns,
           includeTurns: input.includeTurns
@@ -56,7 +65,6 @@ export const sessionTasksRouter = os.router({
         title: z.string(),
         source: z.enum(['manual', 'playbook', 'skill', 'command', 'automation']),
         sourceRef: z.string().optional(),
-        vaultId: z.string().optional(),
         workingDir: z.string().optional(),
         defaultAgentId: z.string().optional(),
         defaultRunnerId: z.string().optional(),
@@ -65,13 +73,13 @@ export const sessionTasksRouter = os.router({
     )
     .output(z.any())
     .handler(
-      withVaultContext('sessionTasks.create', async (input) => {
-        const { createTask } = await import('../../services/sessionTasks')
+      withInputErrorHandler('sessionTasks.create', async (input) => {
+        const vaultId = vaultContextManager.getActiveVaultOrThrow()
         return createTask({
           title: input.title,
           source: input.source,
           sourceRef: input.sourceRef,
-          vaultId: input.vaultId,
+          vaultId,
           workingDir: input.workingDir,
           defaultAgentId: input.defaultAgentId,
           defaultRunnerId: input.defaultRunnerId,
@@ -100,7 +108,6 @@ export const sessionTasksRouter = os.router({
     .output(z.any())
     .handler(
       withInputErrorHandler('sessionTasks.submit', async (input) => {
-        const { submitTask } = await import('../../services/sessionTasks')
         return submitTask({
           sessionTaskId: input.sessionTaskId,
           input: input.input,
@@ -113,7 +120,6 @@ export const sessionTasksRouter = os.router({
     .output(okResponseSchema)
     .handler(
       withInputErrorHandler('sessionTasks.cancel', async (input) => {
-        const { cancelTask } = await import('../../services/sessionTasks')
         await cancelTask(input.sessionTaskId)
         return { ok: true }
       })
@@ -123,7 +129,6 @@ export const sessionTasksRouter = os.router({
     .output(okResponseSchema)
     .handler(
       withInputErrorHandler('sessionTasks.archive', async (input) => {
-        const { archiveTask } = await import('../../services/sessionTasks')
         await archiveTask(input.sessionTaskId)
         return { ok: true }
       })
@@ -133,7 +138,6 @@ export const sessionTasksRouter = os.router({
     .output(okResponseSchema)
     .handler(
       withInputErrorHandler('sessionTasks.delete', async (input) => {
-        const { deleteSessionTask } = await import('../../services/sessionTasks')
         await deleteSessionTask(input.sessionTaskId)
         return { ok: true }
       })
@@ -152,7 +156,6 @@ export const sessionTasksRouter = os.router({
     .output(okResponseSchema)
     .handler(
       withInputErrorHandler('sessionTasks.updateTurnOutput', async (input) => {
-        const { updateSessionTurn } = await import('../../db/repositories/sessionTasksRepo')
         await updateSessionTurn(input.sessionTurnId, { output: input.output })
         return { ok: true }
       })

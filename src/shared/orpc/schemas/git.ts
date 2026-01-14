@@ -13,12 +13,9 @@ export const gitStatusSchema = z.object({
   files: z.array(gitFileStatusSchema)
 })
 
-export const gitStatusInputSchema = z.object({
-  vaultId: z.string().optional()
-})
+export const gitStatusInputSchema = z.object({})
 
 export const gitDiffInputSchema = z.object({
-  vaultId: z.string().optional(),
   path: z.string().optional(),
   staged: z.boolean().optional()
 })

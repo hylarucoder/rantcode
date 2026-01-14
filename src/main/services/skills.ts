@@ -17,6 +17,9 @@ export class SkillsService {
    */
   async readFile(skillId: string, filePath: string): Promise<string> {
     // 安全检查：防止路径遍历
+    if (skillId.includes('..') || skillId.includes('/') || skillId.includes('\\')) {
+      throw new Error('Invalid skill ID')
+    }
     if (filePath.includes('..') || filePath.startsWith('/')) {
       throw new Error('Invalid file path')
     }

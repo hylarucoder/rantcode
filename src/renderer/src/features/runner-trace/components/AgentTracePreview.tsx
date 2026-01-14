@@ -5,6 +5,7 @@ import type { TraceSession } from '@shared/types/trace'
 import { useAutoScrollBottom } from '@/hooks/useAutoScroll'
 import { FS_BASE_KEYS } from '@shared/constants'
 import { orpc } from '@/lib/orpcQuery'
+import { getErrorMessage } from '@shared/utils/errorLike'
 
 import { TraceEventItem } from './TraceEventItem'
 
@@ -36,7 +37,7 @@ export default function AgentTracePreview() {
         })
         setSessions(parsed)
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err)
+        const msg = getErrorMessage(err)
         setError(msg || 'Failed to load conversation.log')
         setSessions([])
       } finally {

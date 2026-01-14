@@ -26,27 +26,23 @@ export const fsFileSchema = z.object({
 
 export const fsTreeInputSchema = z.object({
   base: baseKeySchema.optional(),
-  depth: z.number().int().optional(),
-  vaultId: z.string().optional()
+  depth: z.number().int().optional()
 })
 
 export const fsReadInputSchema = z.object({
   base: baseKeySchema.optional(),
-  path: z.string().min(1),
-  vaultId: z.string().optional()
+  path: z.string().min(1)
 })
 
 export const fsWriteInputSchema = z.object({
   base: baseKeySchema.optional(),
   path: z.string().min(1),
-  content: z.string(),
-  vaultId: z.string().optional()
+  content: z.string()
 })
 
 export const fsRemoveInputSchema = z.object({
   base: baseKeySchema.optional(),
-  path: z.string().min(1),
-  vaultId: z.string().optional()
+  path: z.string().min(1)
 })
 
 /** 文件系统文件 */
@@ -82,10 +78,6 @@ export function safeParseFsTreeNodeArray(data: unknown): FsTreeNode[] | null {
  */
 export function isFsTreeNode(node: unknown): node is FsTreeNode {
   return (
-    typeof node === 'object' &&
-    node !== null &&
-    'path' in node &&
-    'name' in node &&
-    'dir' in node
+    typeof node === 'object' && node !== null && 'path' in node && 'name' in node && 'dir' in node
   )
 }

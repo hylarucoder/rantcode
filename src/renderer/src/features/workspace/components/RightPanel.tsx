@@ -5,16 +5,18 @@ import type { DocMeta } from '@/types'
 import PreviewPanel from '@/features/workspace/components/PreviewPanel'
 import { useVaultUI } from '@/hooks/useVaultUI'
 import { usePreviewRefManager } from '@/hooks/usePreviewRefManager'
+import { getFileName } from '@shared/utils/path'
+import { useActiveVaultId } from '@/hooks/useActiveVault'
 
 export function RightPanel({
-  vaultId,
   onDocChange,
   onNavigate
 }: {
-  vaultId: string
   onDocChange: (doc: DocMeta | null) => void
   onNavigate?: (path: string) => void
 }) {
+  const vaultId = useActiveVaultId()
+
   // 从 store 读取预览状态
   const {
     selectedDocPath: docPath,
@@ -32,18 +34,18 @@ export function RightPanel({
   const handlePreviewNavigate = useCallback(
     async (path: string) => {
       try {
-        const file = await fetchFile({ base: FS_BASE_KEYS.RANTNOTE, path, vaultId })
+        const file = await fetchFile({ base: FS_BASE_KEYS.RANTNOTE, path })
         const doc: DocMeta = {
           path: file.path,
           content: file.content,
-          title: file.path.split('/').pop()
+          title: getFileName(file.path)
         }
         onDocChange(doc)
       } catch (err) {
         console.error('Failed to navigate to document:', err)
       }
     },
-    [vaultId, onDocChange]
+    [onDocChange]
   )
 
   // 处理渲染完成后的回调（提取 TOC）

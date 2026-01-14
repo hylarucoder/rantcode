@@ -10,6 +10,7 @@ import { migrate } from 'drizzle-orm/libsql/migrator'
 import * as schema from './schema'
 import { loggerService } from '../services/logger'
 import { getConfigRoot, getDbPath as getDbPathFromPaths } from '../services/paths'
+import { getErrorMessage } from '@shared/utils/errorLike'
 
 let db: LibSQLDatabase<typeof schema> | null = null
 let client: Client | null = null
@@ -122,7 +123,7 @@ async function runMigrations(): Promise<void> {
     log.info('migrations-completed')
   } catch (err) {
     log.error('migrations-failed', {
-      message: err instanceof Error ? err.message : String(err),
+      message: getErrorMessage(err),
       stack: err instanceof Error ? err.stack : undefined
     })
     throw err

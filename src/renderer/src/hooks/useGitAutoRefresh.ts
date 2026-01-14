@@ -39,7 +39,7 @@ export function useGitAutoRefresh(vaultId: string, enabled = true) {
     pendingRef.current = false
 
     // 使 git status 查询失效，触发重新获取
-    const statusQuery = orpc.git.status.queryOptions({ input: { vaultId } })
+    const statusQuery = orpc.git.status.queryOptions({ input: {} })
     void queryClient.invalidateQueries({ queryKey: statusQuery.queryKey })
   }, [vaultId, queryClient])
 

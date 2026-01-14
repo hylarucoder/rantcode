@@ -14,7 +14,6 @@ import { FS_BASE_KEYS } from '@shared/constants'
 import { useParaTreeQuery } from './useParaTreeQuery'
 
 async function fetchRecentCollections(
-  vaultId: string,
   tree: FsTreeNode,
   resourcePath: string,
   limit: number
@@ -31,8 +30,7 @@ async function fetchRecentCollections(
     try {
       const { content } = await fetchFile({
         base: FS_BASE_KEYS.VAULT_ROOT,
-        path: file.path,
-        vaultId
+        path: file.path
       })
 
       const fm = parseFrontmatter(content)
@@ -66,7 +64,7 @@ export function useRecentCollections(vaultIdOverride?: string, limit = 5) {
 
   const query = useQuery({
     queryKey: ['recentCollections', vaultId, resourcePath, limit],
-    queryFn: () => fetchRecentCollections(vaultId!, tree!, resourcePath!, limit),
+    queryFn: () => fetchRecentCollections(tree!, resourcePath!, limit),
     enabled: !!vaultId && !!tree && !!resourcePath,
     staleTime: 30_000
   })

@@ -36,7 +36,6 @@ interface UseProjectsResult {
 }
 
 async function fetchProjects(
-  vaultId: string,
   tree: FsTreeNode,
   projectPath: string,
   filter?: (project: ActiveProject) => boolean,
@@ -62,7 +61,7 @@ async function fetchProjects(
     )
     const metaFile = projectMetaFile || legacyIndexFile
 
-    const project = await parseProjectFromFolder(folder, metaFile, vaultId)
+    const project = await parseProjectFromFolder(folder, metaFile)
     if (!filter || filter(project)) {
       allProjects.push(project)
     }
@@ -81,8 +80,7 @@ async function fetchProjects(
 
 async function parseProjectFromFolder(
   folder: FsTreeNode,
-  metaFile: FsTreeNode | undefined,
-  vaultId: string
+  metaFile: FsTreeNode | undefined
 ): Promise<ActiveProject> {
   try {
     let fm: Record<string, unknown> = {}
@@ -90,8 +88,7 @@ async function parseProjectFromFolder(
     if (metaFile) {
       const { content } = await fetchFile({
         base: FS_BASE_KEYS.VAULT_ROOT,
-        path: metaFile.path,
-        vaultId
+        path: metaFile.path
       })
       fm = parseFrontmatter(content)
     }
@@ -165,7 +162,7 @@ export function useProjects(options: UseProjectsOptions = {}): UseProjectsResult
 
   const query = useQuery({
     queryKey: ['projects', vaultId, projectPath, limit],
-    queryFn: () => fetchProjects(vaultId!, tree!, projectPath!, filter, limit),
+    queryFn: () => fetchProjects(tree!, projectPath!, filter, limit),
     enabled: !!vaultId && !!tree && !!projectPath,
     staleTime: 30_000
   })

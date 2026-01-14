@@ -108,7 +108,7 @@ export function getFrontmatterString(fm: Record<string, unknown>, key: string): 
 /**
  * 转义 YAML 字符串中的特殊字符
  */
-function escapeYamlString(str: string): string {
+export function escapeYamlString(str: string): string {
   return str
     .replace(/\\/g, '\\\\')
     .replace(/"/g, '\\"')

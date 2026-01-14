@@ -4,7 +4,6 @@ import type { WebContents } from 'electron'
 import { IPC_ORPC_ERROR } from '@shared/constants/ipc'
 
 import { loggerService } from '../services/logger'
-import { vaultContextManager } from '../services/vaultContext'
 
 export const orpcLog = loggerService.child('orpc')
 
@@ -79,28 +78,6 @@ export function withInputErrorHandler<I, T>(
       return await fn(input)
     } catch (err: unknown) {
       broadcastError(label, err, input)
-      throw err
-    }
-  }
-}
-
-/** Wrap vault-aware handler with automatic active vaultId injection */
-export function withVaultContext<I extends { vaultId?: string }, T>(
-  label: string,
-  fn: (input: I & { vaultId: string }) => Promise<T>
-): (ctx: { input: I }) => Promise<T> {
-  return async function ({ input }): Promise<T> {
-    // If vaultId not provided, get from active vault context
-    let vaultId = input.vaultId
-    if (!vaultId) {
-      vaultId = vaultContextManager.getActiveVaultOrThrow()
-    }
-    const enrichedInput = { ...input, vaultId } as I & { vaultId: string }
-
-    try {
-      return await fn(enrichedInput)
-    } catch (err: unknown) {
-      broadcastError(label, err, enrichedInput)
       throw err
     }
   }

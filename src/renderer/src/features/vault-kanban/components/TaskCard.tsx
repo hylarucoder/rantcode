@@ -18,6 +18,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { type Task, type TaskStatus } from '@shared/schemas/task'
+import { getFileName } from '@shared/utils/path'
 import { TASK_COLUMNS, PRIORITY_CONFIG, canTransitionTaskStatus } from './constants'
 import { useKanbanContext } from './KanbanContext'
 
@@ -157,7 +158,7 @@ export function SortableTaskCard({
 
               {/* 文件名 */}
               <span className="text-[10px] text-muted-foreground truncate max-w-[120px]">
-                {task.filePath.split('/').pop()}
+                {getFileName(task.filePath)}
               </span>
             </div>
           </div>

@@ -8,7 +8,7 @@ import {
 } from '@shared/orpc/schemas'
 
 import { GitService } from '../../services/git'
-import { withVaultContext } from '../context'
+import { withInputErrorHandler, withErrorHandler } from '../context'
 
 const gitSvc = new GitService()
 
@@ -16,9 +16,9 @@ export const gitRouter = os.router({
   status: os
     .input(gitStatusInputSchema)
     .output(gitStatusSchema)
-    .handler(withVaultContext('git.status', (input) => gitSvc.status(input))),
+    .handler(withErrorHandler('git.status', () => gitSvc.status())),
   diff: os
     .input(gitDiffInputSchema)
     .output(gitDiffSchema)
-    .handler(withVaultContext('git.diff', (input) => gitSvc.diff(input)))
+    .handler(withInputErrorHandler('git.diff', (input) => gitSvc.diff(input)))
 })

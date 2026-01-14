@@ -18,7 +18,6 @@ import type { CreatorStats } from '@/features/vault-dashboard/types/para'
 import { useParaTreeQuery } from './useParaTreeQuery'
 
 async function fetchCreatorStats(
-  vaultId: string,
   tree: FsTreeNode,
   paraStructure: ReturnType<typeof getParaStructure>
 ): Promise<CreatorStats> {
@@ -39,8 +38,7 @@ async function fetchCreatorStats(
       try {
         const { content } = await fetchFile({
           base: FS_BASE_KEYS.VAULT_ROOT,
-          path: file.path,
-          vaultId
+          path: file.path
         })
         if (checkFn(content)) {
           count++
@@ -94,7 +92,7 @@ export function useCreatorStats(vaultIdOverride?: string) {
 
   const query = useQuery({
     queryKey: ['creatorStats', vaultId],
-    queryFn: () => fetchCreatorStats(vaultId!, tree!, paraStructure!),
+    queryFn: () => fetchCreatorStats(tree!, paraStructure!),
     enabled: !!vaultId && !!tree && !!paraStructure,
     staleTime: 30_000
   })

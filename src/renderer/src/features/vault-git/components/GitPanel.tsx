@@ -54,7 +54,11 @@ export function GitPanel(_props: GitPanelProps) {
   const [isRefreshing, setIsRefreshing] = useState(false)
 
   // 全局聊天 store
-  const { setInitialPrompt, setSelectedProjectId, open: openQuickAssistant } = useQuickAssistantStore()
+  const {
+    setInitialPrompt,
+    setSelectedProjectId,
+    open: openQuickAssistant
+  } = useQuickAssistantStore()
 
   // 事件驱动的自动刷新（Runner 完成 + docs 变化时触发，带防抖）
   useGitAutoRefresh(vaultId)
@@ -64,14 +68,13 @@ export function GitPanel(_props: GitPanelProps) {
     isLoading: statusLoading,
     refetch: refetchStatus
   } = useQuery({
-    ...orpc.git.status.queryOptions({ input: { vaultId } }),
+    ...orpc.git.status.queryOptions({ input: {} }),
     refetchOnWindowFocus: true
   })
 
   const { data: diff, isLoading: diffLoading } = useQuery({
     ...orpc.git.diff.queryOptions({
       input: {
-        vaultId,
         path: selectedFile ?? undefined
       }
     }),

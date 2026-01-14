@@ -225,6 +225,24 @@ export function getActiveVault(): string | null {
   return vaultContextManager.getActiveVault()
 }
 
+/**
+ * 获取当前活跃 vault 的根目录
+ * 自动从 vaultContextManager 获取 vaultId
+ */
+export async function getActiveVaultRoot(): Promise<string> {
+  const vaultId = vaultContextManager.getActiveVaultOrThrow()
+  return resolveVaultRoot(vaultId)
+}
+
+/**
+ * 获取当前活跃 vault 的 base 目录
+ * 自动从 vaultContextManager 获取 vaultId
+ */
+export async function getActiveBaseDir(baseKey?: FsBase): Promise<string> {
+  const vaultId = vaultContextManager.getActiveVaultOrThrow()
+  return resolveBaseDir(baseKey, vaultId)
+}
+
 export class VaultService {
   async list(): Promise<VaultInfo[]> {
     return vaultStore.read()

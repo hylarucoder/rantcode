@@ -5,8 +5,7 @@ import { z } from 'zod'
  */
 export const traceReadInputSchema = z.object({
   path: z.string(),
-  base: z.string().optional(),
-  vaultId: z.string().optional()
+  base: z.string().optional()
 })
 
 export type TraceReadInput = z.infer<typeof traceReadInputSchema>

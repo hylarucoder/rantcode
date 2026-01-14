@@ -4,19 +4,19 @@ import { z } from 'zod'
 import { getErrorMessage } from '@shared/utils/errorLike'
 
 import { addDocsSubscriber, removeDocsSubscriber } from '../../services/docsWatcher'
-import { getActiveWebContents, withVaultContext } from '../context'
+import { getActiveWebContents, withErrorHandler } from '../context'
 
 export const docsRouter = os.router({
   subscribe: os
-    .input(z.object({ vaultId: z.string().optional() }))
+    .input(z.object({}))
     .output(z.object({ ok: z.boolean(), error: z.string().optional() }))
     .handler(
-      withVaultContext('docs.subscribe', async (input) => {
+      withErrorHandler('docs.subscribe', async () => {
         try {
           // Attach to the renderer that owns the MessagePort connection (focused window)
           const wc = getActiveWebContents()
           if (!wc) return { ok: false, error: 'No active window' }
-          await addDocsSubscriber(input.vaultId!, wc)
+          await addDocsSubscriber(wc)
           return { ok: true }
         } catch (err: unknown) {
           const msg = getErrorMessage(err) || 'subscribe failed'
@@ -25,13 +25,13 @@ export const docsRouter = os.router({
       })
     ),
   unsubscribe: os
-    .input(z.object({ vaultId: z.string().optional() }))
+    .input(z.object({}))
     .output(z.void())
     .handler(
-      withVaultContext('docs.unsubscribe', async (input) => {
+      withErrorHandler('docs.unsubscribe', async () => {
         try {
           const wc = getActiveWebContents()
-          if (wc) removeDocsSubscriber(input.vaultId!, wc.id)
+          if (wc) removeDocsSubscriber(wc.id)
         } catch {
           // ignore
         }

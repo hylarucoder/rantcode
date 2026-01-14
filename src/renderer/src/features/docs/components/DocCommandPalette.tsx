@@ -16,6 +16,7 @@ import { FILE_TREE_DEPTH } from '@/features/docs/constants'
 import type { DocMeta, FsTreeNode } from '@/types'
 import type { FsBase } from '@shared/constants'
 import { FS_BASE_KEYS } from '@shared/constants'
+import { getFileName } from '@shared/utils/path'
 
 interface FileEntry {
   path: string
@@ -86,11 +87,11 @@ export default function DocCommandPalette({ onDocChange }: Props) {
   const handleSelect = async (path: string, base: FsBase) => {
     if (!vaultId) return
     try {
-      const file = await fetchFile({ base, path, vaultId })
+      const file = await fetchFile({ base, path })
       const doc: DocMeta = {
         path: file.path,
         content: file.content,
-        title: file.path.split('/').pop()
+        title: getFileName(file.path)
       }
       onDocChange(doc)
       setOpen(false)

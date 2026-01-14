@@ -18,6 +18,7 @@ import { ActivityBar } from '@/features/workspace/components/ActivityBar'
 import { ProjectSettingsPanel } from '@/features/workspace/components/ProjectSettingsPanel'
 import { DocExplorer } from '@/features/docs'
 import DocCommandPalette from '@/features/docs/components/DocCommandPalette'
+import { getFileName } from '@shared/utils/path'
 import { fetchFile } from '@/features/docs/api/fsApi'
 import type { DocMeta } from '@/types'
 import { useQuickAssistantStore } from '@/features/quick-assistant'
@@ -46,12 +47,12 @@ export function WorkspaceLayout({ onDocChange }: { onDocChange: (doc: DocMeta | 
       const path = pendingDocPathRef.current
       pendingDocPathRef.current = null
       // 调用 fetchFile 打开文档
-      fetchFile({ base: FS_BASE_KEYS.VAULT_ROOT, path, vaultId })
+      fetchFile({ base: FS_BASE_KEYS.VAULT_ROOT, path })
         .then((file) => {
           const doc: DocMeta = {
             path: file.path,
             content: file.content,
-            title: file.path.split('/').pop()
+            title: getFileName(file.path)
           }
           onDocChange(doc)
           setSelectedDocPath(path)
@@ -91,18 +92,18 @@ export function WorkspaceLayout({ onDocChange }: { onDocChange: (doc: DocMeta | 
   const handlePreviewNavigate = useCallback(
     async (path: string) => {
       try {
-        const file = await fetchFile({ base: FS_BASE_KEYS.RANTNOTE, path, vaultId })
+        const file = await fetchFile({ base: FS_BASE_KEYS.RANTNOTE, path })
         const doc: DocMeta = {
           path: file.path,
           content: file.content,
-          title: file.path.split('/').pop()
+          title: getFileName(file.path)
         }
         onDocChange(doc)
       } catch (err) {
         console.error('Failed to navigate to document:', err)
       }
     },
-    [vaultId, onDocChange]
+    [onDocChange]
   )
 
   // 全屏视图配置表
@@ -170,7 +171,6 @@ export function WorkspaceLayout({ onDocChange }: { onDocChange: (doc: DocMeta | 
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <Card className="relative flex min-h-0 flex-1 flex-col gap-3 rounded-none border-0 px-3 pb-0 pt-3 shadow-none">
               <RightPanel
-                vaultId={vaultId}
                 onDocChange={onDocChange}
                 onNavigate={(path) => void handlePreviewNavigate(path)}
               />

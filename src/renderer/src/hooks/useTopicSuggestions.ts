@@ -14,12 +14,12 @@ import { collectMarkdownFiles, findNodeByPath } from '@/features/workspace/utils
 import { useQuickAssistantStore } from '@/features/quick-assistant'
 import { FS_BASE_KEYS } from '@shared/constants'
 import { useActiveVaultIdOptional } from '@/hooks/useActiveVault'
+import { getErrorMessage } from '@shared/utils/errorLike'
 
 /**
  * Collect recent content from PARA directories for AI analysis
  */
 async function collectContentForAnalysis(
-  vaultId: string,
   tree: FsTreeNode,
   paraStructure: ReturnType<typeof getParaStructure>
 ): Promise<{ inbox: string[]; resource: string[] }> {
@@ -39,8 +39,7 @@ async function collectContentForAnalysis(
       try {
         const { content } = await fetchFile({
           base: FS_BASE_KEYS.VAULT_ROOT,
-          path: file.path,
-          vaultId
+          path: file.path
         })
         // Extract title and brief content (first 200 chars)
         const fm = parseFrontmatter(content)
@@ -118,7 +117,7 @@ export function useTopicSuggestions(vaultIdOverride?: string) {
       const paraStructure = getParaStructure(tree)
 
       // Collect content from PARA directories
-      const { inbox, resource } = await collectContentForAnalysis(vaultId, tree, paraStructure)
+      const { inbox, resource } = await collectContentForAnalysis(tree, paraStructure)
 
       if (inbox.length === 0 && resource.length === 0) {
         setSuggestions([])
@@ -164,7 +163,7 @@ ${resource.map((item, i) => `${i + 1}. ${item}`).join('\n')}
       // For now, we'll set empty suggestions and let the user interact with the chat
       setSuggestions([])
     } catch (err) {
-      setError(err instanceof Error ? err.message : '生成选题失败')
+      setError(getErrorMessage(err) || '生成选题失败')
     } finally {
       setLoading(false)
     }

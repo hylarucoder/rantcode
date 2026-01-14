@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 import { orpc } from '@/lib/orpcQuery'
 import { MarkdownContent } from '@/components/MarkdownContent'
 import { MasterDetailPanel } from '@/components/layout/MasterDetailPanel'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import type { SkillInfo, SkillFile } from '@shared/orpc/schemas'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -40,7 +40,15 @@ function FileTreeItem({ file, depth = 0, selectedPath, onSelectFile }: FileTreeI
         <div
           className="flex items-center gap-1 px-2 py-1.5 rounded hover:bg-accent/50 text-sm cursor-pointer select-none"
           style={{ paddingLeft }}
+          role="button"
+          tabIndex={0}
           onClick={() => setExpanded(!expanded)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              setExpanded(!expanded)
+            }
+          }}
         >
           {expanded ? (
             <ChevronDown className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
@@ -115,6 +123,11 @@ function SkillCard({ skill, isSelected }: { skill: SkillInfo; isSelected: boolea
 function SkillPreview({ skill }: { skill: SkillInfo }) {
   // 选中的文件路径，null 表示显示 SKILL.md
   const [selectedFilePath, setSelectedFilePath] = useState<string | null>(null)
+
+  // 切换 skill 时重置选中文件
+  useEffect(() => {
+    setSelectedFilePath(null)
+  }, [skill.id])
 
   // 加载选中的文件内容
   const { data: fileContent, isLoading: isFileLoading } = useQuery({

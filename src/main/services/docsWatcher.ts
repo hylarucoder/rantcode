@@ -18,6 +18,7 @@ import { getErrorMessage } from '@shared/utils/errorLike'
 
 import { loggerService } from './logger'
 import { resolveBaseDir } from './vaults'
+import { vaultContextManager } from './vaultContext'
 import { notify } from '../bridges/notify'
 
 const log = loggerService.child('docs-watcher')
@@ -316,7 +317,8 @@ async function doStopWatcher(key: VaultKey): Promise<void> {
   })
 }
 
-export async function addDocsSubscriber(vaultId: string, contents: WebContents): Promise<void> {
+export async function addDocsSubscriber(contents: WebContents): Promise<void> {
+  const vaultId = vaultContextManager.getActiveVaultOrThrow()
   const key = toVaultKey(vaultId)
   const entry = await ensureWatcher(key, vaultId)
   const currentCount = entry.subscribers.get(contents.id) ?? 0
@@ -340,7 +342,10 @@ function removeSubscriberFromEntry(entry: WatchEntry, key: VaultKey, contentsId:
   }
 }
 
-export function removeDocsSubscriber(vaultId: string, contentsId: number): void {
+export function removeDocsSubscriber(contentsId: number): void {
+  const vaultId = vaultContextManager.getActiveVault()
+  if (!vaultId) return
+
   const key = toVaultKey(vaultId)
   const entry = watchers.get(key)
   if (!entry) return

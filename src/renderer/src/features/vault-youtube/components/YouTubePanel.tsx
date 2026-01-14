@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { useYouTubeDownloadMutation, useYouTubeFetchInfoMutation } from '../api/youtubeHooks'
+import { getErrorMessage } from '@shared/utils/errorLike'
 
 interface VideoInfo {
   videoId: string
@@ -94,7 +95,7 @@ export function YouTubePanel() {
       setUrl('')
       setVideoInfo(null)
     } catch (err) {
-      const msg = err instanceof Error ? err.message : '下载失败'
+      const msg = getErrorMessage(err) || '下载失败'
       if (msg.includes('yt-dlp') || msg.includes('command not found')) {
         toast.error('未找到 yt-dlp，请运行: pip install yt-dlp')
       } else {

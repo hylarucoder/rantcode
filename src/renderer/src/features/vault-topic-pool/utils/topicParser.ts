@@ -5,7 +5,8 @@
  */
 
 import type { Thumbnail, Topic, TopicSource, TopicStatus } from '@/features/workspace/types'
-import { parseFrontmatter } from '@/features/workspace/utils/frontmatterParser'
+import { parseFrontmatter, escapeYamlString } from '@/features/workspace/utils/frontmatterParser'
+import { nowISO } from '@shared/utils/date'
 
 /**
  * 解析选题 MDX 文件
@@ -29,8 +30,8 @@ export function parseTopicMDX(id: string, content: string): Topic | null {
       vaultId: fm.vaultId ? String(fm.vaultId) : undefined,
       thumbnailIds: Array.isArray(fm.thumbnailIds) ? fm.thumbnailIds : undefined,
       tags: Array.isArray(fm.tags) ? fm.tags : undefined,
-      createdAt: String(fm.createdAt || new Date().toISOString()),
-      updatedAt: String(fm.updatedAt || new Date().toISOString())
+      createdAt: String(fm.createdAt || nowISO()),
+      updatedAt: String(fm.updatedAt || nowISO())
     }
   } catch (error) {
     console.error('[parseTopicMDX] Failed to parse:', error)
@@ -39,22 +40,10 @@ export function parseTopicMDX(id: string, content: string): Topic | null {
 }
 
 /**
- * 转义 YAML 字符串中的特殊字符
- */
-function escapeYamlString(str: string): string {
-  return str
-    .replace(/\\/g, '\\\\')
-    .replace(/"/g, '\\"')
-    .replace(/\n/g, '\\n')
-    .replace(/\r/g, '\\r')
-    .replace(/\t/g, '\\t')
-}
-
-/**
  * 生成选题 MDX 文件内容
  */
 export function generateTopicMDX(topic: Partial<Topic> & { title: string }): string {
-  const now = new Date().toISOString()
+  const now = nowISO()
   const lines: string[] = []
 
   lines.push(`title: "${escapeYamlString(topic.title)}"`)
@@ -103,8 +92,8 @@ export function parseThumbnailMDX(id: string, content: string): Thumbnail | null
       width: typeof fm.width === 'number' ? fm.width : undefined,
       height: typeof fm.height === 'number' ? fm.height : undefined,
       topicId: String(fm.topicId || ''),
-      createdAt: String(fm.createdAt || new Date().toISOString()),
-      updatedAt: String(fm.updatedAt || new Date().toISOString())
+      createdAt: String(fm.createdAt || nowISO()),
+      updatedAt: String(fm.updatedAt || nowISO())
     }
   } catch (error) {
     console.error('[parseThumbnailMDX] Failed to parse:', error)
@@ -118,7 +107,7 @@ export function parseThumbnailMDX(id: string, content: string): Thumbnail | null
 export function generateThumbnailMDX(
   thumbnail: Partial<Thumbnail> & { imagePath: string; topicId: string }
 ): string {
-  const now = new Date().toISOString()
+  const now = nowISO()
   const lines: string[] = []
 
   lines.push(`imagePath: "${escapeYamlString(thumbnail.imagePath)}"`)

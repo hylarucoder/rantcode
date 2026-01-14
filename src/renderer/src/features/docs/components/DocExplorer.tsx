@@ -30,6 +30,7 @@ import { DEFAULT_FS_BASE, FS_BASE_KEYS } from '@shared/constants'
 import { FILE_TREE_DEPTH } from '../constants'
 import { useDocsStore } from '@renderer/store'
 import { useDocContent, useDocsTreeAutoRefetch, useDocsWatcher } from '@/hooks'
+import { getFileName } from '@shared/utils/path'
 
 const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.ico', '.bmp'])
 
@@ -73,9 +74,6 @@ export default function DocExplorer({
   const treeBaseRef = useRef<FsBase>(DEFAULT_FS_BASE)
   const docBaseRef = useRef<FsBase>(DEFAULT_FS_BASE)
 
-  // [DOCPANEL-LOG] 项目 ID 获取
-  console.log('[DOCPANEL] vaultId:', vaultId)
-
   useDocsWatcher(vaultId)
   const setInitialDocContent = useDocsStore((state) => state.setInitialContent)
   const liveDocEntry = useDocContent(vaultId, doc?.path)
@@ -116,20 +114,9 @@ export default function DocExplorer({
   // 基于 docs watcher 自动触发文件树失效/刷新
   useDocsTreeAutoRefetch(vaultId, FILE_TREE_DEPTH)
 
-  // [DOCPANEL-LOG] 文件树查询状态变化
-  console.log('[DOCPANEL] 文件树查询状态:', {
-    status: docsTree.status,
-    isSuccess: docsTree.isSuccess,
-    isError: docsTree.isError,
-    isLoading: docsTree.isLoading,
-    hasData: !!docsTree.data,
-    error: docsTree.error
-  })
-
   const openPath = useCallback(
     async (p: string, base?: FsBase) => {
       if (!vaultId) return
-      console.log('[DOCPANEL] 打开文件:', { path: p, base, vaultId })
       setSelectedPath(p)
       const effectiveBase = base ?? treeBaseRef.current
       docBaseRef.current = effectiveBase
@@ -137,11 +124,10 @@ export default function DocExplorer({
       // For images, use local-file protocol URL directly
       if (isImagePath(p)) {
         const imageUrl = buildLocalFileUrl(vaultId, effectiveBase, p)
-        console.log('[DOCPANEL] 图片文件，使用协议 URL:', imageUrl)
         const d: DocMeta = {
           path: p,
           content: imageUrl,
-          title: p.split('/').pop(),
+          title: getFileName(p),
           mimeType: 'image/*'
         }
         setPreviewDoc(d)
@@ -149,16 +135,11 @@ export default function DocExplorer({
       }
 
       try {
-        const file = await fetchFile({ base: effectiveBase, path: p, vaultId })
-        console.log('[DOCPANEL] 文件加载成功:', {
-          path: file.path,
-          contentLength: file.content?.length,
-          hasContent: !!file.content
-        })
+        const file = await fetchFile({ base: effectiveBase, path: p })
         const d: DocMeta = {
           path: file.path,
           content: file.content,
-          title: file.path.split('/').pop()
+          title: getFileName(file.path)
         }
         setPreviewDoc(d)
         setInitialDocContent(vaultId, d.path, d.content ?? '')
@@ -244,20 +225,11 @@ export default function DocExplorer({
       const node = docsTree.data as FsTreeNode
       treeBaseRef.current = FS_BASE_KEYS.VAULT_ROOT
       setRoot(node)
-      console.log('[DOCPANEL] 文件树加载成功, 设置根节点:', {
-        name: node.name,
-        path: node.path,
-        dir: node.dir,
-        childrenCount: node.children?.length || 0
-      })
       if (!initialDocOpenedRef.current) {
         const firstPath = findFirstFilePath(node)
-        console.log('[DOCPANEL] 查找首个文件:', { firstPath })
         if (firstPath) {
           initialDocOpenedRef.current = true
           void openPath(firstPath, FS_BASE_KEYS.VAULT_ROOT)
-        } else {
-          console.warn('[DOCPANEL] 未找到任何文件!')
         }
       }
       return
@@ -265,7 +237,6 @@ export default function DocExplorer({
     // 发生错误时，仅提示一次，不再回退
     if (docsTree.isError) {
       const msg = docsTree.error instanceof Error ? docsTree.error.message : 'Failed to load files'
-      console.error('[DOCPANEL] 文件树加载失败:', msg)
       toast.error(msg)
     }
   }, [
@@ -289,11 +260,6 @@ export default function DocExplorer({
     const sameContent = prev?.content === sig.content
     if (samePath && sameContent) return
     lastNotifiedRef.current = sig
-    console.log('[DOCPANEL] 文档变更:', {
-      path: sig.path,
-      hasContent: !!sig.content,
-      contentLength: sig.content?.length || 0
-    })
     onDocChange?.(doc)
   }, [doc, onDocChange])
 

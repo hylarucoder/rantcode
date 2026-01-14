@@ -18,6 +18,7 @@ import {
   generateThumbnailMDX
 } from '@/features/vault-topic-pool/utils/topicParser'
 import type { Thumbnail, ThumbnailStatus } from '@/features/workspace/types'
+import { formatDateCompact } from '@shared/utils/date'
 import { isFsTreeNode, type FsTreeNode } from '@shared/orpc/schemas'
 
 // Query key factory
@@ -133,8 +134,7 @@ export function useUploadThumbnailMutation(vaultId: string | null) {
       if (!vaultId) throw new Error('No vault selected')
 
       const imagesPath = 'thumbnail/images'
-      const now = new Date()
-      const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '') // YYYYMMDD
+      const dateStr = formatDateCompact()
       const ext = file.name.split('.').pop() || 'png'
       const baseName = file.name.slice(0, -ext.length - 1)
       const fileName = `${dateStr}-${baseName}.${ext}`

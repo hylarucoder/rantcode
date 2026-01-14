@@ -126,9 +126,9 @@ export const contract = oc.router({
   },
   docs: {
     subscribe: oc
-      .input(z.object({ vaultId: z.string().optional() }))
+      .input(z.object({}))
       .output(z.object({ ok: z.boolean(), error: z.string().optional() })),
-    unsubscribe: oc.input(z.object({ vaultId: z.string().optional() })).output(z.void())
+    unsubscribe: oc.input(z.object({})).output(z.void())
   },
   git: {
     status: oc.input(gitStatusInputSchema).output(gitStatusSchema),
@@ -139,7 +139,6 @@ export const contract = oc.router({
     list: oc
       .input(
         z.object({
-          vaultId: z.string().optional(),
           includeArchived: z.boolean().optional(),
           status: z.string().optional()
         })
@@ -160,7 +159,6 @@ export const contract = oc.router({
           title: z.string(),
           source: z.enum(['manual', 'playbook', 'skill', 'command', 'automation']),
           sourceRef: z.string().optional(),
-          vaultId: z.string().optional(),
           workingDir: z.string().optional(),
           defaultAgentId: z.string().optional(),
           defaultRunnerId: z.string().optional(),

@@ -7,7 +7,8 @@
 
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
-import { resolveBaseDir, resolveVaultRoot } from './vaults'
+import { getActiveBaseDir, getActiveVaultRoot } from './vaults'
+import { vaultContextManager } from './vaultContext'
 import { loggerService } from './logger'
 import { FS_BASE_KEYS } from '@shared/constants'
 import {
@@ -64,11 +65,12 @@ export class ParaConfigService {
   /**
    * Detect PARA directories in a vault
    */
-  async detect(vaultId: string): Promise<{
+  async detect(): Promise<{
     detected: Partial<ParaConfig>
     directories: string[]
   }> {
-    const vaultRoot = await resolveVaultRoot(vaultId)
+    const vaultId = vaultContextManager.getActiveVaultOrThrow()
+    const vaultRoot = await getActiveVaultRoot()
     const entries = await fs.readdir(vaultRoot, { withFileTypes: true })
     const directories = entries.filter((e) => e.isDirectory()).map((e) => e.name)
 
@@ -90,13 +92,15 @@ export class ParaConfigService {
    * Get PARA configuration for a vault
    * Returns detected config merged with saved config
    */
-  async getConfig(vaultId: string): Promise<ParaConfig> {
+  async getConfig(): Promise<ParaConfig> {
+    const vaultId = vaultContextManager.getActiveVaultOrThrow()
+
     // Check cache first
     if (this.cache.has(vaultId)) {
       return this.cache.get(vaultId)!
     }
 
-    const baseDir = await resolveBaseDir(FS_BASE_KEYS.RANTNOTE, vaultId)
+    const baseDir = await getActiveBaseDir(FS_BASE_KEYS.RANTNOTE)
     const configPath = path.join(baseDir, CONFIG_FILE)
 
     let savedConfig: Partial<ParaConfig> = {}
@@ -110,7 +114,7 @@ export class ParaConfigService {
     }
 
     // Detect directories if no saved config
-    const { detected } = await this.detect(vaultId)
+    const { detected } = await this.detect()
 
     // Merge: saved > detected > defaults
     const config: ParaConfig = {
@@ -131,11 +135,12 @@ export class ParaConfigService {
   /**
    * Update PARA configuration for a vault
    */
-  async updateConfig(vaultId: string, updates: Partial<ParaConfig>): Promise<ParaConfig> {
-    const current = await this.getConfig(vaultId)
+  async updateConfig(updates: Partial<ParaConfig>): Promise<ParaConfig> {
+    const vaultId = vaultContextManager.getActiveVaultOrThrow()
+    const current = await this.getConfig()
     const updated = { ...current, ...updates }
 
-    const baseDir = await resolveBaseDir(FS_BASE_KEYS.RANTNOTE, vaultId)
+    const baseDir = await getActiveBaseDir(FS_BASE_KEYS.RANTNOTE)
     const configPath = path.join(baseDir, CONFIG_FILE)
 
     await fs.writeFile(configPath, JSON.stringify(updated, null, 2), 'utf8')
@@ -151,8 +156,8 @@ export class ParaConfigService {
   /**
    * Get a specific PARA directory path
    */
-  async getPath(vaultId: string, type: ParaType): Promise<string> {
-    const config = await this.getConfig(vaultId)
+  async getPath(type: ParaType): Promise<string> {
+    const config = await this.getConfig()
     return config[type]
   }
 
