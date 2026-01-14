@@ -23,6 +23,7 @@ import {
   isTaskPriority
 } from '@/features/vault-kanban/utils/kanbanHelpers'
 import { useProjectTasks, type ProjectTaskFile, type ProjectFolder } from './useProjectTasks'
+import { useProjects } from './useProjects'
 
 export interface UseKanbanTasksOptions {
   vaultId: string | undefined
@@ -97,6 +98,21 @@ export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTas
     enabled: !!vaultId
   })
 
+  // 获取项目元数据 (从 project.md)
+  const { data: projects, refresh: refreshProjects } = useProjects({
+    vaultIdOverride: vaultId
+  })
+
+  // 创建项目路径到名称的映射 (使用 project.md 中的 name，否则用目录名)
+  const projectNameMap = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const project of projects) {
+      // project.id 是项目目录路径，project.title 是从 project.md 读取的名称
+      map.set(project.id, project.title)
+    }
+    return map
+  }, [projects])
+
   // 稳定的文件列表 key (用于 effect 依赖)
   const taskFilesKey = vaultId
     ? taskFiles
@@ -150,6 +166,8 @@ export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTas
 
             const rawFm = parseFrontmatter(content)
             const fm = safeParseTaskFrontmatter(rawFm)
+            // 优先使用 project.md 中的项目名称，否则用目录名
+            const projectName = projectNameMap.get(file.projectPath) || file.projectName
             const task: Task = {
               id: file.path,
               title: fm?.title || titleFromFilename(file.name),
@@ -158,7 +176,7 @@ export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTas
               owner: typeof fm?.owner === 'string' ? fm.owner : undefined,
               filePath: file.path,
               projectPath: file.projectPath,
-              projectName: file.projectName
+              projectName
             }
             return task
           })
@@ -199,7 +217,7 @@ export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTas
         }
       }
     },
-    [vaultId, applyLoadedTasks, setKanbanLoading, t]
+    [vaultId, applyLoadedTasks, setKanbanLoading, t, projectNameMap]
   )
 
   // 刷新看板
@@ -210,13 +228,14 @@ export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTas
       queryKey: taskTreeQueryKey
     })
 
-    // Also refetch project tasks
+    // Also refetch project tasks and project metadata
     refetchProjectTasks()
+    refreshProjects()
 
     setTimeout(() => {
       void loadTasks({ showSpinner: true })
     }, 100)
-  }, [vaultId, queryClient, taskTreeQueryKey, refetchProjectTasks, loadTasks])
+  }, [vaultId, queryClient, taskTreeQueryKey, refetchProjectTasks, refreshProjects, loadTasks])
 
   // 首次/文件列表变化时加载任务列表
   useEffect(() => {

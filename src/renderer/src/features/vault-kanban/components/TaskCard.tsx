@@ -3,7 +3,6 @@
  * 重构版本：与 TopicCard 保持一致的UI风格
  */
 
-
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 
@@ -34,7 +33,7 @@ export interface TaskCardProps {
 }
 
 // 稳定的空函数引用，避免每次渲染创建新引用导致 memo 失效
-const NOOP = () => { }
+const NOOP = () => {}
 
 export function SortableTaskCard({
   task,
@@ -83,7 +82,6 @@ export function SortableTaskCard({
     )
   }
 
-
   return (
     // 使用普通 div 承载 @dnd-kit 的 setNodeRef，避免与 Radix compose-refs 系统冲突
     // 否则会在 React StrictMode 下触发 setRef 无限循环
@@ -125,7 +123,7 @@ export function SortableTaskCard({
               className={cn(
                 'text-sm font-medium leading-snug text-left w-full block line-clamp-2',
                 !isOverlay &&
-                'hover:text-primary hover:underline underline-offset-2 cursor-pointer transition-colors'
+                  'hover:text-primary hover:underline underline-offset-2 cursor-pointer transition-colors'
               )}
             >
               {task.title}
@@ -133,6 +131,13 @@ export function SortableTaskCard({
 
             {/* 元信息 */}
             <div className="mt-2 flex flex-wrap items-center gap-2">
+              {/* 项目名称 */}
+              {task.projectName && (
+                <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-secondary-foreground">
+                  {task.projectName}
+                </span>
+              )}
+
               {/* 优先级 */}
               {task.priority && PRIORITY_CONFIG[task.priority] && (
                 <span
@@ -147,9 +152,7 @@ export function SortableTaskCard({
 
               {/* 负责人 */}
               {task.owner && (
-                <span className="text-[10px] text-muted-foreground">
-                  {task.owner}
-                </span>
+                <span className="text-[10px] text-muted-foreground">{task.owner}</span>
               )}
 
               {/* 文件名 */}
@@ -231,8 +234,8 @@ export function TaskCardOverlay({ task, t }: { task: Task; t?: (key: string) => 
     <SortableTaskCard
       task={task}
       isOverlay
-      onOpenFile={() => { }}
-      onStatusChange={() => { }}
+      onOpenFile={() => {}}
+      onStatusChange={() => {}}
       onDelete={undefined}
       t={t}
     />

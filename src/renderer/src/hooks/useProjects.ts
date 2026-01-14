@@ -2,20 +2,23 @@
  * Shared hook for fetching PARA projects
  *
  * Uses TanStack Query for automatic caching and refetching.
+ * Reads project metadata from project.md (preferred) or index.md/readme.md (fallback).
  */
 
 import { useQuery } from '@tanstack/react-query'
 import { fetchFile } from '@/features/docs/api/fsApi'
 import type { FsTreeNode } from '@/types'
 import type { ActiveProject } from '@/features/vault-dashboard/types/para'
-import { parseStatus, parsePriority } from '@/features/vault-dashboard/utils/paraScanner'
+import { parseStatus } from '@/features/vault-dashboard/utils/paraScanner'
 import { parseFrontmatter, titleFromFilename } from '@/features/workspace/utils/frontmatterParser'
 import { findNodeByPath } from '@/features/workspace/utils/fileTreeUtils'
 import { FS_BASE_KEYS } from '@shared/constants'
 import { useParaTreeQuery } from './useParaTreeQuery'
+import { PROJECT_META_FILE, safeParseProjectFrontmatter } from '@shared/schemas/project'
 
-const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 } as const
-const INDEX_FILE_NAMES = ['index.md', 'readme.md']
+const PRIORITY_ORDER = { P0: 0, P1: 1, P2: 2 } as const
+/** Fallback index files if project.md doesn't exist */
+const LEGACY_INDEX_FILES = ['index.md', 'readme.md']
 
 interface UseProjectsOptions {
   /** Limit the number of results (undefined = no limit) */
@@ -50,11 +53,16 @@ async function fetchProjects(
   for (const folder of projectFolders) {
     if (!folder) continue
 
-    const indexFile = folder.children?.find((child) =>
-      INDEX_FILE_NAMES.includes(child?.name?.toLowerCase() ?? '')
+    // Priority: project.md > index.md > readme.md
+    const projectMetaFile = folder.children?.find(
+      (child) => child?.name?.toLowerCase() === PROJECT_META_FILE
     )
+    const legacyIndexFile = folder.children?.find((child) =>
+      LEGACY_INDEX_FILES.includes(child?.name?.toLowerCase() ?? '')
+    )
+    const metaFile = projectMetaFile || legacyIndexFile
 
-    const project = await parseProjectFromFolder(folder, indexFile, vaultId)
+    const project = await parseProjectFromFolder(folder, metaFile, vaultId)
     if (!filter || filter(project)) {
       allProjects.push(project)
     }
@@ -73,40 +81,74 @@ async function fetchProjects(
 
 async function parseProjectFromFolder(
   folder: FsTreeNode,
-  indexFile: FsTreeNode | undefined,
+  metaFile: FsTreeNode | undefined,
   vaultId: string
 ): Promise<ActiveProject> {
   try {
     let fm: Record<string, unknown> = {}
 
-    if (indexFile) {
+    if (metaFile) {
       const { content } = await fetchFile({
         base: FS_BASE_KEYS.VAULT_ROOT,
-        path: indexFile.path,
+        path: metaFile.path,
         vaultId
       })
       fm = parseFrontmatter(content)
     }
 
-    const status = parseStatus(fm.status) as ActiveProject['status']
-    const priority = parsePriority(fm.priority)
+    // Try to parse with new schema first, fall back to legacy parsing
+    const projectFm = safeParseProjectFrontmatter(fm)
+
+    // Map new schema fields to ActiveProject
+    // New schema uses: status (active/paused/completed/archived), priority (P0/P1/P2)
+    // ActiveProject uses: status (planning/in-progress/review/done), priority (high/medium/low)
+    const mapStatus = (s?: string): ActiveProject['status'] => {
+      if (!s) return 'in-progress'
+      const statusMap: Record<string, ActiveProject['status']> = {
+        active: 'in-progress',
+        paused: 'planning',
+        completed: 'done',
+        archived: 'done',
+        // Legacy status values
+        planning: 'planning',
+        'in-progress': 'in-progress',
+        review: 'review',
+        done: 'done'
+      }
+      return statusMap[s] ?? 'in-progress'
+    }
+
+    const mapPriority = (p?: string): ActiveProject['priority'] => {
+      if (p === 'P0' || p === 'P1' || p === 'P2') return p
+      return 'P1'
+    }
+
+    const status = projectFm
+      ? mapStatus(projectFm.status)
+      : (parseStatus(fm.status) as ActiveProject['status']) || 'in-progress'
+
+    const priority = projectFm
+      ? mapPriority(projectFm.priority)
+      : mapPriority(fm.priority as string | undefined)
+
+    const title = projectFm?.name || (fm.title as string) || titleFromFilename(folder.name || '')
 
     return {
       id: folder.path,
-      title: (fm.title as string) || titleFromFilename(folder.name || ''),
-      status: status || 'in-progress',
+      title,
+      status,
       priority,
       progress: typeof fm.progress === 'number' ? fm.progress : 0,
       filePath: folder.path,
       updatedAt: fm.updated as string | undefined
     }
   } catch {
-    // Fallback for folders without readable index files
+    // Fallback for folders without readable meta files
     return {
       id: folder.path,
       title: titleFromFilename(folder.name || ''),
       status: 'in-progress',
-      priority: 'medium',
+      priority: 'P1',
       progress: 0,
       filePath: folder.path,
       updatedAt: undefined
@@ -131,6 +173,6 @@ export function useProjects(options: UseProjectsOptions = {}): UseProjectsResult
   return {
     data: query.data ?? [],
     loading: query.isLoading,
-    refresh: query.refetch
+    refresh: () => void query.refetch()
   }
 }

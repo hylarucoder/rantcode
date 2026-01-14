@@ -37,7 +37,7 @@ export interface ActiveProject {
   id: string
   title: string
   status: 'planning' | 'in-progress' | 'review' | 'done'
-  priority: 'high' | 'medium' | 'low'
+  priority: 'P0' | 'P1' | 'P2'
   progress: number // 0-100
   filePath: string
   updatedAt?: string
