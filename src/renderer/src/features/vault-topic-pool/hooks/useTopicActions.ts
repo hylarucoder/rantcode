@@ -69,11 +69,11 @@ export function useTopicActions({
     if (!vaultId) return
 
     try {
-      // 生成唯一 ID
-      const timestamp = Date.now()
+      // 生成唯一 ID: YYYYMMDD-slug.mdx
+      const now = new Date()
+      const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '') // YYYYMMDD
       const slug = data.title.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5]+/g, '-')
-      const topicId = `${areaPath}/topic/${timestamp}-${slug}.mdx`
-      const now = new Date().toISOString()
+      const topicId = `${areaPath}/topic/${dateStr}-${slug}.mdx`
 
       // 创建临时选题对象用于乐观更新
       const tempTopic: Topic = {
@@ -83,8 +83,8 @@ export function useTopicActions({
         description: data.description || undefined,
         sourceType: data.sourceType,
         tags: data.tags.length > 0 ? data.tags : undefined,
-        createdAt: now,
-        updatedAt: now
+        createdAt: now.toISOString(),
+        updatedAt: now.toISOString()
       }
 
       // 生成 MDX 内容

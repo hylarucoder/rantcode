@@ -133,9 +133,11 @@ export function useUploadThumbnailMutation(vaultId: string | null) {
       if (!vaultId) throw new Error('No vault selected')
 
       const imagesPath = 'thumbnail/images'
-      const timestamp = Date.now()
+      const now = new Date()
+      const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '') // YYYYMMDD
       const ext = file.name.split('.').pop() || 'png'
-      const fileName = `${timestamp}-${file.name.slice(0, -ext.length - 1)}.${ext}`
+      const baseName = file.name.slice(0, -ext.length - 1)
+      const fileName = `${dateStr}-${baseName}.${ext}`
       const imagePath = `${imagesPath}/${fileName}`
 
       // Read file as ArrayBuffer
@@ -150,7 +152,7 @@ export function useUploadThumbnailMutation(vaultId: string | null) {
       })
 
       // Create thumbnail metadata file
-      const thumbnailPath = `thumbnail/${timestamp}-${fileName}.mdx`
+      const thumbnailPath = `thumbnail/${dateStr}-${baseName}.mdx`
       const metadata = generateThumbnailMDX({
         imagePath: `.rantnote/${imagePath}`,
         topicId: topicId || '',
@@ -167,7 +169,7 @@ export function useUploadThumbnailMutation(vaultId: string | null) {
     },
     onSuccess: () => {
       // Invalidate thumbnails query to refetch
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: thumbnailKeys.all(vaultId ?? '')
       })
     },
@@ -211,7 +213,7 @@ export function useUpdateThumbnailMutation(vaultId: string | null) {
       return { ...thumbnail, ...updates }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: thumbnailKeys.all(vaultId ?? '')
       })
     },
@@ -244,7 +246,7 @@ export function useDeleteThumbnailMutation(vaultId: string | null) {
       return thumbnail
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: thumbnailKeys.all(vaultId ?? '')
       })
     },
