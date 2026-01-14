@@ -5,6 +5,7 @@ import { docsRouter } from './routers/docs'
 import { agentsRouter, commandsRouter, mcpRouter, skillsRouter } from './routers/extensions'
 import { fsRouter } from './routers/fs'
 import { gitRouter } from './routers/git'
+import { paraRouter } from './routers/para'
 import { providersRouter, vendorsRouter } from './routers/providers'
 import { runnersRouter } from './routers/runners'
 import { sessionTasksRouter } from './routers/sessionTasks'
@@ -27,6 +28,7 @@ export const router = os.router({
   app: appRouter,
   docs: docsRouter,
   git: gitRouter,
+  para: paraRouter,
   sessionTasks: sessionTasksRouter,
   updater: updaterRouter,
   youtube: youtubeRouter,

@@ -124,7 +124,7 @@ export function useTopicPoolDnd({
       // 持久化到文件
       try {
         const { content } = await fetchFile({
-          base: FS_BASE_KEYS.RANTNOTE,
+          base: FS_BASE_KEYS.VAULT_ROOT,
           path: activeTopic.id
         })
 
@@ -142,7 +142,7 @@ export function useTopicPoolDnd({
         const newContent = generateTopicMDX(updatedTopic)
 
         await orpc.fs.write.call({
-          base: FS_BASE_KEYS.RANTNOTE,
+          base: FS_BASE_KEYS.VAULT_ROOT,
           path: activeTopic.id,
           content: newContent
         })
@@ -179,7 +179,7 @@ export function useTopicPoolDnd({
       // 持久化到文件
       try {
         const { content } = await fetchFile({
-          base: FS_BASE_KEYS.RANTNOTE,
+          base: FS_BASE_KEYS.VAULT_ROOT,
           path: draggedTopic.id
         })
 
@@ -197,7 +197,7 @@ export function useTopicPoolDnd({
         const newContent = generateTopicMDX(updatedTopic)
 
         await orpc.fs.write.call({
-          base: FS_BASE_KEYS.RANTNOTE,
+          base: FS_BASE_KEYS.VAULT_ROOT,
           path: draggedTopic.id,
           content: newContent
         })

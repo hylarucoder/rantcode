@@ -32,6 +32,10 @@ export const TaskSchema = z.object({
   priority: TaskPrioritySchema.optional(),
   owner: z.string().optional(),
   filePath: z.string(),
+  /** Project path this task belongs to (e.g., "001-Project/P101-xxx") */
+  projectPath: z.string().optional(),
+  /** Project display name (e.g., "P101-Kallaway拆解计划") */
+  projectName: z.string().optional(),
   createdAt: z.string().optional(),
   updatedAt: z.string().optional()
 })
@@ -52,6 +56,8 @@ export const TaskFrontmatterSchema = z.object({
   priority: TaskPrioritySchema.optional(),
   owner: z.string().optional(),
   filePath: z.string().optional(),
+  projectPath: z.string().optional(),
+  projectName: z.string().optional(),
   createdAt: z.string().optional(),
   updatedAt: z.string().optional()
 })
@@ -82,5 +88,7 @@ function createParsers<T>(schema: z.ZodSchema<T>) {
  * Runtime validators
  */
 export const { parse: parseTask, safeParse: safeParseTask } = createParsers(TaskSchema)
-export const { parse: parsePartialTask, safeParse: safeParsePartialTask } = createParsers(PartialTaskSchema)
-export const { parse: parseTaskFrontmatter, safeParse: safeParseTaskFrontmatter } = createParsers(TaskFrontmatterSchema)
+export const { parse: parsePartialTask, safeParse: safeParsePartialTask } =
+  createParsers(PartialTaskSchema)
+export const { parse: parseTaskFrontmatter, safeParse: safeParseTaskFrontmatter } =
+  createParsers(TaskFrontmatterSchema)

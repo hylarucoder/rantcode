@@ -1,12 +1,10 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import type { Task, TaskStatus, TaskPriority } from '@shared/schemas/task'
-import type { FsTreeNode } from '@shared/orpc/schemas'
 import { FS_BASE_KEYS } from '@shared/constants'
 import { getLogger } from '@/lib/logger'
-import { useFsTreeQuery } from '@/features/docs/api/docsHooks'
 import { fetchFile } from '@/features/docs/api/fsApi'
 import { orpc } from '@/lib/orpcQuery'
 import {
@@ -21,10 +19,10 @@ import { useProjectKanbanStore, selectProjectTasks, selectProjectLoading } from 
 import { TASK_COLUMNS } from '@/features/vault-kanban/components/constants'
 import {
   withTimeout,
-  isFsTreeNode,
   isTaskStatus,
   isTaskPriority
 } from '@/features/vault-kanban/utils/kanbanHelpers'
+import { useProjectTasks, type ProjectTaskFile, type ProjectFolder } from './useProjectTasks'
 
 export interface UseKanbanTasksOptions {
   vaultId: string | undefined
@@ -33,7 +31,9 @@ export interface UseKanbanTasksOptions {
 export interface UseKanbanTasksReturn {
   tasks: Task[]
   loading: boolean
-  taskFiles: { name: string; path: string }[]
+  taskFiles: ProjectTaskFile[]
+  /** All project folders that can contain tasks */
+  projectFolders: ProjectFolder[]
   loadTasks: (options?: { showSpinner?: boolean }) => Promise<void>
   handleRefresh: () => Promise<void>
   updateTaskStatus: (task: Task, newStatus: TaskStatus) => Promise<void>
@@ -42,6 +42,8 @@ export interface UseKanbanTasksReturn {
     status: TaskStatus
     priority: TaskPriority
     owner: string
+    /** Target project path for the new task */
+    projectPath: string
   }) => void
   handleDeleteTask: (task: Task) => Promise<void>
   tasksRef: React.MutableRefObject<Task[]>
@@ -52,6 +54,9 @@ const log = getLogger('workspace.kanban')
 
 /**
  * 封装看板任务的加载、创建、更新和删除逻辑
+ *
+ * Tasks are now loaded from each project's task/ subdirectory
+ * instead of the global .rantnote/task/ directory.
  */
 export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTasksReturn {
   const { t } = useTranslation()
@@ -76,44 +81,21 @@ export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTas
   const spinnerTokenRef = useRef(0)
   const lastProjectIdRef = useRef<string | null>(null)
   const tasksRef = useRef<Task[]>([])
-  const taskFilesRef = useRef<{ name: string; path: string }[]>([])
+  const taskFilesRef = useRef<ProjectTaskFile[]>([])
 
-  // 查询 key (用于 invalidate)
-  const taskTreeQueryKey = ['fs', 'tree', FS_BASE_KEYS.RANTNOTE, { depth: 2 }]
+  // 查询 key (用于 invalidate) - now uses VAULT_ROOT with depth 4
+  const taskTreeQueryKey = useMemo(() => ['fs', 'tree', FS_BASE_KEYS.VAULT_ROOT, { depth: 4 }], [])
 
-  // 获取 .rantnote/task 目录树
-  const taskTreeQuery = useFsTreeQuery({
-    base: FS_BASE_KEYS.RANTNOTE,
-    depth: 2,
+  // 从所有 project 目录获取 task 文件
+  const {
+    taskFiles,
+    projectFolders,
+    isLoading: projectTasksLoading,
+    refetch: refetchProjectTasks
+  } = useProjectTasks({
+    vaultId,
     enabled: !!vaultId
   })
-
-  // 从目录树中提取 task 文件 (React Compiler 自动 memoize)
-  const taskFiles = (() => {
-    const root = taskTreeQuery.data as FsTreeNode | null
-    if (!root?.children) return []
-
-    const taskDir = root.children.find((child): child is FsTreeNode => {
-      return (
-        isFsTreeNode(child) && child.dir && (child.name === 'task' || child.path.endsWith('/task'))
-      )
-    })
-    if (!taskDir?.children) return []
-
-    return taskDir.children
-      .filter((child): child is FsTreeNode => {
-        return (
-          isFsTreeNode(child) &&
-          !child.dir &&
-          child.name.endsWith('.md') &&
-          child.name.toLowerCase() !== 'readme.md'
-        )
-      })
-      .map((child) => ({
-        name: child.name,
-        path: child.path
-      }))
-  })()
 
   // 稳定的文件列表 key (用于 effect 依赖)
   const taskFilesKey = vaultId
@@ -132,101 +114,109 @@ export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTas
     tasksRef.current = tasks
   }, [tasks])
 
-  // 加载任务文件内容 (React Compiler 自动 memoize)
-  const loadTasks = async (options?: { showSpinner?: boolean }) => {
-    const showSpinner = options?.showSpinner ?? false
-    const token = showSpinner ? (spinnerTokenRef.current += 1) : spinnerTokenRef.current
+  // 加载任务文件内容
+  const loadTasks = useCallback(
+    async (options?: { showSpinner?: boolean }) => {
+      const showSpinner = options?.showSpinner ?? false
+      const token = showSpinner ? (spinnerTokenRef.current += 1) : spinnerTokenRef.current
 
-    log.debug('loadTasks-start', { showSpinner, token, vaultId })
-    if (showSpinner && vaultId) setKanbanLoading(vaultId, true)
+      log.debug('loadTasks-start', { showSpinner, token, vaultId })
+      if (showSpinner && vaultId) setKanbanLoading(vaultId, true)
 
-    try {
-      const files = taskFilesRef.current
-      if (!vaultId || files.length === 0) {
-        log.debug('loadTasks-empty', { vaultId, filesLength: files.length })
-        if (vaultId) {
-          applyLoadedTasks(vaultId, [], { replaceOrder: true })
-          setKanbanLoading(vaultId, false)
-        }
-        lastProjectIdRef.current = vaultId || null
-        return
-      }
-
-      const FILE_TIMEOUT_MS = 8000
-
-      const results = await Promise.allSettled(
-        files.map(async (file) => {
-          const { content } = await withTimeout(
-            fetchFile({
-              base: FS_BASE_KEYS.RANTNOTE,
-              path: file.path
-            }),
-            FILE_TIMEOUT_MS,
-            file.path
-          )
-
-          const rawFm = parseFrontmatter(content)
-          const fm = safeParseTaskFrontmatter(rawFm)
-          const task: Task = {
-            id: file.path,
-            title: fm?.title || titleFromFilename(file.name),
-            status: isTaskStatus(fm?.status) ? fm.status : 'backlog',
-            priority: isTaskPriority(fm?.priority) ? fm.priority : undefined,
-            owner: typeof fm?.owner === 'string' ? fm.owner : undefined,
-            filePath: file.path
+      try {
+        const files = taskFilesRef.current
+        if (!vaultId || files.length === 0) {
+          log.debug('loadTasks-empty', { vaultId, filesLength: files.length })
+          if (vaultId) {
+            applyLoadedTasks(vaultId, [], { replaceOrder: true })
+            setKanbanLoading(vaultId, false)
           }
-          return task
-        })
-      )
+          lastProjectIdRef.current = vaultId || null
+          return
+        }
 
-      const loadedTasks: Task[] = []
-      let failedCount = 0
-      for (let i = 0; i < results.length; i += 1) {
-        const r = results[i]
-        const file = files[i]
-        if (r.status === 'fulfilled') {
-          loadedTasks.push(r.value)
-        } else {
-          failedCount += 1
-          log.error('task-file-load-failed', r.reason instanceof Error ? r.reason : undefined, {
-            vaultId,
-            filePath: file?.path
+        const FILE_TIMEOUT_MS = 8000
+
+        const results = await Promise.allSettled(
+          files.map(async (file) => {
+            const { content } = await withTimeout(
+              fetchFile({
+                base: FS_BASE_KEYS.VAULT_ROOT,
+                path: file.path
+              }),
+              FILE_TIMEOUT_MS,
+              file.path
+            )
+
+            const rawFm = parseFrontmatter(content)
+            const fm = safeParseTaskFrontmatter(rawFm)
+            const task: Task = {
+              id: file.path,
+              title: fm?.title || titleFromFilename(file.name),
+              status: isTaskStatus(fm?.status) ? fm.status : 'backlog',
+              priority: isTaskPriority(fm?.priority) ? fm.priority : undefined,
+              owner: typeof fm?.owner === 'string' ? fm.owner : undefined,
+              filePath: file.path,
+              projectPath: file.projectPath,
+              projectName: file.projectName
+            }
+            return task
           })
+        )
+
+        const loadedTasks: Task[] = []
+        let failedCount = 0
+        for (let i = 0; i < results.length; i += 1) {
+          const r = results[i]
+          const file = files[i]
+          if (r.status === 'fulfilled') {
+            loadedTasks.push(r.value)
+          } else {
+            failedCount += 1
+            log.error('task-file-load-failed', r.reason instanceof Error ? r.reason : undefined, {
+              vaultId,
+              filePath: file?.path
+            })
+          }
+        }
+
+        if (failedCount > 0) {
+          toast.error(t('workspace.kanban.loadFailed', { count: failedCount }))
+        }
+
+        const shouldReplace = lastProjectIdRef.current !== vaultId
+        lastProjectIdRef.current = vaultId
+        applyLoadedTasks(vaultId, loadedTasks, { replaceOrder: shouldReplace })
+      } finally {
+        log.debug('loadTasks-finally', {
+          showSpinner,
+          currentToken: spinnerTokenRef.current,
+          expectedToken: token,
+          vaultId
+        })
+        if (showSpinner && spinnerTokenRef.current === token) {
+          if (vaultId) setKanbanLoading(vaultId, false)
         }
       }
+    },
+    [vaultId, applyLoadedTasks, setKanbanLoading, t]
+  )
 
-      if (failedCount > 0) {
-        toast.error(t('workspace.kanban.loadFailed', { count: failedCount }))
-      }
-
-      const shouldReplace = lastProjectIdRef.current !== vaultId
-      lastProjectIdRef.current = vaultId
-      applyLoadedTasks(vaultId, loadedTasks, { replaceOrder: shouldReplace })
-    } finally {
-      log.debug('loadTasks-finally', {
-        showSpinner,
-        currentToken: spinnerTokenRef.current,
-        expectedToken: token,
-        vaultId
-      })
-      if (showSpinner && spinnerTokenRef.current === token) {
-        if (vaultId) setKanbanLoading(vaultId, false)
-      }
-    }
-  }
-
-  // 刷新看板 (React Compiler 自动 memoize)
-  const handleRefresh = async () => {
+  // 刷新看板
+  const handleRefresh = useCallback(async () => {
     if (!vaultId) return
 
     await queryClient.invalidateQueries({
       queryKey: taskTreeQueryKey
     })
 
+    // Also refetch project tasks
+    refetchProjectTasks()
+
     setTimeout(() => {
       void loadTasks({ showSpinner: true })
     }, 100)
-  }
+  }, [vaultId, queryClient, taskTreeQueryKey, refetchProjectTasks, loadTasks])
 
   // 首次/文件列表变化时加载任务列表
   useEffect(() => {
@@ -246,92 +236,108 @@ export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTas
     const currentTaskFiles = taskFilesRef.current
     log.debug('useEffect-loadTasks', { showSpinner, taskFilesLength: currentTaskFiles.length })
     void loadTasks({ showSpinner })
-  }, [vaultId, taskFilesKey])
+  }, [vaultId, taskFilesKey, ensureKanban, applyLoadedTasks, setKanbanLoading, loadTasks])
 
-  // 更新任务状态 (React Compiler 自动 memoize)
-  const updateTaskStatus = async (task: Task, newStatus: TaskStatus) => {
-    if (!vaultId) return
-    if (task.status === newStatus) return
+  // 更新任务状态
+  const updateTaskStatus = useCallback(
+    async (task: Task, newStatus: TaskStatus) => {
+      if (!vaultId) return
+      if (task.status === newStatus) return
 
-    // 乐观更新
-    applyTaskStatusLocal(vaultId, task.id, newStatus)
+      // 乐观更新
+      applyTaskStatusLocal(vaultId, task.id, newStatus)
 
-    try {
-      const { content } = await fetchFile({
-        base: FS_BASE_KEYS.RANTNOTE,
-        path: task.filePath
+      try {
+        const { content } = await fetchFile({
+          base: FS_BASE_KEYS.VAULT_ROOT,
+          path: task.filePath
+        })
+
+        const newContent = updateFrontmatter(content, 'status', newStatus)
+
+        await (
+          orpc.fs.write as {
+            call: (opts: {
+              base: string
+              path: string
+              content: string
+            }) => Promise<{ ok: boolean }>
+          }
+        ).call({
+          base: FS_BASE_KEYS.VAULT_ROOT,
+          path: task.filePath,
+          content: newContent
+        })
+
+        const columnLabel = TASK_COLUMNS.find((c) => c.id === newStatus)?.label
+        toast.success(
+          t('workspace.kanban.movedTo', { column: columnLabel ? t(columnLabel) : newStatus })
+        )
+      } catch (err) {
+        // 回滚
+        applyTaskStatusLocal(vaultId, task.id, task.status)
+        toast.error(t('workspace.kanban.updateFailed'))
+        log.error('task-status-update-failed', err instanceof Error ? err : undefined, {
+          vaultId,
+          filePath: task.filePath,
+          fromStatus: task.status,
+          toStatus: newStatus
+        })
+      }
+    },
+    [vaultId, applyTaskStatusLocal, t]
+  )
+
+  // 创建新任务 - now requires projectPath
+  const handleCreateTask = useCallback(
+    (params: {
+      prompt: string
+      status: TaskStatus
+      priority: TaskPriority
+      owner: string
+      projectPath: string
+    }) => {
+      const fullPrompt = getTaskCreatePrompt({
+        status: params.status,
+        priority: params.priority,
+        owner: params.owner,
+        prompt: params.prompt,
+        projectPath: params.projectPath
       })
 
-      const newContent = updateFrontmatter(content, 'status', newStatus)
+      setSelectedProjectId(vaultId ?? null)
+      setInitialPrompt(fullPrompt)
+      openQuickAssistant()
+    },
+    [vaultId, setSelectedProjectId, setInitialPrompt, openQuickAssistant]
+  )
 
-      await (
-        orpc.fs.write as {
-          call: (opts: { base: string; path: string; content: string }) => Promise<{ ok: boolean }>
-        }
-      ).call({
-        base: FS_BASE_KEYS.RANTNOTE,
-        path: task.filePath,
-        content: newContent
-      })
+  // 删除任务
+  const handleDeleteTask = useCallback(
+    async (task: Task) => {
+      if (!vaultId) return
 
-      const columnLabel = TASK_COLUMNS.find((c) => c.id === newStatus)?.label
-      toast.success(
-        t('workspace.kanban.movedTo', { column: columnLabel ? t(columnLabel) : newStatus })
-      )
-    } catch (err) {
-      // 回滚
-      applyTaskStatusLocal(vaultId, task.id, task.status)
-      toast.error(t('workspace.kanban.updateFailed'))
-      log.error('task-status-update-failed', err instanceof Error ? err : undefined, {
-        vaultId,
-        filePath: task.filePath,
-        fromStatus: task.status,
-        toStatus: newStatus
-      })
-    }
-  }
+      try {
+        await orpc.fs.remove.call({
+          base: FS_BASE_KEYS.VAULT_ROOT,
+          path: task.filePath
+        })
 
-  // 创建新任务 (React Compiler 自动 memoize)
-  const handleCreateTask = (params: {
-    prompt: string
-    status: TaskStatus
-    priority: TaskPriority
-    owner: string
-  }) => {
-    const fullPrompt = getTaskCreatePrompt({
-      status: params.status,
-      priority: params.priority,
-      owner: params.owner,
-      prompt: params.prompt
-    })
-
-    setSelectedProjectId(vaultId ?? null)
-    setInitialPrompt(fullPrompt)
-    openQuickAssistant()
-  }
-
-  // 删除任务 (React Compiler 自动 memoize)
-  const handleDeleteTask = async (task: Task) => {
-    if (!vaultId) return
-
-    try {
-      await orpc.fs.remove.call({
-        base: FS_BASE_KEYS.RANTNOTE,
-        path: task.filePath
-      })
-
-      toast.success(t('workspace.kanban.taskDeleted'))
-      await handleRefresh()
-    } catch (error) {
-      console.error('Failed to delete task:', error)
-      toast.error(t('workspace.kanban.deleteFailed'))
-    }
-  }
+        toast.success(t('workspace.kanban.taskDeleted'))
+        await handleRefresh()
+      } catch (error) {
+        console.error('Failed to delete task:', error)
+        toast.error(t('workspace.kanban.deleteFailed'))
+      }
+    },
+    [vaultId, t, handleRefresh]
+  )
 
   return {
     tasks,
-    loading,
+    loading: loading || projectTasksLoading,
     taskFiles,
+    projectFolders,
     loadTasks,
     handleRefresh,
     updateTaskStatus,

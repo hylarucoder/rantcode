@@ -2,7 +2,8 @@ import { execFile } from 'node:child_process'
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
 import { promisify } from 'node:util'
-import { resolveBaseDir } from './vaults'
+import { resolveVaultRoot } from './vaults'
+import { paraConfigService } from './paraConfig'
 import { loggerService } from './logger'
 
 const execFileAsync = promisify(execFile)
@@ -23,7 +24,7 @@ export class YouTubeService {
 
   /**
    * Download YouTube video content
-   * Saves to {vaultRoot}/.rantnote/youtube/{videoId}/
+   * Saves to {vaultRoot}/{resourceDir}/youtube/{videoId}/
    * Uses the currently active vault if no vaultId is provided
    */
   async download(input: { url: string }): Promise<{ videoId: string; markdownPath: string }> {
@@ -40,9 +41,13 @@ export class YouTubeService {
       throw new Error('No active vault. Please select a vault first.')
     }
 
-    // Resolve output directory
-    const baseDir = await resolveBaseDir('.rantnote', vaultId)
-    const outputDir = path.join(baseDir, 'youtube', videoId)
+    // Get PARA config for resource directory
+    const paraConfig = await paraConfigService.getConfig(vaultId)
+    const resourceDir = paraConfig.resource
+
+    // Resolve output directory - use vault root and put in {resource}/youtube
+    const vaultRoot = await resolveVaultRoot(vaultId)
+    const outputDir = path.join(vaultRoot, resourceDir, 'youtube', videoId)
 
     // Create directory if it doesn't exist
     await fs.mkdir(outputDir, { recursive: true })
@@ -111,16 +116,20 @@ export class YouTubeService {
         env: { ...process.env, NO_COLOR: '1' }
       })
 
-      const data = JSON.parse(stdout)
+      const parsed = JSON.parse(stdout) as unknown
+      const data = parsed as Record<string, unknown>
+      const readString = (value: unknown): string => (typeof value === 'string' ? value : '')
+      const readNumber = (value: unknown): number => (typeof value === 'number' ? value : 0)
+
       return {
-        id: data.id,
-        title: data.title,
-        description: data.description,
-        uploader: data.uploader,
-        duration: data.duration,
-        uploadDate: data.upload_date,
-        thumbnailUrl: data.thumbnail,
-        webpageUrl: data.webpage_url
+        id: readString(data.id),
+        title: readString(data.title),
+        description: readString(data.description),
+        uploader: readString(data.uploader),
+        duration: readNumber(data.duration),
+        uploadDate: readString(data.upload_date),
+        thumbnailUrl: readString(data.thumbnail),
+        webpageUrl: readString(data.webpage_url)
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)

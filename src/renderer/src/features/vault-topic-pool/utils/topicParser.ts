@@ -110,11 +110,11 @@ export function generateTopicMDX(topic: Partial<Topic> & { title: string }): str
  */
 function escapeYamlString(str: string): string {
   return str
-    .replace(/\\/g, '\\\\')  // 反斜杠
-    .replace(/"/g, '\\"')    // 双引号
-    .replace(/\n/g, '\\n')   // 换行
-    .replace(/\r/g, '\\r')   // 回车
-    .replace(/\t/g, '\\t')   // 制表符
+    .replace(/\\/g, '\\\\') // 反斜杠
+    .replace(/"/g, '\\"') // 双引号
+    .replace(/\n/g, '\\n') // 换行
+    .replace(/\r/g, '\\r') // 回车
+    .replace(/\t/g, '\\t') // 制表符
 }
 
 /**
@@ -127,14 +127,24 @@ export function parseThumbnailMDX(id: string, content: string): Thumbnail | null
       return null
     }
 
+    const readString = (value: unknown): string => (typeof value === 'string' ? value : '')
+    const readNumber = (value: unknown): number | undefined => {
+      if (typeof value === 'number' && Number.isFinite(value)) return value
+      if (typeof value === 'string' && value.trim()) {
+        const parsed = Number(value)
+        return Number.isFinite(parsed) ? parsed : undefined
+      }
+      return undefined
+    }
+
     return {
       id,
       title: frontmatter.title,
       status: (frontmatter.status || 'draft') as Thumbnail['status'],
-      imagePath: String(frontmatter.imagePath || ''),
-      width: frontmatter.width ? parseInt(String(frontmatter.width), 10) : undefined,
-      height: frontmatter.height ? parseInt(String(frontmatter.height), 10) : undefined,
-      topicId: String(frontmatter.topicId || ''),
+      imagePath: readString(frontmatter.imagePath),
+      width: readNumber(frontmatter.width),
+      height: readNumber(frontmatter.height),
+      topicId: readString(frontmatter.topicId),
       createdAt: frontmatter.createdAt || new Date().toISOString(),
       updatedAt: frontmatter.updatedAt || new Date().toISOString()
     }
@@ -147,7 +157,9 @@ export function parseThumbnailMDX(id: string, content: string): Thumbnail | null
 /**
  * 生成缩略图 MDX 文件内容
  */
-export function generateThumbnailMDX(thumbnail: Partial<Thumbnail> & { imagePath: string; topicId: string }): string {
+export function generateThumbnailMDX(
+  thumbnail: Partial<Thumbnail> & { imagePath: string; topicId: string }
+): string {
   const now = new Date().toISOString()
 
   const lines: string[] = []
@@ -214,7 +226,10 @@ function parseAdvancedFrontmatter(content: string): TopicFrontmatter | null {
         continue
       } catch {
         // 如果解析失败，按简单数组处理
-        const items = value.slice(1, -1).split(',').map((item) => item.trim().replace(/^['"]|['"]$/g, ''))
+        const items = value
+          .slice(1, -1)
+          .split(',')
+          .map((item) => item.trim().replace(/^['"]|['"]$/g, ''))
         ;(result as Record<string, unknown>)[key] = items
         continue
       }

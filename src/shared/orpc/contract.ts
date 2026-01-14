@@ -36,7 +36,13 @@ import {
   agentsListSchema,
   mcpServersListSchema,
   commandsListSchema,
-  traceReadInputSchema
+  traceReadInputSchema,
+  paraGetConfigInputSchema,
+  paraGetConfigResultSchema,
+  paraUpdateConfigInputSchema,
+  paraUpdateConfigResultSchema,
+  paraDetectInputSchema,
+  paraDetectResultSchema
 } from './schemas'
 
 // Shared type-only oRPC contract for full inference on client and server.
@@ -232,6 +238,14 @@ export const contract = oc.router({
   trace: {
     /** 读取并解析 trace 文件，返回结构化的 TraceSession[] */
     readParsed: oc.input(traceReadInputSchema).output(z.array(z.any()))
+  },
+  para: {
+    /** 获取 PARA 目录配置 */
+    getConfig: oc.input(paraGetConfigInputSchema).output(paraGetConfigResultSchema),
+    /** 更新 PARA 目录配置 */
+    updateConfig: oc.input(paraUpdateConfigInputSchema).output(paraUpdateConfigResultSchema),
+    /** 检测 vault 中的 PARA 目录 */
+    detect: oc.input(paraDetectInputSchema).output(paraDetectResultSchema)
   }
 }) satisfies AnyContractRouter
 

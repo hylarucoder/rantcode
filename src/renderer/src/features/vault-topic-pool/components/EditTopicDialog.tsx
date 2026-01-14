@@ -91,9 +91,12 @@ export const EditTopicDialog = memo(function EditTopicDialog({
     }
   }, [tagInput, tags])
 
-  const handleRemoveTag = useCallback((tag: string) => {
-    setTags(tags.filter((t) => t !== tag))
-  }, [tags])
+  const handleRemoveTag = useCallback(
+    (tag: string) => {
+      setTags(tags.filter((t) => t !== tag))
+    },
+    [tags]
+  )
 
   // Cmd+Enter 快捷键提交
   useEffect(() => {
@@ -148,9 +151,11 @@ export const EditTopicDialog = memo(function EditTopicDialog({
 
           {/* 状态 */}
           <div className="grid gap-2">
-            <label className="text-sm font-medium">状态</label>
+            <label htmlFor="edit-topic-status" className="text-sm font-medium">
+              状态
+            </label>
             <Select value={status} onValueChange={(v) => setStatus(v as TopicStatus)}>
-              <SelectTrigger className="w-full">
+              <SelectTrigger id="edit-topic-status" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -171,9 +176,11 @@ export const EditTopicDialog = memo(function EditTopicDialog({
 
           {/* 来源 */}
           <div className="grid gap-2">
-            <label className="text-sm font-medium">来源</label>
+            <label htmlFor="edit-topic-source" className="text-sm font-medium">
+              来源
+            </label>
             <Select value={sourceType} onValueChange={(v) => setSourceType(v as TopicSource)}>
-              <SelectTrigger className="w-full">
+              <SelectTrigger id="edit-topic-source" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -207,9 +214,12 @@ export const EditTopicDialog = memo(function EditTopicDialog({
 
           {/* 标签 */}
           <div className="grid gap-2">
-            <label className="text-sm font-medium">标签</label>
+            <label htmlFor="edit-topic-tags" className="text-sm font-medium">
+              标签
+            </label>
             <div className="flex gap-2">
               <Input
+                id="edit-topic-tags"
                 placeholder="输入标签后按回车"
                 value={tagInput}
                 onChange={(e) => setTagInput(e.target.value)}

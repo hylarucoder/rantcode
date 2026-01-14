@@ -7,7 +7,7 @@
 import { useEffect, useCallback, useRef } from 'react'
 import { toast } from 'sonner'
 import { fetchFile } from '@/features/docs/api/fsApi'
-import { FS_BASE_KEYS } from '@shared/constants'
+import { FS_BASE_KEYS, type FsBase } from '@shared/constants'
 
 export interface EntityFileLoaderOptions<T> {
   /** 项目 ID */
@@ -28,6 +28,8 @@ export interface EntityFileLoaderOptions<T> {
   debug?: boolean
   /** 实体名称（用于日志） */
   entityName?: string
+  /** 文件系统 base，默认 FS_BASE_KEYS.RANTNOTE */
+  base?: FsBase
 }
 
 export interface EntityFileLoaderResult {
@@ -63,7 +65,8 @@ export function useEntityFileLoader<T>({
   applyLoaded,
   errorMessage = '加载数据失败',
   debug = false,
-  entityName = 'Entity'
+  entityName = 'Entity',
+  base = FS_BASE_KEYS.RANTNOTE
 }: EntityFileLoaderOptions<T>): EntityFileLoaderResult {
   const isLoadingRef = useRef(false)
   const loadingKeyRef = useRef(0)
@@ -91,7 +94,7 @@ export function useEntityFileLoader<T>({
           if (debug) console.log(`${logPrefix} Reading file:`, filePath)
 
           const { content } = await fetchFile({
-            base: FS_BASE_KEYS.RANTNOTE,
+            base: base,
             path: filePath
           })
 
@@ -123,7 +126,7 @@ export function useEntityFileLoader<T>({
       isLoadingRef.current = false
       setLoading(vaultId, false)
     }
-  }, [vaultId, filesRef, parseFile, setLoading, applyLoaded, errorMessage, debug, entityName])
+  }, [vaultId, filesRef, parseFile, setLoading, applyLoaded, errorMessage, debug, entityName, base])
 
   return {
     load,

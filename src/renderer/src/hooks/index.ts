@@ -54,6 +54,7 @@ export {
   type KanbanFiltersState,
   type UseKanbanFiltersReturn
 } from './useKanbanFilters'
+export { useProjectTasks, type ProjectTaskFile, type ProjectFolder } from './useProjectTasks'
 
 // Dashboard hooks
 export { useCreatorStats } from './useCreatorStats'
@@ -62,6 +63,7 @@ export { useRecentCollections } from './useRecentCollections'
 export { useTopicSuggestions } from './useTopicSuggestions'
 export { useProjects } from './useProjects'
 export { useParaTreeQuery } from './useParaTreeQuery'
+export { useParaConfig } from './useParaConfig'
 
 // Entity file loader hooks
 export { useEntityFileLoader, useEntityAutoLoad } from './useEntityFileLoader'

@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 import { FileText } from 'lucide-react'
 
 import type { Task } from '@shared/schemas/task'
+import { FS_BASE_KEYS } from '@shared/constants'
 
 import { useActiveVaultId } from '@/hooks/useActiveVault'
 import { DocDrawer } from '@/components/DocDrawer'
@@ -36,7 +37,7 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
 
   // 文档抽屉状态
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const [selectedTask] = useState<Task | null>(null)
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null)
 
   // 新建任务对话框状态
   const [newTaskDialogOpen, setNewTaskDialogOpen] = useState(false)
@@ -62,6 +63,7 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
   const {
     tasks,
     loading,
+    projectFolders,
     handleRefresh,
     updateTaskStatus,
     handleCreateTask,
@@ -97,9 +99,13 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
     onStatusChange: (task, newStatus) => void updateTaskStatus(task, newStatus)
   })
 
-  // 在编辑器中打开文件 (React Compiler 自动 memoize)
-  const openInEditor = (_filePath: string) => {
-    // TODO: implement editor open
+  // 打开文档预览抽屉 (React Compiler 自动 memoize)
+  const openInEditor = (filePath: string) => {
+    const task = tasks.find((t) => t.filePath === filePath)
+    if (task) {
+      setSelectedTask(task)
+      setDrawerOpen(true)
+    }
   }
 
   return (
@@ -111,6 +117,7 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
         totalCount={tasks.length}
         loading={loading}
         newTaskDialogOpen={newTaskDialogOpen}
+        projectFolders={projectFolders}
         onNewTaskDialogOpenChange={setNewTaskDialogOpen}
         onCreateTask={handleCreateTask}
         onRefresh={() => void handleRefresh()}
@@ -163,6 +170,7 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
         filePath={selectedTask?.filePath}
         title={selectedTask?.title}
         vaultId={vaultId}
+        base={FS_BASE_KEYS.VAULT_ROOT}
         inset={{ top: 40 }}
       />
     </div>

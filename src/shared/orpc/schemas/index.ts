@@ -133,3 +133,24 @@ export {
 
 // Trace
 export { traceReadInputSchema, type TraceReadInput } from './trace'
+
+// PARA Configuration
+export {
+  paraTypeSchema,
+  paraConfigSchema,
+  paraGetConfigInputSchema,
+  paraGetConfigResultSchema,
+  paraUpdateConfigInputSchema,
+  paraUpdateConfigResultSchema,
+  paraDetectInputSchema,
+  paraDetectResultSchema,
+  DEFAULT_PARA_DIRS,
+  type ParaType,
+  type ParaConfig,
+  type ParaGetConfigInput,
+  type ParaGetConfigResult,
+  type ParaUpdateConfigInput,
+  type ParaUpdateConfigResult,
+  type ParaDetectInput,
+  type ParaDetectResult
+} from './para'

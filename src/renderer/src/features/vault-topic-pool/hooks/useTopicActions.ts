@@ -13,6 +13,8 @@ import { orpc } from '@/lib/orpcQuery'
 import { FS_BASE_KEYS } from '@shared/constants'
 import { getTopicAnalysisPrompt } from '@shared/prompts'
 
+import { DEFAULT_PARA_DIRS } from '@shared/orpc/schemas'
+
 import { useTopicPoolStore } from '@renderer/store'
 import { generateTopicMDX, parseTopicMDX } from '../utils/topicParser'
 import { canTransitionTo } from '../components/constants'
@@ -20,6 +22,8 @@ import { canTransitionTo } from '../components/constants'
 export interface UseTopicActionsOptions {
   vaultId: string
   loadTopics: () => Promise<void>
+  /** PARA Area directory path (e.g., "002-Area") */
+  areaPath?: string
 }
 
 export interface UseTopicActionsReturn {
@@ -38,7 +42,8 @@ export interface UseTopicActionsReturn {
 
 export function useTopicActions({
   vaultId,
-  loadTopics
+  loadTopics,
+  areaPath = DEFAULT_PARA_DIRS.area
 }: UseTopicActionsOptions): UseTopicActionsReturn {
   // 全局聊天 store
   const {
@@ -67,7 +72,7 @@ export function useTopicActions({
       // 生成唯一 ID
       const timestamp = Date.now()
       const slug = data.title.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5]+/g, '-')
-      const topicId = `topic/${timestamp}-${slug}.mdx`
+      const topicId = `${areaPath}/topic/${timestamp}-${slug}.mdx`
       const now = new Date().toISOString()
 
       // 创建临时选题对象用于乐观更新
@@ -94,7 +99,7 @@ export function useTopicActions({
 
       // 写入文件
       const result = await orpc.fs.write.call({
-        base: FS_BASE_KEYS.RANTNOTE,
+        base: FS_BASE_KEYS.VAULT_ROOT,
         path: topicId,
         content
       })
@@ -119,7 +124,7 @@ export function useTopicActions({
     try {
       // 读取现有文件
       const { content } = await fetchFile({
-        base: FS_BASE_KEYS.RANTNOTE,
+        base: FS_BASE_KEYS.VAULT_ROOT,
         path: topicId
       })
 
@@ -140,7 +145,7 @@ export function useTopicActions({
 
       // 写入文件
       await orpc.fs.write.call({
-        base: FS_BASE_KEYS.RANTNOTE,
+        base: FS_BASE_KEYS.VAULT_ROOT,
         path: topicId,
         content: newContent
       })
@@ -162,7 +167,7 @@ export function useTopicActions({
 
     try {
       await orpc.fs.remove.call({
-        base: FS_BASE_KEYS.RANTNOTE,
+        base: FS_BASE_KEYS.VAULT_ROOT,
         path: topic.id
       })
 
@@ -190,7 +195,7 @@ export function useTopicActions({
     // 持久化到文件
     try {
       const { content } = await fetchFile({
-        base: FS_BASE_KEYS.RANTNOTE,
+        base: FS_BASE_KEYS.VAULT_ROOT,
         path: topic.id
       })
 
@@ -208,7 +213,7 @@ export function useTopicActions({
       const newContent = generateTopicMDX(updatedTopic)
 
       await orpc.fs.write.call({
-        base: FS_BASE_KEYS.RANTNOTE,
+        base: FS_BASE_KEYS.VAULT_ROOT,
         path: topic.id,
         content: newContent
       })

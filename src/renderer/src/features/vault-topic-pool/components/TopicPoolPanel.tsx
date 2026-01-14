@@ -11,11 +11,15 @@ import { closestCorners, DndContext, DragOverlay } from '@dnd-kit/core'
 import { RefreshCw } from 'lucide-react'
 
 import { useActiveVaultId } from '@/hooks/useActiveVault'
+import { useParaConfig } from '@/hooks/useParaConfig'
 import { Button } from '@/components/ui/button'
 import { useEntityAutoLoad, useEntityFileLoader } from '@/hooks/useEntityFileLoader'
 import { useMdxFiles } from '@/hooks/useMdxFiles'
+import { FS_BASE_KEYS } from '@shared/constants'
 import type { Topic, TopicStatus } from '@/features/workspace/types'
 import { cn } from '@/lib/utils'
+
+import { DEFAULT_PARA_DIRS } from '@shared/orpc/schemas'
 
 import { selectProjectTopics, useTopicPoolStore } from '@renderer/store'
 import { parseTopicMDX } from '../utils/topicParser'
@@ -54,6 +58,10 @@ function isTopicStatus(v: unknown): v is TopicStatus {
 
 export function TopicPoolPanel({ onManageThumbnails }: Props) {
   const vaultId = useActiveVaultId()
+  const { config: paraConfig } = useParaConfig()
+
+  // Get area path from PARA config or use default
+  const areaPath = paraConfig?.area ?? DEFAULT_PARA_DIRS.area
 
   // Store 状态
   const ensureTopicPool = useTopicPoolStore((s) => s.ensure)
@@ -67,8 +75,10 @@ export function TopicPoolPanel({ onManageThumbnails }: Props) {
 
   // 使用共享 hook 获取 topic 文件
   const { filesKey: topicFilesKey, filesRef: topicFilesRef } = useMdxFiles({
-    dirName: 'topic',
-    vaultId: vaultId
+    dirName: `${areaPath}/topic`,
+    vaultId: vaultId,
+    base: FS_BASE_KEYS.VAULT_ROOT,
+    depth: 3
   })
 
   // 使用共享 hook 加载选题数据
@@ -81,7 +91,8 @@ export function TopicPoolPanel({ onManageThumbnails }: Props) {
     applyLoaded: applyLoadedTopics,
     errorMessage: '加载选题失败',
     debug: true,
-    entityName: 'Topic'
+    entityName: 'Topic',
+    base: FS_BASE_KEYS.VAULT_ROOT
   })
 
   // 自动加载：文件列表变化时重新加载
@@ -114,7 +125,7 @@ export function TopicPoolPanel({ onManageThumbnails }: Props) {
     handleDeleteTopic,
     handleStatusChange,
     handleChatWithTopic
-  } = useTopicActions({ vaultId, loadTopics })
+  } = useTopicActions({ vaultId, loadTopics, areaPath })
 
   // 按状态分组
   const topicsByStatus = (() => {
@@ -142,7 +153,7 @@ export function TopicPoolPanel({ onManageThumbnails }: Props) {
   }
 
   const handleChatCallback = (topic: Topic) => {
-    void handleChatWithTopic(topic)
+    handleChatWithTopic(topic)
   }
 
   return (
