@@ -50,12 +50,15 @@ function dispatchEvent(
   payload: RunnerEvent,
   sessionBinding?: { sessionRunId: string; sessionTurnId: string }
 ): void {
-  // Attach session binding to content events if provided
+  // Attach complete session event fields if binding is provided
+  // This allows Renderer to skip event transformation
   const enrichedPayload = sessionBinding
     ? {
         ...payload,
+        id: randomUUID(),
         sessionRunId: sessionBinding.sessionRunId,
-        sessionTurnId: sessionBinding.sessionTurnId
+        sessionTurnId: sessionBinding.sessionTurnId,
+        createdAt: Date.now()
       }
     : payload
   persistEventLog(payload.traceId, enrichedPayload)

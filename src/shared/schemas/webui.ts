@@ -94,9 +94,11 @@ export const runnerEventContextSchema = z.object({
   type: z.literal('context'),
   traceId: z.string(),
   contextId: z.string(),
-  // Optional session binding
+  // Optional session binding (for direct use as SessionEvent)
+  id: z.string().optional(),
   sessionRunId: z.string().optional(),
-  sessionTurnId: z.string().optional()
+  sessionTurnId: z.string().optional(),
+  createdAt: z.number().optional()
 })
 
 /**
@@ -107,9 +109,11 @@ export const runnerEventErrorSchema = z.object({
   traceId: z.string(),
   code: z.string(),
   message: z.string(),
-  // Optional session binding
+  // Optional session binding (for direct use as SessionEvent)
+  id: z.string().optional(),
   sessionRunId: z.string().optional(),
-  sessionTurnId: z.string().optional()
+  sessionTurnId: z.string().optional(),
+  createdAt: z.number().optional()
 })
 
 /**
@@ -119,9 +123,11 @@ export const runnerEventTextDeltaSchema = z.object({
   type: z.literal('text_delta'),
   traceId: z.string(),
   delta: z.string(),
-  // Optional session binding
+  // Optional session binding (for direct use as SessionEvent)
+  id: z.string().optional(),
   sessionRunId: z.string().optional(),
-  sessionTurnId: z.string().optional()
+  sessionTurnId: z.string().optional(),
+  createdAt: z.number().optional()
 })
 
 /**
@@ -131,9 +137,11 @@ export const runnerEventTextReplaceSchema = z.object({
   type: z.literal('text_replace'),
   traceId: z.string(),
   text: z.string(),
-  // Optional session binding
+  // Optional session binding (for direct use as SessionEvent)
+  id: z.string().optional(),
   sessionRunId: z.string().optional(),
-  sessionTurnId: z.string().optional()
+  sessionTurnId: z.string().optional(),
+  createdAt: z.number().optional()
 })
 
 /**
@@ -154,9 +162,11 @@ export const runnerEventToolCallSchema = z.object({
   toolName: z.string(),
   input: z.record(z.string(), z.unknown()),
   output: z.record(z.string(), z.unknown()).optional(),
-  // Optional session binding
+  // Optional session binding (for direct use as SessionEvent)
+  id: z.string().optional(),
   sessionRunId: z.string().optional(),
-  sessionTurnId: z.string().optional()
+  sessionTurnId: z.string().optional(),
+  createdAt: z.number().optional()
 })
 
 /**
@@ -168,9 +178,11 @@ export const runnerEventArtifactSchema = z.object({
   path: z.string(),
   kind: z.enum(['file', 'image', 'log']),
   preview: z.string().optional(),
-  // Optional session binding
+  // Optional session binding (for direct use as SessionEvent)
+  id: z.string().optional(),
   sessionRunId: z.string().optional(),
-  sessionTurnId: z.string().optional()
+  sessionTurnId: z.string().optional(),
+  createdAt: z.number().optional()
 })
 
 /**

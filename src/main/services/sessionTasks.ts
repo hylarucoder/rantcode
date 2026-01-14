@@ -3,6 +3,15 @@
  *
  * High-level service for managing SessionTask lifecycle.
  * Coordinates between repository, queue, and runners.
+ *
+ * Entity Relationships:
+ * - Task → Run: 1:N (each submit creates a new Run)
+ * - Run → Turn: 1:1 (currently, each Run has exactly one Turn)
+ * - Task → Turn: 1:N (turns are indexed at Task level)
+ *
+ * Note: The 1:1 Run-Turn relationship is a simplification from the original
+ * multi-turn design. If multi-turn per Run is needed in the future,
+ * the Turn creation logic in submitTask should be refactored.
  */
 
 import {
@@ -149,30 +158,6 @@ export async function submitTask(options: SubmitSessionTaskOptions): Promise<{
 
   log.info('task-submitted', { taskId: sessionTaskId, runId: run.id, turnId: turn.id })
   return { task, run, turn }
-}
-
-/**
- * Append a new turn to an existing task
- */
-export async function appendTurn(
-  sessionTaskId: string,
-  sessionRunId: string,
-  input: SessionTurnInput
-): Promise<SessionTurn> {
-  // Get current turn count for index
-  const existingTurns = await getSessionTurns(sessionTaskId)
-  const index = existingTurns.length
-
-  const turn = factoryCreateSessionTurn({
-    sessionTaskId,
-    sessionRunId,
-    index,
-    input
-  })
-
-  await repoCreateSessionTurn(turn)
-  log.info('turn-appended', { taskId: sessionTaskId, turnId: turn.id, index })
-  return turn
 }
 
 /**

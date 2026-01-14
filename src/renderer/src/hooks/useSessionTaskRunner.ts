@@ -7,6 +7,10 @@
  * - Managing streaming state in sessionTaskStore
  * - Applying RunnerEvents to turn output
  * - Updating task/run/turn status
+ *
+ * State Responsibilities:
+ * - Zustand (sessionTaskStore): Ephemeral UI state (streaming output, active task)
+ * - TanStack Query: Server state (persisted tasks, runs, turns)
  */
 
 import { useCallback, useRef } from 'react'
@@ -183,22 +187,10 @@ export function useSessionTaskRunner(vaultId: string) {
           // Filter to this specific trace
           if (event.traceId !== turn.traceId) return
 
-          // Map WebUI event to SessionTask event format
-          const sessionEventOrEvents = mapWebUIEventToSessionEvent(
-            event,
-            turn.sessionRunId,
-            turn.id
-          )
+          // Convert WebUI event to SessionTask event format
+          const sessionEvent = toSessionEvent(event, turn.sessionRunId, turn.id)
 
-          if (!sessionEventOrEvents) return
-
-          // Normalize to array for uniform processing
-          const sessionEvents = Array.isArray(sessionEventOrEvents)
-            ? sessionEventOrEvents
-            : [sessionEventOrEvents]
-
-          // Process each event
-          for (const sessionEvent of sessionEvents) {
+          if (sessionEvent) {
             // Apply to store
             store.getState().applyRunnerEvent(vaultId, sessionEvent)
 
@@ -330,99 +322,69 @@ export function useSessionTaskRunner(vaultId: string) {
 // ============================================================================
 
 /**
- * Check if an event already has session binding from Main layer
- */
-function hasSessionBinding(
-  event: WebUIRunnerEvent
-): event is WebUIRunnerEvent & { sessionRunId: string; sessionTurnId: string } {
-  return (
-    'sessionRunId' in event &&
-    'sessionTurnId' in event &&
-    typeof event.sessionRunId === 'string' &&
-    typeof event.sessionTurnId === 'string'
-  )
-}
-
-/**
- * Map WebUI RunnerEvent to SessionTask RunnerEvent format
- * If event already has session binding from Main layer, use it directly.
- * Otherwise, add the binding from the current turn context.
+ * Convert WebUI RunnerEvent to Session RunnerEvent
  *
- * Returns null for events that don't produce displayable content.
+ * If event already has complete session fields (id, sessionRunId, sessionTurnId, createdAt)
+ * from Main layer, use them directly. Otherwise, generate missing fields.
+ *
+ * Returns null for events that don't produce displayable content (start, exit, log, trace).
  */
-function mapWebUIEventToSessionEvent(
+function toSessionEvent(
   event: WebUIRunnerEvent,
   fallbackSessionRunId: string,
   fallbackSessionTurnId: string
-): SessionRunnerEvent | SessionRunnerEvent[] | null {
-  // Use session binding from event if available, otherwise use fallback
-  const sessionRunId = hasSessionBinding(event) ? event.sessionRunId : fallbackSessionRunId
-  const sessionTurnId = hasSessionBinding(event) ? event.sessionTurnId : fallbackSessionTurnId
+): SessionRunnerEvent | null {
+  // Events that don't produce displayable content
+  if (
+    event.type === 'log' ||
+    event.type === 'start' ||
+    event.type === 'exit' ||
+    event.type === 'trace'
+  ) {
+    return null
+  }
 
+  // Type assertion for optional session fields
+  const e = event as {
+    id?: string
+    sessionRunId?: string
+    sessionTurnId?: string
+    createdAt?: number
+  }
+
+  // Use fields from Main layer if complete, otherwise generate
   const base = {
-    id: crypto.randomUUID(),
-    sessionRunId,
-    sessionTurnId,
-    createdAt: Date.now()
+    id: e.id ?? crypto.randomUUID(),
+    sessionRunId: e.sessionRunId ?? fallbackSessionRunId,
+    sessionTurnId: e.sessionTurnId ?? fallbackSessionTurnId,
+    createdAt: e.createdAt ?? Date.now()
   }
 
   switch (event.type) {
     case 'text_delta':
-      return {
-        ...base,
-        type: 'text_delta',
-        delta: event.delta
-      }
-
+      return { ...base, type: 'text_delta', delta: event.delta }
     case 'text_replace':
-      return {
-        ...base,
-        type: 'text_replace',
-        text: event.text
-      }
-
+      return { ...base, type: 'text_replace', text: event.text }
     case 'context':
-      return {
-        ...base,
-        type: 'context',
-        contextId: event.contextId ?? ''
-      }
-
+      return { ...base, type: 'context', contextId: event.contextId ?? '' }
     case 'error':
-      return {
-        ...base,
-        type: 'error',
-        code: event.code,
-        message: event.message
-      }
-
+      return { ...base, type: 'error', code: event.code, message: event.message }
     case 'tool_call':
       return {
         ...base,
         type: 'tool_call',
-        id: crypto.randomUUID(),
         toolName: event.toolName,
         input: event.input,
         output: event.output
       }
-
     case 'artifact':
       return {
         ...base,
         type: 'artifact',
-        id: crypto.randomUUID(),
         path: event.path,
         kind: event.kind,
         preview: event.preview
       }
-
-    case 'log':
-    case 'start':
-    case 'exit':
-    case 'trace':
-      // These events don't produce displayable content
-      return null
-
     default:
       return null
   }
