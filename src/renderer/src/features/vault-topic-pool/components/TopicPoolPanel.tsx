@@ -17,6 +17,7 @@ import { useEntityAutoLoad, useEntityFileLoader } from '@/hooks/useEntityFileLoa
 import { useMdxFiles } from '@/hooks/useMdxFiles'
 import { FS_BASE_KEYS } from '@shared/constants'
 import type { Topic, TopicStatus } from '@/features/workspace/types'
+import { isTopicStatus, createEmptyTopicsByStatus } from '@/features/workspace/types'
 import { cn } from '@/lib/utils'
 
 import { DEFAULT_PARA_DIRS } from '@shared/orpc/schemas'
@@ -32,28 +33,6 @@ import { TopicColumn } from './TopicColumn'
 
 interface Props {
   onManageThumbnails?: (topic: Topic) => void
-}
-
-function createEmptyTopicsByStatus(): Record<TopicStatus, Topic[]> {
-  return {
-    idea: [],
-    validated: [],
-    scheduled: [],
-    'in-progress': [],
-    published: [],
-    archived: []
-  }
-}
-
-function isTopicStatus(v: unknown): v is TopicStatus {
-  return (
-    v === 'idea' ||
-    v === 'validated' ||
-    v === 'scheduled' ||
-    v === 'in-progress' ||
-    v === 'published' ||
-    v === 'archived'
-  )
 }
 
 export function TopicPoolPanel({ onManageThumbnails }: Props) {

@@ -1,5 +1,6 @@
-import type { TaskStatus, TaskPriority } from '@shared/schemas/task'
+import type { TaskStatus, TaskPriority, Task } from '@shared/schemas/task'
 import { isFsTreeNode } from '@shared/orpc/schemas'
+import { createEmptyByStatus } from '@/features/workspace/types'
 
 /**
  * Promise 超时包装器
@@ -23,18 +24,21 @@ export function withTimeout<T>(promise: Promise<T>, ms: number, label: string): 
   })
 }
 
+/** All valid task status values */
+export const TASK_STATUSES: readonly TaskStatus[] = [
+  'backlog',
+  'todo',
+  'doing',
+  'in-review',
+  'done',
+  'canceled'
+] as const
+
 /**
  * 创建空的状态分组对象
  */
-export function createEmptyTasksByStatus(): Record<TaskStatus, import('@shared/schemas/task').Task[]> {
-  return {
-    backlog: [],
-    todo: [],
-    doing: [],
-    'in-review': [],
-    done: [],
-    canceled: []
-  }
+export function createEmptyTasksByStatus(): Record<TaskStatus, Task[]> {
+  return createEmptyByStatus<TaskStatus, Task>(TASK_STATUSES)
 }
 
 /**

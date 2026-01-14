@@ -38,6 +38,5 @@ export {
 
 export * from './uiStore'
 
-// Base utilities
-export * from './baseVaultStore'
+// Store factory utilities
 export * from './createKanbanStore'

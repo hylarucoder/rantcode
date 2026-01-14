@@ -39,9 +39,9 @@ async function fetchRecentCollections(
 
       recentCollections.push({
         path: file.path,
-        title: fm.title || titleFromFilename(file.name),
+        title: String(fm.title || '') || titleFromFilename(file.name),
         source: (fm.source as RecentCollection['source']) || 'other',
-        capturedAt: (fm.captured_at as string) || new Date().toISOString(),
+        capturedAt: String(fm.captured_at || '') || new Date().toISOString(),
         type: (fm.type as RecentCollection['type']) || 'note'
       })
     } catch {

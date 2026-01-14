@@ -66,6 +66,47 @@ export interface Thumbnail {
   updatedAt: string
 }
 
+// ============================================================================
+// Type guards and utilities
+// ============================================================================
+
+/** All valid topic status values */
+export const TOPIC_STATUSES: readonly TopicStatus[] = [
+  'idea',
+  'validated',
+  'scheduled',
+  'in-progress',
+  'published',
+  'archived'
+] as const
+
+/** Type guard: check if value is a valid TopicStatus */
+export function isTopicStatus(v: unknown): v is TopicStatus {
+  return (
+    v === 'idea' ||
+    v === 'validated' ||
+    v === 'scheduled' ||
+    v === 'in-progress' ||
+    v === 'published' ||
+    v === 'archived'
+  )
+}
+
+/**
+ * Create empty record grouped by status values
+ * Generic utility for kanban-style grouping
+ */
+export function createEmptyByStatus<S extends string, T = unknown>(
+  statuses: readonly S[]
+): Record<S, T[]> {
+  return Object.fromEntries(statuses.map((s) => [s, [] as T[]])) as unknown as Record<S, T[]>
+}
+
+/** Create empty topics grouped by status */
+export function createEmptyTopicsByStatus(): Record<TopicStatus, Topic[]> {
+  return createEmptyByStatus<TopicStatus, Topic>(TOPIC_STATUSES)
+}
+
 // Re-export SessionTask types from shared layer for convenience
 export type {
   SessionTask,

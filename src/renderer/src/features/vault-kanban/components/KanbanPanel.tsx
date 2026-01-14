@@ -10,10 +10,8 @@ import { useTranslation } from 'react-i18next'
 import { FileText } from 'lucide-react'
 
 import type { Task } from '@shared/schemas/task'
-import { FS_BASE_KEYS } from '@shared/constants'
 
 import { useActiveVaultId } from '@/hooks/useActiveVault'
-import { DocDrawer } from '@/components/DocDrawer'
 import {
   useDocsTreeAutoRefetch,
   useDocsWatcher,
@@ -36,20 +34,9 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
   const vaultId = useActiveVaultId()
   const { t } = useTranslation()
 
-  // 文档抽屉状态 (用于菜单中的"打开文件")
-  const [drawerOpen, setDrawerOpen] = useState(false)
-  const [selectedTask, setSelectedTask] = useState<Task | null>(null)
-
   // 编辑任务对话框状态
   const [editDialogOpen, setEditDialogOpen] = useState(false)
   const [editingTask, setEditingTask] = useState<Task | null>(null)
-
-  // 在菜单中打开预览（保留 DocDrawer 用途）
-  const _openDocDrawer = (task: Task) => {
-    setSelectedTask(task)
-    setDrawerOpen(true)
-  }
-  void _openDocDrawer // suppress unused warning
 
   // 新建任务对话框状态
   const [newTaskDialogOpen, setNewTaskDialogOpen] = useState(false)
@@ -174,17 +161,6 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
           {t('workspace.kanban.footerHint')}
         </p>
       </div>
-
-      {/* 文档预览抽屉 */}
-      <DocDrawer
-        isOpen={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        filePath={selectedTask?.filePath}
-        title={selectedTask?.title}
-        vaultId={vaultId}
-        base={FS_BASE_KEYS.VAULT_ROOT}
-        inset={{ top: 40 }}
-      />
 
       {/* 编辑任务对话框 */}
       <EditTaskDialog

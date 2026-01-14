@@ -18,6 +18,7 @@ import { toast } from 'sonner'
 
 import { fetchFile } from '@/features/docs/api/fsApi'
 import type { Topic, TopicStatus } from '@/features/workspace/types'
+import { isTopicStatus } from '@/features/workspace/types'
 import { orpc } from '@/lib/orpcQuery'
 import { FS_BASE_KEYS } from '@shared/constants'
 
@@ -37,17 +38,6 @@ export interface UseTopicPoolDndReturn {
   handleDragEnd: (event: DragEndEvent) => Promise<void>
   activeId: string | null
   activeTopic: Topic | null
-}
-
-function isTopicStatus(v: unknown): v is TopicStatus {
-  return (
-    v === 'idea' ||
-    v === 'validated' ||
-    v === 'scheduled' ||
-    v === 'in-progress' ||
-    v === 'published' ||
-    v === 'archived'
-  )
 }
 
 export function useTopicPoolDnd({
