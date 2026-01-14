@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import { useAppStore } from '@renderer/store'
 import { orpc } from '@/lib/orpcQuery'
 
@@ -12,21 +12,35 @@ export function VaultProvider({
   children: React.ReactNode
 }) {
   const setActiveVaultId = useAppStore((s) => s.setActiveVaultId)
+  const [isReady, setIsReady] = useState(false)
 
-  // Sync activeVaultId to store when provider mounts/unmounts
+  // Sync activeVaultId to store and backend when provider mounts
   useEffect(() => {
     setActiveVaultId(vaultId)
+    setIsReady(false)
 
     // Set active vault in backend for operations like YouTube download
-    orpc.vaults.setActive.call({ vaultId }).catch((err) => {
-      console.error('Failed to set active vault in backend:', err)
-    })
+    orpc.vaults.setActive
+      .call({ vaultId })
+      .then(() => {
+        setIsReady(true)
+      })
+      .catch((err) => {
+        console.error('Failed to set active vault in backend:', err)
+        // Still allow rendering even if backend fails
+        setIsReady(true)
+      })
 
     return () => {
       // Clear activeVaultId on unmount (optional, depends on desired behavior)
       // For now we don't clear it to support Quick Assistant remembering last vault
     }
   }, [vaultId, setActiveVaultId])
+
+  // Wait for backend to be ready before rendering children
+  if (!isReady) {
+    return null
+  }
 
   return <VaultContext.Provider value={{ vaultId }}>{children}</VaultContext.Provider>
 }
