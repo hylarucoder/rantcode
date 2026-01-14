@@ -106,7 +106,14 @@ export {
 } from './youtube'
 
 // Skills
-export { skillInfoSchema, skillsListSchema, type SkillInfo, type SkillsList } from './skills'
+export {
+  skillInfoSchema,
+  skillsListSchema,
+  skillFileSchema,
+  type SkillInfo,
+  type SkillsList,
+  type SkillFile
+} from './skills'
 
 // Agents
 export { agentInfoSchema, agentsListSchema, type AgentInfo, type AgentsList } from './agents'

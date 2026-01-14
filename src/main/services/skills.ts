@@ -1,7 +1,7 @@
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
 import * as os from 'node:os'
-import type { SkillInfo } from '@shared/orpc/schemas'
+import type { SkillInfo, SkillFile } from '@shared/orpc/schemas'
 import { parseFrontmatter } from './utils/frontmatter'
 
 const SKILLS_DIR = path.join(os.homedir(), '.claude', 'skills')
@@ -26,16 +26,21 @@ export class SkillsService {
           continue
         }
 
-        const skillPath = path.join(SKILLS_DIR, entry.name, 'SKILL.md')
+        const skillDir = path.join(SKILLS_DIR, entry.name)
+        const skillPath = path.join(skillDir, 'SKILL.md')
         try {
           const content = await fs.readFile(skillPath, 'utf-8')
           const { data } = parseFrontmatter<SkillFrontmatter>(content)
+
+          // 获取 skill 目录下的文件列表
+          const files = await this.listFiles(skillDir)
 
           skills.push({
             id: entry.name,
             name: data?.name || entry.name,
             description: data?.description || '',
-            content
+            content,
+            files
           })
         } catch {
           // Skip if SKILL.md doesn't exist or can't be read
@@ -46,6 +51,36 @@ export class SkillsService {
     }
 
     return skills.sort((a, b) => a.name.localeCompare(b.name))
+  }
+
+  /**
+   * List files in a skill directory (non-recursive, single level)
+   */
+  private async listFiles(dir: string): Promise<SkillFile[]> {
+    const files: SkillFile[] = []
+
+    try {
+      const entries = await fs.readdir(dir, { withFileTypes: true })
+
+      for (const entry of entries) {
+        // 跳过隐藏文件
+        if (entry.name.startsWith('.')) continue
+
+        files.push({
+          name: entry.name,
+          path: entry.name,
+          isDir: entry.isDirectory()
+        })
+      }
+    } catch {
+      // Ignore errors
+    }
+
+    // 排序：目录在前，然后按名称排序
+    return files.sort((a, b) => {
+      if (a.isDir !== b.isDir) return a.isDir ? -1 : 1
+      return a.name.localeCompare(b.name)
+    })
   }
 }
 

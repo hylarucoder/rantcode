@@ -1,5 +1,17 @@
 import { z } from 'zod'
 
+/** Skill 文件信息 */
+export const skillFileSchema = z.object({
+  /** 文件名 */
+  name: z.string(),
+  /** 相对于 skill 目录的路径 */
+  path: z.string(),
+  /** 是否是目录 */
+  isDir: z.boolean()
+})
+
+export type SkillFile = z.infer<typeof skillFileSchema>
+
 /** Skill 信息 */
 export const skillInfoSchema = z.object({
   /** Skill 目录名 */
@@ -9,7 +21,9 @@ export const skillInfoSchema = z.object({
   /** Skill 描述 (from frontmatter) */
   description: z.string(),
   /** SKILL.md 完整内容 */
-  content: z.string()
+  content: z.string(),
+  /** Skill 目录下的文件列表 */
+  files: z.array(skillFileSchema)
 })
 
 export type SkillInfo = z.infer<typeof skillInfoSchema>

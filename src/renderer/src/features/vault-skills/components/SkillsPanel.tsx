@@ -5,7 +5,7 @@
  * Refactored to use MasterDetailPanel and useMarkdownRenderer
  */
 
-import { Sparkles, ChevronRight, Loader2 } from 'lucide-react'
+import { Sparkles, ChevronRight, Loader2, FileText, Folder } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { Card } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -35,9 +35,10 @@ function SkillCard({ skill, isSelected }: { skill: SkillInfo; isSelected: boolea
         </div>
         <div className="min-w-0 flex-1 overflow-hidden">
           <h3 className="truncate text-sm font-medium">{skill.name}</h3>
-          <p className="mt-0.5 line-clamp-3 text-xs text-muted-foreground break-words">
+          <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground break-words">
             {skill.description || 'No description'}
           </p>
+          <p className="mt-1 text-xs text-muted-foreground/60">{skill.files.length} 个文件</p>
         </div>
         <ChevronRight className="h-4 w-4 shrink-0 self-center text-muted-foreground" />
       </div>
@@ -59,26 +60,60 @@ function SkillPreview({ skill }: { skill: SkillInfo }) {
           </div>
           <div>
             <h2 className="text-lg font-semibold">{skill.name}</h2>
-            <p className="text-sm text-muted-foreground">{skill.id}</p>
+            <p className="text-sm text-muted-foreground">~/.claude/skills/{skill.id}/</p>
           </div>
         </div>
         {skill.description && (
           <p className="mt-3 text-sm text-muted-foreground">{skill.description}</p>
         )}
       </div>
+
       <ScrollArea className="flex-1 p-6">
-        {isLoading ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        <div className="space-y-6">
+          {/* 文件列表 */}
+          <div>
+            <h3 className="text-sm font-medium mb-3">文件结构</h3>
+            <div className="rounded-lg border border-border/50 bg-muted/30 p-3">
+              <div className="space-y-1">
+                {skill.files.map((file) => (
+                  <div
+                    key={file.path}
+                    className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-accent/50 text-sm"
+                  >
+                    {file.isDir ? (
+                      <Folder className="h-4 w-4 text-amber-500" />
+                    ) : (
+                      <FileText className="h-4 w-4 text-muted-foreground" />
+                    )}
+                    <span className={cn(file.isDir && 'font-medium')}>{file.name}</span>
+                  </div>
+                ))}
+                {skill.files.length === 0 && (
+                  <p className="text-sm text-muted-foreground px-2 py-1.5">无文件</p>
+                )}
+              </div>
+            </div>
           </div>
-        ) : html ? (
-          <MarkdownContent
-            html={html}
-            className="prose prose-sm dark:prose-invert max-w-none [&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
-          />
-        ) : (
-          <pre className="whitespace-pre-wrap text-sm text-foreground/90">{processedContent}</pre>
-        )}
+
+          {/* SKILL.md 内容 */}
+          <div>
+            <h3 className="text-sm font-medium mb-3">SKILL.md</h3>
+            {isLoading ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : html ? (
+              <MarkdownContent
+                html={html}
+                className="prose prose-sm dark:prose-invert max-w-none [&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
+              />
+            ) : (
+              <pre className="whitespace-pre-wrap text-sm text-foreground/90">
+                {processedContent}
+              </pre>
+            )}
+          </div>
+        </div>
       </ScrollArea>
     </div>
   )
