@@ -54,6 +54,32 @@ function collectFiles(node: FsTreeNode, extension: string): string[] {
 }
 
 /**
+ * 通过路径查找目录节点
+ * 支持嵌套路径如 "002-Area/topic"
+ */
+function findDirByPath(root: FsTreeNode, path: string): FsTreeNode | null {
+  const segments = path.split('/').filter(Boolean)
+  let current: FsTreeNode = root
+
+  for (const segment of segments) {
+    if (!current.children) return null
+
+    let found: FsTreeNode | null = null
+    for (const child of current.children) {
+      if (isFsTreeNode(child) && child.dir === true && child.name === segment) {
+        found = child
+        break
+      }
+    }
+
+    if (!found) return null
+    current = found
+  }
+
+  return current
+}
+
+/**
  * 从文件树中提取指定目录的文件
  *
  * @example
@@ -85,9 +111,8 @@ export function useMdxFiles(options: UseMdxFilesOptions): UseMdxFilesResult {
     const root = treeQuery.data as FsTreeNode | null
     if (!root?.children) return []
 
-    const targetDir = root.children.find((child): child is FsTreeNode => {
-      return child.dir === true && (child.name === dirName || child.path?.endsWith(`/${dirName}`))
-    })
+    // 支持嵌套路径如 "002-Area/topic"
+    const targetDir = findDirByPath(root, dirName)
     if (!targetDir?.children) return []
 
     return collectFiles(targetDir, fileExtension)
