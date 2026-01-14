@@ -26,6 +26,7 @@ import { KanbanBoard } from './KanbanBoard'
 import { KanbanEmptyState } from './KanbanEmptyState'
 import { KanbanFilterBar } from './KanbanFilterBar'
 import { KanbanHeader } from './KanbanHeader'
+import { EditTaskDialog } from './EditTaskDialog'
 
 interface KanbanPanelProps {
   onChatWithFile?: (filePath: string) => void
@@ -35,9 +36,20 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
   const vaultId = useActiveVaultId()
   const { t } = useTranslation()
 
-  // 文档抽屉状态
+  // 文档抽屉状态 (用于菜单中的"打开文件")
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [selectedTask, setSelectedTask] = useState<Task | null>(null)
+
+  // 编辑任务对话框状态
+  const [editDialogOpen, setEditDialogOpen] = useState(false)
+  const [editingTask, setEditingTask] = useState<Task | null>(null)
+
+  // 在菜单中打开预览（保留 DocDrawer 用途）
+  const _openDocDrawer = (task: Task) => {
+    setSelectedTask(task)
+    setDrawerOpen(true)
+  }
+  void _openDocDrawer // suppress unused warning
 
   // 新建任务对话框状态
   const [newTaskDialogOpen, setNewTaskDialogOpen] = useState(false)
@@ -99,12 +111,12 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
     onStatusChange: (task, newStatus) => void updateTaskStatus(task, newStatus)
   })
 
-  // 打开文档预览抽屉 (React Compiler 自动 memoize)
+  // 打开编辑任务对话框 (React Compiler 自动 memoize)
   const openInEditor = (filePath: string) => {
     const task = tasks.find((t) => t.filePath === filePath)
     if (task) {
-      setSelectedTask(task)
-      setDrawerOpen(true)
+      setEditingTask(task)
+      setEditDialogOpen(true)
     }
   }
 
@@ -172,6 +184,15 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
         vaultId={vaultId}
         base={FS_BASE_KEYS.VAULT_ROOT}
         inset={{ top: 40 }}
+      />
+
+      {/* 编辑任务对话框 */}
+      <EditTaskDialog
+        task={editingTask}
+        open={editDialogOpen}
+        onOpenChange={setEditDialogOpen}
+        onSaved={() => void handleRefresh()}
+        t={t}
       />
     </div>
   )

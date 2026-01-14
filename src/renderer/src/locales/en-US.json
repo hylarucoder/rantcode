@@ -142,12 +142,21 @@
         "promptPlaceholder": "Describe the task you want to accomplish…\nFor example: Implement user login with email and phone support",
         "promptHint": "The first line will be used as the task title",
         "promptRequired": "Please enter a task description",
-        "status": "Initial Status",
+        "status": "Status",
         "priority": "Priority",
         "owner": "Owner",
         "ownerPlaceholder": "Owner (optional)",
         "sendToChat": "Send to Chat"
-      }
+      },
+      "editTask": {
+        "title": "Edit Task",
+        "taskTitle": "Task Title",
+        "titlePlaceholder": "Enter task title…",
+        "filePath": "File Path"
+      },
+      "taskSaved": "Task saved",
+      "saveFailed": "Failed to save task",
+      "loadFailed": "Failed to load {{count}} tasks"
     },
     "git": {
       "loading": "Loading Git status…",
