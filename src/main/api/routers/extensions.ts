@@ -4,7 +4,9 @@ import {
   agentsListSchema,
   commandsListSchema,
   mcpServersListSchema,
-  skillsListSchema
+  skillsListSchema,
+  skillReadFileInputSchema,
+  skillReadFileOutputSchema
 } from '@shared/orpc/schemas'
 
 import { agentsService } from '../../services/agents'
@@ -13,7 +15,11 @@ import { mcpService } from '../../services/mcp'
 import { skillsService } from '../../services/skills'
 
 export const skillsRouter = os.router({
-  list: os.output(skillsListSchema).handler(async () => skillsService.list())
+  list: os.output(skillsListSchema).handler(async () => skillsService.list()),
+  readFile: os
+    .input(skillReadFileInputSchema)
+    .output(skillReadFileOutputSchema)
+    .handler(async ({ input }) => skillsService.readFile(input.skillId, input.filePath))
 })
 
 export const agentsRouter = os.router({

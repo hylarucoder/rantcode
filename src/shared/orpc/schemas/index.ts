@@ -110,9 +110,13 @@ export {
   skillInfoSchema,
   skillsListSchema,
   skillFileSchema,
+  skillReadFileInputSchema,
+  skillReadFileOutputSchema,
   type SkillInfo,
   type SkillsList,
-  type SkillFile
+  type SkillFile,
+  type SkillReadFileInput,
+  type SkillReadFileOutput
 } from './skills'
 
 // Agents

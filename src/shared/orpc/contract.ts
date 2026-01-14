@@ -33,6 +33,8 @@ import {
   youtubeFetchInfoInputSchema,
   youtubeFetchInfoResultSchema,
   skillsListSchema,
+  skillReadFileInputSchema,
+  skillReadFileOutputSchema,
   agentsListSchema,
   mcpServersListSchema,
   commandsListSchema,
@@ -221,7 +223,9 @@ export const contract = oc.router({
   },
   skills: {
     /** 获取所有 OpenCode skills */
-    list: oc.output(skillsListSchema)
+    list: oc.output(skillsListSchema),
+    /** 读取 skill 目录下的文件内容 */
+    readFile: oc.input(skillReadFileInputSchema).output(skillReadFileOutputSchema)
   },
   agents: {
     /** 获取所有自定义 agents */

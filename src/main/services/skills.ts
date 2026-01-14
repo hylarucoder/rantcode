@@ -13,6 +13,25 @@ interface SkillFrontmatter {
 
 export class SkillsService {
   /**
+   * Read a file from a skill directory
+   */
+  async readFile(skillId: string, filePath: string): Promise<string> {
+    // 安全检查：防止路径遍历
+    if (filePath.includes('..') || filePath.startsWith('/')) {
+      throw new Error('Invalid file path')
+    }
+
+    const fullPath = path.join(SKILLS_DIR, skillId, filePath)
+
+    // 确保路径在 skills 目录内
+    if (!fullPath.startsWith(SKILLS_DIR)) {
+      throw new Error('Invalid file path')
+    }
+
+    return fs.readFile(fullPath, 'utf-8')
+  }
+
+  /**
    * List all Claude Code skills from ~/.claude/skills/
    */
   async list(): Promise<SkillInfo[]> {

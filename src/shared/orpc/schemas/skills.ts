@@ -41,3 +41,18 @@ export type SkillInfo = z.infer<typeof skillInfoSchema>
 export const skillsListSchema = z.array(skillInfoSchema)
 
 export type SkillsList = z.infer<typeof skillsListSchema>
+
+/** 读取 Skill 文件请求 */
+export const skillReadFileInputSchema = z.object({
+  /** Skill ID (目录名) */
+  skillId: z.string(),
+  /** 相对于 skill 目录的文件路径 */
+  filePath: z.string()
+})
+
+export type SkillReadFileInput = z.infer<typeof skillReadFileInputSchema>
+
+/** 读取 Skill 文件响应 */
+export const skillReadFileOutputSchema = z.string()
+
+export type SkillReadFileOutput = z.infer<typeof skillReadFileOutputSchema>
