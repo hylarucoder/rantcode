@@ -10,31 +10,31 @@ export const TOPIC_COLUMNS: {
 }[] = [
   {
     id: 'idea',
-    label: '💡 想法',
+    label: '想法',
     color: 'bg-blue-500',
     icon: Lightbulb
   },
   {
     id: 'validated',
-    label: '✓ 已验证',
+    label: '已验证',
     color: 'bg-cyan-500',
     icon: CheckCircle
   },
   {
     id: 'scheduled',
-    label: '📅 已排期',
+    label: '已排期',
     color: 'bg-yellow-500',
     icon: Calendar
   },
   {
     id: 'in-progress',
-    label: '🎬 制作中',
+    label: '制作中',
     color: 'bg-orange-500',
     icon: Video
   },
   {
     id: 'published',
-    label: '✅ 已发布',
+    label: '已发布',
     color: 'bg-green-500',
     icon: Check
   }
