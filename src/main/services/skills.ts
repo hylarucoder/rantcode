@@ -54,9 +54,9 @@ export class SkillsService {
   }
 
   /**
-   * List files in a skill directory (non-recursive, single level)
+   * List files in a skill directory (recursive)
    */
-  private async listFiles(dir: string): Promise<SkillFile[]> {
+  private async listFiles(dir: string, relativePath = ''): Promise<SkillFile[]> {
     const files: SkillFile[] = []
 
     try {
@@ -66,11 +66,25 @@ export class SkillsService {
         // 跳过隐藏文件
         if (entry.name.startsWith('.')) continue
 
-        files.push({
-          name: entry.name,
-          path: entry.name,
-          isDir: entry.isDirectory()
-        })
+        const filePath = relativePath ? `${relativePath}/${entry.name}` : entry.name
+        const fullPath = path.join(dir, entry.name)
+
+        if (entry.isDirectory()) {
+          // 递归读取子目录
+          const children = await this.listFiles(fullPath, filePath)
+          files.push({
+            name: entry.name,
+            path: filePath,
+            isDir: true,
+            children
+          })
+        } else {
+          files.push({
+            name: entry.name,
+            path: filePath,
+            isDir: false
+          })
+        }
       }
     } catch {
       // Ignore errors

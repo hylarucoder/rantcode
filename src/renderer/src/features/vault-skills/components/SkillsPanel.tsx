@@ -5,7 +5,7 @@
  * Refactored to use MasterDetailPanel and useMarkdownRenderer
  */
 
-import { Sparkles, ChevronRight, Loader2, FileText, Folder } from 'lucide-react'
+import { Sparkles, ChevronRight, ChevronDown, Loader2, FileText, Folder } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { Card } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -15,7 +15,54 @@ import { MarkdownContent } from '@/components/MarkdownContent'
 import { MasterDetailPanel } from '@/components/layout/MasterDetailPanel'
 import { useMarkdownRenderer } from '@/hooks/useMarkdownRenderer'
 import { useState } from 'react'
-import type { SkillInfo } from '@shared/orpc/schemas'
+import type { SkillInfo, SkillFile } from '@shared/orpc/schemas'
+
+// ─────────────────────────────────────────────────────────────────────────────
+// File Tree Component
+// ─────────────────────────────────────────────────────────────────────────────
+
+function FileTreeItem({ file, depth = 0 }: { file: SkillFile; depth?: number }) {
+  const [expanded, setExpanded] = useState(true) // 默认展开
+
+  const paddingLeft = depth * 16
+
+  if (file.isDir) {
+    return (
+      <div>
+        <div
+          className="flex items-center gap-1 px-2 py-1.5 rounded hover:bg-accent/50 text-sm cursor-pointer select-none"
+          style={{ paddingLeft }}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? (
+            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+          ) : (
+            <ChevronRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+          )}
+          <Folder className="h-4 w-4 text-amber-500 shrink-0" />
+          <span className="font-medium">{file.name}</span>
+        </div>
+        {expanded && file.children && (
+          <div>
+            {file.children.map((child) => (
+              <FileTreeItem key={child.path} file={child} depth={depth + 1} />
+            ))}
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <div
+      className="flex items-center gap-1 px-2 py-1.5 rounded hover:bg-accent/50 text-sm"
+      style={{ paddingLeft: paddingLeft + 18 }} // 对齐到目录图标
+    >
+      <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
+      <span>{file.name}</span>
+    </div>
+  )
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Sub-components
@@ -73,25 +120,13 @@ function SkillPreview({ skill }: { skill: SkillInfo }) {
           {/* 文件列表 */}
           <div>
             <h3 className="text-sm font-medium mb-3">文件结构</h3>
-            <div className="rounded-lg border border-border/50 bg-muted/30 p-3">
-              <div className="space-y-1">
-                {(skill.files ?? []).map((file) => (
-                  <div
-                    key={file.path}
-                    className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-accent/50 text-sm"
-                  >
-                    {file.isDir ? (
-                      <Folder className="h-4 w-4 text-amber-500" />
-                    ) : (
-                      <FileText className="h-4 w-4 text-muted-foreground" />
-                    )}
-                    <span className={cn(file.isDir && 'font-medium')}>{file.name}</span>
-                  </div>
-                ))}
-                {(!skill.files || skill.files.length === 0) && (
-                  <p className="text-sm text-muted-foreground px-2 py-1.5">无文件</p>
-                )}
-              </div>
+            <div className="rounded-lg border border-border/50 bg-muted/30 p-2">
+              {(skill.files ?? []).map((file) => (
+                <FileTreeItem key={file.path} file={file} />
+              ))}
+              {(!skill.files || skill.files.length === 0) && (
+                <p className="text-sm text-muted-foreground px-2 py-1.5">无文件</p>
+              )}
             </div>
           </div>
 
