@@ -4,7 +4,6 @@ import { Card } from '@/components/ui/card'
 import { DashboardPanel } from '@/features/vault-dashboard'
 import { GitPanel } from '@/features/vault-git'
 import { KanbanPanel } from '@/features/vault-kanban'
-import { PromptsPanel } from '@/features/vault-prompts'
 import { TopicPoolPanel } from '@/features/vault-topic-pool'
 import { ThumbnailPoolPanel } from '@/features/vault-thumbnail-pool'
 import { YouTubePanel } from '@/features/vault-youtube'
@@ -119,7 +118,6 @@ export function WorkspaceLayout({ onDocChange }: { onDocChange: (doc: DocMeta | 
     projects: { component: <ProjectsPanel /> },
     git: { component: <GitPanel /> },
     kanban: { component: <KanbanPanel onChatWithFile={handleChatWithFile} /> },
-    prompts: { component: <PromptsPanel /> },
     'topic-pool': { component: <TopicPoolPanel /> },
     'thumbnail-pool': { component: <ThumbnailPoolPanel /> },
     youtube: { component: <YouTubePanel /> },

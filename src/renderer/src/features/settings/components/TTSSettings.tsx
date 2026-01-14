@@ -40,8 +40,11 @@ function loadLocal(): TTSConfig {
   const raw = localStorage.getItem('rantnote.tts')
   if (!raw) return DEFAULT_CFG
   try {
-    const parsed = JSON.parse(raw)
-    return { ...DEFAULT_CFG, ...parsed } as TTSConfig
+    const parsed = JSON.parse(raw) as unknown
+    if (parsed && typeof parsed === 'object') {
+      return { ...DEFAULT_CFG, ...(parsed as Partial<TTSConfig>) }
+    }
+    return DEFAULT_CFG
   } catch {
     return DEFAULT_CFG
   }
@@ -223,8 +226,15 @@ export default function TTSSettings() {
                 render={({ field }) => (
                   <FormItem>
                     <div className="flex items-center gap-3">
-                      <Switch checked={!!field.value} onCheckedChange={field.onChange} />
-                      <FormLabel className="text-sm font-medium cursor-pointer flex items-center gap-2">
+                      <Switch
+                        id="tts-only-on-failure"
+                        checked={!!field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                      <FormLabel
+                        htmlFor="tts-only-on-failure"
+                        className="text-sm font-medium cursor-pointer flex items-center gap-2"
+                      >
                         <AlertCircle className="h-4 w-4 text-muted-foreground" />
                         {t('settings.tts.onlyOnFailure')}
                       </FormLabel>

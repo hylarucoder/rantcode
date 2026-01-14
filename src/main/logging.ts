@@ -58,6 +58,14 @@ function buildLogger(): winston.Logger {
 
   const { combine, timestamp, printf, colorize, splat, errors, json, metadata } = winston.format
 
+  const toLogString = (value: unknown): string => {
+    if (typeof value === 'string') return value
+    if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') {
+      return String(value)
+    }
+    return ''
+  }
+
   const consoleFormat = combine(
     colorize({ all: true }),
     timestamp({ format: 'HH:mm:ss.SSS' }),
@@ -65,10 +73,15 @@ function buildLogger(): winston.Logger {
     splat(),
     metadata({ fillExcept: ['message', 'level', 'timestamp', 'module'] }),
     printf(({ level, message, timestamp, module, stack, metadata }) => {
-      const mod = module ? `[${module}]` : ''
+      const moduleLabel = toLogString(module)
+      const mod = moduleLabel ? `[${moduleLabel}]` : ''
       const ctx = metadata && Object.keys(metadata).length ? ` ${JSON.stringify(metadata)}` : ''
-      const line = stack ? `${message}\n${stack}` : message
-      return `${timestamp} ${level} ${mod} ${line}${ctx}`
+      const messageText = toLogString(message)
+      const stackText = toLogString(stack)
+      const line = stackText ? `${messageText}\n${stackText}` : messageText
+      const ts = toLogString(timestamp)
+      const lvl = toLogString(level)
+      return `${ts} ${lvl} ${mod} ${line}${ctx}`
     })
   )
 
@@ -131,8 +144,10 @@ export function setupLoggingIPC(): void {
 export function setupProductionExceptionHandlers(): void {
   if (process.env.NODE_ENV !== 'production') return
   const log = getLogger()
-  process.on('uncaughtException', (err) => {
-    log.error('uncaughtException', { stack: err?.stack, message: err?.message, module: 'process' })
+  process.on('uncaughtException', (err: unknown) => {
+    const message = getErrorMessage(err)
+    const stack = err instanceof Error ? err.stack : undefined
+    log.error('uncaughtException', { stack, message, module: 'process' })
   })
   process.on('unhandledRejection', (reason: unknown) => {
     const msg =

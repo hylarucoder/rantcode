@@ -103,6 +103,9 @@ export function QuickAssistantPanel() {
   // 拖拽手柄组件
   const dragHandle = (
     <div
+      role="separator"
+      tabIndex={0}
+      aria-orientation="vertical"
       className="absolute left-0 top-0 z-10 flex h-full w-1 cursor-col-resize items-center justify-center hover:bg-primary/20 active:bg-primary/30"
       onMouseDown={handleMouseDown}
     >

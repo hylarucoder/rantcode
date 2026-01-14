@@ -150,7 +150,7 @@ export function ProjectSettingsPanel() {
             variant="destructive"
             size="sm"
             className="shrink-0 gap-2 shadow-sm"
-            onClick={handleRemoveVault}
+            onClick={() => void handleRemoveVault()}
           >
             <Trash2 className="h-4 w-4" />
             移除项目

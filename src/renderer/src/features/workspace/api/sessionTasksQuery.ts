@@ -35,14 +35,32 @@ export const sessionTaskKeys = {
 // ============================================================================
 
 type SessionTasksAPI = {
-  list: { call: (input: { vaultId: string; includeArchived?: boolean; status?: string }) => Promise<SessionTask[]> }
-  get: { call: (input: { sessionTaskId: string; includeRuns?: boolean; includeTurns?: boolean }) => Promise<SessionTask | null> }
+  list: {
+    call: (input: {
+      vaultId: string
+      includeArchived?: boolean
+      status?: string
+    }) => Promise<SessionTask[]>
+  }
+  get: {
+    call: (input: {
+      sessionTaskId: string
+      includeRuns?: boolean
+      includeTurns?: boolean
+    }) => Promise<SessionTask | null>
+  }
   create: { call: (input: CreateTaskInput) => Promise<SessionTask> }
-  submit: { call: (input: SubmitTaskInput) => Promise<{ task: SessionTask; run: SessionRun; turn: SessionTurn }> }
+  submit: {
+    call: (
+      input: SubmitTaskInput
+    ) => Promise<{ task: SessionTask; run: SessionRun; turn: SessionTurn }>
+  }
   cancel: { call: (input: { sessionTaskId: string }) => Promise<{ ok: boolean }> }
   archive: { call: (input: { sessionTaskId: string }) => Promise<{ ok: boolean }> }
   delete: { call: (input: { sessionTaskId: string }) => Promise<{ ok: boolean }> }
-  updateTurnOutput: { call: (input: { sessionTurnId: string; output: SessionTurnOutput }) => Promise<{ ok: boolean }> }
+  updateTurnOutput: {
+    call: (input: { sessionTurnId: string; output: SessionTurnOutput }) => Promise<{ ok: boolean }>
+  }
 }
 
 interface CreateTaskInput {
@@ -74,7 +92,10 @@ function getSessionTasksApi(): SessionTasksAPI | null {
 /**
  * Fetch list of session tasks for a vault
  */
-export function useSessionTasksQuery(vaultId: string | null, options?: { includeArchived?: boolean }) {
+export function useSessionTasksQuery(
+  vaultId: string | null,
+  options?: { includeArchived?: boolean }
+) {
   return useQuery({
     queryKey: sessionTaskKeys.all(vaultId ?? ''),
     queryFn: async (): Promise<SessionTask[]> => {
@@ -156,14 +177,16 @@ export function useSubmitSessionTaskMutation(vaultId: string) {
       queryClient.setQueryData<SessionTask[]>(sessionTaskKeys.all(vaultId), (old) =>
         old?.map((t) => (t.id === result.task.id ? result.task : t))
       )
-      
+
       // Get existing task data to preserve previous runs/turns
-      const existingTask = queryClient.getQueryData<SessionTask>(sessionTaskKeys.withTurns(result.task.id))
-      
+      const existingTask = queryClient.getQueryData<SessionTask>(
+        sessionTaskKeys.withTurns(result.task.id)
+      )
+
       // Append new run and turn to existing ones instead of replacing
       const existingRuns = existingTask?.runs ?? []
       const existingTurns = existingTask?.turns ?? []
-      
+
       const taskWithTurns = {
         ...result.task,
         runs: [...existingRuns, result.run],
@@ -196,7 +219,7 @@ export function useCancelSessionTaskMutation(vaultId: string) {
       )
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: sessionTaskKeys.all(vaultId) })
+      void queryClient.invalidateQueries({ queryKey: sessionTaskKeys.all(vaultId) })
     }
   })
 }
@@ -257,7 +280,7 @@ export function useDeleteSessionTaskMutation(vaultId: string) {
       }
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: sessionTaskKeys.all(vaultId) })
+      void queryClient.invalidateQueries({ queryKey: sessionTaskKeys.all(vaultId) })
     }
   })
 }

@@ -32,20 +32,28 @@ describe('SessionTask schemas', () => {
     })
 
     it('rejects invalid sources', () => {
-      expect(() => SessionTaskSourceSchema.parse('invalid')).toThrow()
+      expect(() => SessionTaskSourceSchema.parse('invalid')).toThrowError(/.+/)
     })
   })
 
   describe('SessionTaskStatusSchema', () => {
     it('accepts valid statuses', () => {
-      const statuses = ['draft', 'queued', 'running', 'waiting_user', 'success', 'error', 'cancelled']
+      const statuses = [
+        'draft',
+        'queued',
+        'running',
+        'waiting_user',
+        'success',
+        'error',
+        'cancelled'
+      ]
       for (const status of statuses) {
         expect(SessionTaskStatusSchema.parse(status)).toBe(status)
       }
     })
 
     it('rejects invalid statuses', () => {
-      expect(() => SessionTaskStatusSchema.parse('invalid')).toThrow()
+      expect(() => SessionTaskStatusSchema.parse('invalid')).toThrowError(/.+/)
     })
   })
 
@@ -209,7 +217,7 @@ describe('Factory functions', () => {
         source: 'manual',
         workspace: { vaultId: 'v1' }
       })
-      
+
       expect(task.id).toBeDefined()
       expect(task.title).toBe('My Task')
       expect(task.source).toBe('manual')
@@ -229,7 +237,7 @@ describe('Factory functions', () => {
           model: 'claude-3-sonnet'
         }
       })
-      
+
       expect(run.id).toBeDefined()
       expect(run.status).toBe('pending')
     })
@@ -243,7 +251,7 @@ describe('Factory functions', () => {
         index: 0,
         input: { content: 'Hello!' }
       })
-      
+
       expect(turn.id).toBeDefined()
       expect(turn.traceId).toBeDefined()
       expect(turn.status).toBe('pending')

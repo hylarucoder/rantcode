@@ -250,8 +250,8 @@ export function useSessionTaskRunner(vaultId: string) {
             }
 
             // Wait for persistence, then invalidate to sync with backend
-            persistPromise.then(() => {
-              invalidateTasks()
+            void persistPromise.then(() => {
+              void invalidateTasks()
             })
           }
         })
@@ -282,7 +282,8 @@ export function useSessionTaskRunner(vaultId: string) {
       runnerSubscribe,
       invalidateTasks,
       store,
-      updateTurnCache
+      updateTurnCache,
+      updateTurnOutputMutation
     ]
   )
 
@@ -305,7 +306,7 @@ export function useSessionTaskRunner(vaultId: string) {
       await cancelMutation.mutateAsync(taskId)
 
       // Invalidate
-      invalidateTasks()
+      void invalidateTasks()
     },
     [vaultId, runnerCancel, cancelMutation, invalidateTasks, store]
   )

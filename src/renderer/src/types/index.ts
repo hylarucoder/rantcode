@@ -67,12 +67,12 @@ export interface DocMeta {
 export interface DiffChangeItem {
   path: string
   status: string // e.g., ' M', 'A ', '??'
-  group: 'Staged' | 'Unstaged' | 'Untracked' | string
+  group: 'Staged' | 'Unstaged' | 'Untracked'
 }
 
 export interface DiffFileResponse {
   path: string
-  mode: 'all' | 'staged' | 'worktree' | string
+  mode: 'all' | 'staged' | 'worktree'
   diff: string
   split?: SplitRow[]
 }

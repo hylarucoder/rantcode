@@ -12,7 +12,8 @@ vi.mock('@/app/providers', () => ({
 /**
  * Mock the file system query hook
  */
-const mockUseFsTreeQuery = vi.fn()
+type FsTreeQueryResult = { data: unknown; isLoading: boolean }
+const mockUseFsTreeQuery = vi.fn<() => FsTreeQueryResult>()
 vi.mock('@/features/docs', () => ({
   useFsTreeQuery: () => mockUseFsTreeQuery(),
   fetchFile: vi.fn().mockResolvedValue({
@@ -39,7 +40,7 @@ vi.mock('@/components/ui/command', () => ({
     <input data-testid="command-input" placeholder={placeholder} />
   ),
   CommandItem: ({ children, onSelect }: { children: React.ReactNode; onSelect: () => void }) => (
-    <button data-testid="command-item" onClick={onSelect}>
+    <button type="button" data-testid="command-item" onClick={onSelect}>
       {children}
     </button>
   ),

@@ -67,5 +67,6 @@ export async function waitForStoreState<T>(
  * 创建 store 状态快照，用于断言
  */
 export function createStateSnapshot<T extends object>(state: T): T {
-  return JSON.parse(JSON.stringify(state))
+  const snapshot = JSON.parse(JSON.stringify(state)) as T
+  return snapshot
 }

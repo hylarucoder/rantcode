@@ -58,9 +58,21 @@ function rowToSessionTask(
     finishedAt: row.finishedAt ?? undefined,
     contextId: row.contextId ?? undefined,
     archived: row.archived ?? false,
-    tags: row.tags ? JSON.parse(row.tags) : undefined,
+    tags: parseStringArray(row.tags),
     runs,
     turns
+  }
+}
+
+function parseStringArray(value?: string | null): string[] | undefined {
+  if (!value) return undefined
+  try {
+    const parsed = JSON.parse(value) as unknown
+    if (!Array.isArray(parsed)) return undefined
+    if (!parsed.every((item) => typeof item === 'string')) return undefined
+    return parsed
+  } catch {
+    return undefined
   }
 }
 
@@ -108,11 +120,11 @@ export async function listSessionTasks(
   const includeArchived = options?.includeArchived ?? false
 
   let whereCondition = eq(sessionTasks.vaultId, vaultId)
-  
+
   if (!includeArchived) {
     whereCondition = and(whereCondition, eq(sessionTasks.archived, false))!
   }
-  
+
   if (options?.status) {
     whereCondition = and(whereCondition, eq(sessionTasks.status, options.status))!
   }
@@ -205,7 +217,20 @@ export async function createSessionTask(
  */
 export async function updateSessionTask(
   sessionTaskId: string,
-  patch: Partial<Pick<SessionTask, 'title' | 'status' | 'startedAt' | 'finishedAt' | 'contextId' | 'archived' | 'tags' | 'queueJobId' | 'enqueuedAt'>>
+  patch: Partial<
+    Pick<
+      SessionTask,
+      | 'title'
+      | 'status'
+      | 'startedAt'
+      | 'finishedAt'
+      | 'contextId'
+      | 'archived'
+      | 'tags'
+      | 'queueJobId'
+      | 'enqueuedAt'
+    >
+  >
 ): Promise<void> {
   const db = getDatabase()
 
@@ -408,10 +433,7 @@ export async function cleanupStaleSessionTasks(): Promise<number> {
       error: JSON.stringify({ code: 'INTERRUPTED', message: 'Task interrupted (app restart)' })
     })
     .where(
-      and(
-        inArray(sessionTurns.sessionTaskId, staleTaskIds),
-        eq(sessionTurns.status, 'running')
-      )
+      and(inArray(sessionTurns.sessionTaskId, staleTaskIds), eq(sessionTurns.status, 'running'))
     )
 
   console.log(`[DB] Cleaned up ${staleTasks.length} stale running session tasks`)

@@ -52,11 +52,13 @@ export function createBrowserWindowMock() {
   }))
 }
 
+type IpcHandler = (event: unknown, ...args: unknown[]) => unknown
+
 export function createIpcMainMock() {
-  const handlers = new Map<string, Function>()
+  const handlers = new Map<string, IpcHandler>()
 
   return {
-    handle: vi.fn((channel: string, handler: Function) => {
+    handle: vi.fn((channel: string, handler: IpcHandler) => {
       handlers.set(channel, handler)
     }),
     on: vi.fn(),

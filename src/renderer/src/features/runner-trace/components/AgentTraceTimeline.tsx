@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CalendarClock,
   ChevronDown,
@@ -17,12 +17,7 @@ import {
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import type {
-  TraceSession,
-  TraceEvent,
-  ToolCallData,
-  TodoItem
-} from '@shared/types/trace'
+import type { TraceSession, TraceEvent, ToolCallData, TodoItem } from '@shared/types/trace'
 import { useRunnerLogStore, useRunnerTraceStore } from '@renderer/store'
 import { humanizeDuration } from '@shared/utils/humanize'
 
@@ -360,6 +355,14 @@ export default function AgentTraceTimeline() {
     [sessions]
   )
 
+  const getSessionKey = useCallback(
+    (session: TraceSession) =>
+      session.meta.contextId ??
+      session.meta.parentSessionId ??
+      `${session.meta.model ?? 'session'}-${session.events.length}`,
+    []
+  )
+
   // Track user scroll to decide whether to auto-stick to bottom
   useEffect(() => {
     const el = scrollRef.current
@@ -399,40 +402,48 @@ export default function AgentTraceTimeline() {
           <span className="text-xs">{totalEvents} events</span>
         </div>
         <div className="ml-auto inline-flex items-center gap-2">
-          <Button size="sm" variant="secondary" onClick={() => { clearLogs(); clearTrace() }}>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              clearLogs()
+              clearTrace()
+            }}
+          >
             Clear
           </Button>
-          <a
+          <button
+            type="button"
             className="text-xs text-primary hover:underline"
-            href="#"
-            onClick={(e) => {
-              e.preventDefault()
+            onClick={() => {
               const blob = new Blob([joined], { type: 'text/plain;charset=utf-8' })
               const url = URL.createObjectURL(blob)
-              const a = document.createElement('a')
-              a.href = url
-              a.download = 'conversation.log'
-              a.click()
+              const link = document.createElement('a')
+              link.href = url
+              link.download = 'conversation.log'
+              link.click()
               URL.revokeObjectURL(url)
             }}
           >
             Download raw
-          </a>
+          </button>
         </div>
       </div>
 
-
       <div ref={scrollRef} className="relative flex-1 overflow-auto pr-1">
-        {sessions.map((s: TraceSession, idx: number) => (
-          <div key={idx} className="mb-6">
-            <div className="mb-1 text-xs text-muted-foreground">
-              Session {idx + 1} — {s.meta.model || 'model'} — {s.meta.contextId || 'id'}
+        {sessions.map((s: TraceSession, idx: number) => {
+          const sessionKey = getSessionKey(s)
+          return (
+            <div key={sessionKey} className="mb-6">
+              <div className="mb-1 text-xs text-muted-foreground">
+                Session {idx + 1} — {s.meta.model || 'model'} — {s.meta.contextId || 'id'}
+              </div>
+              {s.events.map((ev: TraceEvent, i: number) => (
+                <TraceEventItem key={`${sessionKey}-${i}`} ev={ev} />
+              ))}
             </div>
-            {s.events.map((ev: TraceEvent, i: number) => (
-              <TraceEventItem key={`${s.meta.contextId ?? idx}-${i}`} ev={ev} />
-            ))}
-          </div>
-        ))}
+          )
+        })}
         {sessions.length === 0 && (
           <div className="text-sm text-muted-foreground">No events parsed.</div>
         )}

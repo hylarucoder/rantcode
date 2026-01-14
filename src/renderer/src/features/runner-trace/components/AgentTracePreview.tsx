@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useActiveVaultId } from '@/hooks/useActiveVault'
 import type { TraceSession } from '@shared/types/trace'
@@ -25,7 +25,11 @@ export default function AgentTracePreview() {
       setError(null)
       try {
         // 调用 main 进程解析好的 trace 数据
-        const parsed = await (orpc.trace.readParsed as { call: (o: { base?: string; path: string; vaultId?: string }) => Promise<TraceSession[]> }).call({
+        const parsed = await (
+          orpc.trace.readParsed as {
+            call: (o: { base?: string; path: string; vaultId?: string }) => Promise<TraceSession[]>
+          }
+        ).call({
           base: FS_BASE_KEYS.VAULT_ROOT,
           path: 'conversation.log',
           vaultId
@@ -64,6 +68,14 @@ export default function AgentTracePreview() {
 
   useAutoScrollBottom(scrollRef, !loading && stickToBottom, [totalEvents])
 
+  const getSessionKey = useCallback(
+    (session: TraceSession) =>
+      session.meta.contextId ??
+      session.meta.parentSessionId ??
+      `${session.meta.model ?? 'session'}-${session.events.length}`,
+    []
+  )
+
   return (
     <div className="flex h-64 min-h-0 flex-1 flex-col border border-border/60 bg-background/60">
       {error && (
@@ -72,16 +84,19 @@ export default function AgentTracePreview() {
         </div>
       )}
       <div ref={scrollRef} className="flex-1 overflow-auto p-1.5">
-        {sessions.map((s, idx) => (
-          <div key={idx} className="mb-3">
-            <div className="mb-0.5 text-[11px] text-muted-foreground">
-              Session {idx + 1} — {s.meta.model || 'model'}
+        {sessions.map((s, idx) => {
+          const sessionKey = getSessionKey(s)
+          return (
+            <div key={sessionKey} className="mb-3">
+              <div className="mb-0.5 text-[11px] text-muted-foreground">
+                Session {idx + 1} — {s.meta.model || 'model'}
+              </div>
+              {s.events.map((ev, i) => (
+                <TraceEventItem key={`${sessionKey}-${i}`} ev={ev} />
+              ))}
             </div>
-            {s.events.map((ev, i) => (
-              <TraceEventItem key={`${s.meta.contextId ?? idx}-${i}`} ev={ev} />
-            ))}
-          </div>
-        ))}
+          )
+        })}
         {!loading && sessions.length === 0 && !error && (
           <div className="text-[12px] text-muted-foreground">No events parsed.</div>
         )}

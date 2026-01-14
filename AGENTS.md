@@ -3,6 +3,8 @@
 1. 尽量使用中文回复
 2. 如果没有强制要求，尽量不要写兼容代码
 
+默认打开的 vault 是 /Users/lucasay/Workspace/PKM/Notes
+
 ## Project Structure & Module Organization
 
 - `src/main/` – Electron main process (window creation, app lifecycle).

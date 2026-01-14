@@ -422,20 +422,22 @@ export async function runOpenCodeSDKStreaming(
 
       // Fallback diagnostic: poll messages if no events after 4s
       if (!diagnosticTimer) {
-        diagnosticTimer = setTimeout(async () => {
-          if (cleanedUp || abortController.signal.aborted) return
-          if (ctx.sessionEventCount > 0 || ctx.mappedEventCount > 0) return
-          try {
-            const messagesResult = await client.session.messages({
-              path: { id: sessionId },
-              query: { directory: repoRoot }
-            })
-            if (messagesResult.error) {
-              log.warn('Session messages poll error', { error: messagesResult.error })
+        diagnosticTimer = setTimeout(() => {
+          void (async () => {
+            if (cleanedUp || abortController.signal.aborted) return
+            if (ctx.sessionEventCount > 0 || ctx.mappedEventCount > 0) return
+            try {
+              const messagesResult = await client.session.messages({
+                path: { id: sessionId },
+                query: { directory: repoRoot }
+              })
+              if (messagesResult.error) {
+                log.warn('Session messages poll error', { error: messagesResult.error })
+              }
+            } catch (err) {
+              log.warn('Session messages poll failed', { error: String(err) })
             }
-          } catch (err) {
-            log.warn('Session messages poll failed', { error: String(err) })
-          }
+          })()
         }, 4000)
       }
     } catch (promptError) {

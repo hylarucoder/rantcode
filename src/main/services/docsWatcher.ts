@@ -14,6 +14,7 @@ import {
 } from '@shared/config/constants'
 import { FS_BASE_KEYS } from '@shared/constants'
 import type { DocsWatcherEvent } from '@shared/types/webui'
+import { getErrorMessage } from '@shared/utils/errorLike'
 
 import { loggerService } from './logger'
 import { resolveBaseDir } from './vaults'
@@ -310,8 +311,8 @@ async function doStopWatcher(key: VaultKey): Promise<void> {
   if (entry.ttlTimer) clearTimeout(entry.ttlTimer)
 
   watchers.delete(key)
-  await entry.watcher.close().catch((err) => {
-    log.warn('Failed to close file watcher', { key, error: err?.message })
+  await entry.watcher.close().catch((err: unknown) => {
+    log.warn('Failed to close file watcher', { key, error: getErrorMessage(err) })
   })
 }
 

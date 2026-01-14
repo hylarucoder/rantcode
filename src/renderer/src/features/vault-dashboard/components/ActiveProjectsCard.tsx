@@ -31,7 +31,7 @@ export function ActiveProjectsCard({ refreshKey }: ActiveProjectsCardProps) {
 
   useEffect(() => {
     if (refreshKey !== undefined && refreshKey > 0) {
-      void refresh()
+      refresh()
     }
   }, [refreshKey, refresh])
 
@@ -89,9 +89,7 @@ export function ActiveProjectsCard({ refreshKey }: ActiveProjectsCardProps) {
       {/* Decorative gradient accent */}
       <div className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-gradient-to-br from-accent/20 to-primary/10 blur-2xl transition-all group-hover:scale-150" />
 
-      <CardHeader
-        className="relative flex flex-row items-center justify-between px-5 py-4"
-      >
+      <CardHeader className="relative flex flex-row items-center justify-between px-5 py-4">
         <CardTitle className="flex items-center gap-2.5 text-sm font-semibold">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-accent/15 to-accent/5">
             <FolderKanban className="h-4 w-4 text-primary" />

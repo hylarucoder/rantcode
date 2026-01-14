@@ -14,7 +14,14 @@ import { useTopicSuggestions } from '@/hooks/useTopicSuggestions'
 import { cn } from '@/lib/utils'
 
 export function TopicSuggestCard() {
-  const { data: suggestions, loading, error, treeQueryLoading, treeQueryError, generateSuggestions } = useTopicSuggestions()
+  const {
+    data: suggestions,
+    loading,
+    error,
+    treeQueryLoading,
+    treeQueryError,
+    generateSuggestions
+  } = useTopicSuggestions()
 
   const getDifficultyConfig = (difficulty?: string) => {
     switch (difficulty) {
@@ -143,7 +150,7 @@ function TopicCardContent({
       <div className="space-y-3">
         {suggestions.map((suggestion, index) => (
           <TopicItem
-            key={index}
+            key={`${suggestion.title}-${suggestion.sourcePaths.join('|')}`}
             suggestion={suggestion}
             getDifficultyConfig={getDifficultyConfig}
             index={index}
@@ -245,10 +252,7 @@ function EmptyState({ treeQueryLoading, treeQueryError, onGenerate }: EmptyState
       <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500/10 to-purple-500/5">
         <Lightbulb className="h-7 w-7 text-violet-500/60" />
       </div>
-      <EmptyStateMessage
-        treeQueryLoading={treeQueryLoading}
-        treeQueryError={treeQueryError}
-      />
+      <EmptyStateMessage treeQueryLoading={treeQueryLoading} treeQueryError={treeQueryError} />
       <Button
         variant="outline"
         size="sm"

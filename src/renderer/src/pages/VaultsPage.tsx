@@ -198,8 +198,16 @@ export default function VaultsPage() {
             {projects.map((project) => (
               <div
                 key={project.id}
+                role="button"
+                tabIndex={0}
                 className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-border/70 bg-card/80 px-3 py-2 text-sm transition-colors hover:bg-accent/40"
                 onClick={() => openVault(project)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault()
+                    openVault(project)
+                  }
+                }}
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <FolderOpen className="h-4 w-4 text-muted-foreground" />

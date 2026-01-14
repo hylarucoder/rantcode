@@ -18,9 +18,9 @@ describe('TaskStatusSchema', () => {
   })
 
   it('rejects invalid status values', () => {
-    expect(() => TaskStatusSchema.parse('invalid')).toThrow()
-    expect(() => TaskStatusSchema.parse('')).toThrow()
-    expect(() => TaskStatusSchema.parse(123)).toThrow()
+    expect(() => TaskStatusSchema.parse('invalid')).toThrowError(/.+/)
+    expect(() => TaskStatusSchema.parse('')).toThrowError(/.+/)
+    expect(() => TaskStatusSchema.parse(123)).toThrowError(/.+/)
   })
 })
 
@@ -32,9 +32,9 @@ describe('TaskPrioritySchema', () => {
   })
 
   it('rejects invalid priority values', () => {
-    expect(() => TaskPrioritySchema.parse('P3')).toThrow()
-    expect(() => TaskPrioritySchema.parse('high')).toThrow()
-    expect(() => TaskPrioritySchema.parse(0)).toThrow()
+    expect(() => TaskPrioritySchema.parse('P3')).toThrowError(/.+/)
+    expect(() => TaskPrioritySchema.parse('high')).toThrowError(/.+/)
+    expect(() => TaskPrioritySchema.parse(0)).toThrowError(/.+/)
   })
 })
 
@@ -68,9 +68,11 @@ describe('TaskSchema', () => {
   })
 
   it('rejects task missing required fields', () => {
-    expect(() => TaskSchema.parse({ id: 'task-1' })).toThrow()
-    expect(() => TaskSchema.parse({ id: 'task-1', title: 'Test' })).toThrow()
-    expect(() => TaskSchema.parse({ id: 'task-1', title: 'Test', status: 'todo' })).toThrow()
+    expect(() => TaskSchema.parse({ id: 'task-1' })).toThrowError(/.+/)
+    expect(() => TaskSchema.parse({ id: 'task-1', title: 'Test' })).toThrowError(/.+/)
+    expect(() => TaskSchema.parse({ id: 'task-1', title: 'Test', status: 'todo' })).toThrowError(
+      /.+/
+    )
   })
 
   it('rejects task with invalid status', () => {
@@ -79,7 +81,7 @@ describe('TaskSchema', () => {
         ...validTask,
         status: 'invalid-status'
       })
-    ).toThrow()
+    ).toThrowError(/.+/)
   })
 })
 
@@ -104,7 +106,7 @@ describe('TaskFrontmatterSchema', () => {
       TaskFrontmatterSchema.parse({
         status: 'invalid'
       })
-    ).toThrow()
+    ).toThrowError(/.+/)
   })
 })
 
@@ -149,8 +151,8 @@ describe('safeParseTaskFrontmatter', () => {
 
 describe('parseTask', () => {
   it('throws for invalid input', () => {
-    expect(() => parseTask({})).toThrow()
-    expect(() => parseTask(null)).toThrow()
+    expect(() => parseTask({})).toThrowError(/.+/)
+    expect(() => parseTask(null)).toThrowError(/.+/)
   })
 
   it('returns task for valid input', () => {

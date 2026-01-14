@@ -11,12 +11,17 @@ interface ExecLogEntry {
   text: string
 }
 
+const getSessionKey = (session: TraceSession): string =>
+  session.meta.contextId ??
+  session.meta.parentSessionId ??
+  `${session.meta.model ?? 'session'}-${session.events.length}`
+
 /** Session 追踪块 */
-function SessionTraceBlock({ session, index }: { session: TraceSession; index: number }) {
+function SessionTraceBlock({ session, sessionKey }: { session: TraceSession; sessionKey: string }) {
   return (
     <div className="mb-2">
       {session.events.map((ev, i) => (
-        <TraceEventItem key={`${session.meta.contextId ?? index}-${i}`} ev={ev} useHumanizeDuration />
+        <TraceEventItem key={`${sessionKey}-${i}`} ev={ev} useHumanizeDuration />
       ))}
     </div>
   )
@@ -51,9 +56,10 @@ export default function ExecAgentTrace({ logs }: { logs: ExecLogEntry[] }) {
 
   return (
     <div ref={scrollRef} className="max-h-64 overflow-auto">
-      {sessions.map((s: TraceSession, idx: number) => (
-        <SessionTraceBlock key={idx} session={s} index={idx} />
-      ))}
+      {sessions.map((s: TraceSession) => {
+        const sessionKey = getSessionKey(s)
+        return <SessionTraceBlock key={sessionKey} session={s} sessionKey={sessionKey} />
+      })}
       {sessions.length === 0 && (
         <div className="space-y-1">
           <div className="text-[11px] text-muted-foreground">
@@ -76,4 +82,3 @@ export default function ExecAgentTrace({ logs }: { logs: ExecLogEntry[] }) {
     </div>
   )
 }
-

@@ -14,7 +14,7 @@ export function useAutoScrollBottom(
     const el = ref.current
     if (!el) return
     el.scrollTop = el.scrollHeight
-  }, deps)
+  }, [enabled, ref, ...deps])
 }
 
 /**

@@ -6,7 +6,6 @@ export type ActivityView =
   | 'projects'
   | 'kanban'
   | 'docs'
-  | 'prompts'
   | 'topic-pool'
   | 'thumbnail-pool'
   | 'youtube'

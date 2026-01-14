@@ -114,7 +114,10 @@ export function ThumbnailPoolPanel(_props: ThumbnailPoolPanelProps) {
       <div className="flex items-center justify-between border-b px-4 py-3">
         <h2 className="text-sm font-semibold">缩略图池</h2>
         <div className="flex items-center gap-2">
-          <UploadDialog topics={topics} onUpload={(files, topicId) => void handleUpload(files, topicId)} />
+          <UploadDialog
+            topics={topics}
+            onUpload={(files, topicId) => void handleUpload(files, topicId)}
+          />
           <Button
             variant="ghost"
             size="sm"
@@ -136,7 +139,10 @@ export function ThumbnailPoolPanel(_props: ThumbnailPoolPanelProps) {
         </div>
 
         {/* 状态筛选 */}
-        <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as ThumbnailStatus | 'all')}>
+        <Select
+          value={statusFilter}
+          onValueChange={(v) => setStatusFilter(v as ThumbnailStatus | 'all')}
+        >
           <SelectTrigger className="w-32 h-8">
             <SelectValue />
           </SelectTrigger>
@@ -150,7 +156,10 @@ export function ThumbnailPoolPanel(_props: ThumbnailPoolPanelProps) {
         </Select>
 
         {/* 选题筛选 */}
-        <Select value={selectedTopicId || "all"} onValueChange={(v) => setSelectedTopicId(v === "all" ? undefined : v)}>
+        <Select
+          value={selectedTopicId || 'all'}
+          onValueChange={(v) => setSelectedTopicId(v === 'all' ? undefined : v)}
+        >
           <SelectTrigger className="w-48 h-8">
             <SelectValue placeholder="全部选题" />
           </SelectTrigger>
@@ -167,9 +176,7 @@ export function ThumbnailPoolPanel(_props: ThumbnailPoolPanelProps) {
         {/* 选择状态 */}
         {selectedIds.size > 0 && (
           <div className="ml-auto flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">
-              已选择 {selectedIds.size} 项
-            </span>
+            <span className="text-sm text-muted-foreground">已选择 {selectedIds.size} 项</span>
             <Button variant="ghost" size="sm" onClick={clearSelection}>
               清除
             </Button>
@@ -201,17 +208,29 @@ export function ThumbnailPoolPanel(_props: ThumbnailPoolPanelProps) {
       {/* Preview Modal */}
       {previewImage && (
         <div
+          role="button"
+          tabIndex={0}
           className="fixed inset-0 bg-black/80 flex items-center justify-center z-50"
           onClick={() => setPreviewImage(null)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ' || event.key === 'Escape') {
+              event.preventDefault()
+              setPreviewImage(null)
+            }
+          }}
         >
-          <div className="max-w-4xl max-h-[90vh] p-4" onClick={(e) => e.stopPropagation()}>
+          <div
+            role="presentation"
+            tabIndex={-1}
+            className="max-w-4xl max-h-[90vh] p-4"
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(event) => {
+              event.stopPropagation()
+            }}
+          >
             {/* TODO: 显示大图预览 */}
-            <p className="text-white text-center">
-              {previewImage.title || '缩略图预览'}
-            </p>
-            <p className="text-white/60 text-sm text-center">
-              {previewImage.imagePath}
-            </p>
+            <p className="text-white text-center">{previewImage.title || '缩略图预览'}</p>
+            <p className="text-white/60 text-sm text-center">{previewImage.imagePath}</p>
           </div>
           <button
             type="button"

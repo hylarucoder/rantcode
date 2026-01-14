@@ -37,7 +37,6 @@ export {
 } from './topicPoolStore'
 
 export * from './uiStore'
-export * from './promptsStore'
 
 // Base utilities
 export * from './baseVaultStore'

@@ -29,7 +29,7 @@ export function VaultsProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient()
 
   const query = useVaultsQuery()
-  const vaults = (query.data ?? []) as VaultInfo[]
+  const vaults = useMemo(() => (query.data ?? []) as VaultInfo[], [query.data])
   const loading = !!query.isLoading
 
   const addMutation = useAddVaultMutation()

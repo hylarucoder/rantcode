@@ -18,10 +18,7 @@ interface RecentCollectionCardProps {
   onItemClick?: (path: string) => void
 }
 
-export function RecentCollectionCard({
-  refreshKey,
-  onItemClick
-}: RecentCollectionCardProps) {
+export function RecentCollectionCard({ refreshKey, onItemClick }: RecentCollectionCardProps) {
   const { data: collections, loading, refresh } = useRecentCollections()
 
   useEffect(() => {
@@ -169,8 +166,16 @@ function CollectionItem({
 
   return (
     <div
+      role="button"
+      tabIndex={0}
       className="group/item flex items-center gap-3 rounded-xl border border-border/30 bg-gradient-to-r from-background to-teal-500/5 p-3 transition-all duration-200 hover:border-teal-500/30 hover:shadow-sm cursor-pointer"
       onClick={() => onClick?.(collection.path)}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          onClick?.(collection.path)
+        }
+      }}
     >
       <div
         className={cn(

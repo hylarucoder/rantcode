@@ -56,6 +56,7 @@ export default function AudioFxSettings() {
                 <FormItem>
                   <div className="flex items-center gap-3">
                     <Switch
+                      id="audiofx-enabled"
                       checked={!!field.value}
                       onCheckedChange={(checked) => {
                         field.onChange(checked)
@@ -69,7 +70,10 @@ export default function AudioFxSettings() {
                         }
                       }}
                     />
-                    <FormLabel className="text-sm font-medium cursor-pointer">
+                    <FormLabel
+                      htmlFor="audiofx-enabled"
+                      className="text-sm font-medium cursor-pointer"
+                    >
                       {t('settings.audioFx.enableSessionSounds')}
                     </FormLabel>
                   </div>

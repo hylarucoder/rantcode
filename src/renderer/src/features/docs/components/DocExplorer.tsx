@@ -314,7 +314,7 @@ export default function DocExplorer({
         })
       }
     }
-  }, [rendering, renderedHtml, doc?.path, toc.length, vaultId])
+  }, [rendering, renderedHtml, doc?.path, toc.length, vaultId, previewRef.current])
 
   const decoratedRoot = useMemo(() => root, [root])
 
@@ -473,8 +473,16 @@ export default function DocExplorer({
         <div
           className="markdown-body [&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
           ref={previewRef}
+          role="presentation"
+          tabIndex={0}
           dangerouslySetInnerHTML={{ __html: renderedHtml }}
           onClick={handlePreviewLinkClick}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault()
+              event.currentTarget.click()
+            }
+          }}
         />
       )
     }

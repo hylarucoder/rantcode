@@ -6,7 +6,7 @@
  * - SessionTask/SessionTurn entities instead of Session/Message
  */
 
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useRef, useState, useCallback, useMemo } from 'react'
 
 import { MessageSquare, Plus, X, Trash2 } from 'lucide-react'
 import { useNavigate } from 'react-router'
@@ -184,7 +184,7 @@ export function QuickAssistantContent({
 
   // === Token Check ===
   const tokensQuery = useVendorTokensQuery()
-  const tokens = tokensQuery.data ?? {}
+  const tokens = useMemo(() => tokensQuery.data ?? {}, [tokensQuery.data])
   const tokenKey = getTokenKeyForRunner(runner)
   const runnerConfigured = !tokenKey || !!tokens[tokenKey]
 
@@ -266,7 +266,10 @@ export function QuickAssistantContent({
         })
         setCurrentTraceId(result.traceId)
       } catch (error) {
-        toast.error(t('globalChat.execError', '执行出错'))
+        const message =
+          error instanceof Error ? error.message : t('globalChat.execError', '执行出错')
+        console.error('[QuickAssistant] createAndRunTask failed:', error)
+        toast.error(message)
       }
     },
     [isRunning, project, input, runner, tokens, agentId, t, navigate, createAndRunTask, playSfx]

@@ -14,6 +14,7 @@
 import { create, type StoreApi, type UseBoundStore } from 'zustand'
 import { subscribeWithSelector } from 'zustand/middleware'
 import { immer } from 'zustand/middleware/immer'
+import { castDraft, type Draft } from 'immer'
 
 // ============================================================================
 // Types
@@ -49,7 +50,10 @@ export interface KanbanStoreState<TEntity, TStatus extends string> {
   projects: Record<string, KanbanProjectState<TEntity, TStatus>>
 
   // Lifecycle
-  ensure: (vaultId: string, initializer?: () => Partial<KanbanProjectState<TEntity, TStatus>>) => void
+  ensure: (
+    vaultId: string,
+    initializer?: () => Partial<KanbanProjectState<TEntity, TStatus>>
+  ) => void
   reset: (vaultId: string) => void
   setLoading: (vaultId: string, loading: boolean) => void
 
@@ -59,7 +63,12 @@ export interface KanbanStoreState<TEntity, TStatus extends string> {
 
   // Drag-and-drop
   moveWithinStatus: (vaultId: string, status: TStatus, activeId: string, overId: string) => void
-  moveToStatus: (vaultId: string, activeId: string, targetStatus: TStatus, overId?: string | null) => void
+  moveToStatus: (
+    vaultId: string,
+    activeId: string,
+    targetStatus: TStatus,
+    overId?: string | null
+  ) => void
   setActiveId: (vaultId: string, id: string | null) => void
   setLastOverId: (vaultId: string, id: string | null) => void
 }
@@ -81,7 +90,7 @@ export interface CreateKanbanStoreOptions<TEntity extends KanbanEntity, TStatus 
    * Use this for entity-specific methods like addLocal, updateLocal, removeLocal.
    */
   additionalActions?: (
-    set: (fn: (state: KanbanStoreState<TEntity, TStatus>) => void) => void,
+    set: (fn: (state: Draft<KanbanStoreState<TEntity, TStatus>>) => void) => void,
     get: () => KanbanStoreState<TEntity, TStatus>,
     options: { statuses: readonly TStatus[]; getStatus: (entity: TEntity) => TStatus }
   ) => Record<string, unknown>
@@ -102,11 +111,17 @@ export type KanbanStoreResult<
   /** Stable empty array reference */
   EMPTY_ITEMS: TEntity[]
   /** Memoized selector for flat item list */
-  selectItems: (vaultId: string | undefined) => (state: KanbanStoreState<TEntity, TStatus> & TExtra) => TEntity[]
+  selectItems: (
+    vaultId: string | undefined
+  ) => (state: KanbanStoreState<TEntity, TStatus> & TExtra) => TEntity[]
   /** Memoized selector for loading state */
-  selectLoading: (vaultId: string | undefined) => (state: KanbanStoreState<TEntity, TStatus> & TExtra) => boolean
+  selectLoading: (
+    vaultId: string | undefined
+  ) => (state: KanbanStoreState<TEntity, TStatus> & TExtra) => boolean
   /** Memoized selector for activeId */
-  selectActiveId: (vaultId: string | undefined) => (state: KanbanStoreState<TEntity, TStatus> & TExtra) => string | null
+  selectActiveId: (
+    vaultId: string | undefined
+  ) => (state: KanbanStoreState<TEntity, TStatus> & TExtra) => string | null
 }
 
 // ============================================================================
@@ -170,9 +185,18 @@ export function createKanbanStore<
   })
 
   // Selector caches
-  const itemsSelectorCache = new Map<string, (state: KanbanStoreState<TEntity, TStatus> & TExtra) => TEntity[]>()
-  const loadingSelectorCache = new Map<string, (state: KanbanStoreState<TEntity, TStatus> & TExtra) => boolean>()
-  const activeIdSelectorCache = new Map<string, (state: KanbanStoreState<TEntity, TStatus> & TExtra) => string | null>()
+  const itemsSelectorCache = new Map<
+    string,
+    (state: KanbanStoreState<TEntity, TStatus> & TExtra) => TEntity[]
+  >()
+  const loadingSelectorCache = new Map<
+    string,
+    (state: KanbanStoreState<TEntity, TStatus> & TExtra) => boolean
+  >()
+  const activeIdSelectorCache = new Map<
+    string,
+    (state: KanbanStoreState<TEntity, TStatus> & TExtra) => string | null
+  >()
 
   // Result cache for items selector (prevents infinite re-renders)
   const itemsResultCache = new Map<
@@ -182,10 +206,10 @@ export function createKanbanStore<
 
   // Type alias for the full state
   type FullState = KanbanStoreState<TEntity, TStatus> & TExtra
+  type DraftState = Draft<FullState>
 
   // Create the store
-  // Note: We use `any` in set callbacks to work around Immer's complex Draft<T> types
-  // when used with generic type parameters. The runtime behavior is correct.
+  // Use DraftState to keep Immer mutations typed with generics.
   const useStore = create<FullState>()(
     subscribeWithSelector(
       immer((set, get) => {
@@ -197,8 +221,7 @@ export function createKanbanStore<
             const current = get().projects[vaultId]
             if (current && !initializer) return
 
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            set((state: any) => {
+            set((state: DraftState) => {
               const existing = state.projects[vaultId]
               if (existing) {
                 if (!initializer) return
@@ -206,16 +229,15 @@ export function createKanbanStore<
                 Object.assign(existing, patch)
                 return
               }
-              state.projects[vaultId] = {
+              state.projects[vaultId] = castDraft({
                 ...defaultProjectState(),
                 ...initializer?.()
-              }
+              })
             })
           },
 
           reset: (vaultId) =>
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            set((state: any) => {
+            set((state: DraftState) => {
               delete state.projects[vaultId]
             }),
 
@@ -223,8 +245,7 @@ export function createKanbanStore<
             const ws = get().projects[vaultId]
             if (!ws || ws.loading === loading) return
 
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            set((state: any) => {
+            set((state: DraftState) => {
               const s = state.projects[vaultId]
               if (!s) return
               s.loading = loading
@@ -238,8 +259,7 @@ export function createKanbanStore<
               return
             }
 
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            set((state: any) => {
+            set((state: DraftState) => {
               const ws = state.projects[vaultId]
               if (!ws) return
 
@@ -249,7 +269,7 @@ export function createKanbanStore<
                 loadedById[item.id] = item
               }
 
-              ws.byId = loadedById
+              ws.byId = castDraft(loadedById)
 
               const nextOrder = createEmptyOrderByStatus(statuses)
               if (replaceOrder) {
@@ -257,9 +277,10 @@ export function createKanbanStore<
                   nextOrder[getStatus(item)].push(item.id)
                 }
               } else {
+                const orderByStatus = ws.orderByStatus as Record<TStatus, string[]>
                 // Preserve existing order
                 for (const status of statuses) {
-                  const prevIds = ws.orderByStatus[status] ?? []
+                  const prevIds = orderByStatus[status] ?? []
                   for (const id of prevIds) {
                     const item = loadedById[id]
                     if (item && getStatus(item) === status) {
@@ -274,36 +295,39 @@ export function createKanbanStore<
                 }
               }
 
-              ws.orderByStatus = nextOrder
+              const orderByStatus = ws.orderByStatus as Record<TStatus, string[]>
+              for (const status of statuses) {
+                orderByStatus[status] = nextOrder[status]
+              }
             })
           },
 
           applyStatusLocal: (vaultId, itemId, newStatus) =>
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            set((state: any) => {
+            set((state: DraftState) => {
               const ws = state.projects[vaultId]
               if (!ws) return
-              const item = ws.byId[itemId]
+              const item = ws.byId[itemId] as TEntity | undefined
               if (!item) return
               if (getStatus(item) === newStatus) return
 
+              const orderByStatus = ws.orderByStatus as Record<TStatus, string[]>
               // Remove from all columns
               for (const status of statuses) {
-                const ids = ws.orderByStatus[status]
+                const ids = orderByStatus[status]
                 const idx = ids.indexOf(itemId)
                 if (idx >= 0) ids.splice(idx, 1)
               }
 
               setStatus(item, newStatus)
-              ws.orderByStatus[newStatus].push(itemId)
+              orderByStatus[newStatus].push(itemId)
             }),
 
           moveWithinStatus: (vaultId, status, activeId, overId) =>
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            set((state: any) => {
+            set((state: DraftState) => {
               const ws = state.projects[vaultId]
               if (!ws) return
-              const ids = ws.orderByStatus[status]
+              const orderByStatus = ws.orderByStatus as Record<TStatus, string[]>
+              const ids = orderByStatus[status]
               const from = ids.indexOf(activeId)
               const to = ids.indexOf(overId)
               if (from < 0 || to < 0 || from === to) return
@@ -312,22 +336,22 @@ export function createKanbanStore<
             }),
 
           moveToStatus: (vaultId, activeId, targetStatus, overId) =>
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            set((state: any) => {
+            set((state: DraftState) => {
               const ws = state.projects[vaultId]
               if (!ws) return
-              const item = ws.byId[activeId]
+              const item = ws.byId[activeId] as TEntity | undefined
               if (!item) return
 
+              const orderByStatus = ws.orderByStatus as Record<TStatus, string[]>
               // Remove from all columns
               for (const status of statuses) {
-                const ids = ws.orderByStatus[status]
+                const ids = orderByStatus[status]
                 const idx = ids.indexOf(activeId)
                 if (idx >= 0) ids.splice(idx, 1)
               }
 
               setStatus(item, targetStatus)
-              const targetIds = ws.orderByStatus[targetStatus]
+              const targetIds = orderByStatus[targetStatus]
               if (overId) {
                 const overIndex = targetIds.indexOf(overId)
                 if (overIndex >= 0) {
@@ -341,16 +365,14 @@ export function createKanbanStore<
             }),
 
           setActiveId: (vaultId, id) =>
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            set((state: any) => {
+            set((state: DraftState) => {
               const ws = state.projects[vaultId]
               if (!ws) return
               ws.activeId = id
             }),
 
           setLastOverId: (vaultId, id) =>
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            set((state: any) => {
+            set((state: DraftState) => {
               const ws = state.projects[vaultId]
               if (!ws) return
               ws.lastOverId = id
@@ -358,10 +380,7 @@ export function createKanbanStore<
         }
 
         // Merge additional actions
-        const extra = additionalActions
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          ? additionalActions(set as any, get as any, { statuses, getStatus })
-          : {}
+        const extra = additionalActions ? additionalActions(set, get, { statuses, getStatus }) : {}
 
         return {
           ...baseState,
@@ -375,9 +394,7 @@ export function createKanbanStore<
   // Use devtools middleware if store naming is needed for debugging
 
   // Selector factories
-  const selectItems = (
-    vaultId: string | undefined
-  ): ((state: FullState) => TEntity[]) => {
+  const selectItems = (vaultId: string | undefined): ((state: FullState) => TEntity[]) => {
     if (!vaultId) return () => EMPTY_ITEMS
 
     let cached = itemsSelectorCache.get(vaultId)
@@ -408,29 +425,23 @@ export function createKanbanStore<
     return cached
   }
 
-  const selectLoading = (
-    vaultId: string | undefined
-  ): ((state: FullState) => boolean) => {
+  const selectLoading = (vaultId: string | undefined): ((state: FullState) => boolean) => {
     if (!vaultId) return () => true
 
     let cached = loadingSelectorCache.get(vaultId)
     if (!cached) {
-      cached = (state: FullState): boolean =>
-        state.projects[vaultId]?.loading ?? true
+      cached = (state: FullState): boolean => state.projects[vaultId]?.loading ?? true
       loadingSelectorCache.set(vaultId, cached)
     }
     return cached
   }
 
-  const selectActiveId = (
-    vaultId: string | undefined
-  ): ((state: FullState) => string | null) => {
+  const selectActiveId = (vaultId: string | undefined): ((state: FullState) => string | null) => {
     if (!vaultId) return () => null
 
     let cached = activeIdSelectorCache.get(vaultId)
     if (!cached) {
-      cached = (state: FullState): string | null =>
-        state.projects[vaultId]?.activeId ?? null
+      cached = (state: FullState): string | null => state.projects[vaultId]?.activeId ?? null
       activeIdSelectorCache.set(vaultId, cached)
     }
     return cached

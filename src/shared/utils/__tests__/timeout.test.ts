@@ -125,8 +125,9 @@ describe('killWithTimeout', () => {
   it('uses default timeout of 1500ms', async () => {
     const killFn = vi.fn()
 
-    killWithTimeout(killFn)
+    const resultPromise = killWithTimeout(killFn)
     await vi.runAllTimersAsync()
+    await resultPromise
 
     expect(killFn).toHaveBeenCalled()
   })

@@ -26,7 +26,6 @@ export { useAgentRunner } from './useAgentRunner'
 
 // UI hooks
 export { useVaultUI, useTimeDisplayMode } from './useVaultUI'
-export { usePromptsStore } from '@renderer/store'
 export { useThemeMode } from './useThemeMode'
 export { useAutoScrollBottom } from './useAutoScroll'
 export { useLanguageSync } from './useLanguageSync'

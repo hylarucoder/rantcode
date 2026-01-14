@@ -159,9 +159,9 @@ export function useSessionTaskChat(vaultIdOverride?: string) {
   )
 
   const reload = useCallback(() => {
-    tasksQuery.refetch()
+    void tasksQuery.refetch()
     if (activeTaskId) {
-      activeTaskQuery.refetch()
+      void activeTaskQuery.refetch()
     }
   }, [tasksQuery, activeTaskQuery, activeTaskId])
 

@@ -46,18 +46,18 @@ describe('vaultInfoSchema', () => {
 
   it('rejects missing required fields', () => {
     const missingId = { ...validVault, id: undefined }
-    expect(() => vaultInfoSchema.parse(missingId)).toThrow()
+    expect(() => vaultInfoSchema.parse(missingId)).toThrowError(/.+/)
 
     const missingName = { ...validVault, name: undefined }
-    expect(() => vaultInfoSchema.parse(missingName)).toThrow()
+    expect(() => vaultInfoSchema.parse(missingName)).toThrowError(/.+/)
 
     const missingPath = { ...validVault, repoPath: undefined }
-    expect(() => vaultInfoSchema.parse(missingPath)).toThrow()
+    expect(() => vaultInfoSchema.parse(missingPath)).toThrowError(/.+/)
   })
 
   it('rejects invalid field types', () => {
-    expect(() => vaultInfoSchema.parse({ ...validVault, id: 123 })).toThrow()
-    expect(() => vaultInfoSchema.parse({ ...validVault, name: null })).toThrow()
+    expect(() => vaultInfoSchema.parse({ ...validVault, id: 123 })).toThrowError(/.+/)
+    expect(() => vaultInfoSchema.parse({ ...validVault, name: null })).toThrowError(/.+/)
   })
 })
 
@@ -81,13 +81,13 @@ describe('createVaultInputSchema', () => {
   })
 
   it('rejects missing repoPath', () => {
-    expect(() => createVaultInputSchema.parse({})).toThrow()
-    expect(() => createVaultInputSchema.parse({ name: 'Name' })).toThrow()
+    expect(() => createVaultInputSchema.parse({})).toThrowError(/.+/)
+    expect(() => createVaultInputSchema.parse({ name: 'Name' })).toThrowError(/.+/)
   })
 
   it('rejects invalid repoPath type', () => {
-    expect(() => createVaultInputSchema.parse({ repoPath: 123 })).toThrow()
-    expect(() => createVaultInputSchema.parse({ repoPath: null })).toThrow()
+    expect(() => createVaultInputSchema.parse({ repoPath: 123 })).toThrowError(/.+/)
+    expect(() => createVaultInputSchema.parse({ repoPath: null })).toThrowError(/.+/)
   })
 })
 
@@ -131,8 +131,8 @@ describe('updateVaultInputSchema', () => {
   })
 
   it('rejects missing id', () => {
-    expect(() => updateVaultInputSchema.parse({})).toThrow()
-    expect(() => updateVaultInputSchema.parse({ name: 'Name' })).toThrow()
+    expect(() => updateVaultInputSchema.parse({})).toThrowError(/.+/)
+    expect(() => updateVaultInputSchema.parse({ name: 'Name' })).toThrowError(/.+/)
   })
 })
 
@@ -146,12 +146,12 @@ describe('removeVaultInputSchema', () => {
   })
 
   it('rejects missing id', () => {
-    expect(() => removeVaultInputSchema.parse({})).toThrow()
+    expect(() => removeVaultInputSchema.parse({})).toThrowError(/.+/)
   })
 
   it('rejects invalid id type', () => {
-    expect(() => removeVaultInputSchema.parse({ id: 123 })).toThrow()
-    expect(() => removeVaultInputSchema.parse({ id: null })).toThrow()
+    expect(() => removeVaultInputSchema.parse({ id: 123 })).toThrowError(/.+/)
+    expect(() => removeVaultInputSchema.parse({ id: null })).toThrowError(/.+/)
   })
 
   it('ignores extra fields', () => {

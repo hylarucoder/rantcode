@@ -78,8 +78,16 @@ export function MarkdownContent({
   return (
     <div
       ref={containerRef}
+      role="presentation"
+      tabIndex={0}
       className={cn(flexMode ? 'markdown-body-flex' : 'markdown-body', className)}
       onClick={onLinkClick}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          event.currentTarget.click()
+        }
+      }}
     />
   )
 }
@@ -138,5 +146,19 @@ export function MarkdownContentWithRef({
     return () => cancelAnimationFrame(frameId)
   }, [html, themeMode, containerRef, onAfterRender, resolvedKey])
 
-  return <div ref={containerRef} className={cn('markdown-body', className)} onClick={onLinkClick} />
+  return (
+    <div
+      ref={containerRef}
+      role="presentation"
+      tabIndex={0}
+      className={cn('markdown-body', className)}
+      onClick={onLinkClick}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          event.currentTarget.click()
+        }
+      }}
+    />
+  )
 }

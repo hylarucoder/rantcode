@@ -105,8 +105,11 @@ function readEarlySettings(): GeneralSettings {
     const storeFile = path.join(configRoot, 'settings.json')
     try {
       const raw = fs.readFileSync(storeFile, 'utf8')
-      const parsed = JSON.parse(raw)
-      const general = parsed?.general
+      const parsed = JSON.parse(raw) as unknown
+      const general =
+        typeof parsed === 'object' && parsed !== null
+          ? (parsed as { general?: unknown }).general
+          : undefined
       const result = generalSettingsSchema.safeParse(general)
       if (result.success) {
         console.log(`[perf] readEarlySettings (settings.json): ${Date.now() - t0}ms`)
@@ -119,7 +122,8 @@ function readEarlySettings(): GeneralSettings {
     // Fallback legacy file
     const legacy = path.join(configRoot, 'general.settings.json')
     const raw = fs.readFileSync(legacy, 'utf8')
-    const result = generalSettingsSchema.safeParse(JSON.parse(raw))
+    const legacyParsed = JSON.parse(raw) as unknown
+    const result = generalSettingsSchema.safeParse(legacyParsed)
     if (result.success) {
       console.log(`[perf] readEarlySettings (legacy): ${Date.now() - t0}ms`)
       return result.data
@@ -316,7 +320,7 @@ if (!gotTheLock) {
 
         // Load settings (background)
         const t2 = Date.now()
-        const settings = await readGeneralSettings()
+        const settings = readGeneralSettings()
         windowService.configure({
           zoomFactor: settings.zoomFactor,
           appearance: {
@@ -432,10 +436,14 @@ if (!gotTheLock) {
     })
 
     // Telemetry from renderer for diagnostics
-    ipcMain.on('telemetry:renderer-error', function (_evt, payload) {
-      logRendererTelemetry(payload)
-      const kind = payload?.type || 'unknown'
-      const msg = payload?.message || payload?.info || ''
+    ipcMain.on('telemetry:renderer-error', function (_evt, payload: unknown) {
+      const telemetry =
+        typeof payload === 'object' && payload !== null
+          ? (payload as { type?: string; message?: string; info?: unknown; stack?: string })
+          : {}
+      logRendererTelemetry(telemetry)
+      const kind = telemetry.type || 'unknown'
+      const msg = telemetry.message || (telemetry.info ? JSON.stringify(telemetry.info) : '')
       lifeLog.warn('telemetry', { kind, msg })
     })
 

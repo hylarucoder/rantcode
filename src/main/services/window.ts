@@ -60,11 +60,9 @@ export class WindowService {
   }
 
   private applyZoomPersistence(win: BrowserWindow): void {
-    const self = this
-
-    function apply(): void {
+    const apply = (): void => {
       try {
-        win.webContents.setZoomFactor(self.zoomFactor)
+        win.webContents.setZoomFactor(this.zoomFactor)
       } catch (err) {
         log.debug('set-zoom-factor-failed', { error: err })
       }
@@ -72,7 +70,7 @@ export class WindowService {
 
     let resizeTimer: NodeJS.Timeout | null = null
 
-    function schedule(): void {
+    const schedule = (): void => {
       if (resizeTimer) {
         clearTimeout(resizeTimer)
       }
@@ -189,13 +187,11 @@ export class WindowService {
 
     state.manage(win)
 
-    const self = this
-
-    win.on('ready-to-show', function () {
+    win.on('ready-to-show', () => {
       win.show()
     })
 
-    win.webContents.setWindowOpenHandler(function (details) {
+    win.webContents.setWindowOpenHandler((details) => {
       void shell.openExternal(details.url)
       return { action: 'deny' }
     })
@@ -206,8 +202,8 @@ export class WindowService {
       void win.loadFile(join(__dirname, '../renderer/index.html'))
     }
 
-    win.on('closed', function () {
-      self.mainWindow = null
+    win.on('closed', () => {
+      this.mainWindow = null
     })
 
     this.mainWindow = win
@@ -259,10 +255,8 @@ export class WindowService {
 
     state.manage(win)
 
-    const self = this
-
-    win.on('closed', function () {
-      self.miniWindow = null
+    win.on('closed', () => {
+      this.miniWindow = null
     })
 
     this.miniWindow = win
@@ -324,7 +318,6 @@ export class WindowService {
 
     state.manage(win)
 
-    const self = this
     const baseUrl = process.env['ELECTRON_RENDERER_URL']
     if (is.dev && baseUrl) {
       const url = options?.route ? `${baseUrl}#${options.route}` : baseUrl
@@ -333,8 +326,8 @@ export class WindowService {
       void win.loadFile(join(__dirname, '../renderer/index.html'))
     }
 
-    win.on('closed', function () {
-      self.children.delete(key)
+    win.on('closed', () => {
+      this.children.delete(key)
     })
 
     this.children.set(key, win)

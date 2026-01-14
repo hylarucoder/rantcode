@@ -88,7 +88,7 @@ export default function SingleVendor({
       modelPrimary: config.modelPrimary || vendorOptions[0] || '',
       modelFast: config.modelFast || ''
     })
-  }, [tokenValue, config.modelPrimary, config.modelFast, config.vendorKey])
+  }, [tokenValue, config.modelPrimary, config.modelFast, config.vendorKey, vendorOptions, form])
 
   const handleSave = async (values: FormValues) => {
     await save(values)

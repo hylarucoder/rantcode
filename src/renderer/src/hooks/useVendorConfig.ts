@@ -60,7 +60,7 @@ export function useVendorConfig({ id, label, defaultConfig }: UseVendorConfigOpt
   // Sync token value from store
   useEffect(() => {
     setTokenValue((tokens[tokenKey] as string) || '')
-  }, [tokensQuery.data, tokenKey, tokens])
+  }, [tokensQuery.data, tokenKey])
 
   const save = async (values?: { token: string; modelPrimary: string; modelFast?: string }) => {
     if (!vendorsQuery.data) {

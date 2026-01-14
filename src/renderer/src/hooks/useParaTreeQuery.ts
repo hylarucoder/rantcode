@@ -49,6 +49,6 @@ export function useParaTreeQuery(options: UseParaTreeQueryOptions = {}): UsePara
     paraStructure,
     isLoading: treeQuery.isLoading,
     error: treeQuery.error ?? null,
-    refetch: treeQuery.refetch
+    refetch: () => void treeQuery.refetch()
   }
 }
