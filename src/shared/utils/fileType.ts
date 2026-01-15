@@ -16,8 +16,14 @@ export enum FileDisplayType {
   MARKDOWN = 'markdown',
   /** Obsidian Canvas 文件 (.canvas) */
   CANVAS = 'canvas',
+  /** Excalidraw 绘图文件 (.excalidraw.md, .excalidraw) */
+  EXCALIDRAW = 'excalidraw',
   /** 图片文件 */
   IMAGE = 'image',
+  /** 视频文件 */
+  VIDEO = 'video',
+  /** 音频文件 */
+  AUDIO = 'audio',
   /** 不支持预览的文件类型 */
   UNSUPPORTED = 'unsupported'
 }
@@ -31,8 +37,15 @@ export const IMAGE_EXTENSIONS = new Set([
   '.webp',
   '.svg',
   '.ico',
-  '.bmp'
+  '.bmp',
+  '.avif'
 ])
+
+/** 支持的视频扩展名 */
+export const VIDEO_EXTENSIONS = new Set(['.mp4', '.webm', '.mov'])
+
+/** 支持的音频扩展名 */
+export const AUDIO_EXTENSIONS = new Set(['.mp3', '.wav', '.ogg', '.m4a', '.flac', '.aac'])
 
 /** 支持的 Markdown 扩展名 */
 export const MARKDOWN_EXTENSIONS = new Set(['.md', '.mdx'])
@@ -43,6 +56,22 @@ export const MARKDOWN_EXTENSIONS = new Set(['.md', '.mdx'])
 export function isImagePath(path: string): boolean {
   const ext = getFileExtension(path).toLowerCase()
   return IMAGE_EXTENSIONS.has(ext)
+}
+
+/**
+ * 判断路径是否为视频文件
+ */
+export function isVideoPath(path: string): boolean {
+  const ext = getFileExtension(path).toLowerCase()
+  return VIDEO_EXTENSIONS.has(ext)
+}
+
+/**
+ * 判断路径是否为音频文件
+ */
+export function isAudioPath(path: string): boolean {
+  const ext = getFileExtension(path).toLowerCase()
+  return AUDIO_EXTENSIONS.has(ext)
 }
 
 /**
@@ -61,6 +90,16 @@ export function isCanvasPath(path: string): boolean {
 }
 
 /**
+ * 判断路径是否为 Excalidraw 文件
+ *
+ * 支持 .excalidraw.md (Obsidian 格式) 和 .excalidraw (原生格式)
+ */
+export function isExcalidrawPath(path: string): boolean {
+  const lower = path.toLowerCase()
+  return lower.endsWith('.excalidraw.md') || lower.endsWith('.excalidraw')
+}
+
+/**
  * 获取文件的显示类型
  *
  * @param path 文件路径
@@ -73,6 +112,10 @@ export function isCanvasPath(path: string): boolean {
  * getFileDisplayType('data.json')  // FileDisplayType.UNSUPPORTED
  */
 export function getFileDisplayType(path: string): FileDisplayType {
+  // Excalidraw 必须在 Markdown 之前检查（因为 .excalidraw.md 也是 .md 后缀）
+  if (isExcalidrawPath(path)) {
+    return FileDisplayType.EXCALIDRAW
+  }
   if (isMarkdownPath(path)) {
     return FileDisplayType.MARKDOWN
   }
@@ -81,6 +124,12 @@ export function getFileDisplayType(path: string): FileDisplayType {
   }
   if (isImagePath(path)) {
     return FileDisplayType.IMAGE
+  }
+  if (isVideoPath(path)) {
+    return FileDisplayType.VIDEO
+  }
+  if (isAudioPath(path)) {
+    return FileDisplayType.AUDIO
   }
   return FileDisplayType.UNSUPPORTED
 }
@@ -101,6 +150,11 @@ export function isRelativeDocLink(href: string): boolean {
   if (href.startsWith('http://') || href.startsWith('https://')) {
     return false
   }
-  // 支持 .md, .mdx, .canvas 链接
-  return href.endsWith('.md') || href.endsWith('.mdx') || href.endsWith('.canvas')
+  // 支持 .md, .mdx, .canvas, .excalidraw.md, .excalidraw 链接
+  return (
+    href.endsWith('.md') ||
+    href.endsWith('.mdx') ||
+    href.endsWith('.canvas') ||
+    href.endsWith('.excalidraw')
+  )
 }

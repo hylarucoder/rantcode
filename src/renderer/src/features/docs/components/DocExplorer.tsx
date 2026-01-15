@@ -1,6 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
-import { Copy, FileText, ListTree, MessageSquare, PanelsTopLeft } from 'lucide-react'
+import {
+  Copy,
+  FileText,
+  Image,
+  LayoutDashboard,
+  ListTree,
+  MessageSquare,
+  Music,
+  PanelsTopLeft,
+  Pencil,
+  Video
+} from 'lucide-react'
 import { Panel, Group, Separator } from 'react-resizable-panels'
 import { toast } from 'sonner'
 
@@ -34,6 +45,29 @@ import { FILE_TREE_DEPTH } from '../constants'
 import { useDocsStore, useUIStore } from '@renderer/store'
 import { useDocContent, useDocsTreeAutoRefetch, useDocsWatcher } from '@/hooks'
 import { getFileName } from '@shared/utils/path'
+
+/** 根据文件类型返回对应的图标 */
+function getFileIcon(filePath: string): React.ReactNode {
+  const type = getFileDisplayType(filePath)
+  const iconClass = 'size-4'
+
+  switch (type) {
+    case FileDisplayType.MARKDOWN:
+      return <FileText className={iconClass} />
+    case FileDisplayType.CANVAS:
+      return <LayoutDashboard className={iconClass} />
+    case FileDisplayType.EXCALIDRAW:
+      return <Pencil className={iconClass} />
+    case FileDisplayType.IMAGE:
+      return <Image className={iconClass} />
+    case FileDisplayType.VIDEO:
+      return <Video className={iconClass} />
+    case FileDisplayType.AUDIO:
+      return <Music className={iconClass} />
+    default:
+      return undefined // 使用默认 FileIcon
+  }
+}
 
 interface ExplorerProps {
   showPreview?: boolean
@@ -366,6 +400,7 @@ export default function DocExplorer({
           value={node.id}
           onClick={() => void openPath(node.id)}
           fileContextMenu={renderFileContextMenu(node.id)}
+          fileIcon={getFileIcon(node.id)}
         >
           {node.name}
         </TreeFile>

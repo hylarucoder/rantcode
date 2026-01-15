@@ -1,8 +1,11 @@
-import { forwardRef, type Ref } from 'react'
+import { forwardRef, lazy, Suspense, type Ref } from 'react'
 import { FileDisplayType, getFileDisplayType } from '@shared/utils/fileType'
 import { MarkdownContentWithRef } from '@/components/MarkdownContent'
 import { CanvasViewer } from '@/components/CanvasViewer'
 import { cn } from '@/lib/utils'
+
+// 动态加载 ExcalidrawViewer（组件较大，约 1-2MB）
+const ExcalidrawViewer = lazy(() => import('@/components/ExcalidrawViewer'))
 
 export interface ContentPreviewProps {
   /** 文件路径 */
@@ -31,6 +34,7 @@ export interface ContentPreviewProps {
  * 根据文件类型自动选择渲染方式：
  * - MARKDOWN → MarkdownContentWithRef
  * - CANVAS → CanvasViewer
+ * - EXCALIDRAW → ExcalidrawViewer
  * - IMAGE → img 标签
  * - UNSUPPORTED → 提示信息
  */
@@ -58,6 +62,20 @@ export const ContentPreview = forwardRef(function ContentPreview(
         </div>
       )
 
+    case FileDisplayType.VIDEO:
+      return (
+        <div className={cn('flex h-full items-center justify-center p-4', className)}>
+          <video src={content} controls className="max-h-full max-w-full" />
+        </div>
+      )
+
+    case FileDisplayType.AUDIO:
+      return (
+        <div className={cn('flex h-full items-center justify-center p-4', className)}>
+          <audio src={content} controls className="w-full max-w-md" />
+        </div>
+      )
+
     case FileDisplayType.CANVAS:
       return (
         <CanvasViewer
@@ -67,6 +85,30 @@ export const ContentPreview = forwardRef(function ContentPreview(
           onContentChange={onCanvasContentChange}
           onDirtyChange={onCanvasDirtyChange}
         />
+      )
+
+    case FileDisplayType.EXCALIDRAW:
+      return (
+        <Suspense
+          fallback={
+            <div
+              className={cn(
+                'flex h-full w-full items-center justify-center text-sm text-muted-foreground',
+                className
+              )}
+            >
+              加载 Excalidraw...
+            </div>
+          }
+        >
+          <ExcalidrawViewer
+            data={content}
+            className={cn('h-full w-full', className)}
+            editable={canvasEditable}
+            onContentChange={onCanvasContentChange}
+            onDirtyChange={onCanvasDirtyChange}
+          />
+        </Suspense>
       )
 
     case FileDisplayType.MARKDOWN:
