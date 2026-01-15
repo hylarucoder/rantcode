@@ -24,11 +24,16 @@ const IGNORED_DIRS = new Set<string>([
   '.cache'
 ])
 
-function toSlash(p: string): string {
+// 导出用于测试
+export const _internals = {
+  IGNORED_DIRS
+}
+
+export function toSlash(p: string): string {
   return p.split(path.sep).join('/')
 }
 
-function relSafe(rootDir: string, target: string): string {
+export function relSafe(rootDir: string, target: string): string {
   const rel = path.relative(path.resolve(rootDir), path.resolve(target))
   if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
     return toSlash(target)
@@ -36,7 +41,7 @@ function relSafe(rootDir: string, target: string): string {
   return toSlash(rel)
 }
 
-function ensureWithinBase(baseDir: string, target: string): string {
+export function ensureWithinBase(baseDir: string, target: string): string {
   const normalizedBase = path.resolve(baseDir)
   const normalizedTarget = path.resolve(target)
   const rel = path.relative(normalizedBase, normalizedTarget)
@@ -46,7 +51,7 @@ function ensureWithinBase(baseDir: string, target: string): string {
   return normalizedTarget
 }
 
-function resolvePathInBase(baseDir: string, relPath: string): string {
+export function resolvePathInBase(baseDir: string, relPath: string): string {
   const normalizedBase = path.resolve(baseDir)
   const sanitized = (relPath ?? '').replace(/^[/\\]+/g, '')
   const target = path.resolve(normalizedBase, sanitized)

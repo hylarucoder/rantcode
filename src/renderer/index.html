@@ -6,11 +6,13 @@
     <!-- https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data: blob:"
+      content="default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: local-file:; media-src 'self' data: blob: local-file:"
     />
     <style>
       /* Inline critical styles for instant dark background - prevents white flash */
-      html, body, #root {
+      html,
+      body,
+      #root {
         margin: 0;
         padding: 0;
         width: 100%;
@@ -46,16 +48,18 @@
         animation: spin 0.8s linear infinite;
       }
       @keyframes spin {
-        to { transform: rotate(360deg); }
+        to {
+          transform: rotate(360deg);
+        }
       }
     </style>
     <script>
       // Sync theme before any paint to avoid flash
-      (function() {
-        var ls = localStorage.getItem('theme');
-        var dark = ls !== 'light';
-        document.documentElement.classList.toggle('dark', dark);
-      })();
+      ;(function () {
+        var ls = localStorage.getItem('theme')
+        var dark = ls !== 'light'
+        document.documentElement.classList.toggle('dark', dark)
+      })()
     </script>
   </head>
 

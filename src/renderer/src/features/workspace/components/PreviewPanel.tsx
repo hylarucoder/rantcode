@@ -69,19 +69,25 @@ export default function PreviewPanel({
         {!docPath && (
           <span className="text-xs text-muted-foreground">请选择左侧文件查看内容。</span>
         )}
-        {docPath && markdown && (
+        {docPath && markdown !== null && markdown !== undefined && (
           <>
             <span className="break-all rounded bg-card px-1.5 py-0.5 font-mono text-xs">
               {docPath}
             </span>
             <div className="flex-1 min-h-0 overflow-y-auto pr-1">
-              <ContentPreview
-                ref={previewRef}
-                path={docPath}
-                content={markdown}
-                onLinkClick={handleLinkClick}
-                onRendered={handleRendered}
-              />
+              {markdown.trim() ? (
+                <ContentPreview
+                  ref={previewRef}
+                  path={docPath}
+                  content={markdown}
+                  onLinkClick={handleLinkClick}
+                  onRendered={handleRendered}
+                />
+              ) : (
+                <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                  文件内容为空
+                </div>
+              )}
             </div>
           </>
         )}

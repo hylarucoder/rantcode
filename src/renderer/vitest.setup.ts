@@ -29,13 +29,11 @@ Object.defineProperty(window, 'matchMedia', {
 })
 
 /**
- * Mock ResizeObserver
+ * Mock ResizeObserver as a class constructor
  */
-vi.stubGlobal(
-  'ResizeObserver',
-  vi.fn().mockImplementation(() => ({
-    observe: vi.fn(),
-    unobserve: vi.fn(),
-    disconnect: vi.fn()
-  }))
-)
+class MockResizeObserver {
+  observe = vi.fn()
+  unobserve = vi.fn()
+  disconnect = vi.fn()
+}
+vi.stubGlobal('ResizeObserver', MockResizeObserver)

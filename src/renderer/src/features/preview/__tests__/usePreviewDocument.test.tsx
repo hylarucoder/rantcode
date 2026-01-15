@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 import { usePreviewDocument } from '@/hooks/usePreviewDocument'
 import type { DocMeta } from '@/types'
+import { FileDisplayType } from '@shared/utils/fileType'
 
 describe('usePreviewDocument', () => {
   beforeEach(() => {
@@ -40,7 +41,7 @@ describe('usePreviewDocument', () => {
     const doc: DocMeta = {
       path: 'assets/demo.png',
       content: 'local-file://vault-id/vaultRoot/assets/demo.png',
-      mimeType: 'image/png'
+      displayType: FileDisplayType.IMAGE
     }
 
     await act(async () => {

@@ -1,4 +1,4 @@
-import type { TFunction } from 'i18next'
+import { useTranslation } from 'react-i18next'
 import { RefreshCw } from 'lucide-react'
 
 import type { TaskPriority, TaskStatus } from '@shared/schemas/task'
@@ -10,7 +10,6 @@ import { cn } from '@/lib/utils'
 import { NewTaskDialog } from './NewTaskDialog'
 
 interface KanbanHeaderProps {
-  t: TFunction
   filteredCount: number
   totalCount: number
   loading: boolean
@@ -31,7 +30,6 @@ interface KanbanHeaderProps {
  * 看板顶部标题栏
  */
 export function KanbanHeader({
-  t,
   filteredCount,
   totalCount,
   loading,
@@ -41,6 +39,8 @@ export function KanbanHeader({
   onCreateTask,
   onRefresh
 }: KanbanHeaderProps) {
+  const { t } = useTranslation()
+
   return (
     <div className="flex items-center justify-between border-b border-border/50 px-4 py-3">
       <div className="flex items-center gap-2">
@@ -53,7 +53,6 @@ export function KanbanHeader({
         <NewTaskDialog
           onCreateTask={onCreateTask}
           projectFolders={projectFolders}
-          t={t}
           open={newTaskDialogOpen}
           onOpenChange={onNewTaskDialogOpenChange}
         />

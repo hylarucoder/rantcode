@@ -8,6 +8,8 @@ import { Check, Image as ImageIcon } from 'lucide-react'
 
 import { Card } from '@/components/ui/card'
 import type { Thumbnail, ThumbnailStatus } from '@/features/workspace/types'
+import { useTopicPoolStore, selectProjectTopics } from '@/features/vault-topic-pool'
+import { useActiveVaultId } from '@/hooks/useActiveVault'
 import { cn } from '@/lib/utils'
 
 interface Props {
@@ -16,7 +18,6 @@ interface Props {
   onClick?: () => void
   onToggleSelect?: () => void
   onStatusChange?: (status: ThumbnailStatus) => void
-  topicTitle?: string
 }
 
 const STATUS_LABELS: Record<ThumbnailStatus, string> = {
@@ -38,11 +39,15 @@ export const ThumbnailCard = memo(function ThumbnailCard({
   isSelected,
   onClick,
   onToggleSelect,
-  onStatusChange: _onStatusChange,
-  topicTitle
+  onStatusChange: _onStatusChange
 }: Props) {
   const [imageSrc, setImageSrc] = useState<string | null>(null)
   const [imageError, setImageError] = useState(false)
+
+  // 直接从 store 获取 topic title，消除透传
+  const vaultId = useActiveVaultId()
+  const topics = useTopicPoolStore(selectProjectTopics(vaultId))
+  const topicTitle = topics.find((t) => t.id === thumbnail.topicId)?.title
 
   // 加载图片
   useEffect(() => {
@@ -119,12 +124,8 @@ export const ThumbnailCard = memo(function ThumbnailCard({
 
       {/* 底部信息 */}
       <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-2">
-        {thumbnail.title && (
-          <p className="text-white text-xs truncate">{thumbnail.title}</p>
-        )}
-        {topicTitle && (
-          <p className="text-white/70 text-[10px] truncate">{topicTitle}</p>
-        )}
+        {thumbnail.title && <p className="text-white text-xs truncate">{thumbnail.title}</p>}
+        {topicTitle && <p className="text-white/70 text-[10px] truncate">{topicTitle}</p>}
       </div>
     </Card>
   )

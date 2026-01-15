@@ -39,19 +39,18 @@ describe('TaskPrioritySchema', () => {
 })
 
 describe('TaskSchema', () => {
+  // id is the file path (统一为 id 就是文件路径)
   const validTask = {
-    id: 'task-1',
+    id: '/path/to/task.mdx',
     title: 'Test Task',
-    status: 'todo',
-    filePath: '/path/to/task.mdx'
+    status: 'todo'
   }
 
   it('accepts valid task with required fields', () => {
     const result = TaskSchema.parse(validTask)
-    expect(result.id).toBe('task-1')
+    expect(result.id).toBe('/path/to/task.mdx')
     expect(result.title).toBe('Test Task')
     expect(result.status).toBe('todo')
-    expect(result.filePath).toBe('/path/to/task.mdx')
   })
 
   it('accepts valid task with optional fields', () => {
@@ -70,9 +69,7 @@ describe('TaskSchema', () => {
   it('rejects task missing required fields', () => {
     expect(() => TaskSchema.parse({ id: 'task-1' })).toThrowError(/.+/)
     expect(() => TaskSchema.parse({ id: 'task-1', title: 'Test' })).toThrowError(/.+/)
-    expect(() => TaskSchema.parse({ id: 'task-1', title: 'Test', status: 'todo' })).toThrowError(
-      /.+/
-    )
+    // { id, title, status } is now valid - filePath removed
   })
 
   it('rejects task with invalid status', () => {

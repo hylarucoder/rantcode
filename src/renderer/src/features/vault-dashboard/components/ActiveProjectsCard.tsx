@@ -20,9 +20,54 @@ import { cn } from '@/lib/utils'
 import { useActiveProjects } from '@/hooks/useActiveProjects'
 import { useVaultUI } from '@/hooks/useVaultUI'
 
+// ============ 配置函数（独立定义，避免透传） ============
+
+function getStatusConfig(status: string) {
+  switch (status) {
+    case 'in-progress':
+      return {
+        label: '进行中',
+        variant: 'default' as const,
+        className: 'bg-blue-500/10 text-blue-600 border-blue-500/20 hover:bg-blue-500/20'
+      }
+    case 'planning':
+      return {
+        label: '计划中',
+        variant: 'secondary' as const,
+        className: 'bg-slate-500/10 text-slate-600 border-slate-500/20 hover:bg-slate-500/20'
+      }
+    case 'review':
+      return {
+        label: '审核中',
+        variant: 'outline' as const,
+        className: 'bg-violet-500/10 text-violet-600 border-violet-500/20 hover:bg-violet-500/20'
+      }
+    default:
+      return {
+        label: status,
+        variant: 'secondary' as const,
+        className: 'bg-gray-500/10 text-gray-600 border-gray-500/20'
+      }
+  }
+}
+
+function getPriorityConfig(priority: string) {
+  switch (priority) {
+    case 'high':
+      return { label: '高', icon: Flame, color: 'text-rose-500' }
+    case 'medium':
+      return { label: '中', icon: Target, color: 'text-amber-500' }
+    case 'low':
+      return { label: '低', icon: null, color: 'text-slate-400' }
+    default:
+      return { label: priority, icon: null, color: 'text-slate-400' }
+  }
+}
+
+// ============ 组件 ============
+
 interface ActiveProjectsCardProps {
   refreshKey?: number
-  onNavigateToProjects?: () => void
 }
 
 export function ActiveProjectsCard({ refreshKey }: ActiveProjectsCardProps) {
@@ -37,48 +82,6 @@ export function ActiveProjectsCard({ refreshKey }: ActiveProjectsCardProps) {
 
   const handleNavigateToProjects = () => {
     setActiveView('projects')
-  }
-
-  const getStatusConfig = (status: string) => {
-    switch (status) {
-      case 'in-progress':
-        return {
-          label: '进行中',
-          variant: 'default' as const,
-          className: 'bg-blue-500/10 text-blue-600 border-blue-500/20 hover:bg-blue-500/20'
-        }
-      case 'planning':
-        return {
-          label: '计划中',
-          variant: 'secondary' as const,
-          className: 'bg-slate-500/10 text-slate-600 border-slate-500/20 hover:bg-slate-500/20'
-        }
-      case 'review':
-        return {
-          label: '审核中',
-          variant: 'outline' as const,
-          className: 'bg-violet-500/10 text-violet-600 border-violet-500/20 hover:bg-violet-500/20'
-        }
-      default:
-        return {
-          label: status,
-          variant: 'secondary' as const,
-          className: 'bg-gray-500/10 text-gray-600 border-gray-500/20'
-        }
-    }
-  }
-
-  const getPriorityConfig = (priority: string) => {
-    switch (priority) {
-      case 'high':
-        return { label: '高', icon: Flame, color: 'text-rose-500' }
-      case 'medium':
-        return { label: '中', icon: Target, color: 'text-amber-500' }
-      case 'low':
-        return { label: '低', icon: null, color: 'text-slate-400' }
-      default:
-        return { label: priority, icon: null, color: 'text-slate-400' }
-    }
   }
 
   return (
@@ -125,12 +128,7 @@ export function ActiveProjectsCard({ refreshKey }: ActiveProjectsCardProps) {
         ) : projects && projects.length > 0 ? (
           <div className="space-y-3">
             {projects.map((project) => (
-              <ProjectItem
-                key={project.id}
-                project={project}
-                getStatusConfig={getStatusConfig}
-                getPriorityConfig={getPriorityConfig}
-              />
+              <ProjectItem key={project.id} project={project} />
             ))}
           </div>
         ) : (
@@ -145,9 +143,7 @@ export function ActiveProjectsCard({ refreshKey }: ActiveProjectsCardProps) {
 }
 
 function ProjectItem({
-  project,
-  getStatusConfig,
-  getPriorityConfig
+  project
 }: {
   project: {
     id: string
@@ -156,16 +152,6 @@ function ProjectItem({
     priority: string
     progress: number
     filePath: string
-  }
-  getStatusConfig: (status: string) => {
-    label: string
-    variant: 'default' | 'secondary' | 'destructive' | 'outline'
-    className: string
-  }
-  getPriorityConfig: (priority: string) => {
-    label: string
-    icon: typeof Flame | null
-    color: string
   }
 }) {
   const statusConfig = getStatusConfig(project.status)

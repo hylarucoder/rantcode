@@ -137,6 +137,13 @@ class VaultStore {
 
 const vaultStore = new VaultStore()
 
+/**
+ * 使 vaultStore 缓存失效（仅用于测试）
+ */
+export function _resetVaultStoreForTesting(): void {
+  vaultStore.invalidate()
+}
+
 export async function resolveVaultById(id: string): Promise<VaultRecord | undefined> {
   const vaults = await vaultStore.read()
   return vaults.find(function (v) {

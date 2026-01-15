@@ -100,7 +100,7 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
 
   // 打开编辑任务对话框 (React Compiler 自动 memoize)
   const openInEditor = (filePath: string) => {
-    const task = tasks.find((t) => t.filePath === filePath)
+    const task = tasks.find((t) => t.id === filePath)
     if (task) {
       setEditingTask(task)
       setEditDialogOpen(true)
@@ -111,7 +111,6 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
     <div className="flex h-full flex-col overflow-hidden bg-background/50">
       {/* Header */}
       <KanbanHeader
-        t={t}
         filteredCount={filteredTasks.length}
         totalCount={tasks.length}
         loading={loading}
@@ -133,12 +132,11 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
       />
 
       {/* Loading / Empty State */}
-      <KanbanEmptyState t={t} loading={loading} taskCount={tasks.length} />
+      <KanbanEmptyState loading={loading} taskCount={tasks.length} />
 
       {/* Kanban Board */}
       {filteredTasks.length > 0 && (
         <KanbanBoard
-          t={t}
           sensors={sensors}
           collisionDetection={collisionDetection}
           filteredTasksByStatus={filteredTasksByStatus}
@@ -168,7 +166,6 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
         open={editDialogOpen}
         onOpenChange={setEditDialogOpen}
         onSaved={() => void handleRefresh()}
-        t={t}
       />
     </div>
   )

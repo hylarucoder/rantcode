@@ -32,11 +32,11 @@ import { useActiveVaultId } from '@/hooks'
  * 简化后的布局，聊天功能已移至全局对话面板。
  * 主要提供：工作台、文档浏览、看板、Git、项目设置视图。
  */
-export function WorkspaceLayout({ onDocChange }: { onDocChange: (doc: DocMeta | null) => void }) {
+export function WorkspaceLayout() {
   const vaultId = useActiveVaultId()
 
   // 从 store 读取 UI 状态（包括预览状态）
-  const { activeView, setActiveView, setSelectedDocPath } = useVaultUI(vaultId)
+  const { activeView, setActiveView, setSelectedDocPath, setActiveDoc } = useVaultUI(vaultId)
 
   // 缓存待打开的文档路径，用于视图切换后打开文档
   const pendingDocPathRef = useRef<string | null>(null)
@@ -54,14 +54,14 @@ export function WorkspaceLayout({ onDocChange }: { onDocChange: (doc: DocMeta | 
             content: file.content,
             title: getFileName(file.path)
           }
-          onDocChange(doc)
+          setActiveDoc(doc)
           setSelectedDocPath(path)
         })
         .catch((err) => {
           console.error('Failed to open document:', err)
         })
     }
-  }, [activeView, onDocChange, vaultId, setSelectedDocPath])
+  }, [activeView, vaultId, setSelectedDocPath, setActiveDoc])
 
   // 处理从 Dashboard 点击采集条目，切换到 Docs 视图并打开文档
   const handleOpenInDocs = useCallback(
@@ -98,23 +98,18 @@ export function WorkspaceLayout({ onDocChange }: { onDocChange: (doc: DocMeta | 
           content: file.content,
           title: getFileName(file.path)
         }
-        onDocChange(doc)
+        setActiveDoc(doc)
       } catch (err) {
         console.error('Failed to navigate to document:', err)
       }
     },
-    [onDocChange]
+    [setActiveDoc]
   )
 
   // 全屏视图配置表
   const fullscreenViews: Record<string, { component: React.ReactNode; overflow?: string }> = {
     dashboard: {
-      component: (
-        <DashboardPanel
-          onOpenInDocs={handleOpenInDocs}
-          onNavigateToProjects={() => setActiveView('projects')}
-        />
-      )
+      component: <DashboardPanel onOpenInDocs={handleOpenInDocs} />
     },
     projects: { component: <ProjectsPanel /> },
     git: { component: <GitPanel /> },
@@ -152,14 +147,14 @@ export function WorkspaceLayout({ onDocChange }: { onDocChange: (doc: DocMeta | 
       {/* Main content area */}
       <Group orientation="horizontal" className="flex h-full min-h-0 flex-1 bg-transparent pr-4">
         {/* Global docs command palette (Cmd/Ctrl + K) */}
-        <DocCommandPalette onDocChange={onDocChange} />
+        <DocCommandPalette onDocChange={setActiveDoc} />
 
         {/* Left: Document Explorer */}
         <Panel defaultSize={30} minSize={20} className="flex min-h-0 min-w-[220px]">
           <div className="flex min-h-0 flex-1 items-stretch [&>*]:w-full">
             <DocExplorer
               showPreview={false}
-              onDocChange={onDocChange}
+              onDocChange={setActiveDoc}
               onChatWithFile={handleChatWithFile}
             />
           </div>
@@ -171,7 +166,7 @@ export function WorkspaceLayout({ onDocChange }: { onDocChange: (doc: DocMeta | 
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <Card className="relative flex min-h-0 flex-1 flex-col gap-3 rounded-none border-0 px-3 pb-0 pt-3 shadow-none">
               <RightPanel
-                onDocChange={onDocChange}
+                onDocChange={setActiveDoc}
                 onNavigate={(path) => void handlePreviewNavigate(path)}
               />
             </Card>

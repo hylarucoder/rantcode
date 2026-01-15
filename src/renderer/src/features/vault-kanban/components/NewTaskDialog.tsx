@@ -3,6 +3,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -44,16 +45,15 @@ interface NewTaskDialogProps {
     owner: string
     projectPath: string
   }) => void
-  t: (key: string, options?: Record<string, string>) => string
 }
 
 export function NewTaskDialog({
   open: externalOpen,
   onOpenChange: externalOnOpenChange,
   projectFolders,
-  onCreateTask,
-  t
+  onCreateTask
 }: NewTaskDialogProps) {
+  const { t } = useTranslation()
   // Internal state for backward compatibility when external control is not provided
   const [internalOpen, setInternalOpen] = useState(false)
   const [prompt, setPrompt] = useState('')

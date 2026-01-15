@@ -8,15 +8,18 @@ import {
   type SensorDescriptor,
   type SensorOptions
 } from '@dnd-kit/core'
-import type { TFunction } from 'i18next'
 import type { Task, TaskStatus } from '@shared/schemas/task'
-import { KanbanProvider } from './KanbanContext'
+import { BoardProvider } from '@/components/board'
 import { KanbanColumn } from './KanbanColumn'
-import { TaskCardOverlay } from './TaskCard'
-import { TASK_COLUMNS } from './constants'
+import {
+  TaskCardOverlay,
+  taskColumns,
+  taskStatusConfig,
+  createTaskCallbacks,
+  createTaskMenuActions
+} from './TaskCard'
 
 interface KanbanBoardProps {
-  t: TFunction
   sensors: SensorDescriptor<SensorOptions>[]
   collisionDetection: CollisionDetection
   filteredTasksByStatus: Record<TaskStatus, Task[]>
@@ -35,7 +38,6 @@ interface KanbanBoardProps {
  * 看板主体 - DnD 上下文和列渲染
  */
 export function KanbanBoard({
-  t,
   sensors,
   collisionDetection,
   filteredTasksByStatus,
@@ -50,12 +52,19 @@ export function KanbanBoard({
   onDelete
 }: KanbanBoardProps) {
   return (
-    <KanbanProvider
+    <BoardProvider
       value={{
-        onOpenFile,
-        onChatWithFile,
-        onStatusChange: (task, newStatus) => onStatusChange(task, newStatus),
-        onDelete: (task) => onDelete(task)
+        columns: taskColumns,
+        statusConfig: taskStatusConfig,
+        callbacks: createTaskCallbacks({
+          onOpenFile,
+          onStatusChange,
+          onDelete
+        }),
+        menuActions: createTaskMenuActions({
+          onOpenFile,
+          onChatWithFile
+        })
       }}
     >
       <DndContext
@@ -66,13 +75,12 @@ export function KanbanBoard({
         onDragEnd={onDragEnd}
       >
         <div className="flex flex-1 gap-3 overflow-x-auto p-4">
-          {TASK_COLUMNS.map((column) => (
+          {taskColumns.map((column) => (
             <KanbanColumn
               key={column.id}
               columnId={column.id}
               tasks={filteredTasksByStatus[column.id] || []}
               activeId={activeId}
-              t={t}
             />
           ))}
         </div>
@@ -83,9 +91,9 @@ export function KanbanBoard({
             easing: 'ease-out'
           }}
         >
-          {activeTask ? <TaskCardOverlay task={activeTask} t={t} /> : null}
+          {activeTask ? <TaskCardOverlay task={activeTask} /> : null}
         </DragOverlay>
       </DndContext>
-    </KanbanProvider>
+    </BoardProvider>
   )
 }

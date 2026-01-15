@@ -4,6 +4,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import type { Task, TaskPriority, TaskStatus } from '@shared/schemas/task'
@@ -37,10 +38,10 @@ interface EditTaskDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onSaved: () => void
-  t: (key: string, options?: Record<string, string>) => string
 }
 
-export function EditTaskDialog({ task, open, onOpenChange, onSaved, t }: EditTaskDialogProps) {
+export function EditTaskDialog({ task, open, onOpenChange, onSaved }: EditTaskDialogProps) {
+  const { t } = useTranslation()
   const [title, setTitle] = useState('')
   const [status, setStatus] = useState<TaskStatus>('backlog')
   const [priority, setPriority] = useState<TaskPriority>('P2')
@@ -65,7 +66,7 @@ export function EditTaskDialog({ task, open, onOpenChange, onSaved, t }: EditTas
       // 读取当前文件内容
       const { content } = await fetchFile({
         base: FS_BASE_KEYS.VAULT_ROOT,
-        path: task.filePath
+        path: task.id
       })
 
       // 更新多个 frontmatter 字段
@@ -84,7 +85,7 @@ export function EditTaskDialog({ task, open, onOpenChange, onSaved, t }: EditTas
         }
       ).call({
         base: FS_BASE_KEYS.VAULT_ROOT,
-        path: task.filePath,
+        path: task.id,
         content: newContent
       })
 
@@ -186,7 +187,7 @@ export function EditTaskDialog({ task, open, onOpenChange, onSaved, t }: EditTas
             <label className="text-sm font-medium text-muted-foreground">
               {t('workspace.kanban.editTask.filePath')}
             </label>
-            <p className="text-xs text-muted-foreground truncate">{task.filePath}</p>
+            <p className="text-xs text-muted-foreground truncate">{task.id}</p>
           </div>
         </div>
         <DialogFooter>

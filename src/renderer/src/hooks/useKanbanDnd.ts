@@ -1,18 +1,7 @@
-import {
-  closestCorners,
-  pointerWithin,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  type DragStartEvent,
-  type DragEndEvent,
-  type DragOverEvent,
-  type CollisionDetection
-} from '@dnd-kit/core'
-import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
+import { type DragStartEvent, type DragEndEvent, type DragOverEvent } from '@dnd-kit/core'
 import type { Task, TaskStatus } from '@shared/schemas/task'
 import { useProjectKanbanStore } from '@renderer/store'
+import { useBoardDndSensors, findActiveItem } from './useBoardDndSensors'
 
 export interface UseKanbanDndOptions {
   vaultId: string | undefined
@@ -22,8 +11,8 @@ export interface UseKanbanDndOptions {
 }
 
 export interface UseKanbanDndReturn {
-  sensors: ReturnType<typeof useSensors>
-  collisionDetection: CollisionDetection
+  sensors: ReturnType<typeof useBoardDndSensors>['sensors']
+  collisionDetection: ReturnType<typeof useBoardDndSensors>['collisionDetection']
   handleDragStart: (event: DragStartEvent) => void
   handleDragOver: (event: DragOverEvent) => void
   handleDragEnd: (event: DragEndEvent) => void
@@ -44,33 +33,17 @@ export function useKanbanDnd({
   const setKanbanLastOverId = useProjectKanbanStore((s) => s.setLastOverId)
   const moveWithinStatus = useProjectKanbanStore((s) => s.moveWithinStatus)
   const moveToStatus = useProjectKanbanStore((s) => s.moveToStatus)
-  const activeId = useProjectKanbanStore((s) => 
-    vaultId ? s.projects[vaultId]?.activeId ?? null : null
+  const activeId = useProjectKanbanStore((s) =>
+    vaultId ? (s.projects[vaultId]?.activeId ?? null) : null
   )
 
-  // 配置拖拽传感器
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: { distance: 8 }
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates
-    })
-  )
+  // 使用共享的传感器配置
+  const { sensors, collisionDetection } = useBoardDndSensors()
 
-  // 自定义碰撞检测 (React Compiler 自动 memoize)
-  const collisionDetection: CollisionDetection = (args) => {
-    const pointerCollisions = pointerWithin(args)
-    if (pointerCollisions.length > 0) {
-      return pointerCollisions
-    }
-    return closestCorners(args)
-  }
+  // 获取当前拖拽的任务
+  const activeTask = findActiveItem(tasks, activeId)
 
-  // 获取当前拖拽的任务 (React Compiler 自动 memoize)
-  const activeTask = activeId ? (tasks.find((t) => t.id === activeId) ?? null) : null
-
-  // 拖拽事件处理 (React Compiler 自动 memoize)
+  // 拖拽事件处理
   const handleDragStart = (event: DragStartEvent) => {
     const id = event.active.id as string
     if (vaultId) setKanbanActiveId(vaultId, id)

@@ -5,6 +5,7 @@
  */
 
 import { memo, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { FileDiff, Rows3, Columns2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -270,16 +271,15 @@ interface DiffViewProps {
   file: string
   viewMode: DiffViewMode
   onViewModeChange: (mode: DiffViewMode) => void
-  t: (key: string) => string
 }
 
 export const DiffView = memo(function DiffView({
   diff,
   file,
   viewMode,
-  onViewModeChange,
-  t
+  onViewModeChange
 }: DiffViewProps) {
+  const { t } = useTranslation()
   const fileData = diff.files.find((f) => f.path === file)
 
   if (!fileData || fileData.hunks.length === 0) {

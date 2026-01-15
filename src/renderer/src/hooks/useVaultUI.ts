@@ -5,6 +5,7 @@ import { useShallow } from 'zustand/shallow'
 import { useActiveVaultIdOptional } from '@/hooks/useActiveVault'
 import type { PreviewTocItem } from '@/features/preview/types'
 import type { ActivityView, RightPanelTab } from '@/features/workspace/types'
+import type { DocMeta } from '@/types'
 
 import { useUIStore } from '@renderer/store'
 
@@ -23,6 +24,7 @@ interface DefaultProjectState {
   activeView: ActivityView
   previewContent: string | null
   previewToc: PreviewTocItem[]
+  activeDoc: DocMeta | null
   timeDisplayMode: TimeDisplayMode
   chatPanelTab: ChatPanelTab
   showArchivedSessions: boolean
@@ -40,6 +42,7 @@ const DEFAULT_PROJECT_STATE: DefaultProjectState = {
   activeView: 'docs',
   previewContent: null,
   previewToc: EMPTY_TOC,
+  activeDoc: null,
   timeDisplayMode: 'relative',
   chatPanelTab: 'sessions',
   showArchivedSessions: false,
@@ -73,6 +76,7 @@ export function useVaultUI(vaultIdOverride?: string) {
         activeView: project.activeView ?? DEFAULT_PROJECT_STATE.activeView,
         previewContent: project.previewContent ?? DEFAULT_PROJECT_STATE.previewContent,
         previewToc: project.previewToc ?? DEFAULT_PROJECT_STATE.previewToc,
+        activeDoc: project.activeDoc ?? DEFAULT_PROJECT_STATE.activeDoc,
         timeDisplayMode: project.timeDisplayMode ?? DEFAULT_PROJECT_STATE.timeDisplayMode,
         chatPanelTab: project.chatPanelTab ?? DEFAULT_PROJECT_STATE.chatPanelTab,
         showArchivedSessions:
@@ -96,6 +100,7 @@ export function useVaultUI(vaultIdOverride?: string) {
       setActiveView: s.setActiveView,
       setPreviewContent: s.setPreviewContent,
       setPreviewToc: s.setPreviewToc,
+      setActiveDoc: s.setActiveDoc,
       setTimeDisplayMode: s.setTimeDisplayMode,
       setChatPanelTab: s.setChatPanelTab,
       setShowArchivedSessions: s.setShowArchivedSessions,
@@ -125,6 +130,7 @@ export function useVaultUI(vaultIdOverride?: string) {
       setActiveView: (view: ActivityView) => actions.setActiveView(vaultId, view),
       setPreviewContent: (content: string | null) => actions.setPreviewContent(vaultId, content),
       setPreviewToc: (toc: PreviewTocItem[]) => actions.setPreviewToc(vaultId, toc),
+      setActiveDoc: (doc: DocMeta | null) => actions.setActiveDoc(vaultId, doc),
       setTimeDisplayMode: (mode: TimeDisplayMode) => actions.setTimeDisplayMode(vaultId, mode),
       setChatPanelTab: (tab: ChatPanelTab) => actions.setChatPanelTab(vaultId, tab),
       setShowArchivedSessions: (show: boolean) => actions.setShowArchivedSessions(vaultId, show),

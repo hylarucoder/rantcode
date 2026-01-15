@@ -24,14 +24,17 @@ export const TaskPrioritySchema = z.enum(['P0', 'P1', 'P2'])
 
 /**
  * Task schema - core entity definition
+ *
+ * Note: `id` is the file path (e.g., "001-Project/P101-xxx/task/my-task.mdx")
+ * This is consistent with Topic where id is also the file path.
  */
 export const TaskSchema = z.object({
+  /** File path, used as unique identifier */
   id: z.string(),
   title: z.string(),
   status: TaskStatusSchema,
   priority: TaskPrioritySchema.optional(),
   owner: z.string().optional(),
-  filePath: z.string(),
   /** Project path this task belongs to (e.g., "001-Project/P101-xxx") */
   projectPath: z.string().optional(),
   /** Project display name (e.g., "P101-Kallaway拆解计划") */
@@ -55,7 +58,6 @@ export const TaskFrontmatterSchema = z.object({
   status: TaskStatusSchema.optional(),
   priority: TaskPrioritySchema.optional(),
   owner: z.string().optional(),
-  filePath: z.string().optional(),
   projectPath: z.string().optional(),
   projectName: z.string().optional(),
   createdAt: z.string().optional(),

@@ -61,14 +61,6 @@ export function ThumbnailPoolPanel(_props: ThumbnailPoolPanelProps) {
     })
   }, [thumbnails, statusFilter, selectedTopicId])
 
-  // 获取选题标题
-  const getTopicTitle = useCallback(
-    (topicId: string) => {
-      return topics.find((t) => t.id === topicId)?.title
-    },
-    [topics]
-  )
-
   // 处理上传
   const handleUpload = useCallback(
     async (files: File[], topicId: string) => {
@@ -200,7 +192,6 @@ export function ThumbnailPoolPanel(_props: ThumbnailPoolPanelProps) {
             selectedIds={selectedIds}
             onSelect={handleSelect}
             onPreview={handlePreview}
-            getTopicTitle={getTopicTitle}
           />
         )}
       </div>

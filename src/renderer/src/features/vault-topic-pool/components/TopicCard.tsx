@@ -1,243 +1,212 @@
 /**
- * 可排序的选题卡片组件
+ * TopicCard - 选题卡片组件
+ *
+ * 使用通用 SortableCard 组件，提供选题特有的内容渲染。
  */
 
-import { useSortable } from '@dnd-kit/sortable'
-import { CSS } from '@dnd-kit/utilities'
-import { GripVertical, Image, MoreHorizontal, Tag } from 'lucide-react'
+import { Image, Tag, Edit } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
 import type { Topic, TopicStatus } from '@/features/workspace/types'
+import {
+  SortableCard,
+  CardOverlay,
+  useBoardContext,
+  type BoardItem,
+  type BoardCallbacks,
+  type BoardMenuAction,
+  type ColumnConfig,
+  createStatusTransitions
+} from '@/components/board'
 import { cn } from '@/lib/utils'
 
-import { SOURCE_CONFIG, TOPIC_COLUMNS } from './constants'
+import { TOPIC_COLUMNS, SOURCE_CONFIG, STATUS_TRANSITIONS } from './constants'
 
-interface Props {
+// ─────────────────────────────────────────────────────────────────────────────
+// Status Transitions (for BoardProvider)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const topicStatusConfig = createStatusTransitions<TopicStatus>(STATUS_TRANSITIONS)
+
+// Re-export columns for BoardProvider
+export const topicColumns: ColumnConfig<TopicStatus>[] = TOPIC_COLUMNS
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Topic Card Content
+// ─────────────────────────────────────────────────────────────────────────────
+
+interface TopicCardContentProps {
   topic: Topic
-  isDragging?: boolean
   isOverlay?: boolean
-  onEdit: (topic: Topic) => void
-  onDelete: (topic: Topic) => void
-  onStatusChange: (topic: Topic, newStatus: TopicStatus) => void
-  onManageThumbnails?: (topic: Topic) => void
-  onChat?: (topic: Topic) => void
 }
 
-export function SortableTopicCard({
-  topic,
-  isDragging,
-  isOverlay,
-  onEdit,
-  onDelete,
-  onStatusChange,
-  onManageThumbnails,
-  onChat
-}: Props) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging: isSortableDragging
-  } = useSortable({
-    id: topic.id
-  })
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition
-  }
-
-  // 拖拽时显示占位符
-  // 使用普通 div 而非 motion.div，避免 layout 动画 + ref 回调引发无限循环
-  // 参考: rantflow/design/006-react-render-stability.mdx
-  if (isSortableDragging) {
-    return (
-      <div
-        ref={setNodeRef}
-        style={style}
-        className="pointer-events-none h-[100px] rounded-lg border-2 border-dashed border-primary/30 bg-primary/5 opacity-0"
-      />
-    )
-  }
-
+/**
+ * 选题卡片内容 - 渲染选题特有的元信息
+ */
+function TopicCardContent({ topic, isOverlay }: TopicCardContentProps) {
+  const ctx = useBoardContext<Topic & BoardItem, TopicStatus>()
 
   return (
-    <Card
-      ref={setNodeRef}
-      style={style}
-      {...attributes}
-      className={cn(
-        'group rounded-lg border-border/50 bg-card p-3 shadow-sm',
-        'hover:border-border hover:shadow-md',
-        'select-none',
-        isDragging && 'ring-2 ring-primary/50 shadow-lg',
-        isOverlay && 'shadow-2xl cursor-grabbing border-primary/50'
+    <>
+      {/* 标题 - 可点击打开聊天 */}
+      <button
+        type="button"
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation()
+          if (!isOverlay && ctx) {
+            ctx.callbacks.onPrimaryAction(topic)
+          }
+        }}
+        className={cn(
+          'text-sm font-medium leading-snug text-left w-full block line-clamp-2',
+          !isOverlay &&
+            'hover:text-primary hover:underline underline-offset-2 cursor-pointer transition-colors'
+        )}
+      >
+        {topic.title}
+      </button>
+
+      {/* 描述 */}
+      {topic.description && (
+        <p className="mt-1 text-xs text-muted-foreground line-clamp-2">{topic.description}</p>
       )}
-      onClick={() => onChat?.(topic)}
-    >
-      <div className="flex items-start gap-2">
-        <div
-          {...listeners}
-          className={cn(
-            'mt-0.5 shrink-0 cursor-grab touch-none',
-            'text-muted-foreground/50 opacity-0 transition-opacity group-hover:opacity-100',
-            isOverlay && 'opacity-100 cursor-grabbing'
-          )}
-        >
-          <GripVertical className="h-4 w-4" />
-        </div>
 
-        <div className="min-w-0 flex-1">
-          {/* 标题 */}
-          <div className="text-sm font-medium leading-snug line-clamp-2">{topic.title}</div>
-
-          {/* 描述 */}
-          {topic.description && (
-            <p className="mt-1 text-xs text-muted-foreground line-clamp-2">
-              {topic.description}
-            </p>
-          )}
-
-          {/* 元信息 */}
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            {/* 来源 */}
-            {topic.sourceType && SOURCE_CONFIG[topic.sourceType] && (
-              <span
-                className={cn(
-                  'rounded px-1.5 py-0.5 text-[10px] font-medium',
-                  SOURCE_CONFIG[topic.sourceType].color
-                )}
-              >
-                {SOURCE_CONFIG[topic.sourceType].label}
-              </span>
+      {/* 元信息 */}
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        {/* 来源 */}
+        {topic.sourceType && SOURCE_CONFIG[topic.sourceType] && (
+          <span
+            className={cn(
+              'rounded px-1.5 py-0.5 text-[10px] font-medium',
+              SOURCE_CONFIG[topic.sourceType].color
             )}
+          >
+            {SOURCE_CONFIG[topic.sourceType].label}
+          </span>
+        )}
 
-            {/* 置信度 */}
-            {topic.confidence !== undefined && topic.confidence > 0 && (
-              <span className="text-[10px] text-muted-foreground">
-                置信度 {topic.confidence}%
-              </span>
-            )}
+        {/* 置信度 */}
+        {topic.confidence !== undefined && topic.confidence > 0 && (
+          <span className="text-[10px] text-muted-foreground">置信度 {topic.confidence}%</span>
+        )}
 
-            {/* 缩略图数量 */}
-            {topic.thumbnailIds && topic.thumbnailIds.length > 0 && (
-              <span className="flex items-center gap-0.5 text-[10px] text-muted-foreground">
-                <Image className="h-2.5 w-2.5" />
-                {topic.thumbnailIds.length}
-              </span>
-            )}
+        {/* 缩略图数量 */}
+        {topic.thumbnailIds && topic.thumbnailIds.length > 0 && (
+          <span className="flex items-center gap-0.5 text-[10px] text-muted-foreground">
+            <Image className="h-2.5 w-2.5" />
+            {topic.thumbnailIds.length}
+          </span>
+        )}
 
-            {/* 标签 */}
-            {topic.tags && topic.tags.length > 0 && (
-              <div className="flex items-center gap-1">
-                <Tag className="h-2.5 w-2.5 text-muted-foreground" />
-                <span className="text-[10px] text-muted-foreground">{topic.tags.length}</span>
-              </div>
-            )}
+        {/* 标签数量 */}
+        {topic.tags && topic.tags.length > 0 && (
+          <div className="flex items-center gap-1">
+            <Tag className="h-2.5 w-2.5 text-muted-foreground" />
+            <span className="text-[10px] text-muted-foreground">{topic.tags.length}</span>
           </div>
-
-          {/* 标签显示 */}
-          {topic.tags && topic.tags.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-1">
-              {topic.tags.slice(0, 3).map((tag) => (
-                <span
-                  key={tag}
-                  className="rounded bg-secondary px-1.5 py-0.5 text-[10px] text-secondary-foreground"
-                >
-                  {tag}
-                </span>
-              ))}
-              {topic.tags.length > 3 && (
-                <span className="text-[10px] text-muted-foreground">
-                  +{topic.tags.length - 3}
-                </span>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* 更多操作菜单 */}
-        {!isOverlay && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-6 w-6 shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
-                onPointerDown={(e) => {
-                  e.stopPropagation()
-                }}
-                onClick={(e) => {
-                  e.stopPropagation()
-                }}
-              >
-                <MoreHorizontal className="h-3.5 w-3.5" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-40">
-              <DropdownMenuItem onClick={() => onEdit(topic)}>
-                <GripVertical className="mr-2 h-3.5 w-3.5" />
-                编辑
-              </DropdownMenuItem>
-
-              {onManageThumbnails && (
-                <DropdownMenuItem onClick={() => onManageThumbnails(topic)}>
-                  <Image className="mr-2 h-3.5 w-3.5" />
-                  管理缩略图
-                </DropdownMenuItem>
-              )}
-
-              <DropdownMenuSeparator />
-
-              {TOPIC_COLUMNS.filter((c) => c.id !== topic.status).map((c) => (
-                <DropdownMenuItem key={c.id} onClick={() => onStatusChange(topic, c.id)}>
-                  <span className={cn('mr-2 h-2 w-2 rounded-full', c.color)} />
-                  移动到 {c.label}
-                </DropdownMenuItem>
-              ))}
-
-              <DropdownMenuSeparator />
-
-              <DropdownMenuItem
-                onClick={() => onDelete(topic)}
-                className="text-destructive focus:text-destructive"
-              >
-                删除
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
         )}
       </div>
-    </Card>
+
+      {/* 标签显示 */}
+      {topic.tags && topic.tags.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1">
+          {topic.tags.slice(0, 3).map((tag) => (
+            <span
+              key={tag}
+              className="rounded bg-secondary px-1.5 py-0.5 text-[10px] text-secondary-foreground"
+            >
+              {tag}
+            </span>
+          ))}
+          {topic.tags.length > 3 && (
+            <span className="text-[10px] text-muted-foreground">+{topic.tags.length - 3}</span>
+          )}
+        </div>
+      )}
+    </>
   )
 }
 
-interface TopicCardOverlayProps {
+// ─────────────────────────────────────────────────────────────────────────────
+// Main Component
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface TopicCardProps {
   topic: Topic
+  isOverlay?: boolean
+}
+
+/**
+ * 可排序的选题卡片
+ */
+export function SortableTopicCard({ topic, isOverlay }: TopicCardProps) {
+  const ctx = useBoardContext<Topic & BoardItem, TopicStatus>()
+
+  return (
+    <SortableCard
+      item={topic}
+      isOverlay={isOverlay}
+      onCardClick={() => ctx?.callbacks.onPrimaryAction(topic)}
+    >
+      <TopicCardContent topic={topic} isOverlay={isOverlay} />
+    </SortableCard>
+  )
 }
 
 /**
  * 选题卡片预览（用于 DragOverlay）
  */
-export function TopicCardOverlay({ topic }: TopicCardOverlayProps) {
+export function TopicCardOverlay({ topic }: { topic: Topic }) {
   return (
-    <SortableTopicCard
-      topic={topic}
-      isOverlay
-      onEdit={() => { }}
-      onDelete={() => { }}
-      onStatusChange={() => { }}
-      onChat={() => { }}
-    />
+    <CardOverlay item={topic}>
+      <TopicCardContent topic={topic} isOverlay />
+    </CardOverlay>
   )
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Menu Actions Factory
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * 创建选题卡片的菜单动作
+ */
+export function createTopicMenuActions(options: {
+  onEdit: (topic: Topic) => void
+  onManageThumbnails?: (topic: Topic) => void
+}): BoardMenuAction<Topic>[] {
+  const actions: BoardMenuAction<Topic>[] = [
+    {
+      id: 'edit',
+      label: '编辑',
+      icon: Edit,
+      onClick: (topic) => options.onEdit(topic)
+    }
+  ]
+
+  if (options.onManageThumbnails) {
+    actions.push({
+      id: 'manage-thumbnails',
+      label: '管理缩略图',
+      icon: Image,
+      onClick: (topic) => options.onManageThumbnails!(topic)
+    })
+  }
+
+  return actions
+}
+
+/**
+ * 创建选题卡片的回调
+ */
+export function createTopicCallbacks(options: {
+  onChat: (topic: Topic) => void
+  onStatusChange: (topic: Topic, newStatus: TopicStatus) => void
+  onDelete: (topic: Topic) => void
+}): BoardCallbacks<Topic> {
+  return {
+    onPrimaryAction: options.onChat,
+    onStatusChange: options.onStatusChange,
+    onDelete: options.onDelete
+  }
 }

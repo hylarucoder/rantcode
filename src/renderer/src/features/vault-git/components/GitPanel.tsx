@@ -231,7 +231,6 @@ export function GitPanel(_props: GitPanelProps) {
               file={selectedFile}
               viewMode={viewMode}
               onViewModeChange={setViewMode}
-              t={t}
             />
           ) : diffLoading ? (
             <div className="flex h-full flex-col items-center justify-center gap-3">

@@ -15,11 +15,7 @@ export default function BrowseView() {
 
   const { setSelectedDocPath, setPreviewContent, setPreviewToc } = useVaultUI(vaultId)
 
-  const {
-    content: previewContent,
-    toc: previewToc,
-    onDocChange: handlePreviewDocChange
-  } = usePreviewDocument({
+  const { content: previewContent, toc: previewToc } = usePreviewDocument({
     onDocPathChange: (path) => setSelectedDocPath(path)
   })
 
@@ -29,5 +25,5 @@ export default function BrowseView() {
     setPreviewToc(previewToc)
   }, [previewContent, previewToc, setPreviewContent, setPreviewToc])
 
-  return <WorkspaceLayout onDocChange={handlePreviewDocChange} />
+  return <WorkspaceLayout />
 }
