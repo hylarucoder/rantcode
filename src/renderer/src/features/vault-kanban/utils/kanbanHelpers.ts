@@ -1,5 +1,4 @@
 import type { TaskStatus, TaskPriority, Task } from '@shared/schemas/task'
-import { isFsTreeNode } from '@shared/orpc/schemas'
 import { createEmptyByStatus } from '@/features/workspace/types'
 
 /**
@@ -61,6 +60,3 @@ export function isTaskStatus(v: unknown): v is TaskStatus {
 export function isTaskPriority(value: unknown): value is TaskPriority {
   return value === 'P0' || value === 'P1' || value === 'P2'
 }
-
-// Re-export for backward compatibility
-export { isFsTreeNode }

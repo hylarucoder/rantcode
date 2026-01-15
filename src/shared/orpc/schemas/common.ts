@@ -3,8 +3,7 @@ import { FS_BASE_KEYS } from '../../constants'
 
 export const baseKeySchema = z.union([
   z.literal(FS_BASE_KEYS.VAULT_ROOT),
-  z.literal(FS_BASE_KEYS.RANTNOTE),
-  z.literal(FS_BASE_KEYS.EMPTY)
+  z.literal(FS_BASE_KEYS.RANTNOTE)
 ])
 
 export const healthResponseSchema = z.object({

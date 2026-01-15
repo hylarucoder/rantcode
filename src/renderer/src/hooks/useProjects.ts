@@ -2,14 +2,13 @@
  * Shared hook for fetching PARA projects
  *
  * Uses TanStack Query for automatic caching and refetching.
- * Reads project metadata from project.md (preferred) or index.md/readme.md (fallback).
+ * Reads project metadata from project.md.
  */
 
 import { useQuery } from '@tanstack/react-query'
 import { fetchFile } from '@/features/docs/api/fsApi'
 import type { FsTreeNode } from '@/types'
 import type { ActiveProject } from '@/features/vault-dashboard/types/para'
-import { parseStatus } from '@/features/vault-dashboard/utils/paraScanner'
 import { parseFrontmatter, titleFromFilename } from '@/features/workspace/utils/frontmatterParser'
 import { findNodeByPath } from '@/features/workspace/utils/fileTreeUtils'
 import { FS_BASE_KEYS } from '@shared/constants'
@@ -17,8 +16,6 @@ import { useParaTreeQuery } from './useParaTreeQuery'
 import { PROJECT_META_FILE, safeParseProjectFrontmatter } from '@shared/schemas/project'
 
 const PRIORITY_ORDER = { P0: 0, P1: 1, P2: 2 } as const
-/** Fallback index files if project.md doesn't exist */
-const LEGACY_INDEX_FILES = ['index.md', 'readme.md']
 
 interface UseProjectsOptions {
   /** Limit the number of results (undefined = no limit) */
@@ -52,16 +49,12 @@ async function fetchProjects(
   for (const folder of projectFolders) {
     if (!folder) continue
 
-    // Priority: project.md > index.md > readme.md
+    // Only use project.md for metadata
     const projectMetaFile = folder.children?.find(
       (child) => child?.name?.toLowerCase() === PROJECT_META_FILE
     )
-    const legacyIndexFile = folder.children?.find((child) =>
-      LEGACY_INDEX_FILES.includes(child?.name?.toLowerCase() ?? '')
-    )
-    const metaFile = projectMetaFile || legacyIndexFile
 
-    const project = await parseProjectFromFolder(folder, metaFile)
+    const project = await parseProjectFromFolder(folder, projectMetaFile)
     if (!filter || filter(project)) {
       allProjects.push(project)
     }
@@ -93,24 +86,19 @@ async function parseProjectFromFolder(
       fm = parseFrontmatter(content)
     }
 
-    // Try to parse with new schema first, fall back to legacy parsing
+    // Parse frontmatter with schema
     const projectFm = safeParseProjectFrontmatter(fm)
 
-    // Map new schema fields to ActiveProject
-    // New schema uses: status (active/paused/completed/archived), priority (P0/P1/P2)
-    // ActiveProject uses: status (planning/in-progress/review/done), priority (high/medium/low)
+    // Map schema fields to ActiveProject
+    // Schema uses: status (active/paused/completed/archived), priority (P0/P1/P2)
+    // ActiveProject uses: status (planning/in-progress/review/done), priority (P0/P1/P2)
     const mapStatus = (s?: string): ActiveProject['status'] => {
       if (!s) return 'in-progress'
       const statusMap: Record<string, ActiveProject['status']> = {
         active: 'in-progress',
         paused: 'planning',
         completed: 'done',
-        archived: 'done',
-        // Legacy status values
-        planning: 'planning',
-        'in-progress': 'in-progress',
-        review: 'review',
-        done: 'done'
+        archived: 'done'
       }
       return statusMap[s] ?? 'in-progress'
     }
@@ -122,7 +110,7 @@ async function parseProjectFromFolder(
 
     const status = projectFm
       ? mapStatus(projectFm.status)
-      : (parseStatus(fm.status) as ActiveProject['status']) || 'in-progress'
+      : mapStatus(fm.status as string | undefined)
 
     const priority = projectFm
       ? mapPriority(projectFm.priority)

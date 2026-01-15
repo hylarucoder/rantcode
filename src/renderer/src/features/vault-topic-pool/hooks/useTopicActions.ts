@@ -55,7 +55,7 @@ export function useTopicActions({
   } = useQuickAssistantStore()
 
   // Store actions
-  const applyTopicStatusLocal = useTopicPoolStore((s) => s.applyTopicStatusLocal)
+  const applyStatusLocal = useTopicPoolStore((s) => s.applyStatusLocal)
   const addTopicLocal = useTopicPoolStore((s) => s.addTopicLocal)
   const updateTopicLocal = useTopicPoolStore((s) => s.updateTopicLocal)
   const removeTopicLocal = useTopicPoolStore((s) => s.removeTopicLocal)
@@ -192,7 +192,7 @@ export function useTopicActions({
     }
 
     // 乐观更新
-    applyTopicStatusLocal(vaultId, topic.id, newStatus)
+    applyStatusLocal(vaultId, topic.id, newStatus)
 
     // 持久化到文件
     try {
@@ -225,7 +225,7 @@ export function useTopicActions({
       console.error('Failed to update topic status:', error)
       toast.error('更新状态失败')
       // 回滚状态
-      applyTopicStatusLocal(vaultId, topic.id, topic.status)
+      applyStatusLocal(vaultId, topic.id, topic.status)
     }
   }
 

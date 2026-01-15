@@ -4,12 +4,12 @@ import type { Task } from '@shared/schemas/task'
 
 const PROJECT_ID = 'project-test'
 
+// id is the file path (统一为 id 就是文件路径)
 const mockTask: Task = {
-  id: 'task-1',
+  id: '/path/to/task.mdx',
   title: 'Test Task',
   status: 'backlog',
   priority: 'P2',
-  filePath: '/path/to/task.mdx',
   createdAt: '2024-01-01',
   updatedAt: '2024-01-01'
 }
@@ -41,7 +41,14 @@ describe('useProjectKanbanStore', () => {
       const store = useProjectKanbanStore.getState()
       store.ensure(PROJECT_ID, () => ({
         byId: { [mockTask.id]: mockTask },
-        orderByStatus: { backlog: [mockTask.id], todo: [], doing: [], 'in-review': [], done: [], canceled: [] },
+        orderByStatus: {
+          backlog: [mockTask.id],
+          todo: [],
+          doing: [],
+          'in-review': [],
+          done: [],
+          canceled: []
+        },
         activeId: mockTask.id
       }))
 
@@ -63,7 +70,7 @@ describe('useProjectKanbanStore', () => {
     })
   })
 
-  describe('applyLoadedTasks', () => {
+  describe('applyLoaded', () => {
     it('loads tasks and builds index with order', () => {
       const store = useProjectKanbanStore.getState()
       store.ensure(PROJECT_ID)
@@ -78,7 +85,7 @@ describe('useProjectKanbanStore', () => {
         }
       ]
 
-      store.applyLoadedTasks(PROJECT_ID, loaded)
+      store.applyLoaded(PROJECT_ID, loaded)
 
       const project = useProjectKanbanStore.getState().projects[PROJECT_ID]
       const tasks = selectProjectTasks(PROJECT_ID)(useProjectKanbanStore.getState())
@@ -98,13 +105,13 @@ describe('useProjectKanbanStore', () => {
         { ...mockTask, id: 'task-2', status: 'backlog' }
       ]
 
-      store.applyLoadedTasks(PROJECT_ID, initialTasks)
+      store.applyLoaded(PROJECT_ID, initialTasks)
 
       // Reorder via moveWithinStatus
       store.moveWithinStatus(PROJECT_ID, 'backlog', 'task-1', 'task-2')
 
       // Reload with same tasks, should preserve order
-      store.applyLoadedTasks(PROJECT_ID, initialTasks, { replaceOrder: false })
+      store.applyLoaded(PROJECT_ID, initialTasks, { replaceOrder: false })
 
       const project = useProjectKanbanStore.getState().projects[PROJECT_ID]
       expect(project?.orderByStatus?.backlog).toEqual(['task-2', 'task-1'])
@@ -119,7 +126,7 @@ describe('useProjectKanbanStore', () => {
         { ...mockTask, id: 'task-2', status: 'todo' }
       ]
 
-      store.applyLoadedTasks(PROJECT_ID, loaded, { replaceOrder: true })
+      store.applyLoaded(PROJECT_ID, loaded, { replaceOrder: true })
 
       const project = useProjectKanbanStore.getState().projects[PROJECT_ID]
       expect(project?.orderByStatus?.backlog).toEqual(['task-1'])
@@ -127,15 +134,15 @@ describe('useProjectKanbanStore', () => {
     })
   })
 
-  describe('applyTaskStatusLocal', () => {
+  describe('applyStatusLocal', () => {
     it('updates task status and adjusts order', () => {
       const store = useProjectKanbanStore.getState()
       store.ensure(PROJECT_ID)
 
       const tasks: Task[] = [{ ...mockTask, status: 'backlog' }]
-      store.applyLoadedTasks(PROJECT_ID, tasks)
+      store.applyLoaded(PROJECT_ID, tasks)
 
-      store.applyTaskStatusLocal(PROJECT_ID, mockTask.id, 'todo')
+      store.applyStatusLocal(PROJECT_ID, mockTask.id, 'todo')
 
       const project = useProjectKanbanStore.getState().projects[PROJECT_ID]
       expect(project?.byId[mockTask.id]?.status).toBe('todo')
@@ -151,9 +158,9 @@ describe('useProjectKanbanStore', () => {
         { ...mockTask, id: 'task-1', status: 'todo' },
         { ...mockTask, id: 'task-2', status: 'backlog' }
       ]
-      store.applyLoadedTasks(PROJECT_ID, tasks)
+      store.applyLoaded(PROJECT_ID, tasks)
 
-      store.applyTaskStatusLocal(PROJECT_ID, 'task-2', 'todo')
+      store.applyStatusLocal(PROJECT_ID, 'task-2', 'todo')
 
       const project = useProjectKanbanStore.getState().projects[PROJECT_ID]
       expect(project?.orderByStatus?.todo).toEqual(['task-1', 'task-2'])
@@ -170,7 +177,7 @@ describe('useProjectKanbanStore', () => {
         { ...mockTask, id: 'task-2', title: 'Task 2' },
         { ...mockTask, id: 'task-3', title: 'Task 3' }
       ]
-      store.applyLoadedTasks(PROJECT_ID, tasks)
+      store.applyLoaded(PROJECT_ID, tasks)
     })
 
     it('moves task to top when overId is first', () => {
@@ -209,7 +216,7 @@ describe('useProjectKanbanStore', () => {
         { ...mockTask, id: 'task-2', status: 'todo' },
         { ...mockTask, id: 'task-3', status: 'todo' }
       ]
-      store.applyLoadedTasks(PROJECT_ID, tasks)
+      store.applyLoaded(PROJECT_ID, tasks)
     })
 
     it('moves task to different status column before overId', () => {
@@ -278,7 +285,7 @@ describe('useProjectKanbanStore', () => {
       store.ensure(PROJECT_ID)
 
       const tasks: Task[] = [mockTask]
-      store.applyLoadedTasks(PROJECT_ID, tasks)
+      store.applyLoaded(PROJECT_ID, tasks)
       store.setActiveId(PROJECT_ID, mockTask.id)
 
       store.reset(PROJECT_ID)
@@ -295,7 +302,7 @@ describe('useProjectKanbanStore', () => {
       store.ensure('project-2')
 
       const loadedTasks: Task[] = [mockTask]
-      store.applyLoadedTasks('project-1', loadedTasks)
+      store.applyLoaded('project-1', loadedTasks)
 
       const project1Tasks = selectProjectTasks('project-1')(useProjectKanbanStore.getState())
       const project2Tasks = selectProjectTasks('project-2')(useProjectKanbanStore.getState())
@@ -312,8 +319,8 @@ describe('useProjectKanbanStore', () => {
       const tasks1: Task[] = [{ ...mockTask, id: 'task-1', status: 'backlog' }]
       const tasks2: Task[] = [{ ...mockTask, id: 'task-2', status: 'backlog' }]
 
-      store.applyLoadedTasks('project-1', tasks1)
-      store.applyLoadedTasks('project-2', tasks2)
+      store.applyLoaded('project-1', tasks1)
+      store.applyLoaded('project-2', tasks2)
 
       store.moveToStatus('project-1', 'task-1', 'todo', null)
 

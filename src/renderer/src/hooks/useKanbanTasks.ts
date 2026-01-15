@@ -66,8 +66,8 @@ export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTas
   // Store selectors
   const ensureKanban = useProjectKanbanStore((s) => s.ensure)
   const setKanbanLoading = useProjectKanbanStore((s) => s.setLoading)
-  const applyLoadedTasks = useProjectKanbanStore((s) => s.applyLoadedTasks)
-  const applyTaskStatusLocal = useProjectKanbanStore((s) => s.applyTaskStatusLocal)
+  const applyLoaded = useProjectKanbanStore((s) => s.applyLoaded)
+  const applyStatusLocal = useProjectKanbanStore((s) => s.applyStatusLocal)
   const tasks = useProjectKanbanStore(selectProjectTasks(vaultId))
   const loading = useProjectKanbanStore(selectProjectLoading(vaultId))
 
@@ -144,7 +144,7 @@ export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTas
         if (!vaultId || files.length === 0) {
           log.debug('loadTasks-empty', { vaultId, filesLength: files.length })
           if (vaultId) {
-            applyLoadedTasks(vaultId, [], { replaceOrder: true })
+            applyLoaded(vaultId, [], { replaceOrder: true })
             setKanbanLoading(vaultId, false)
           }
           lastProjectIdRef.current = vaultId || null
@@ -174,7 +174,6 @@ export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTas
               status: isTaskStatus(fm?.status) ? fm.status : 'backlog',
               priority: isTaskPriority(fm?.priority) ? fm.priority : undefined,
               owner: typeof fm?.owner === 'string' ? fm.owner : undefined,
-              filePath: file.path,
               projectPath: file.projectPath,
               projectName
             }
@@ -204,7 +203,7 @@ export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTas
 
         const shouldReplace = lastProjectIdRef.current !== vaultId
         lastProjectIdRef.current = vaultId
-        applyLoadedTasks(vaultId, loadedTasks, { replaceOrder: shouldReplace })
+        applyLoaded(vaultId, loadedTasks, { replaceOrder: shouldReplace })
       } finally {
         log.debug('loadTasks-finally', {
           showSpinner,
@@ -217,7 +216,7 @@ export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTas
         }
       }
     },
-    [vaultId, applyLoadedTasks, setKanbanLoading, t, projectNameMap]
+    [vaultId, applyLoaded, setKanbanLoading, t, projectNameMap]
   )
 
   // 刷新看板
@@ -245,7 +244,7 @@ export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTas
       log.debug('useEffect-noTaskFiles')
       const currentState = useProjectKanbanStore.getState().projects[vaultId]
       if (!currentState || Object.keys(currentState.byId).length > 0 || currentState.loading) {
-        applyLoadedTasks(vaultId, [], { replaceOrder: true })
+        applyLoaded(vaultId, [], { replaceOrder: true })
         setKanbanLoading(vaultId, false)
       }
       lastProjectIdRef.current = vaultId
@@ -255,7 +254,7 @@ export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTas
     const currentTaskFiles = taskFilesRef.current
     log.debug('useEffect-loadTasks', { showSpinner, taskFilesLength: currentTaskFiles.length })
     void loadTasks({ showSpinner })
-  }, [vaultId, taskFilesKey, ensureKanban, applyLoadedTasks, setKanbanLoading, loadTasks])
+  }, [vaultId, taskFilesKey, ensureKanban, applyLoaded, setKanbanLoading, loadTasks])
 
   // 更新任务状态
   const updateTaskStatus = useCallback(
@@ -264,12 +263,12 @@ export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTas
       if (task.status === newStatus) return
 
       // 乐观更新
-      applyTaskStatusLocal(vaultId, task.id, newStatus)
+      applyStatusLocal(vaultId, task.id, newStatus)
 
       try {
         const { content } = await fetchFile({
           base: FS_BASE_KEYS.VAULT_ROOT,
-          path: task.filePath
+          path: task.id
         })
 
         const newContent = updateFrontmatter(content, 'status', newStatus)
@@ -284,7 +283,7 @@ export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTas
           }
         ).call({
           base: FS_BASE_KEYS.VAULT_ROOT,
-          path: task.filePath,
+          path: task.id,
           content: newContent
         })
 
@@ -294,17 +293,17 @@ export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTas
         )
       } catch (err) {
         // 回滚
-        applyTaskStatusLocal(vaultId, task.id, task.status)
+        applyStatusLocal(vaultId, task.id, task.status)
         toast.error(t('workspace.kanban.updateFailed'))
         log.error('task-status-update-failed', err instanceof Error ? err : undefined, {
           vaultId,
-          filePath: task.filePath,
+          taskId: task.id,
           fromStatus: task.status,
           toStatus: newStatus
         })
       }
     },
-    [vaultId, applyTaskStatusLocal, t]
+    [vaultId, applyStatusLocal, t]
   )
 
   // 创建新任务 - now requires projectPath
@@ -339,7 +338,7 @@ export function useKanbanTasks({ vaultId }: UseKanbanTasksOptions): UseKanbanTas
       try {
         await orpc.fs.remove.call({
           base: FS_BASE_KEYS.VAULT_ROOT,
-          path: task.filePath
+          path: task.id
         })
 
         toast.success(t('workspace.kanban.taskDeleted'))

@@ -4,17 +4,14 @@
  * 封装 dnd-kit 的 sensors 和拖拽事件处理
  */
 
-import {
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-  type DragOverEvent,
-  type DragStartEvent
-} from '@dnd-kit/core'
-import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
+import { type DragEndEvent, type DragOverEvent, type DragStartEvent } from '@dnd-kit/core'
 import { toast } from 'sonner'
+
+import {
+  findActiveItem,
+  useBoardDndSensors,
+  type UseBoardDndSensorsReturn
+} from '@/hooks/useBoardDndSensors'
 
 import { fetchFile } from '@/features/docs/api/fsApi'
 import type { Topic, TopicStatus } from '@/features/workspace/types'
@@ -32,7 +29,7 @@ export interface UseTopicPoolDndOptions {
 }
 
 export interface UseTopicPoolDndReturn {
-  sensors: ReturnType<typeof useSensors>
+  sensors: UseBoardDndSensorsReturn['sensors']
   handleDragStart: (event: DragStartEvent) => void
   handleDragOver: (event: DragOverEvent) => void
   handleDragEnd: (event: DragEndEvent) => Promise<void>
@@ -45,7 +42,7 @@ export function useTopicPoolDnd({
   topics
 }: UseTopicPoolDndOptions): UseTopicPoolDndReturn {
   // Store actions
-  const applyTopicStatusLocal = useTopicPoolStore((s) => s.applyTopicStatusLocal)
+  const applyStatusLocal = useTopicPoolStore((s) => s.applyStatusLocal)
   const moveWithinStatus = useTopicPoolStore((s) => s.moveWithinStatus)
   const moveToStatus = useTopicPoolStore((s) => s.moveToStatus)
   const setTopicPoolActiveId = useTopicPoolStore((s) => s.setActiveId)
@@ -55,20 +52,11 @@ export function useTopicPoolDnd({
     vaultId ? (s.projects[vaultId]?.activeId ?? null) : null
   )
 
-  // DnD 传感器
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 8
-      }
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates
-    })
-  )
+  // DnD 传感器（使用共享配置）
+  const { sensors } = useBoardDndSensors()
 
   // 获取当前拖拽的选题
-  const activeTopic = activeId ? (topics.find((t) => t.id === activeId) ?? null) : null
+  const activeTopic = findActiveItem(topics, activeId)
 
   // 处理拖拽开始
   const handleDragStart = (event: DragStartEvent) => {
@@ -109,7 +97,7 @@ export function useTopicPoolDnd({
       }
 
       // 乐观更新
-      applyTopicStatusLocal(vaultId, activeIdLocal, targetStatus)
+      applyStatusLocal(vaultId, activeIdLocal, targetStatus)
 
       // 持久化到文件
       try {
@@ -142,7 +130,7 @@ export function useTopicPoolDnd({
         console.error('Failed to update topic status:', error)
         toast.error('更新状态失败')
         // 回滚状态
-        applyTopicStatusLocal(vaultId, activeIdLocal, activeTopic.status)
+        applyStatusLocal(vaultId, activeIdLocal, activeTopic.status)
       }
       return
     }

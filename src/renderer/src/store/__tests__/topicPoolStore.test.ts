@@ -66,7 +66,7 @@ describe('useTopicPoolStore', () => {
     })
   })
 
-  describe('applyLoadedTopics', () => {
+  describe('applyLoaded', () => {
     it('loads topics and builds index with order', () => {
       const store = useTopicPoolStore.getState()
       store.ensure(PROJECT_ID)
@@ -81,7 +81,7 @@ describe('useTopicPoolStore', () => {
         }
       ]
 
-      store.applyLoadedTopics(PROJECT_ID, loaded)
+      store.applyLoaded(PROJECT_ID, loaded)
 
       const project = useTopicPoolStore.getState().projects[PROJECT_ID]
       const topics = selectProjectTopics(PROJECT_ID)(useTopicPoolStore.getState())
@@ -101,7 +101,7 @@ describe('useTopicPoolStore', () => {
         { ...mockTopic, id: 'topic-2', status: 'validated' }
       ]
 
-      store.applyLoadedTopics(PROJECT_ID, loaded, { replaceOrder: true })
+      store.applyLoaded(PROJECT_ID, loaded, { replaceOrder: true })
 
       const project = useTopicPoolStore.getState().projects[PROJECT_ID]
       expect(project?.orderByStatus?.idea).toEqual(['topic-1'])
@@ -109,13 +109,13 @@ describe('useTopicPoolStore', () => {
     })
   })
 
-  describe('applyTopicStatusLocal', () => {
+  describe('applyStatusLocal', () => {
     it('updates topic status and adjusts order', () => {
       const store = useTopicPoolStore.getState()
       store.ensure(PROJECT_ID)
       store.addTopicLocal(PROJECT_ID, mockTopic)
 
-      store.applyTopicStatusLocal(PROJECT_ID, mockTopic.id, 'validated')
+      store.applyStatusLocal(PROJECT_ID, mockTopic.id, 'validated')
 
       const project = useTopicPoolStore.getState().projects[PROJECT_ID]
       expect(project?.byId[mockTopic.id]?.status).toBe('validated')

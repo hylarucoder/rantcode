@@ -103,29 +103,15 @@ function readEarlySettings(): GeneralSettings {
 
     // Read settings.json
     const storeFile = path.join(configRoot, 'settings.json')
-    try {
-      const raw = fs.readFileSync(storeFile, 'utf8')
-      const parsed = JSON.parse(raw) as unknown
-      const general =
-        typeof parsed === 'object' && parsed !== null
-          ? (parsed as { general?: unknown }).general
-          : undefined
-      const result = generalSettingsSchema.safeParse(general)
-      if (result.success) {
-        console.log(`[perf] readEarlySettings (settings.json): ${Date.now() - t0}ms`)
-        return result.data
-      }
-    } catch {
-      // Fall through to legacy file
-    }
-
-    // Fallback legacy file
-    const legacy = path.join(configRoot, 'general.settings.json')
-    const raw = fs.readFileSync(legacy, 'utf8')
-    const legacyParsed = JSON.parse(raw) as unknown
-    const result = generalSettingsSchema.safeParse(legacyParsed)
+    const raw = fs.readFileSync(storeFile, 'utf8')
+    const parsed = JSON.parse(raw) as unknown
+    const general =
+      typeof parsed === 'object' && parsed !== null
+        ? (parsed as { general?: unknown }).general
+        : undefined
+    const result = generalSettingsSchema.safeParse(general)
     if (result.success) {
-      console.log(`[perf] readEarlySettings (legacy): ${Date.now() - t0}ms`)
+      console.log(`[perf] readEarlySettings (settings.json): ${Date.now() - t0}ms`)
       return result.data
     }
   } catch {

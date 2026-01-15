@@ -102,7 +102,7 @@ export interface CreateKanbanStoreOptions<TEntity extends KanbanEntity, TStatus 
 export type KanbanStoreResult<
   TEntity extends KanbanEntity,
   TStatus extends string,
-  TExtra extends Record<string, unknown> = Record<string, never>
+  TExtra = object
 > = {
   /** The Zustand store hook */
   useStore: UseBoundStore<StoreApi<KanbanStoreState<TEntity, TStatus> & TExtra>>
@@ -166,7 +166,7 @@ function flattenItems<TEntity, TStatus extends string>(
 export function createKanbanStore<
   TEntity extends KanbanEntity,
   TStatus extends string,
-  TExtra extends Record<string, unknown> = Record<string, never>
+  TExtra = object
 >(
   options: CreateKanbanStoreOptions<TEntity, TStatus>
 ): KanbanStoreResult<TEntity, TStatus, TExtra> {

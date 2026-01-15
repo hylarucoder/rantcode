@@ -6,24 +6,24 @@ import {
   useSetVendorTokensMutation
 } from '@/features/settings/api/runnersHooks'
 import {
-  VendorConfig,
+  SavedVendorConfig,
   VendorCatalog,
   TokenKey,
   TOKEN_KEYS,
   MODEL_OPTIONS
 } from '@/features/settings/lib/vendorConfig'
 
-interface UseVendorConfigOptions {
+interface UseSavedVendorConfigOptions {
   id: string
   label: string
-  defaultConfig: VendorConfig
+  defaultConfig: SavedVendorConfig
 }
 
-export function useVendorConfig({ id, label, defaultConfig }: UseVendorConfigOptions) {
+export function useVendorConfig({ id, label, defaultConfig }: UseSavedVendorConfigOptions) {
   const vendorsQuery = useVendorsQuery()
   const setVendors = useSetVendorsMutation()
 
-  const [config, setConfig] = useState<VendorConfig>(defaultConfig)
+  const [config, setConfig] = useState<SavedVendorConfig>(defaultConfig)
   const [saving, setSaving] = useState(false)
 
   const infoQuery = useRunnersInfoQuery()
@@ -44,7 +44,7 @@ export function useVendorConfig({ id, label, defaultConfig }: UseVendorConfigOpt
     if (fromStore) setConfig(fromStore)
   }, [vendorsQuery.data, id])
 
-  const updateField = <K extends keyof VendorConfig>(key: K, value: VendorConfig[K]) => {
+  const updateField = <K extends keyof SavedVendorConfig>(key: K, value: SavedVendorConfig[K]) => {
     setConfig((prev) => ({ ...prev, [key]: value }))
   }
 
@@ -73,7 +73,7 @@ export function useVendorConfig({ id, label, defaultConfig }: UseVendorConfigOpt
       const nextTokens = { ...tokens, [tokenKey]: nextTokenVal }
       await setTokens.mutateAsync(nextTokens)
       if (canPersist) {
-        const nextCfg: VendorConfig = {
+        const nextCfg: SavedVendorConfig = {
           ...config,
           id,
           binPath: binForSave,

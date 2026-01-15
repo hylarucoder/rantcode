@@ -199,7 +199,6 @@ export async function resolveBaseDir(
   const key = baseKey ?? DEFAULT_FS_BASE
   switch (key) {
     case FS_BASE_KEYS.VAULT_ROOT:
-    case FS_BASE_KEYS.EMPTY:
       return root
     case FS_BASE_KEYS.RANTNOTE: {
       const dir = path.join(root, FS_BASE_KEYS.RANTNOTE)

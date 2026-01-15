@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { useRunVendorPromptMutation } from '@/features/settings/api/providersHooks'
-import type { VendorConfig } from '@/features/settings/lib/vendorConfig'
+import type { SavedVendorConfig } from '@/features/settings/lib/vendorConfig'
 import { getPrompt } from '@shared/prompts'
 import { getErrorMessage } from '@shared/utils/errorLike'
 
 interface UseVendorTestOptions {
-  config: VendorConfig
+  config: SavedVendorConfig
   binForSave: string
   canPersist: boolean
   tokenValue: string

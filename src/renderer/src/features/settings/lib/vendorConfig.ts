@@ -1,7 +1,5 @@
 /**
  * OpenCode vendor configuration - re-export from shared config
- *
- * 从 @shared/config/opencodeVendors.ts 重导出，保持向后兼容
  */
 
 // Re-export core types and constants from the single source of truth
@@ -32,7 +30,7 @@ export interface SavedVendorConfig {
   displayName?: string
   /** 内部标识 key */
   vendorKey: import('@shared/config/opencodeVendors').VendorKey
-  /** 可执行文件路径 (legacy, 现在使用 SDK 模式不需要) */
+  /** 可执行文件路径 */
   binPath: string
   /** 命令行参数 */
   args?: string[]
@@ -53,9 +51,6 @@ export interface SavedVendorConfig {
   /** 上次测试是否成功 */
   lastTestOk?: boolean
 }
-
-/** Backward compatibility alias */
-export type VendorConfig = SavedVendorConfig
 
 /** 用户保存的 vendor 配置集合 */
 export type VendorCatalog = Record<string, SavedVendorConfig>

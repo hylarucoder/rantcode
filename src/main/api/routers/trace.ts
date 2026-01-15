@@ -15,7 +15,7 @@ export const traceRouter = os.router({
       withInputErrorHandler('trace.readParsed', async (input) => {
         const file = await fsSvc.read({
           path: input.path,
-          base: input.base as 'vaultRoot' | '.rantnote' | '' | undefined
+          base: input.base as 'vaultRoot' | '.rantnote' | undefined
         })
         return parseAgentTrace(file.content || '')
       })

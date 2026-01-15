@@ -2,8 +2,7 @@
  * Kanban Store for Task Management
  *
  * Uses the generic createKanbanStore factory for core functionality.
- * This file contains Task-specific configuration, type exports, and
- * backward-compatible method aliases.
+ * This file contains Task-specific configuration and type exports.
  */
 
 import type { Task, TaskStatus } from '@shared/schemas/task'
@@ -27,42 +26,16 @@ const TASK_STATUSES: readonly TaskStatus[] = [
 ] as const
 
 // ============================================================================
-// Additional Actions for Backward Compatibility
-// ============================================================================
-
-interface KanbanAdditionalActions {
-  /** Alias for applyLoaded - backward compatibility */
-  applyLoadedTasks: (vaultId: string, items: Task[], opts?: { replaceOrder?: boolean }) => void
-  /** Alias for applyStatusLocal - backward compatibility */
-  applyTaskStatusLocal: (vaultId: string, taskId: string, newStatus: TaskStatus) => void
-  // Index signature for Record<string, unknown> compatibility
-  [key: string]: unknown
-}
-
-// ============================================================================
 // Store Creation
 // ============================================================================
 
-const kanbanStore = createKanbanStore<Task, TaskStatus, KanbanAdditionalActions>({
+const kanbanStore = createKanbanStore<Task, TaskStatus>({
   name: 'kanban',
   statuses: TASK_STATUSES,
   getStatus: (task) => task.status,
   setStatus: (task, status) => {
     task.status = status
-  },
-  additionalActions: (_set, get) => ({
-    // Backward-compatible aliases
-    applyLoadedTasks: (vaultId: string, items: Task[], opts?: { replaceOrder?: boolean }) => {
-      // Delegate to the base applyLoaded method
-      const store = get() as BaseKanbanStoreState<Task, TaskStatus>
-      store.applyLoaded(vaultId, items, opts)
-    },
-    applyTaskStatusLocal: (vaultId: string, taskId: string, newStatus: TaskStatus) => {
-      // Delegate to the base applyStatusLocal method
-      const store = get() as BaseKanbanStoreState<Task, TaskStatus>
-      store.applyStatusLocal(vaultId, taskId, newStatus)
-    }
-  })
+  }
 })
 
 // ============================================================================
@@ -95,4 +68,4 @@ export const selectProjectActiveId = kanbanStore.selectActiveId
 export type KanbanProjectState = BaseKanbanProjectState<Task, TaskStatus>
 
 /** Full kanban store state (Task-specialized) */
-export type KanbanStoreState = BaseKanbanStoreState<Task, TaskStatus> & KanbanAdditionalActions
+export type KanbanStoreState = BaseKanbanStoreState<Task, TaskStatus>

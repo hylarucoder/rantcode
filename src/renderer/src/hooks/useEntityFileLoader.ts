@@ -50,7 +50,7 @@ export interface EntityFileLoaderResult {
  *   parseFile: parseTopicMDX,
  *   ensure: ensureTopicPool,
  *   setLoading: setTopicPoolLoading,
- *   applyLoaded: applyLoadedTopics,
+ *   applyLoaded: applyLoaded,
  *   errorMessage: '加载选题失败',
  *   entityName: 'Topic'
  * })

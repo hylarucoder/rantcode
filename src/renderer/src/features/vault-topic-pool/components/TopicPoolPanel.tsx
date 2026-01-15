@@ -19,16 +19,21 @@ import { FS_BASE_KEYS } from '@shared/constants'
 import type { Topic, TopicStatus } from '@/features/workspace/types'
 import { isTopicStatus, createEmptyTopicsByStatus } from '@/features/workspace/types'
 import { cn } from '@/lib/utils'
+import { BoardProvider } from '@/components/board'
 
 import { DEFAULT_PARA_DIRS } from '@shared/orpc/schemas'
 
 import { selectProjectTopics, useTopicPoolStore } from '@renderer/store'
 import { parseTopicMDX } from '../utils/topicParser'
 import { useTopicPoolDnd, useTopicActions } from '../hooks'
-import { TOPIC_COLUMNS } from './constants'
-import { EditTopicDialog } from './EditTopicDialog'
-import { NewTopicDialog } from './NewTopicDialog'
-import { TopicCardOverlay } from './TopicCard'
+import { EditTopicDialog, NewTopicDialog } from './TopicFormDialog'
+import {
+  TopicCardOverlay,
+  topicColumns,
+  topicStatusConfig,
+  createTopicCallbacks,
+  createTopicMenuActions
+} from './TopicCard'
 import { TopicColumn } from './TopicColumn'
 
 interface Props {
@@ -45,7 +50,7 @@ export function TopicPoolPanel({ onManageThumbnails }: Props) {
   // Store 状态
   const ensureTopicPool = useTopicPoolStore((s) => s.ensure)
   const setTopicPoolLoading = useTopicPoolStore((s) => s.setLoading)
-  const applyLoadedTopics = useTopicPoolStore((s) => s.applyLoadedTopics)
+  const applyLoaded = useTopicPoolStore((s) => s.applyLoaded)
 
   const topics = useTopicPoolStore(selectProjectTopics(vaultId))
   const loading = useTopicPoolStore((s) =>
@@ -67,7 +72,7 @@ export function TopicPoolPanel({ onManageThumbnails }: Props) {
     parseFile: parseTopicMDX,
     ensure: ensureTopicPool,
     setLoading: setTopicPoolLoading,
-    applyLoaded: applyLoadedTopics,
+    applyLoaded: applyLoaded,
     errorMessage: '加载选题失败',
     debug: true,
     entityName: 'Topic',
@@ -81,7 +86,7 @@ export function TopicPoolPanel({ onManageThumbnails }: Props) {
     load: loadTopics,
     ensure: ensureTopicPool,
     setLoading: setTopicPoolLoading,
-    applyLoaded: applyLoadedTopics as (
+    applyLoaded: applyLoaded as (
       vaultId: string,
       items: unknown[],
       options?: { replaceOrder?: boolean }
@@ -156,32 +161,45 @@ export function TopicPoolPanel({ onManageThumbnails }: Props) {
       </div>
 
       {/* Kanban Board */}
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCorners}
-        onDragStart={handleDragStart}
-        onDragEnd={(event) => void handleDragEnd(event)}
-        onDragOver={handleDragOver}
+      <BoardProvider
+        value={{
+          columns: topicColumns,
+          statusConfig: topicStatusConfig,
+          callbacks: createTopicCallbacks({
+            onChat: handleChatCallback,
+            onStatusChange: handleStatusChangeCallback,
+            onDelete: handleDeleteTopicCallback
+          }),
+          menuActions: createTopicMenuActions({
+            onEdit: handleEditTopic,
+            onManageThumbnails
+          })
+        }}
       >
-        <div className="flex gap-3 overflow-x-auto p-4">
-          {TOPIC_COLUMNS.map((col) => (
-            <TopicColumn
-              key={col.id}
-              columnId={col.id as 'idea' | 'validated' | 'scheduled' | 'in-progress' | 'published'}
-              topics={topicsByStatus[col.id]}
-              activeId={activeId}
-              onEdit={handleEditTopic}
-              onDelete={handleDeleteTopicCallback}
-              onStatusChange={handleStatusChangeCallback}
-              onManageThumbnails={onManageThumbnails}
-              onChat={handleChatCallback}
-            />
-          ))}
-        </div>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCorners}
+          onDragStart={handleDragStart}
+          onDragEnd={(event) => void handleDragEnd(event)}
+          onDragOver={handleDragOver}
+        >
+          <div className="flex gap-3 overflow-x-auto p-4">
+            {topicColumns.map((col) => (
+              <TopicColumn
+                key={col.id}
+                columnId={
+                  col.id as 'idea' | 'validated' | 'scheduled' | 'in-progress' | 'published'
+                }
+                topics={topicsByStatus[col.id]}
+                activeId={activeId}
+              />
+            ))}
+          </div>
 
-        {/* Drag Overlay */}
-        <DragOverlay>{activeTopic && <TopicCardOverlay topic={activeTopic} />}</DragOverlay>
-      </DndContext>
+          {/* Drag Overlay */}
+          <DragOverlay>{activeTopic && <TopicCardOverlay topic={activeTopic} />}</DragOverlay>
+        </DndContext>
+      </BoardProvider>
 
       {/* Edit Dialog */}
       {editingTopic && (

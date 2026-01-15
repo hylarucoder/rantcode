@@ -2,8 +2,8 @@
  * Topic Pool Store for Topic Management
  *
  * Uses the generic createKanbanStore factory for core functionality.
- * This file contains Topic-specific configuration, additional actions
- * (addTopicLocal, updateTopicLocal, removeTopicLocal), and backward-compatible aliases.
+ * This file contains Topic-specific configuration and additional actions
+ * (addTopicLocal, updateTopicLocal, removeTopicLocal).
  */
 
 import type { Topic, TopicStatus } from '@/features/workspace/types'
@@ -37,12 +37,6 @@ interface TopicPoolAdditionalActions {
   updateTopicLocal: (vaultId: string, topicId: string, updates: Partial<Topic>) => void
   /** Remove a topic locally (optimistic) */
   removeTopicLocal: (vaultId: string, topicId: string) => void
-  /** Alias for applyLoaded - backward compatibility */
-  applyLoadedTopics: (vaultId: string, items: Topic[], opts?: { replaceOrder?: boolean }) => void
-  /** Alias for applyStatusLocal - backward compatibility */
-  applyTopicStatusLocal: (vaultId: string, topicId: string, newStatus: TopicStatus) => void
-  // Index signature for Record<string, unknown> compatibility
-  [key: string]: unknown
 }
 
 // ============================================================================
@@ -56,7 +50,7 @@ const topicPoolStore = createKanbanStore<Topic, TopicStatus, TopicPoolAdditional
   setStatus: (topic, status) => {
     topic.status = status
   },
-  additionalActions: (set, get, { statuses }) => ({
+  additionalActions: (set, _get, { statuses }) => ({
     addTopicLocal: (vaultId: string, topic: Topic) =>
       set((state) => {
         const ws = state.projects[vaultId]
@@ -106,17 +100,7 @@ const topicPoolStore = createKanbanStore<Topic, TopicStatus, TopicPoolAdditional
           const idx = ids.indexOf(topicId)
           if (idx >= 0) ids.splice(idx, 1)
         }
-      }),
-
-    // Backward-compatible aliases
-    applyLoadedTopics: (vaultId: string, items: Topic[], opts?: { replaceOrder?: boolean }) => {
-      const store = get() as BaseKanbanStoreState<Topic, TopicStatus>
-      store.applyLoaded(vaultId, items, opts)
-    },
-    applyTopicStatusLocal: (vaultId: string, topicId: string, newStatus: TopicStatus) => {
-      const store = get() as BaseKanbanStoreState<Topic, TopicStatus>
-      store.applyStatusLocal(vaultId, topicId, newStatus)
-    }
+      })
   })
 })
 
@@ -150,4 +134,5 @@ export const selectProjectActiveId = topicPoolStore.selectActiveId
 export type TopicPoolProjectState = BaseKanbanProjectState<Topic, TopicStatus>
 
 /** Full store state */
-export type TopicPoolStoreState = BaseKanbanStoreState<Topic, TopicStatus> & TopicPoolAdditionalActions
+export type TopicPoolStoreState = BaseKanbanStoreState<Topic, TopicStatus> &
+  TopicPoolAdditionalActions

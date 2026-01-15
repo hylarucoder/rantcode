@@ -3,6 +3,7 @@ import { persist, createJSONStorage, subscribeWithSelector } from 'zustand/middl
 import { immer } from 'zustand/middleware/immer'
 import type { RightPanelTab, ActivityView } from '@/features/workspace/types'
 import type { PreviewTocItem } from '@/features/preview/types'
+import type { DocMeta } from '@/types'
 
 export type UIProjectState = {
   selectedDocPath: string | null
@@ -12,6 +13,8 @@ export type UIProjectState = {
   // 文档预览状态
   previewContent: string | null
   previewToc: PreviewTocItem[]
+  // 当前活动文档（用于消除 onDocChange 透传）
+  activeDoc: DocMeta | null
   // 时间显示模式
   timeDisplayMode: 'relative' | 'absolute'
   // Sessions/Assistants 面板状态
@@ -34,6 +37,8 @@ export interface UIStoreState {
   // 文档预览 actions
   setPreviewContent: (vaultId: string, content: string | null) => void
   setPreviewToc: (vaultId: string, toc: PreviewTocItem[]) => void
+  // 活动文档 action
+  setActiveDoc: (vaultId: string, doc: DocMeta | null) => void
   // 时间显示模式
   setTimeDisplayMode: (vaultId: string, mode: 'relative' | 'absolute') => void
   // Sessions/Assistants 面板
@@ -55,6 +60,8 @@ export const defaultUIProjectState = (): UIProjectState => ({
   // 文档预览状态
   previewContent: null,
   previewToc: [],
+  // 当前活动文档
+  activeDoc: null,
   // 时间显示模式
   timeDisplayMode: 'relative',
   // Sessions/Assistants 面板状态
@@ -137,6 +144,18 @@ export const useUIStore = create<UIStoreState>()(
             ws.previewToc = toc
           })
         },
+        // 活动文档
+        setActiveDoc: (vaultId, doc) =>
+          set((state) => {
+            const ws = state.projects[vaultId]
+            if (!ws) return
+            // 只有当文档实际变化时才更新
+            if (ws.activeDoc?.path === doc?.path && ws.activeDoc?.content === doc?.content) return
+            ws.activeDoc = doc
+            // 同时更新 selectedDocPath 和 previewContent
+            ws.selectedDocPath = doc?.path ?? null
+            ws.previewContent = doc?.content ?? null
+          }),
         // Sessions/Assistants 面板
         setChatPanelTab: (vaultId, tab) =>
           set((state) => {
@@ -189,7 +208,7 @@ export const useUIStore = create<UIStoreState>()(
     ),
     {
       name: 'rantnote.workspace.ui',
-      version: 3,
+      version: 4,
       storage: createJSONStorage(() => localStorage),
       // Only persist preference fields, exclude transient/large data
       partialize: (state) => ({
@@ -198,6 +217,7 @@ export const useUIStore = create<UIStoreState>()(
             vaultId,
             {
               // Preference fields only
+              selectedDocPath: project.selectedDocPath,
               rightTab: project.rightTab,
               previewTocOpen: project.previewTocOpen,
               activeView: project.activeView,
@@ -208,28 +228,7 @@ export const useUIStore = create<UIStoreState>()(
             }
           ])
         )
-      }),
-      // Migration from older versions
-      migrate: (persistedState: unknown, version: number) => {
-        if (version < 3) {
-          // v1/v2 stored previewHtml/previewRendering, we remove those
-          const state = persistedState as { projects: Record<string, UIProjectState> }
-          const migratedProjects: Record<string, Partial<UIProjectState>> = {}
-          for (const [vaultId, project] of Object.entries(state.projects || {})) {
-            migratedProjects[vaultId] = {
-              rightTab: project.rightTab,
-              previewTocOpen: project.previewTocOpen,
-              activeView: project.activeView,
-              timeDisplayMode: project.timeDisplayMode,
-              chatPanelTab: project.chatPanelTab,
-              showArchivedSessions: project.showArchivedSessions,
-              gitViewMode: project.gitViewMode
-            }
-          }
-          return { ...state, projects: migratedProjects }
-        }
-        return persistedState as UIStoreState
-      }
+      })
     }
   )
 )

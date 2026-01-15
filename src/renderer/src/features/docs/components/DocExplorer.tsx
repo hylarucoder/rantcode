@@ -31,7 +31,7 @@ import { isImagePath, getFileDisplayType } from '@shared/utils/fileType'
 import { useMarkdownLinkHandler } from '@/hooks/useMarkdownLinkHandler'
 
 import { FILE_TREE_DEPTH } from '../constants'
-import { useDocsStore } from '@renderer/store'
+import { useDocsStore, useUIStore } from '@renderer/store'
 import { useDocContent, useDocsTreeAutoRefetch, useDocsWatcher } from '@/hooks'
 import { getFileName } from '@shared/utils/path'
 
@@ -54,6 +54,11 @@ export default function DocExplorer({
   const [loading] = useState(false)
   const [, setSelectedPath] = useState<string>('')
   const [tocOpen, setTocOpen] = useState(false)
+
+  // 从 uiStore 获取持久化的 selectedDocPath
+  const persistedDocPath = useUIStore(
+    (state) => (vaultId ? state.projects[vaultId]?.selectedDocPath : null) ?? null
+  )
 
   const {
     doc,
@@ -227,10 +232,11 @@ export default function DocExplorer({
       treeBaseRef.current = FS_BASE_KEYS.VAULT_ROOT
       setRoot(node)
       if (!initialDocOpenedRef.current) {
-        const firstPath = findFirstFilePath(node)
-        if (firstPath) {
+        // 优先使用持久化的路径，否则使用第一个文件
+        const pathToOpen = persistedDocPath || findFirstFilePath(node)
+        if (pathToOpen) {
           initialDocOpenedRef.current = true
-          void openPath(firstPath, FS_BASE_KEYS.VAULT_ROOT)
+          void openPath(pathToOpen, FS_BASE_KEYS.VAULT_ROOT)
         }
       }
       return
@@ -247,7 +253,8 @@ export default function DocExplorer({
     docsTree.error,
     vaultId,
     openPath,
-    findFirstFilePath
+    findFirstFilePath,
+    persistedDocPath
   ])
   useEffect(() => () => resetInitialDocFlag(), [vaultId])
 
@@ -419,6 +426,8 @@ export default function DocExplorer({
     }
 
     const isCanvas = doc.displayType === FileDisplayType.CANVAS
+    const isExcalidraw = doc.displayType === FileDisplayType.EXCALIDRAW
+    const isVisualEditable = isCanvas || isExcalidraw
 
     return (
       <ContentPreview
@@ -428,9 +437,9 @@ export default function DocExplorer({
         displayType={doc.displayType}
         onLinkClick={handlePreviewLinkClick}
         onRendered={handleRendered}
-        canvasEditable={isCanvas}
-        onCanvasContentChange={isCanvas ? handleCanvasContentChange : undefined}
-        onCanvasDirtyChange={isCanvas ? handleCanvasDirtyChange : undefined}
+        canvasEditable={isVisualEditable}
+        onCanvasContentChange={isVisualEditable ? handleCanvasContentChange : undefined}
+        onCanvasDirtyChange={isVisualEditable ? handleCanvasDirtyChange : undefined}
       />
     )
   }

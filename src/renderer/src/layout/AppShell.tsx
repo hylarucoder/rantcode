@@ -21,7 +21,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useVaults } from '@/app/providers'
-import { useAppStore } from '@/app/state'
+import { useAppStore } from '@renderer/store'
 import { setRootDarkWithNoTransition } from '@/lib/theme'
 import { useSfx } from '@/hooks/useSfx'
 import {
