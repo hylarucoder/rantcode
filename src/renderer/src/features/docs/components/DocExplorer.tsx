@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 
 import {
   Copy,
+  FileCode,
   FileText,
   FilePlus,
   FolderPlus,
@@ -52,7 +53,7 @@ import type { DocMeta, FsTreeNode } from '@/types'
 import { FileDisplayType } from '@/types'
 import type { FsBase } from '@shared/constants'
 import { DEFAULT_FS_BASE, FS_BASE_KEYS } from '@shared/constants'
-import { isImagePath, getFileDisplayType } from '@shared/utils/fileType'
+import { getFileDisplayType } from '@shared/utils/fileType'
 import { useMarkdownLinkHandler } from '@/hooks/useMarkdownLinkHandler'
 
 import { FILE_TREE_DEPTH } from '../constants'
@@ -78,6 +79,10 @@ function getFileIcon(filePath: string): React.ReactNode {
       return <Video className={iconClass} />
     case FileDisplayType.AUDIO:
       return <Music className={iconClass} />
+    case FileDisplayType.PDF:
+      return <FileText className={iconClass} />
+    case FileDisplayType.TEXT:
+      return <FileCode className={iconClass} />
     default:
       return undefined // 使用默认 FileIcon
   }
@@ -180,14 +185,20 @@ export default function DocExplorer({
       const effectiveBase = base ?? treeBaseRef.current
       docBaseRef.current = effectiveBase
 
-      // For images, use local-file protocol URL directly
-      if (isImagePath(p)) {
-        const imageUrl = buildLocalFileUrl(vaultId, effectiveBase, p)
+      // For binary files (images, PDF, video, audio), use local-file protocol URL directly
+      const displayType = getFileDisplayType(p)
+      if (
+        displayType === FileDisplayType.IMAGE ||
+        displayType === FileDisplayType.PDF ||
+        displayType === FileDisplayType.VIDEO ||
+        displayType === FileDisplayType.AUDIO
+      ) {
+        const fileUrl = buildLocalFileUrl(vaultId, effectiveBase, p)
         const d: DocMeta = {
           path: p,
-          content: imageUrl,
+          content: fileUrl,
           title: getFileName(p),
-          displayType: FileDisplayType.IMAGE
+          displayType
         }
         setPreviewDoc(d)
         return

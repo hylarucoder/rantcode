@@ -7,6 +7,9 @@ import { cn } from '@/lib/utils'
 // 动态加载 ExcalidrawViewer（组件较大，约 1-2MB）
 const ExcalidrawViewer = lazy(() => import('@/components/ExcalidrawViewer'))
 
+// 动态加载 PdfViewer（依赖 pdfjs-dist，约 1MB）
+const PdfViewer = lazy(() => import('@/components/PdfViewer'))
+
 export interface ContentPreviewProps {
   /** 文件路径 */
   path: string
@@ -36,6 +39,10 @@ export interface ContentPreviewProps {
  * - CANVAS → CanvasViewer
  * - EXCALIDRAW → ExcalidrawViewer
  * - IMAGE → img 标签
+ * - VIDEO → video 标签
+ * - AUDIO → audio 标签
+ * - PDF → iframe 标签
+ * - TEXT → 纯文本预览（pre 标签）
  * - UNSUPPORTED → 提示信息
  */
 export const ContentPreview = forwardRef(function ContentPreview(
@@ -124,6 +131,31 @@ export const ContentPreview = forwardRef(function ContentPreview(
             className
           )}
         />
+      )
+
+    case FileDisplayType.PDF:
+      return (
+        <Suspense
+          fallback={
+            <div
+              className={cn(
+                'flex h-full w-full items-center justify-center text-sm text-muted-foreground',
+                className
+              )}
+            >
+              加载 PDF...
+            </div>
+          }
+        >
+          <PdfViewer url={content} className={cn('h-full w-full', className)} />
+        </Suspense>
+      )
+
+    case FileDisplayType.TEXT:
+      return (
+        <div className={cn('h-full w-full overflow-auto p-4', className)}>
+          <pre className="whitespace-pre-wrap break-words font-mono text-sm">{content}</pre>
+        </div>
       )
 
     case FileDisplayType.UNSUPPORTED:

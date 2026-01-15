@@ -12,7 +12,7 @@ import { getFileExtension } from './path'
  * 用于决定如何渲染/预览文件
  */
 export enum FileDisplayType {
-  /** Markdown 文件 (.md, .mdx) */
+  /** Markdown 文件 (.md, .mdx, .markdown) */
   MARKDOWN = 'markdown',
   /** Obsidian Canvas 文件 (.canvas) */
   CANVAS = 'canvas',
@@ -24,6 +24,10 @@ export enum FileDisplayType {
   VIDEO = 'video',
   /** 音频文件 */
   AUDIO = 'audio',
+  /** PDF 文档 */
+  PDF = 'pdf',
+  /** 纯文本文件 */
+  TEXT = 'text',
   /** 不支持预览的文件类型 */
   UNSUPPORTED = 'unsupported'
 }
@@ -38,17 +42,37 @@ export const IMAGE_EXTENSIONS = new Set([
   '.svg',
   '.ico',
   '.bmp',
-  '.avif'
+  '.avif',
+  '.tiff',
+  '.tif',
+  '.heic',
+  '.heif',
+  '.jfif',
+  '.apng'
 ])
 
 /** 支持的视频扩展名 */
-export const VIDEO_EXTENSIONS = new Set(['.mp4', '.webm', '.mov'])
+export const VIDEO_EXTENSIONS = new Set(['.mp4', '.webm', '.mov', '.ogv', '.m4v', '.avi', '.mkv'])
 
 /** 支持的音频扩展名 */
-export const AUDIO_EXTENSIONS = new Set(['.mp3', '.wav', '.ogg', '.m4a', '.flac', '.aac'])
+export const AUDIO_EXTENSIONS = new Set([
+  '.mp3',
+  '.wav',
+  '.ogg',
+  '.m4a',
+  '.flac',
+  '.aac',
+  '.opus',
+  '.weba',
+  '.aiff',
+  '.aif'
+])
 
 /** 支持的 Markdown 扩展名 */
-export const MARKDOWN_EXTENSIONS = new Set(['.md', '.mdx'])
+export const MARKDOWN_EXTENSIONS = new Set(['.md', '.mdx', '.markdown'])
+
+/** 支持的纯文本扩展名 */
+export const TEXT_EXTENSIONS = new Set(['.txt'])
 
 /**
  * 判断路径是否为图片文件
@@ -87,6 +111,21 @@ export function isMarkdownPath(path: string): boolean {
  */
 export function isCanvasPath(path: string): boolean {
   return path.endsWith('.canvas')
+}
+
+/**
+ * 判断路径是否为 PDF 文件
+ */
+export function isPdfPath(path: string): boolean {
+  return path.toLowerCase().endsWith('.pdf')
+}
+
+/**
+ * 判断路径是否为纯文本文件
+ */
+export function isTextPath(path: string): boolean {
+  const ext = getFileExtension(path).toLowerCase()
+  return TEXT_EXTENSIONS.has(ext)
 }
 
 /**
@@ -131,6 +170,12 @@ export function getFileDisplayType(path: string): FileDisplayType {
   if (isAudioPath(path)) {
     return FileDisplayType.AUDIO
   }
+  if (isPdfPath(path)) {
+    return FileDisplayType.PDF
+  }
+  if (isTextPath(path)) {
+    return FileDisplayType.TEXT
+  }
   return FileDisplayType.UNSUPPORTED
 }
 
@@ -150,11 +195,13 @@ export function isRelativeDocLink(href: string): boolean {
   if (href.startsWith('http://') || href.startsWith('https://')) {
     return false
   }
-  // 支持 .md, .mdx, .canvas, .excalidraw.md, .excalidraw 链接
+  // 支持 .md, .mdx, .markdown, .canvas, .excalidraw.md, .excalidraw, .txt 链接
   return (
     href.endsWith('.md') ||
     href.endsWith('.mdx') ||
+    href.endsWith('.markdown') ||
     href.endsWith('.canvas') ||
-    href.endsWith('.excalidraw')
+    href.endsWith('.excalidraw') ||
+    href.endsWith('.txt')
   )
 }
