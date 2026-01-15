@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import {
   Copy,
   FileText,
+  FilePlus,
+  FolderPlus,
   Image,
   LayoutDashboard,
   ListTree,
@@ -10,7 +12,11 @@ import {
   Music,
   PanelsTopLeft,
   Pencil,
-  Video
+  PencilLine,
+  Search,
+  Trash2,
+  Video,
+  X
 } from 'lucide-react'
 import { Panel, Group, Separator } from 'react-resizable-panels'
 import { toast } from 'sonner'
@@ -29,7 +35,15 @@ import {
 } from '@/components/ui/file-tree'
 import { Card } from '@/components/ui/card'
 import { ContentPreview } from '@/components/ContentPreview'
-import { fetchFile, saveFile } from '@/features/docs/api/fsApi'
+import {
+  fetchFile,
+  saveFile,
+  createFile,
+  renameFile,
+  removeFile,
+  removeDir,
+  moveFile
+} from '@/features/docs/api/fsApi'
 import { useFsTreeQuery } from '@/features/docs/api/docsHooks'
 import { buildLocalFileUrl, rewriteDocImageSources } from '@/features/docs/utils/docAssets'
 import { usePreviewDocument } from '@/features/preview'
@@ -88,6 +102,7 @@ export default function DocExplorer({
   const [loading] = useState(false)
   const [, setSelectedPath] = useState<string>('')
   const [tocOpen, setTocOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
 
   // 从 uiStore 获取持久化的 selectedDocPath
   const persistedDocPath = useUIStore(
@@ -116,6 +131,10 @@ export default function DocExplorer({
 
   useDocsWatcher(vaultId)
   const setInitialDocContent = useDocsStore((state) => state.setInitialContent)
+  const markDirty = useDocsStore((state) => state.markDirty)
+  const clearDirty = useDocsStore((state) => state.clearDirty)
+  const getDirtyPaths = useDocsStore((state) => state.getDirtyPaths)
+  const dirtyPaths = getDirtyPaths(vaultId)
   const liveDocEntry = useDocContent(vaultId, doc?.path)
 
   // 使用整个 vault 作为文件树根目录
@@ -246,9 +265,20 @@ export default function DocExplorer({
   )
 
   // Canvas dirty 状态变更处理
-  const handleCanvasDirtyChange = useCallback((dirty: boolean) => {
-    setCanvasDirty(dirty)
-  }, [])
+  const handleCanvasDirtyChange = useCallback(
+    (dirty: boolean) => {
+      setCanvasDirty(dirty)
+      // 同步到全局 dirty 状态
+      if (doc?.path) {
+        if (dirty) {
+          markDirty(vaultId, doc.path)
+        } else {
+          clearDirty(vaultId, doc.path)
+        }
+      }
+    },
+    [vaultId, doc?.path, markDirty, clearDirty]
+  )
 
   // 组件卸载时清理定时器
   useEffect(() => {
@@ -344,6 +374,130 @@ export default function DocExplorer({
     [onChatWithFile]
   )
 
+  // 删除文件
+  const handleDeleteFile = useCallback(
+    async (filePath: string) => {
+      if (!confirm(`确定要删除 "${filePath}" 吗？此操作不可撤销。`)) {
+        return
+      }
+      try {
+        await removeFile({ base: treeBaseRef.current, path: filePath })
+        toast.success('文件已删除')
+        // 刷新文件树
+        void docsTree.refetch()
+      } catch (err) {
+        console.error('[DocExplorer] 删除文件失败:', err)
+        toast.error('删除失败')
+      }
+    },
+    [docsTree]
+  )
+
+  // 删除目录
+  const handleDeleteDir = useCallback(
+    async (dirPath: string) => {
+      if (!confirm(`确定要删除目录 "${dirPath}" 及其所有内容吗？此操作不可撤销。`)) {
+        return
+      }
+      try {
+        await removeDir({ base: treeBaseRef.current, path: dirPath })
+        toast.success('目录已删除')
+        void docsTree.refetch()
+      } catch (err) {
+        console.error('[DocExplorer] 删除目录失败:', err)
+        toast.error('删除失败')
+      }
+    },
+    [docsTree]
+  )
+
+  // 重命名文件/目录
+  const handleRename = useCallback(
+    async (oldPath: string) => {
+      const fileName = oldPath.split('/').pop() || oldPath
+      const newName = prompt('输入新名称:', fileName)
+      if (!newName || newName === fileName) return
+
+      const parentDir = oldPath.includes('/') ? oldPath.substring(0, oldPath.lastIndexOf('/')) : ''
+      const newPath = parentDir ? `${parentDir}/${newName}` : newName
+
+      try {
+        await renameFile({ base: treeBaseRef.current, oldPath, newPath })
+        toast.success('重命名成功')
+        void docsTree.refetch()
+      } catch (err) {
+        console.error('[DocExplorer] 重命名失败:', err)
+        toast.error('重命名失败')
+      }
+    },
+    [docsTree]
+  )
+
+  // 新建文件
+  const handleCreateFile = useCallback(
+    async (parentDir: string) => {
+      const fileName = prompt('输入文件名:', 'new-file.md')
+      if (!fileName) return
+
+      const filePath = parentDir ? `${parentDir}/${fileName}` : fileName
+
+      try {
+        await createFile({ base: treeBaseRef.current, path: filePath, isDir: false })
+        toast.success('文件已创建')
+        void docsTree.refetch()
+        // 打开新创建的文件
+        void openPath(filePath)
+      } catch (err) {
+        console.error('[DocExplorer] 创建文件失败:', err)
+        toast.error('创建失败')
+      }
+    },
+    [docsTree, openPath]
+  )
+
+  // 新建目录
+  const handleCreateDir = useCallback(
+    async (parentDir: string) => {
+      const dirName = prompt('输入目录名:', 'new-folder')
+      if (!dirName) return
+
+      const dirPath = parentDir ? `${parentDir}/${dirName}` : dirName
+
+      try {
+        await createFile({ base: treeBaseRef.current, path: dirPath, isDir: true })
+        toast.success('目录已创建')
+        void docsTree.refetch()
+      } catch (err) {
+        console.error('[DocExplorer] 创建目录失败:', err)
+        toast.error('创建失败')
+      }
+    },
+    [docsTree]
+  )
+
+  // 拖放移动文件/目录
+  const handleDrop = useCallback(
+    async (draggedId: string, targetFolderId: string) => {
+      // 不能移动到自身
+      if (draggedId === targetFolderId) return
+      // 不能移动到自己的子目录
+      if (targetFolderId.startsWith(draggedId + '/')) {
+        toast.error('不能将目录移动到自身的子目录中')
+        return
+      }
+
+      try {
+        await moveFile({ base: treeBaseRef.current, from: draggedId, toDir: targetFolderId })
+        toast.success('移动成功')
+        void docsTree.refetch()
+      } catch (err) {
+        console.error('[DocExplorer] 移动失败:', err)
+        toast.error(err instanceof Error ? err.message : '移动失败')
+      }
+    },
+    [docsTree]
+  )
+
   // 渲染文件的右键菜单
   const renderFileContextMenu = useCallback(
     (filePath: string): React.ReactNode => (
@@ -361,9 +515,55 @@ export default function DocExplorer({
           <Copy className="h-4 w-4" />
           复制路径
         </ContextMenuItem>
+        <ContextMenuSeparator />
+        <ContextMenuItem onClick={() => void handleRename(filePath)}>
+          <PencilLine className="h-4 w-4" />
+          重命名
+        </ContextMenuItem>
+        <ContextMenuItem
+          onClick={() => void handleDeleteFile(filePath)}
+          className="text-destructive focus:text-destructive"
+        >
+          <Trash2 className="h-4 w-4" />
+          删除
+        </ContextMenuItem>
       </ContextMenuContent>
     ),
-    [openPath, handleChatWith, handleCopyPath]
+    [openPath, handleChatWith, handleCopyPath, handleRename, handleDeleteFile]
+  )
+
+  // 渲染目录的右键菜单
+  const renderFolderContextMenu = useCallback(
+    (dirPath: string): React.ReactNode => (
+      <ContextMenuContent className="w-48">
+        <ContextMenuItem onClick={() => void handleCreateFile(dirPath)}>
+          <FilePlus className="h-4 w-4" />
+          新建文件
+        </ContextMenuItem>
+        <ContextMenuItem onClick={() => void handleCreateDir(dirPath)}>
+          <FolderPlus className="h-4 w-4" />
+          新建目录
+        </ContextMenuItem>
+        <ContextMenuSeparator />
+        <ContextMenuItem onClick={() => void handleCopyPath(dirPath)}>
+          <Copy className="h-4 w-4" />
+          复制路径
+        </ContextMenuItem>
+        <ContextMenuItem onClick={() => void handleRename(dirPath)}>
+          <PencilLine className="h-4 w-4" />
+          重命名
+        </ContextMenuItem>
+        <ContextMenuSeparator />
+        <ContextMenuItem
+          onClick={() => void handleDeleteDir(dirPath)}
+          className="text-destructive focus:text-destructive"
+        >
+          <Trash2 className="h-4 w-4" />
+          删除目录
+        </ContextMenuItem>
+      </ContextMenuContent>
+    ),
+    [handleCreateFile, handleCreateDir, handleCopyPath, handleRename, handleDeleteDir]
   )
 
   const treeElements: TreeViewElement[] = useMemo(() => {
@@ -381,6 +581,37 @@ export default function DocExplorer({
     return [toElements(decoratedRoot)]
   }, [decoratedRoot])
 
+  // 过滤树节点（保留匹配节点及其父目录）
+  const filteredTreeElements = useMemo(() => {
+    if (!searchQuery.trim()) return treeElements
+
+    const query = searchQuery.toLowerCase()
+
+    function filterNode(node: TreeViewElement): TreeViewElement | null {
+      // 检查当前节点是否匹配
+      const nameMatches = node.name.toLowerCase().includes(query)
+
+      // 递归过滤子节点
+      const filteredChildren = node.children
+        ?.map(filterNode)
+        .filter((child): child is TreeViewElement => child !== null)
+
+      // 如果有匹配的子节点，保留此节点
+      if (filteredChildren && filteredChildren.length > 0) {
+        return { ...node, children: filteredChildren }
+      }
+
+      // 如果当前节点匹配，保留它
+      if (nameMatches) {
+        return { ...node, children: [] }
+      }
+
+      return null
+    }
+
+    return treeElements.map(filterNode).filter((node): node is TreeViewElement => node !== null)
+  }, [treeElements, searchQuery])
+
   // 递归渲染树节点
   const renderTreeNode = useCallback(
     (node: TreeViewElement): React.ReactNode => {
@@ -388,7 +619,12 @@ export default function DocExplorer({
 
       if (hasChildren && node.children) {
         return (
-          <TreeFolder key={node.id} value={node.id} element={node.name}>
+          <TreeFolder
+            key={node.id}
+            value={node.id}
+            element={node.name}
+            folderContextMenu={renderFolderContextMenu(node.id)}
+          >
             {node.children.map(renderTreeNode)}
           </TreeFolder>
         )
@@ -398,15 +634,15 @@ export default function DocExplorer({
         <TreeFile
           key={node.id}
           value={node.id}
-          onClick={() => void openPath(node.id)}
           fileContextMenu={renderFileContextMenu(node.id)}
           fileIcon={getFileIcon(node.id)}
+          isDirty={dirtyPaths.has(node.id)}
         >
           {node.name}
         </TreeFile>
       )
     },
-    [openPath, renderFileContextMenu]
+    [renderFileContextMenu, renderFolderContextMenu, dirtyPaths]
   )
 
   function renderTreeContent(): React.ReactNode {
@@ -422,15 +658,43 @@ export default function DocExplorer({
       return <p className="text-xs text-muted-foreground">No files to display.</p>
     }
 
-    if (treeElements.length === 0) {
-      return <p className="text-xs text-muted-foreground">No files to display.</p>
+    if (filteredTreeElements.length === 0) {
+      return (
+        <p className="text-xs text-muted-foreground">
+          {searchQuery ? '没有找到匹配的文件' : 'No files to display.'}
+        </p>
+      )
     }
 
+    // 搜索时自动展开所有匹配的目录
+    const expandedItems = searchQuery.trim()
+      ? getAllFolderIds(filteredTreeElements)
+      : [filteredTreeElements[0]?.id]
+
     return (
-      <Tree elements={treeElements} className="h-full" initialExpandedItems={[treeElements[0]?.id]}>
-        {treeElements.map(renderTreeNode)}
+      <Tree
+        elements={filteredTreeElements}
+        className="h-full focus:outline-none"
+        initialExpandedItems={expandedItems}
+        onFileOpen={(id) => void openPath(id)}
+        onFileDrop={handleDrop}
+      >
+        {filteredTreeElements.map(renderTreeNode)}
       </Tree>
     )
+  }
+
+  // 获取所有目录 ID（用于搜索时展开）
+  function getAllFolderIds(nodes: TreeViewElement[]): string[] {
+    const ids: string[] = []
+    function collect(node: TreeViewElement) {
+      if (node.children && node.children.length > 0) {
+        ids.push(node.id)
+        node.children.forEach(collect)
+      }
+    }
+    nodes.forEach(collect)
+    return ids
   }
 
   const treeCard = (
@@ -438,6 +702,26 @@ export default function DocExplorer({
       <div className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground">
         <ListTree className="h-3.5 w-3.5" />
         {treeTitle}
+      </div>
+      {/* 搜索框 */}
+      <div className="relative mb-2">
+        <Search className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+        <input
+          type="text"
+          placeholder="搜索文件..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="h-7 w-full rounded-md border border-input bg-background pl-7 pr-7 text-xs placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+        />
+        {searchQuery && (
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
       </div>
       <div className="flex-1 overflow-hidden">{renderTreeContent()}</div>
     </Card>

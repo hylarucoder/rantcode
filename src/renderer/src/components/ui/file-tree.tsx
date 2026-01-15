@@ -4,6 +4,8 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
+  useRef,
   useState
 } from 'react'
 import * as AccordionPrimitive from '@radix-ui/react-accordion'
@@ -30,6 +32,13 @@ type TreeContextProps = {
   openIcon?: React.ReactNode
   closeIcon?: React.ReactNode
   direction: 'rtl' | 'ltr'
+  // 键盘导航相关
+  focusedId: string | undefined
+  setFocusedId: (id: string | undefined) => void
+  elements?: TreeViewElement[]
+  onFileOpen?: (id: string) => void
+  // 拖放相关
+  onDrop?: (draggedId: string, targetFolderId: string) => void
 }
 
 const TreeContext = createContext<TreeContextProps | null>(null)
@@ -51,7 +60,11 @@ type TreeViewProps = {
   initialExpandedItems?: string[]
   openIcon?: React.ReactNode
   closeIcon?: React.ReactNode
-} & React.HTMLAttributes<HTMLDivElement>
+  /** 打开文件的回调（Enter 键或双击） */
+  onFileOpen?: (id: string) => void
+  /** 拖放回调（拖动项 ID, 目标目录 ID） */
+  onFileDrop?: (draggedId: string, targetFolderId: string) => void
+} & Omit<React.HTMLAttributes<HTMLDivElement>, 'onDrop'>
 
 const Tree = forwardRef<HTMLDivElement, TreeViewProps>(
   (
@@ -65,16 +78,158 @@ const Tree = forwardRef<HTMLDivElement, TreeViewProps>(
       openIcon,
       closeIcon,
       dir,
+      onFileOpen,
+      onFileDrop,
       ...props
     },
     ref
   ) => {
     const [selectedId, setSelectedId] = useState<string | undefined>(initialSelectedId)
     const [expandedItems, setExpandedItems] = useState<string[] | undefined>(initialExpandedItems)
+    const [focusedId, setFocusedId] = useState<string | undefined>(undefined)
+    const containerRef = useRef<HTMLDivElement>(null)
 
     const selectItem = useCallback((id: string) => {
       setSelectedId(id)
     }, [])
+
+    // 扁平化可见节点列表（用于键盘导航）
+    const flattenedNodes = useMemo(() => {
+      if (!elements) return []
+      const result: { id: string; isFolder: boolean; parentId?: string }[] = []
+
+      const traverse = (nodes: TreeViewElement[], parentId?: string) => {
+        for (const node of nodes) {
+          const isFolder = !!(node.children && node.children.length > 0)
+          result.push({ id: node.id, isFolder, parentId })
+
+          // 只遍历已展开的文件夹的子节点
+          if (isFolder && expandedItems?.includes(node.id) && node.children) {
+            traverse(node.children, node.id)
+          }
+        }
+      }
+
+      traverse(elements)
+      return result
+    }, [elements, expandedItems])
+
+    // 查找节点的父节点 ID
+    const findParentId = useCallback(
+      (nodeId: string): string | undefined => {
+        const node = flattenedNodes.find((n) => n.id === nodeId)
+        return node?.parentId
+      },
+      [flattenedNodes]
+    )
+
+    // 查找节点是否是文件夹
+    const isFolder = useCallback(
+      (nodeId: string): boolean => {
+        const node = flattenedNodes.find((n) => n.id === nodeId)
+        return node?.isFolder ?? false
+      },
+      [flattenedNodes]
+    )
+
+    // 键盘导航处理
+    const handleKeyDown = useCallback(
+      (e: React.KeyboardEvent) => {
+        if (flattenedNodes.length === 0) return
+
+        const currentIndex = focusedId ? flattenedNodes.findIndex((n) => n.id === focusedId) : -1
+
+        switch (e.key) {
+          case 'ArrowDown': {
+            e.preventDefault()
+            const nextIndex = currentIndex < flattenedNodes.length - 1 ? currentIndex + 1 : 0
+            setFocusedId(flattenedNodes[nextIndex].id)
+            break
+          }
+          case 'ArrowUp': {
+            e.preventDefault()
+            const prevIndex = currentIndex > 0 ? currentIndex - 1 : flattenedNodes.length - 1
+            setFocusedId(flattenedNodes[prevIndex].id)
+            break
+          }
+          case 'ArrowRight': {
+            e.preventDefault()
+            if (focusedId && isFolder(focusedId)) {
+              // 如果是文件夹且未展开，则展开
+              if (!expandedItems?.includes(focusedId)) {
+                setExpandedItems((prev) => [...(prev ?? []), focusedId])
+              } else {
+                // 如果已展开，移动到第一个子节点
+                const currentNode = flattenedNodes.find((n) => n.id === focusedId)
+                if (currentNode) {
+                  const childIndex = flattenedNodes.findIndex((n) => n.parentId === focusedId)
+                  if (childIndex !== -1) {
+                    setFocusedId(flattenedNodes[childIndex].id)
+                  }
+                }
+              }
+            }
+            break
+          }
+          case 'ArrowLeft': {
+            e.preventDefault()
+            if (focusedId) {
+              // 如果是已展开的文件夹，折叠它
+              if (isFolder(focusedId) && expandedItems?.includes(focusedId)) {
+                setExpandedItems((prev) => prev?.filter((id) => id !== focusedId))
+              } else {
+                // 移动到父节点
+                const parentId = findParentId(focusedId)
+                if (parentId) {
+                  setFocusedId(parentId)
+                }
+              }
+            }
+            break
+          }
+          case 'Enter': {
+            e.preventDefault()
+            if (focusedId) {
+              if (isFolder(focusedId)) {
+                // 文件夹：切换展开状态
+                if (expandedItems?.includes(focusedId)) {
+                  setExpandedItems((prev) => prev?.filter((id) => id !== focusedId))
+                } else {
+                  setExpandedItems((prev) => [...(prev ?? []), focusedId])
+                }
+              } else {
+                // 文件：选中并打开
+                selectItem(focusedId)
+                onFileOpen?.(focusedId)
+              }
+            }
+            break
+          }
+          case ' ': {
+            e.preventDefault()
+            if (focusedId && isFolder(focusedId)) {
+              // 切换文件夹展开状态
+              if (expandedItems?.includes(focusedId)) {
+                setExpandedItems((prev) => prev?.filter((id) => id !== focusedId))
+              } else {
+                setExpandedItems((prev) => [...(prev ?? []), focusedId])
+              }
+            }
+            break
+          }
+        }
+      },
+      [
+        flattenedNodes,
+        focusedId,
+        expandedItems,
+        isFolder,
+        findParentId,
+        selectItem,
+        onFileOpen,
+        setExpandedItems
+      ]
+    )
 
     const expandSpecificTargetedElements = useCallback(
       (elements?: TreeViewElement[], selectId?: string) => {
@@ -124,10 +279,27 @@ const Tree = forwardRef<HTMLDivElement, TreeViewProps>(
           indicator,
           openIcon,
           closeIcon,
-          direction
+          direction,
+          focusedId,
+          setFocusedId,
+          elements,
+          onFileOpen,
+          onDrop: onFileDrop
         }}
       >
-        <div className={cn('size-full', className)} {...props}>
+        <div
+          ref={containerRef}
+          className={cn('size-full', className)}
+          tabIndex={0}
+          onKeyDown={handleKeyDown}
+          onFocus={() => {
+            // 如果没有焦点项，聚焦第一个节点
+            if (!focusedId && flattenedNodes.length > 0) {
+              setFocusedId(flattenedNodes[0].id)
+            }
+          }}
+          {...props}
+        >
           <ScrollArea ref={ref} className="relative h-full px-2" dir={dir as Direction}>
             <AccordionPrimitive.Root
               type="multiple"
@@ -172,6 +344,8 @@ type FolderProps = {
   element: string
   isSelectable?: boolean
   isSelect?: boolean
+  /** 右键菜单内容（ContextMenuContent 组件） */
+  folderContextMenu?: React.ReactNode
 } & React.ComponentPropsWithoutRef<typeof AccordionPrimitive.Item>
 
 const Folder = ({
@@ -180,30 +354,93 @@ const Folder = ({
   value,
   isSelectable = true,
   isSelect,
+  folderContextMenu,
   children,
   ...props
 }: FolderProps & React.HTMLAttributes<HTMLDivElement>) => {
-  const { direction, expandedItems, indicator, setExpandedItems, openIcon, closeIcon } = useTree()
+  const {
+    direction,
+    expandedItems,
+    indicator,
+    setExpandedItems,
+    openIcon,
+    closeIcon,
+    focusedId,
+    setFocusedId,
+    onDrop
+  } = useTree()
+  const isFocused = focusedId === value
+  const [isDragOver, setIsDragOver] = useState(false)
+
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+    setIsDragOver(true)
+  }, [])
+
+  const handleDragLeave = useCallback(() => {
+    setIsDragOver(false)
+  }, [])
+
+  const handleDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault()
+      setIsDragOver(false)
+      const draggedId = e.dataTransfer.getData('text/plain')
+      if (draggedId && draggedId !== value && onDrop) {
+        onDrop(draggedId, value)
+      }
+    },
+    [value, onDrop]
+  )
+
+  // 拖动目录本身
+  const handleDragStart = useCallback(
+    (e: React.DragEvent) => {
+      e.dataTransfer.setData('text/plain', value)
+      e.dataTransfer.effectAllowed = 'move'
+    },
+    [value]
+  )
+
+  const trigger = (
+    <AccordionPrimitive.Trigger
+      className={cn(
+        'flex items-center gap-1 whitespace-nowrap rounded-md px-1 py-0.5 text-sm',
+        className,
+        {
+          'bg-accent/40 text-accent-foreground': isSelect && isSelectable,
+          'ring-1 ring-primary/50': isFocused,
+          'bg-primary/20 ring-1 ring-primary': isDragOver,
+          'cursor-pointer': isSelectable,
+          'cursor-not-allowed opacity-50': !isSelectable
+        }
+      )}
+      disabled={!isSelectable}
+      onClick={() => setFocusedId(value)}
+      draggable
+      onDragStart={handleDragStart}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
+      {expandedItems?.includes(value)
+        ? (openIcon ?? <FolderOpenIcon className="size-4" />)
+        : (closeIcon ?? <FolderIcon className="size-4" />)}
+      <span>{element}</span>
+    </AccordionPrimitive.Trigger>
+  )
 
   return (
     <AccordionPrimitive.Item {...props} value={value} className="relative h-full overflow-hidden">
-      <AccordionPrimitive.Trigger
-        className={cn(
-          'flex items-center gap-1 whitespace-nowrap rounded-md px-1 py-0.5 text-sm',
-          className,
-          {
-            'bg-accent/40 text-accent-foreground': isSelect && isSelectable,
-            'cursor-pointer': isSelectable,
-            'cursor-not-allowed opacity-50': !isSelectable
-          }
-        )}
-        disabled={!isSelectable}
-      >
-        {expandedItems?.includes(value)
-          ? (openIcon ?? <FolderOpenIcon className="size-4" />)
-          : (closeIcon ?? <FolderIcon className="size-4" />)}
-        <span>{element}</span>
-      </AccordionPrimitive.Trigger>
+      {folderContextMenu ? (
+        <ContextMenu>
+          <ContextMenuTrigger asChild>{trigger}</ContextMenuTrigger>
+          {folderContextMenu}
+        </ContextMenu>
+      ) : (
+        trigger
+      )}
       <AccordionPrimitive.Content className="data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down relative h-full overflow-hidden text-sm">
         {element && indicator && <TreeIndicator aria-hidden="true" />}
         <AccordionPrimitive.Root
@@ -220,14 +457,18 @@ const Folder = ({
   )
 }
 
-interface FileProps
-  extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'contextMenu'> {
+interface FileProps extends Omit<
+  React.ButtonHTMLAttributes<HTMLButtonElement>,
+  'children' | 'contextMenu'
+> {
   value: string
   isSelectable?: boolean
   isSelect?: boolean
   fileIcon?: React.ReactNode
   /** 右键菜单内容（ContextMenuContent 组件） */
   fileContextMenu?: React.ReactNode
+  /** 是否有未保存的更改 */
+  isDirty?: boolean
   children?: React.ReactNode
 }
 
@@ -240,33 +481,55 @@ const File = forwardRef<HTMLButtonElement, FileProps>(
       isSelect,
       fileIcon,
       fileContextMenu,
+      isDirty,
       children,
       ...props
     },
     ref
   ) => {
-    const { direction, selectedId, selectItem } = useTree()
+    const { direction, selectedId, selectItem, focusedId, setFocusedId, onFileOpen } = useTree()
     const isSelected = isSelect ?? selectedId === value
+    const isFocused = focusedId === value
+
+    const handleDragStart = useCallback(
+      (e: React.DragEvent) => {
+        e.dataTransfer.setData('text/plain', value)
+        e.dataTransfer.effectAllowed = 'move'
+      },
+      [value]
+    )
 
     const button = (
       <button
         ref={ref}
         type="button"
         disabled={!isSelectable}
+        draggable
+        onDragStart={handleDragStart}
         className={cn(
           'flex w-fit items-center gap-1 whitespace-nowrap rounded-md px-1 py-0.5 text-sm duration-200 ease-in-out rtl:pr-0 rtl:pl-1',
           {
-            'bg-accent/40 text-accent-foreground': isSelected && isSelectable
+            'bg-accent/40 text-accent-foreground': isSelected && isSelectable,
+            'ring-1 ring-primary/50': isFocused
           },
           isSelectable ? 'cursor-pointer' : 'cursor-not-allowed opacity-50',
           direction === 'rtl' ? 'rtl' : 'ltr',
           className
         )}
-        onClick={() => selectItem(value)}
+        onClick={() => {
+          setFocusedId(value)
+          selectItem(value)
+          onFileOpen?.(value)
+        }}
         {...props}
       >
         {fileIcon ?? <FileIcon className="size-4" />}
         {children}
+        {isDirty && (
+          <span className="ml-0.5 text-orange-500" title="未保存">
+            ●
+          </span>
+        )}
       </button>
     )
 

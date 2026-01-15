@@ -4,6 +4,11 @@ import {
   fsFileSchema,
   fsReadInputSchema,
   fsRemoveInputSchema,
+  fsCreateInputSchema,
+  fsRenameInputSchema,
+  fsRemoveDirInputSchema,
+  fsMoveInputSchema,
+  fsMoveOutputSchema,
   fsTreeInputSchema,
   fsTreeNodeSchema,
   fsWriteInputSchema,
@@ -31,7 +36,23 @@ export const fsRouter = os.router({
   remove: os
     .input(fsRemoveInputSchema)
     .output(okResponseSchema)
-    .handler(withInputErrorHandler('fs.remove', (input) => fsSvc.remove(input)))
+    .handler(withInputErrorHandler('fs.remove', (input) => fsSvc.remove(input))),
+  create: os
+    .input(fsCreateInputSchema)
+    .output(okResponseSchema)
+    .handler(withInputErrorHandler('fs.create', (input) => fsSvc.create(input))),
+  rename: os
+    .input(fsRenameInputSchema)
+    .output(okResponseSchema)
+    .handler(withInputErrorHandler('fs.rename', (input) => fsSvc.rename(input))),
+  removeDir: os
+    .input(fsRemoveDirInputSchema)
+    .output(okResponseSchema)
+    .handler(withInputErrorHandler('fs.removeDir', (input) => fsSvc.removeDir(input))),
+  move: os
+    .input(fsMoveInputSchema)
+    .output(fsMoveOutputSchema)
+    .handler(withInputErrorHandler('fs.move', (input) => fsSvc.move(input)))
 })
 
 // Export service for reuse

@@ -45,6 +45,34 @@ export const fsRemoveInputSchema = z.object({
   path: z.string().min(1)
 })
 
+export const fsCreateInputSchema = z.object({
+  base: baseKeySchema.optional(),
+  path: z.string().min(1),
+  isDir: z.boolean().optional()
+})
+
+export const fsRenameInputSchema = z.object({
+  base: baseKeySchema.optional(),
+  oldPath: z.string().min(1),
+  newPath: z.string().min(1)
+})
+
+export const fsRemoveDirInputSchema = z.object({
+  base: baseKeySchema.optional(),
+  path: z.string().min(1)
+})
+
+export const fsMoveInputSchema = z.object({
+  base: baseKeySchema.optional(),
+  from: z.string().min(1),
+  toDir: z.string().min(1)
+})
+
+export const fsMoveOutputSchema = z.object({
+  ok: z.boolean(),
+  newPath: z.string()
+})
+
 /** 文件系统文件 */
 export type FsFile = z.infer<typeof fsFileSchema>
 

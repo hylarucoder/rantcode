@@ -7,6 +7,11 @@ import {
   fsReadInputSchema,
   fsWriteInputSchema,
   fsRemoveInputSchema,
+  fsCreateInputSchema,
+  fsRenameInputSchema,
+  fsRemoveDirInputSchema,
+  fsMoveInputSchema,
+  fsMoveOutputSchema,
   fsFileSchema,
   vaultInfoSchema,
   createVaultInputSchema,
@@ -58,7 +63,11 @@ export const contract = oc.router({
     tree: oc.input(fsTreeInputSchema).output(fsTreeNodeSchema),
     read: oc.input(fsReadInputSchema).output(fsFileSchema),
     write: oc.input(fsWriteInputSchema).output(okResponseSchema),
-    remove: oc.input(fsRemoveInputSchema).output(okResponseSchema)
+    remove: oc.input(fsRemoveInputSchema).output(okResponseSchema),
+    create: oc.input(fsCreateInputSchema).output(okResponseSchema),
+    rename: oc.input(fsRenameInputSchema).output(okResponseSchema),
+    removeDir: oc.input(fsRemoveDirInputSchema).output(okResponseSchema),
+    move: oc.input(fsMoveInputSchema).output(fsMoveOutputSchema)
   },
   vaults: {
     list: oc.output(vaultInfoSchema.array()),

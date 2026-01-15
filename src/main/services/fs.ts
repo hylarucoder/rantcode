@@ -175,4 +175,94 @@ export class FsService {
     await fs.unlink(absPath)
     return { ok: true }
   }
+
+  /**
+   * 创建新文件或目录
+   */
+  async create(opts: { base?: FsBase; path: string; isDir?: boolean }): Promise<{ ok: boolean }> {
+    if (!opts?.path) {
+      throw new Error('path is required')
+    }
+    const baseDir = await getActiveBaseDir(opts.base ?? DEFAULT_FS_BASE)
+    const absPath = resolvePathInBase(baseDir, opts.path)
+
+    if (opts.isDir) {
+      await fs.mkdir(absPath, { recursive: true })
+    } else {
+      // 确保父目录存在
+      const dir = path.dirname(absPath)
+      await fs.mkdir(dir, { recursive: true })
+      // 创建空文件
+      await fs.writeFile(absPath, '', 'utf8')
+    }
+    return { ok: true }
+  }
+
+  /**
+   * 重命名文件或目录
+   */
+  async rename(opts: {
+    base?: FsBase
+    oldPath: string
+    newPath: string
+  }): Promise<{ ok: boolean }> {
+    if (!opts?.oldPath || !opts?.newPath) {
+      throw new Error('oldPath and newPath are required')
+    }
+    const baseDir = await getActiveBaseDir(opts.base ?? DEFAULT_FS_BASE)
+    const absOldPath = resolvePathInBase(baseDir, opts.oldPath)
+    const absNewPath = resolvePathInBase(baseDir, opts.newPath)
+    await fs.rename(absOldPath, absNewPath)
+    return { ok: true }
+  }
+
+  /**
+   * 删除目录（递归）
+   */
+  async removeDir(opts: { base?: FsBase; path: string }): Promise<{ ok: boolean }> {
+    if (!opts?.path) {
+      throw new Error('path is required')
+    }
+    const baseDir = await getActiveBaseDir(opts.base ?? DEFAULT_FS_BASE)
+    const absPath = resolvePathInBase(baseDir, opts.path)
+    await fs.rm(absPath, { recursive: true, force: true })
+    return { ok: true }
+  }
+
+  /**
+   * 移动文件或目录到新位置
+   */
+  async move(opts: {
+    base?: FsBase
+    from: string
+    toDir: string
+  }): Promise<{ ok: boolean; newPath: string }> {
+    if (!opts?.from || !opts?.toDir) {
+      throw new Error('from and toDir are required')
+    }
+    const baseDir = await getActiveBaseDir(opts.base ?? DEFAULT_FS_BASE)
+    const absFrom = resolvePathInBase(baseDir, opts.from)
+    const absToDir = resolvePathInBase(baseDir, opts.toDir)
+
+    // 确保目标目录存在
+    await fs.mkdir(absToDir, { recursive: true })
+
+    // 获取文件名
+    const fileName = path.basename(absFrom)
+    const absTo = path.join(absToDir, fileName)
+
+    // 检查目标是否已存在
+    try {
+      await fs.access(absTo)
+      throw new Error(`目标已存在: ${opts.toDir}/${fileName}`)
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
+        throw err
+      }
+    }
+
+    await fs.rename(absFrom, absTo)
+    const newPath = relSafe(baseDir, absTo)
+    return { ok: true, newPath }
+  }
 }

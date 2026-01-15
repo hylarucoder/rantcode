@@ -23,6 +23,11 @@ export {
   fsReadInputSchema,
   fsWriteInputSchema,
   fsRemoveInputSchema,
+  fsCreateInputSchema,
+  fsRenameInputSchema,
+  fsRemoveDirInputSchema,
+  fsMoveInputSchema,
+  fsMoveOutputSchema,
   isFsTreeNode,
   type FsTreeNode,
   type FsFile
