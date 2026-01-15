@@ -226,7 +226,7 @@ if (!gotTheLock) {
     protocol.handle('local-file', async function (request): Promise<Response> {
       try {
         const url = new URL(request.url)
-        const hostnameVaultId = url.hostname
+        const vaultId = url.hostname
 
         // pathname: /{base}/{path...}
         const parts = url.pathname
@@ -234,26 +234,14 @@ if (!gotTheLock) {
           .split('/')
           .filter((part) => part.length > 0)
 
-        let vaultId = hostnameVaultId
-        let base: string | undefined
-        let rest: string[] = []
-
-        if (vaultId) {
-          if (parts.length < 2) {
-            lifeLog.warn('local-file: invalid path', { url: request.url })
-            return new Response('Invalid path', { status: 400 })
-          }
-          ;[base, ...rest] = parts
-        } else {
-          // Legacy format: local-file:///{vaultId}/{base}/{relativePath}
-          if (parts.length < 3) {
-            lifeLog.warn('local-file: invalid path', { url: request.url })
-            return new Response('Invalid path', { status: 400 })
-          }
-          ;[vaultId, base, ...rest] = parts
+        if (!vaultId || parts.length < 2) {
+          lifeLog.warn('local-file: invalid path', { url: request.url })
+          return new Response('Invalid path', { status: 400 })
         }
 
-        if (!vaultId || !base) {
+        const [base, ...rest] = parts
+
+        if (!base) {
           lifeLog.warn('local-file: invalid path', { url: request.url })
           return new Response('Invalid path', { status: 400 })
         }

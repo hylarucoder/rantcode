@@ -188,7 +188,7 @@ export function useSessionTaskRunner(vaultId: string) {
           if (event.traceId !== turn.traceId) return
 
           // Convert WebUI event to SessionTask event format
-          const sessionEvent = toSessionEvent(event, turn.sessionRunId, turn.id)
+          const sessionEvent = toSessionEvent(event)
 
           if (sessionEvent) {
             // Apply to store
@@ -325,16 +325,12 @@ export function useSessionTaskRunner(vaultId: string) {
 /**
  * Convert WebUI RunnerEvent to Session RunnerEvent
  *
- * If event already has complete session fields (id, sessionRunId, sessionTurnId, createdAt)
- * from Main layer, use them directly. Otherwise, generate missing fields.
+ * Event must include session fields (id, sessionRunId, sessionTurnId, createdAt)
+ * from Main layer; otherwise it is ignored.
  *
  * Returns null for events that don't produce displayable content (start, exit, log, trace).
  */
-function toSessionEvent(
-  event: WebUIRunnerEvent,
-  fallbackSessionRunId: string,
-  fallbackSessionTurnId: string
-): SessionRunnerEvent | null {
+function toSessionEvent(event: WebUIRunnerEvent): SessionRunnerEvent | null {
   // Events that don't produce displayable content
   if (
     event.type === 'log' ||
@@ -354,11 +350,13 @@ function toSessionEvent(
   }
 
   // Use fields from Main layer if complete, otherwise generate
+  if (!e.id || !e.sessionRunId || !e.sessionTurnId || !e.createdAt) return null
+
   const base = {
-    id: e.id ?? crypto.randomUUID(),
-    sessionRunId: e.sessionRunId ?? fallbackSessionRunId,
-    sessionTurnId: e.sessionTurnId ?? fallbackSessionTurnId,
-    createdAt: e.createdAt ?? Date.now()
+    id: e.id,
+    sessionRunId: e.sessionRunId,
+    sessionTurnId: e.sessionTurnId,
+    createdAt: e.createdAt
   }
 
   switch (event.type) {

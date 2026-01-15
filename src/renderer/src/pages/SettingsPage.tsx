@@ -8,8 +8,6 @@ import {
   Bot,
   Volume2,
   Palette,
-  Terminal,
-  Sparkles,
   Music2,
   Mic,
   ChevronRight,
@@ -18,15 +16,15 @@ import {
   Cpu
 } from 'lucide-react'
 import SingleVendor from '@/features/settings/components/SingleVendor'
-import { useRunnersInfoQuery } from '@/features/settings/api/runnersHooks'
+
 import AudioFxSettings from '@/features/settings/components/AudioFxSettings'
 import SfxSettings from '@/features/settings/components/SfxSettings'
 import TTSSettings from '@/features/settings/components/TTSSettings'
-import { AgentInfoCard, GeneralSettingsPanel } from '@/features/settings/components'
+import { GeneralSettingsPanel } from '@/features/settings/components'
 import { OPENCODE_VENDOR_CONFIGS, type VendorConfigKey } from '@shared/config/opencodeVendors'
 
 type PrimaryCategory = 'general' | 'runners' | 'sounds'
-type RunnerType = 'codex' | 'claude' | 'kimi' | 'glm' | 'minimax'
+type RunnerType = 'kimi' | 'glm' | 'minimax'
 type SoundEffectType = 'sfx' | 'audioFx' | 'tts'
 
 // Helper function to create default config from unified configuration
@@ -46,27 +44,7 @@ function createVendorDefaultConfig(key: VendorConfigKey) {
   }
 }
 
-const VALID_RUNNER_TYPES: RunnerType[] = ['codex', 'claude', 'kimi', 'glm', 'minimax']
-
-// Runner info card configuration for codex and claude
-const LEGACY_RUNNER_CONFIGS = [
-  {
-    agentType: 'codex' as const,
-    titleKey: 'settings.runners.codex',
-    subtitleKey: 'settings.runners.codexSubtitle',
-    dataKey: 'codex' as const,
-    pathKey: 'codexNotFound',
-    versionKey: 'versionEmpty'
-  },
-  {
-    agentType: 'claude' as const,
-    titleKey: 'settings.runners.claude',
-    subtitleKey: 'settings.runners.claudeSubtitle',
-    dataKey: 'claudeCode' as const,
-    pathKey: 'claudeNotFound',
-    versionKey: 'versionEmpty'
-  }
-] as const
+const VALID_RUNNER_TYPES: RunnerType[] = ['kimi', 'glm', 'minimax']
 
 // Claude vendor agent types
 const VENDOR_AGENT_TYPES: readonly ['kimi', 'glm', 'minimax'] = ['kimi', 'glm', 'minimax'] as const
@@ -109,18 +87,6 @@ export default function SettingsPage() {
     iconColor: string
   }[] = [
     {
-      key: 'codex',
-      label: t('settings.runners.codex'),
-      icon: <Terminal className="h-3.5 w-3.5" />,
-      iconColor: 'text-blue-500'
-    },
-    {
-      key: 'claude',
-      label: t('settings.runners.claude'),
-      icon: <Sparkles className="h-3.5 w-3.5" />,
-      iconColor: 'text-violet-500'
-    },
-    {
       key: 'kimi',
       label: t('settings.runners.kimi'),
       icon: <Flame className="h-3.5 w-3.5" />,
@@ -158,12 +124,6 @@ export default function SettingsPage() {
   const [cat, setCat] = useState<PrimaryCategory>(runnersParam ? 'runners' : 'runners')
   const [runnerItem, setRunnerItem] = useState<RunnerType>(initialRunnerItem)
   const [soundsItem, _setSoundsItem] = useState<SoundEffectType>('audioFx')
-
-  const infoQuery = useRunnersInfoQuery()
-  const info = (infoQuery.data || {}) as {
-    codex?: { executablePath?: string; version?: string }
-    claudeCode?: { executablePath?: string; version?: string }
-  }
 
   const getNavTitle = () => {
     if (cat === 'runners') return t('settings.nav.runners')
@@ -307,37 +267,18 @@ export default function SettingsPage() {
           </div>
 
           <div className="p-6">
-            {cat === 'runners' && (
-              <>
-                {LEGACY_RUNNER_CONFIGS.map(
-                  (config) =>
-                    runnerItem === config.agentType && (
-                      <AgentInfoCard
-                        key={config.agentType}
-                        title={t(config.titleKey)}
-                        subtitle={t(config.subtitleKey)}
-                        executablePath={info?.[config.dataKey]?.executablePath}
-                        version={info?.[config.dataKey]?.version}
-                        pathPlaceholder={t(`settings.runners.${config.pathKey}`)}
-                        versionPlaceholder={t(`settings.runners.${config.versionKey}`)}
-                        onRefresh={() => void infoQuery.refetch()}
-                        isRefetching={infoQuery.isFetching}
-                      />
-                    )
-                )}
-                {VENDOR_AGENT_TYPES.map(
-                  (vendorKey) =>
-                    runnerItem === vendorKey && (
-                      <SingleVendor
-                        key={vendorKey}
-                        id={OPENCODE_VENDOR_CONFIGS[vendorKey].id}
-                        label={OPENCODE_VENDOR_CONFIGS[vendorKey].displayName}
-                        defaultConfig={createVendorDefaultConfig(vendorKey)}
-                      />
-                    )
-                )}
-              </>
-            )}
+            {cat === 'runners' &&
+              VENDOR_AGENT_TYPES.map(
+                (vendorKey) =>
+                  runnerItem === vendorKey && (
+                    <SingleVendor
+                      key={vendorKey}
+                      id={OPENCODE_VENDOR_CONFIGS[vendorKey].id}
+                      label={OPENCODE_VENDOR_CONFIGS[vendorKey].displayName}
+                      defaultConfig={createVendorDefaultConfig(vendorKey)}
+                    />
+                  )
+              )}
 
             {cat === 'general' && <GeneralSettingsPanel />}
 

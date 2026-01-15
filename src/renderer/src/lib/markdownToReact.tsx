@@ -5,7 +5,8 @@
  * Flow: markdown → mdast → hast → React elements
  */
 
-import { createElement, Fragment, type ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
+import { jsx, jsxs } from 'react/jsx-runtime'
 import { unified } from 'unified'
 import remarkParse from 'remark-parse'
 import remarkGfm from 'remark-gfm'
@@ -313,7 +314,8 @@ async function getReactProcessor(mode: ThemeMode): Promise<ReactProcessor> {
       } satisfies RehypeShikiOptions)
       .use(rehypeWrapEmoji)
       .use(rehypeReact, {
-        createElement,
+        jsx,
+        jsxs,
         Fragment
       })
 

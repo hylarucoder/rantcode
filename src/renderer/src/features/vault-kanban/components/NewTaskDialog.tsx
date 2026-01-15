@@ -34,8 +34,8 @@ import { cn } from '@/lib/utils'
 import { columns, priorityConfig } from '../types'
 
 interface NewTaskDialogProps {
-  open?: boolean // 外部控制的打开状态（可选，用于支持快捷键）
-  onOpenChange?: (open: boolean) => void // 状态变化回调
+  open: boolean // 外部控制的打开状态（用于支持快捷键）
+  onOpenChange: (open: boolean) => void // 状态变化回调
   /** Available project folders to select from */
   projectFolders: ProjectFolder[]
   onCreateTask: (params: {
@@ -48,14 +48,12 @@ interface NewTaskDialogProps {
 }
 
 export function NewTaskDialog({
-  open: externalOpen,
-  onOpenChange: externalOnOpenChange,
+  open,
+  onOpenChange,
   projectFolders,
   onCreateTask
 }: NewTaskDialogProps) {
   const { t } = useTranslation()
-  // Internal state for backward compatibility when external control is not provided
-  const [internalOpen, setInternalOpen] = useState(false)
   const [prompt, setPrompt] = useState('')
   const [status, setStatus] = useState<TaskStatus>('backlog')
   const [priority, setPriority] = useState<TaskPriority>('P2')
@@ -68,11 +66,6 @@ export function NewTaskDialog({
       setSelectedProjectPath(projectFolders[0].path)
     }
   }, [projectFolders, selectedProjectPath])
-
-  // Determine whether to use external or internal state
-  const isControlled = externalOpen !== undefined
-  const open = isControlled ? externalOpen : internalOpen
-  const setOpen = isControlled ? externalOnOpenChange! : setInternalOpen
 
   // React Compiler 自动 memoize
   const resetForm = useCallback(() => {
@@ -106,9 +99,19 @@ export function NewTaskDialog({
       projectPath: selectedProjectPath
     })
 
-    setOpen(false)
+    onOpenChange(false)
     resetForm()
-  }, [prompt, status, priority, owner, selectedProjectPath, onCreateTask, resetForm, setOpen, t])
+  }, [
+    prompt,
+    status,
+    priority,
+    owner,
+    selectedProjectPath,
+    onCreateTask,
+    onOpenChange,
+    resetForm,
+    t
+  ])
 
   // Cmd+Enter 快捷键提交表单
   useEffect(() => {
@@ -130,7 +133,7 @@ export function NewTaskDialog({
     <Dialog
       open={open}
       onOpenChange={(isOpen) => {
-        setOpen(isOpen)
+        onOpenChange(isOpen)
         if (!isOpen) resetForm()
       }}
     >
@@ -242,7 +245,7 @@ export function NewTaskDialog({
           </div>
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => setOpen(false)}>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {t('common.button.cancel')}
           </Button>
           <Button onClick={handleSubmit} disabled={!prompt.trim() || !selectedProjectPath}>
