@@ -1,7 +1,7 @@
 import { readFile } from 'fs/promises'
 import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createTestVault, SAMPLE_FILES, type TestVault } from '@shared/test/testVault'
+import { createTestVault, SAMPLE_FILES, type TestVault } from '@test/fixtures/testVault'
 import { FsService } from '../fs'
 
 // Mock getActiveBaseDir 返回我们的测试 vault 路径

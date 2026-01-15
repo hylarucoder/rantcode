@@ -9,6 +9,4 @@ export * from './vault'
 export * from './task'
 export * from './session'
 export * from './trace'
-
-// testVault 已移至 src/shared/test/testVault.ts
-export * from '../../shared/test/testVault'
+export * from './testVault'

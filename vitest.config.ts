@@ -36,7 +36,7 @@ export default defineConfig({
         test: {
           name: 'shared',
           environment: 'node',
-          include: ['src/shared/**/*.test.{ts,tsx}'],
+          include: ['src/shared/**/*.test.{ts,tsx}', 'src/test/**/*.test.{ts,tsx}'],
           globals: true,
           clearMocks: true,
           restoreMocks: true

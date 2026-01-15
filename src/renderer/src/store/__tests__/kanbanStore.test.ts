@@ -90,9 +90,9 @@ describe('useProjectKanbanStore', () => {
       const project = useProjectKanbanStore.getState().projects[PROJECT_ID]
       const tasks = selectProjectTasks(PROJECT_ID)(useProjectKanbanStore.getState())
       expect(tasks).toHaveLength(2)
-      expect(project?.byId['task-1']).toEqual(mockTask)
+      expect(project?.byId[mockTask.id]).toEqual(mockTask)
       expect(project?.byId['task-2']).toBeDefined()
-      expect(project?.orderByStatus?.backlog).toContain('task-1')
+      expect(project?.orderByStatus?.backlog).toContain(mockTask.id)
       expect(project?.orderByStatus?.todo).toContain('task-2')
     })
 
