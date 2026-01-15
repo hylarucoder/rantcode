@@ -28,3 +28,17 @@ export async function fetchFile(opts: { base?: FsBase; path: string }) {
   })
   return result
 }
+
+export async function saveFile(opts: { base?: FsBase; path: string; content: string }) {
+  console.log('[DOCPANEL-API] 调用 fs.write:', {
+    path: opts.path,
+    contentLength: opts.content.length
+  })
+  const result = (await (
+    orpc.fs.write as {
+      call: (o: { base?: FsBase; path: string; content: string }) => Promise<{ ok: boolean }>
+    }
+  ).call({ base: opts.base, path: opts.path, content: opts.content })) as { ok: boolean }
+  console.log('[DOCPANEL-API] fs.write 返回:', result)
+  return result
+}

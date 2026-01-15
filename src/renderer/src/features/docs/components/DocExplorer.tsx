@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/file-tree'
 import { Card } from '@/components/ui/card'
 import { ContentPreview } from '@/components/ContentPreview'
-import { fetchFile } from '@/features/docs/api/fsApi'
+import { fetchFile, saveFile } from '@/features/docs/api/fsApi'
 import { useFsTreeQuery } from '@/features/docs/api/docsHooks'
 import { buildLocalFileUrl, rewriteDocImageSources } from '@/features/docs/utils/docAssets'
 import { usePreviewDocument } from '@/features/preview'
@@ -69,6 +69,11 @@ export default function DocExplorer({
   const initialDocOpenedRef = useRef(false)
   const treeBaseRef = useRef<FsBase>(DEFAULT_FS_BASE)
   const docBaseRef = useRef<FsBase>(DEFAULT_FS_BASE)
+
+  // Canvas 编辑状态
+  const [canvasDirty, setCanvasDirty] = useState(false)
+  const canvasPendingContentRef = useRef<string | null>(null)
+  const canvasSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useDocsWatcher(vaultId)
   const setInitialDocContent = useDocsStore((state) => state.setInitialContent)
@@ -168,6 +173,52 @@ export default function DocExplorer({
     },
     [doc?.path, vaultId, onContainerRendered]
   )
+
+  // Canvas 内容变更处理（debounce 自动保存）
+  const handleCanvasContentChange = useCallback(
+    (newContent: string) => {
+      canvasPendingContentRef.current = newContent
+
+      // 清除之前的定时器
+      if (canvasSaveTimerRef.current) {
+        clearTimeout(canvasSaveTimerRef.current)
+      }
+
+      // 1秒后自动保存
+      canvasSaveTimerRef.current = setTimeout(async () => {
+        if (!doc?.path || !canvasPendingContentRef.current) return
+
+        try {
+          await saveFile({
+            base: docBaseRef.current,
+            path: doc.path,
+            content: canvasPendingContentRef.current
+          })
+          setCanvasDirty(false)
+          canvasPendingContentRef.current = null
+          toast.success('Canvas 已保存')
+        } catch (err) {
+          console.error('[DocExplorer] Canvas 保存失败:', err)
+          toast.error('Canvas 保存失败')
+        }
+      }, 1000)
+    },
+    [doc?.path]
+  )
+
+  // Canvas dirty 状态变更处理
+  const handleCanvasDirtyChange = useCallback((dirty: boolean) => {
+    setCanvasDirty(dirty)
+  }, [])
+
+  // 组件卸载时清理定时器
+  useEffect(() => {
+    return () => {
+      if (canvasSaveTimerRef.current) {
+        clearTimeout(canvasSaveTimerRef.current)
+      }
+    }
+  }, [])
 
   useEffect(() => {
     if (!vaultId) return
@@ -367,6 +418,8 @@ export default function DocExplorer({
       return null
     }
 
+    const isCanvas = doc.displayType === FileDisplayType.CANVAS
+
     return (
       <ContentPreview
         ref={previewRef}
@@ -375,6 +428,9 @@ export default function DocExplorer({
         displayType={doc.displayType}
         onLinkClick={handlePreviewLinkClick}
         onRendered={handleRendered}
+        canvasEditable={isCanvas}
+        onCanvasContentChange={isCanvas ? handleCanvasContentChange : undefined}
+        onCanvasDirtyChange={isCanvas ? handleCanvasDirtyChange : undefined}
       />
     )
   }
@@ -404,6 +460,11 @@ export default function DocExplorer({
           <div className="flex items-center gap-2 px-3 pb-2">
             <div className="flex min-w-0 items-center gap-2">
               <span className="text-sm font-semibold">Preview</span>
+              {canvasDirty && (
+                <span className="text-xs text-orange-500" title="有未保存的更改">
+                  ●
+                </span>
+              )}
               {doc?.path && (
                 <span className="truncate text-xs text-muted-foreground">{doc.path}</span>
               )}

@@ -128,3 +128,127 @@ export function parseCanvas(data: string): ObsidianCanvas | null {
     return null
   }
 }
+
+// 反向颜色映射：hex -> key
+const REVERSE_COLOR_MAP: Record<string, string> = Object.fromEntries(
+  Object.entries(COLOR_MAP).map(([k, v]) => [v.toLowerCase(), k])
+)
+
+function getColorKey(hexColor?: string): string | undefined {
+  if (!hexColor) return undefined
+  const key = REVERSE_COLOR_MAP[hexColor.toLowerCase()]
+  return key ?? hexColor
+}
+
+/**
+ * 将 ReactFlow nodes 和 edges 序列化回 Obsidian Canvas JSON
+ */
+export function serializeCanvas(
+  nodes: Node[],
+  _edges: Edge[],
+  originalCanvas: ObsidianCanvas
+): string {
+  // 构建 group 节点位置映射，用于计算子节点的绝对位置
+  const groupPositions = new Map<string, { x: number; y: number }>()
+  for (const node of nodes) {
+    if (node.type === 'groupNode') {
+      groupPositions.set(node.id, {
+        x: node.position.x,
+        y: node.position.y
+      })
+    }
+  }
+
+  // 创建原始节点的 Map 用于保留额外属性
+  const originalNodeMap = new Map<string, ObsidianNode>()
+  for (const n of originalCanvas.nodes) {
+    originalNodeMap.set(n.id, n)
+  }
+
+  const obsidianNodes: ObsidianNode[] = nodes.map((node) => {
+    const original = originalNodeMap.get(node.id)
+    const data = node.data as TextNodeData | GroupNodeData | FileNodeData | LinkNodeData
+
+    // 计算绝对位置（如果有 parent，需要加上 parent 的位置）
+    let absoluteX = node.position.x
+    let absoluteY = node.position.y
+    if (node.parentId) {
+      const parentPos = groupPositions.get(node.parentId)
+      if (parentPos) {
+        absoluteX += parentPos.x
+        absoluteY += parentPos.y
+      }
+    }
+
+    // 获取尺寸（从 style 或 measured 中获取）
+    const width = (node.measured?.width ?? (node.style?.width as number)) || original?.width || 200
+    const height =
+      (node.measured?.height ?? (node.style?.height as number)) || original?.height || 100
+
+    // 基础属性
+    const base = {
+      id: node.id,
+      x: Math.round(absoluteX),
+      y: Math.round(absoluteY),
+      width: Math.round(width),
+      height: Math.round(height),
+      color: getColorKey(data.color)
+    }
+
+    // 根据节点类型构建完整节点
+    switch (node.type) {
+      case 'textNode': {
+        const textData = data as TextNodeData
+        const originalText = original?.type === 'text' ? original : null
+        return {
+          ...base,
+          type: 'text' as const,
+          text: textData.text ?? originalText?.text ?? ''
+        }
+      }
+      case 'groupNode': {
+        const groupData = data as GroupNodeData
+        const originalGroup = original?.type === 'group' ? original : null
+        return {
+          ...base,
+          type: 'group' as const,
+          label: groupData.label ?? originalGroup?.label,
+          background: originalGroup?.background,
+          backgroundStyle: originalGroup?.backgroundStyle
+        }
+      }
+      case 'fileNode': {
+        const fileData = data as FileNodeData
+        const originalFile = original?.type === 'file' ? original : null
+        return {
+          ...base,
+          type: 'file' as const,
+          file: fileData.file ?? originalFile?.file ?? '',
+          subpath: fileData.subpath ?? originalFile?.subpath
+        }
+      }
+      case 'linkNode': {
+        const linkData = data as LinkNodeData
+        const originalLink = original?.type === 'link' ? original : null
+        return {
+          ...base,
+          type: 'link' as const,
+          url: linkData.url ?? originalLink?.url ?? ''
+        }
+      }
+      default:
+        // 保留原始节点
+        return original ?? { ...base, type: 'text' as const, text: '' }
+    }
+  })
+
+  // 保留原始 edges（目前不支持编辑 edges）
+  const obsidianEdges = originalCanvas.edges
+
+  const result: ObsidianCanvas = {
+    nodes: obsidianNodes,
+    edges: obsidianEdges
+  }
+
+  return JSON.stringify(result, null, '\t')
+}

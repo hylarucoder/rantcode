@@ -17,6 +17,12 @@ export interface ContentPreviewProps {
   onRendered?: (container: HTMLDivElement) => void
   /** 容器类名 */
   className?: string
+  /** Canvas 编辑模式 */
+  canvasEditable?: boolean
+  /** Canvas 内容变更回调 */
+  onCanvasContentChange?: (content: string) => void
+  /** Canvas dirty 状态变更回调 */
+  onCanvasDirtyChange?: (dirty: boolean) => void
 }
 
 /**
@@ -29,7 +35,17 @@ export interface ContentPreviewProps {
  * - UNSUPPORTED → 提示信息
  */
 export const ContentPreview = forwardRef(function ContentPreview(
-  { path, content, displayType, onLinkClick, onRendered, className }: ContentPreviewProps,
+  {
+    path,
+    content,
+    displayType,
+    onLinkClick,
+    onRendered,
+    className,
+    canvasEditable,
+    onCanvasContentChange,
+    onCanvasDirtyChange
+  }: ContentPreviewProps,
   ref: Ref<HTMLDivElement>
 ) {
   const type = displayType ?? getFileDisplayType(path)
@@ -43,7 +59,15 @@ export const ContentPreview = forwardRef(function ContentPreview(
       )
 
     case FileDisplayType.CANVAS:
-      return <CanvasViewer data={content} className={cn('h-full w-full', className)} />
+      return (
+        <CanvasViewer
+          data={content}
+          className={cn('h-full w-full', className)}
+          editable={canvasEditable}
+          onContentChange={onCanvasContentChange}
+          onDirtyChange={onCanvasDirtyChange}
+        />
+      )
 
     case FileDisplayType.MARKDOWN:
       return (
