@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/file-tree'
 import { Card } from '@/components/ui/card'
 import { MarkdownContentWithRef } from '@/components/MarkdownContent'
+import { CanvasViewer } from '@/components/CanvasViewer'
 import { fetchFile } from '@/features/docs/api/fsApi'
 import { useFsTreeQuery } from '@/features/docs/api/docsHooks'
 import { buildLocalFileUrl, rewriteDocImageSources } from '@/features/docs/utils/docAssets'
@@ -37,6 +38,10 @@ const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.sv
 function isImagePath(filePath: string): boolean {
   const ext = filePath.slice(filePath.lastIndexOf('.')).toLowerCase()
   return IMAGE_EXTENSIONS.has(ext)
+}
+
+function isCanvasPath(filePath: string): boolean {
+  return filePath.endsWith('.canvas')
 }
 
 interface ExplorerProps {
@@ -136,10 +141,13 @@ export default function DocExplorer({
 
       try {
         const file = await fetchFile({ base: effectiveBase, path: p })
+        const isCanvas = isCanvasPath(file.path)
         const d: DocMeta = {
           path: file.path,
           content: file.content,
-          title: getFileName(file.path)
+          title: getFileName(file.path),
+          // Canvas 文件设置特殊 mimeType 以便渲染时识别
+          mimeType: isCanvas ? 'application/canvas' : undefined
         }
         setPreviewDoc(d)
         setInitialDocContent(vaultId, d.path, d.content ?? '')
@@ -409,6 +417,12 @@ export default function DocExplorer({
       return <p className="text-sm text-muted-foreground">Select a file on the left to preview.</p>
     }
 
+    console.log('[DOCPANEL] renderPreviewContent:', {
+      path: doc.path,
+      mimeType: doc.mimeType,
+      hasContent: !!doc.content
+    })
+
     const isImage = doc.mimeType?.startsWith('image/')
     if (isImage && doc.content) {
       return (
@@ -420,6 +434,13 @@ export default function DocExplorer({
           />
         </div>
       )
+    }
+
+    // Canvas 文件渲染
+    const isCanvas = doc.mimeType === 'application/canvas'
+    console.log('[DOCPANEL] Canvas 判断:', { isCanvas, mimeType: doc.mimeType })
+    if (isCanvas && doc.content) {
+      return <CanvasViewer data={doc.content} className="h-full w-full" />
     }
 
     if (content) {

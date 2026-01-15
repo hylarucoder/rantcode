@@ -2,11 +2,16 @@ import { useCallback } from 'react'
 import { ListTree } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { MarkdownContentWithRef } from '@/components/MarkdownContent'
+import { CanvasViewer } from '@/components/CanvasViewer'
 import { resolveRelativePath } from '@/features/workspace/utils/pathResolver'
 import type { FsBase } from '@shared/constants'
 import { FS_BASE_KEYS } from '@shared/constants'
 import { rewriteDocImageSources } from '@/features/docs/utils/docAssets'
 import type { PreviewTocItem } from '@/features/preview'
+
+function isCanvasPath(filePath: string): boolean {
+  return filePath.endsWith('.canvas')
+}
 
 export default function PreviewPanel({
   docPath,
@@ -107,14 +112,18 @@ export default function PreviewPanel({
               {docPath}
             </span>
             <div className="flex-1 min-h-0 overflow-y-auto pr-1">
-              <MarkdownContentWithRef
-                ref={previewRef}
-                markdown={markdown}
-                onLinkClick={handleLinkClick}
-                onRendered={handleRendered}
-                renderKey={docPath ?? ''}
-                className="[&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
-              />
+              {isCanvasPath(docPath) ? (
+                <CanvasViewer data={markdown} className="h-full w-full" />
+              ) : (
+                <MarkdownContentWithRef
+                  ref={previewRef}
+                  markdown={markdown}
+                  onLinkClick={handleLinkClick}
+                  onRendered={handleRendered}
+                  renderKey={docPath ?? ''}
+                  className="[&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
+                />
+              )}
             </div>
           </>
         )}
