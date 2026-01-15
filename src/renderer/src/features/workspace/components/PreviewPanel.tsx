@@ -1,17 +1,12 @@
 import { useCallback } from 'react'
 import { ListTree } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { MarkdownContentWithRef } from '@/components/MarkdownContent'
-import { CanvasViewer } from '@/components/CanvasViewer'
-import { resolveRelativePath } from '@/features/workspace/utils/pathResolver'
+import { ContentPreview } from '@/components/ContentPreview'
+import { useMarkdownLinkHandler } from '@/hooks/useMarkdownLinkHandler'
 import type { FsBase } from '@shared/constants'
 import { FS_BASE_KEYS } from '@shared/constants'
 import { rewriteDocImageSources } from '@/features/docs/utils/docAssets'
 import type { PreviewTocItem } from '@/features/preview'
-
-function isCanvasPath(filePath: string): boolean {
-  return filePath.endsWith('.canvas')
-}
 
 export default function PreviewPanel({
   docPath,
@@ -52,42 +47,10 @@ export default function PreviewPanel({
   )
 
   // 处理链接点击
-  const handleLinkClick = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>) => {
-      const target = e.target as HTMLElement
-      const anchor = target.closest('a')
-      if (!anchor) return
-
-      const href = anchor.getAttribute('href')
-      if (!href) return
-
-      // 处理锚点链接（页内跳转）
-      if (href.startsWith('#')) {
-        e.preventDefault()
-        const id = href.slice(1)
-        const el = document.getElementById(id)
-        el?.scrollIntoView({ behavior: 'smooth' })
-        return
-      }
-
-      // 处理相对路径的 .md 文件链接
-      if (href.endsWith('.md') && !href.startsWith('http://') && !href.startsWith('https://')) {
-        e.preventDefault()
-        if (!docPath || !onNavigate) return
-
-        const resolvedPath = resolveRelativePath(docPath, href)
-        onNavigate(resolvedPath)
-        return
-      }
-
-      // 外部链接在新窗口打开
-      if (href.startsWith('http://') || href.startsWith('https://')) {
-        e.preventDefault()
-        window.open(href, '_blank', 'noopener,noreferrer')
-      }
-    },
-    [docPath, onNavigate]
-  )
+  const handleLinkClick = useMarkdownLinkHandler({
+    currentDocPath: docPath,
+    onNavigate
+  })
 
   return (
     <>
@@ -112,18 +75,13 @@ export default function PreviewPanel({
               {docPath}
             </span>
             <div className="flex-1 min-h-0 overflow-y-auto pr-1">
-              {isCanvasPath(docPath) ? (
-                <CanvasViewer data={markdown} className="h-full w-full" />
-              ) : (
-                <MarkdownContentWithRef
-                  ref={previewRef}
-                  markdown={markdown}
-                  onLinkClick={handleLinkClick}
-                  onRendered={handleRendered}
-                  renderKey={docPath ?? ''}
-                  className="[&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
-                />
-              )}
+              <ContentPreview
+                ref={previewRef}
+                path={docPath}
+                content={markdown}
+                onLinkClick={handleLinkClick}
+                onRendered={handleRendered}
+              />
             </div>
           </>
         )}

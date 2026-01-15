@@ -17,32 +17,23 @@ import {
   type TreeViewElement
 } from '@/components/ui/file-tree'
 import { Card } from '@/components/ui/card'
-import { MarkdownContentWithRef } from '@/components/MarkdownContent'
-import { CanvasViewer } from '@/components/CanvasViewer'
+import { ContentPreview } from '@/components/ContentPreview'
 import { fetchFile } from '@/features/docs/api/fsApi'
 import { useFsTreeQuery } from '@/features/docs/api/docsHooks'
 import { buildLocalFileUrl, rewriteDocImageSources } from '@/features/docs/utils/docAssets'
 import { usePreviewDocument } from '@/features/preview'
 import { cn } from '@/lib/utils'
 import type { DocMeta, FsTreeNode } from '@/types'
+import { FileDisplayType } from '@/types'
 import type { FsBase } from '@shared/constants'
 import { DEFAULT_FS_BASE, FS_BASE_KEYS } from '@shared/constants'
+import { isImagePath, getFileDisplayType } from '@shared/utils/fileType'
+import { useMarkdownLinkHandler } from '@/hooks/useMarkdownLinkHandler'
 
 import { FILE_TREE_DEPTH } from '../constants'
 import { useDocsStore } from '@renderer/store'
 import { useDocContent, useDocsTreeAutoRefetch, useDocsWatcher } from '@/hooks'
 import { getFileName } from '@shared/utils/path'
-
-const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.ico', '.bmp'])
-
-function isImagePath(filePath: string): boolean {
-  const ext = filePath.slice(filePath.lastIndexOf('.')).toLowerCase()
-  return IMAGE_EXTENSIONS.has(ext)
-}
-
-function isCanvasPath(filePath: string): boolean {
-  return filePath.endsWith('.canvas')
-}
 
 interface ExplorerProps {
   showPreview?: boolean
@@ -133,7 +124,7 @@ export default function DocExplorer({
           path: p,
           content: imageUrl,
           title: getFileName(p),
-          mimeType: 'image/*'
+          displayType: FileDisplayType.IMAGE
         }
         setPreviewDoc(d)
         return
@@ -141,13 +132,11 @@ export default function DocExplorer({
 
       try {
         const file = await fetchFile({ base: effectiveBase, path: p })
-        const isCanvas = isCanvasPath(file.path)
         const d: DocMeta = {
           path: file.path,
           content: file.content,
           title: getFileName(file.path),
-          // Canvas 文件设置特殊 mimeType 以便渲染时识别
-          mimeType: isCanvas ? 'application/canvas' : undefined
+          displayType: getFileDisplayType(file.path)
         }
         setPreviewDoc(d)
         setInitialDocContent(vaultId, d.path, d.content ?? '')
@@ -160,57 +149,10 @@ export default function DocExplorer({
   )
 
   // 处理预览区链接点击
-  const handlePreviewLinkClick = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>) => {
-      const target = e.target as HTMLElement
-      const anchor = target.closest('a')
-      if (!anchor) return
-
-      const href = anchor.getAttribute('href')
-      if (!href) return
-
-      // 处理锚点链接（页内跳转）
-      if (href.startsWith('#')) {
-        e.preventDefault()
-        const id = href.slice(1)
-        const el = document.getElementById(id)
-        el?.scrollIntoView({ behavior: 'smooth' })
-        return
-      }
-
-      // 处理相对路径的 .md 文件链接
-      const isRelativeMdLink =
-        href.endsWith('.md') && !href.startsWith('http://') && !href.startsWith('https://')
-      if (isRelativeMdLink) {
-        e.preventDefault()
-        if (!doc?.path) return
-
-        // 解析相对路径
-        const basePath = doc.path.split('/').slice(0, -1).join('/')
-        const parts = href.split('/')
-        const resolvedParts = basePath ? basePath.split('/') : []
-
-        for (const part of parts) {
-          if (part === '..') {
-            resolvedParts.pop()
-          } else if (part !== '.') {
-            resolvedParts.push(part)
-          }
-        }
-
-        const resolvedPath = resolvedParts.join('/')
-        void openPath(resolvedPath)
-        return
-      }
-
-      // 外部链接在新窗口打开
-      if (href.startsWith('http://') || href.startsWith('https://')) {
-        e.preventDefault()
-        window.open(href, '_blank', 'noopener,noreferrer')
-      }
-    },
-    [doc?.path, openPath]
-  )
+  const handlePreviewLinkClick = useMarkdownLinkHandler({
+    currentDocPath: doc?.path,
+    onNavigate: (path) => void openPath(path)
+  })
 
   // 渲染完成后重写图片路径
   const handleRendered = useCallback(
@@ -417,46 +359,24 @@ export default function DocExplorer({
       return <p className="text-sm text-muted-foreground">Select a file on the left to preview.</p>
     }
 
-    console.log('[DOCPANEL] renderPreviewContent:', {
-      path: doc.path,
-      mimeType: doc.mimeType,
-      hasContent: !!doc.content
-    })
+    // content 来自 usePreviewDocument，对于 Markdown 会做额外处理
+    // 对于其他类型直接使用 doc.content
+    const previewContent = content || doc.content || ''
 
-    const isImage = doc.mimeType?.startsWith('image/')
-    if (isImage && doc.content) {
-      return (
-        <div className="flex h-full items-center justify-center p-4">
-          <img
-            src={doc.content}
-            alt={doc.title ?? doc.path}
-            className="max-h-full max-w-full object-contain"
-          />
-        </div>
-      )
+    if (!previewContent) {
+      return null
     }
 
-    // Canvas 文件渲染
-    const isCanvas = doc.mimeType === 'application/canvas'
-    console.log('[DOCPANEL] Canvas 判断:', { isCanvas, mimeType: doc.mimeType })
-    if (isCanvas && doc.content) {
-      return <CanvasViewer data={doc.content} className="h-full w-full" />
-    }
-
-    if (content) {
-      return (
-        <MarkdownContentWithRef
-          ref={previewRef}
-          markdown={content}
-          onLinkClick={handlePreviewLinkClick}
-          onRendered={handleRendered}
-          renderKey={doc.path}
-          className="[&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
-        />
-      )
-    }
-
-    return null
+    return (
+      <ContentPreview
+        ref={previewRef}
+        path={doc.path}
+        content={previewContent}
+        displayType={doc.displayType}
+        onLinkClick={handlePreviewLinkClick}
+        onRendered={handleRendered}
+      />
+    )
   }
 
   function getTocItemClassName(level: number): string {

@@ -6,17 +6,13 @@ import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { fetchFile } from '@/features/docs/api/fsApi'
 import { MarkdownContent } from '@/components/MarkdownContent'
+import { useMarkdownLinkHandler } from '@/hooks/useMarkdownLinkHandler'
+import { extractTocFromContainer, scrollToHeading, type TocItem } from '@/lib/tocExtractor'
 import type { FsBase } from '@shared/constants'
 import { DEFAULT_FS_BASE } from '@shared/constants'
 import { rewriteDocImageSources } from '@/features/docs/utils/docAssets'
 import { getFileBaseName } from '@shared/utils/path'
 import { useActiveVaultId } from '@/hooks'
-
-interface TocItem {
-  text: string
-  level: number
-  index: number
-}
 
 export interface DocDrawerProps {
   /** 抽屉是否打开 */
@@ -71,17 +67,7 @@ export function DocDrawer({
       rewriteDocImageSources(container, { docPath: currentPath, vaultId, base })
 
       // 提取 TOC
-      const headings = Array.from(
-        container.querySelectorAll('h1, h2, h3') as NodeListOf<HTMLHeadingElement>
-      )
-      const tocEntries: TocItem[] = headings
-        .map((el, index) => ({
-          text: (el.textContent || '').trim(),
-          level: Number(el.tagName.substring(1)) || 2,
-          index
-        }))
-        .filter((tocEntry) => tocEntry.text.length > 0)
-      setToc(tocEntries)
+      setToc(extractTocFromContainer(container))
     },
     [currentPath, vaultId, base]
   )
@@ -135,64 +121,15 @@ export function DocDrawer({
   // TOC 点击跳转
   const handleTocClick = useCallback((index: number) => {
     if (!contentRef.current) return
-    const headings = contentRef.current.querySelectorAll(
-      'h1, h2, h3'
-    ) as NodeListOf<HTMLHeadingElement>
-    const target = headings[index]
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      setTocOpen(false)
-    }
+    scrollToHeading(contentRef.current, index)
+    setTocOpen(false)
   }, [])
 
   // 处理链接点击
-  const handleContentClick = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>) => {
-      const target = e.target as HTMLElement
-      const anchor = target.closest('a')
-      if (!anchor) return
-
-      const href = anchor.getAttribute('href')
-      if (!href) return
-
-      // 处理锚点链接（页内跳转）
-      if (href.startsWith('#')) {
-        e.preventDefault()
-        const id = href.slice(1)
-        const el = document.getElementById(id)
-        el?.scrollIntoView({ behavior: 'smooth' })
-        return
-      }
-
-      // 处理相对路径的 .md 文件链接
-      if (href.endsWith('.md') && !href.startsWith('http://') && !href.startsWith('https://')) {
-        e.preventDefault()
-        // 解析相对路径
-        const basePath = currentPath.split('/').slice(0, -1).join('/')
-        const parts = href.split('/')
-        const resolvedParts = basePath ? basePath.split('/') : []
-
-        for (const part of parts) {
-          if (part === '..') {
-            resolvedParts.pop()
-          } else if (part !== '.') {
-            resolvedParts.push(part)
-          }
-        }
-
-        const resolvedPath = resolvedParts.join('/')
-        void loadDocument(resolvedPath)
-        return
-      }
-
-      // 外部链接在新窗口打开
-      if (href.startsWith('http://') || href.startsWith('https://')) {
-        e.preventDefault()
-        window.open(href, '_blank', 'noopener,noreferrer')
-      }
-    },
-    [currentPath, loadDocument]
-  )
+  const handleContentClick = useMarkdownLinkHandler({
+    currentDocPath: currentPath,
+    onNavigate: (path) => void loadDocument(path)
+  })
 
   // 加载初始文档内容
   useEffect(() => {

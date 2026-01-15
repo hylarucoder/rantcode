@@ -22,6 +22,9 @@ export type {
   RunnerSnapshot
 } from '@shared/schemas/session'
 
+// Re-export file type utilities
+export { FileDisplayType } from '@shared/utils/fileType'
+
 // Pure UI types (not related to RPC)
 
 export type Role = 'user' | 'admin' | 'superuser'
@@ -50,6 +53,8 @@ export interface UploadResponse {
   url: string
 }
 
+import type { FileDisplayType } from '@shared/utils/fileType'
+
 // Document UI related types
 export interface DocMeta {
   path: string
@@ -59,8 +64,8 @@ export interface DocMeta {
   errors?: string[]
   warnings?: string[]
   content?: string
-  /** MIME type for binary files (e.g., 'image/png') */
-  mimeType?: string
+  /** 文件显示类型，用于决定如何渲染预览 */
+  displayType?: FileDisplayType
 }
 
 // Diff UI types (for rendering, not RPC)
