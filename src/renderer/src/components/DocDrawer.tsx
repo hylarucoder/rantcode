@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { fetchFile } from '@/features/docs/api/fsApi'
-import { MarkdownContent } from '@/components/MarkdownContent'
+import { MarkdownReactContent } from '@/components/MarkdownReactContent'
 import { useMarkdownLinkHandler } from '@/hooks/useMarkdownLinkHandler'
 import { extractTocFromContainer, scrollToHeading, type TocItem } from '@/lib/tocExtractor'
 import type { FsBase } from '@shared/constants'
@@ -236,7 +236,7 @@ export function DocDrawer({
                       <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                     </div>
                   ) : markdownContent ? (
-                    <MarkdownContent
+                    <MarkdownReactContent
                       markdown={markdownContent}
                       onLinkClick={handleContentClick}
                       onRendered={handleRendered}

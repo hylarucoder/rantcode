@@ -1,6 +1,6 @@
 import { forwardRef, lazy, Suspense, type Ref } from 'react'
 import { FileDisplayType, getFileDisplayType } from '@shared/utils/fileType'
-import { MarkdownContentWithRef } from '@/components/MarkdownContent'
+import { MarkdownReactContentWithRef } from '@/components/MarkdownReactContent'
 import { CanvasViewer } from '@/components/CanvasViewer'
 import { cn } from '@/lib/utils'
 
@@ -35,7 +35,7 @@ export interface ContentPreviewProps {
  * 统一内容预览组件
  *
  * 根据文件类型自动选择渲染方式：
- * - MARKDOWN → MarkdownContentWithRef
+ * - MARKDOWN → MarkdownReactContentWithRef
  * - CANVAS → CanvasViewer
  * - EXCALIDRAW → ExcalidrawViewer
  * - IMAGE → img 标签
@@ -120,7 +120,7 @@ export const ContentPreview = forwardRef(function ContentPreview(
 
     case FileDisplayType.MARKDOWN:
       return (
-        <MarkdownContentWithRef
+        <MarkdownReactContentWithRef
           ref={ref}
           markdown={content}
           onLinkClick={onLinkClick}

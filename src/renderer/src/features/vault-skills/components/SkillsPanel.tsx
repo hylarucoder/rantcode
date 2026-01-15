@@ -2,7 +2,7 @@
  * SkillsPanel Component
  *
  * Panel for viewing Claude Code skills from ~/.claude/skills/
- * Refactored to use MasterDetailPanel and MarkdownContent
+ * Refactored to use MasterDetailPanel and MarkdownReactContent
  */
 
 import { Sparkles, ChevronRight, ChevronDown, FileText, Folder } from 'lucide-react'
@@ -11,7 +11,7 @@ import { Card } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
 import { orpc } from '@/lib/orpcQuery'
-import { MarkdownContent } from '@/components/MarkdownContent'
+import { MarkdownReactContent } from '@/components/MarkdownReactContent'
 import { MasterDetailPanel } from '@/components/layout/MasterDetailPanel'
 import { useState, useEffect } from 'react'
 import type { SkillInfo, SkillFile } from '@shared/orpc/schemas'
@@ -197,7 +197,7 @@ function SkillPreview({ skill }: { skill: SkillInfo }) {
                 <div className="h-6 w-6 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
               </div>
             ) : (
-              <MarkdownContent
+              <MarkdownReactContent
                 markdown={contentToRender}
                 className="prose prose-sm dark:prose-invert max-w-none [&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
               />

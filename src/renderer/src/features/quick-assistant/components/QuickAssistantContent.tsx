@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
-import { MarkdownContent } from '@/components/MarkdownContent'
+import { MarkdownReactContent } from '@/components/MarkdownReactContent'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -119,7 +119,7 @@ function TurnBubble({
               </div>
             </div>
           ) : (
-            <MarkdownContent
+            <MarkdownReactContent
               markdown={assistantContent}
               stripFrontmatter={false}
               className="text-sm"

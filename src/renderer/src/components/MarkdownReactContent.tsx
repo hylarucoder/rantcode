@@ -1,49 +1,56 @@
-import { useEffect, useRef, useState, forwardRef } from 'react'
+/**
+ * React-based Markdown content component (no innerHTML)
+ *
+ * Uses rehype-react to convert markdown directly to React elements.
+ */
+
+import { useEffect, useRef, useState, forwardRef, type ReactNode } from 'react'
 import { Loader2 } from 'lucide-react'
 import type { ThemeMode } from '@/types/theme'
 import { useThemeMode } from '@/hooks/useThemeMode'
-import { renderMarkdownToHtml, stripFrontmatter } from '@/lib/markdown'
+import { renderMarkdownToReact } from '@/lib/markdownToReact'
 import { renderMermaidIn } from '@/lib/mermaidRuntime'
+import { stripFrontmatter } from '@/lib/markdown'
 import { cn } from '@/lib/utils'
 
-export interface MarkdownContentProps {
-  /** 原始 markdown 内容 */
+export interface MarkdownReactContentProps {
+  /** Raw markdown content */
   markdown: string
-  /** 是否去除 frontmatter（默认 true） */
+  /** Strip frontmatter (default true) */
   stripFrontmatter?: boolean
-  /** 自定义样式类名 */
+  /** Custom class name */
   className?: string
-  /** 点击事件处理 */
+  /** Link click handler */
   onLinkClick?: (e: React.MouseEvent<HTMLDivElement>) => void
-  /** 主题模式，默认自动从上下文获取 */
+  /** Theme mode */
   themeMode?: ThemeMode
-  /** 是否使用 flex 友好的样式（适用于 flex 容器中的 markdown） */
+  /** Flex-friendly styles */
   flexMode?: boolean
-  /** 渲染完成回调（用于 TOC 提取、图片重写等） */
+  /** Render complete callback */
   onRendered?: (container: HTMLDivElement) => void
-  /** 强制触发重新渲染的 key（用于内容不变但上下文变化） */
+  /** Force re-render key */
   renderKey?: string
-  /** Debounce 延迟（用于流式内容） */
+  /** Debounce delay for streaming content */
   debounceMs?: number
 }
 
 /**
- * 内部渲染逻辑 hook
+ * Hook for rendering markdown to React elements
  */
-function useMarkdownRender(
+function useMarkdownReactRender(
   markdown: string,
   themeMode: ThemeMode,
   shouldStripFrontmatter: boolean,
   debounceMs: number
-): { html: string | null; isLoading: boolean } {
-  const [html, setHtml] = useState<string | null>(null)
+): { content: ReactNode | null; isLoading: boolean } {
+  const [content, setContent] = useState<ReactNode | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
   const processedContent = shouldStripFrontmatter ? stripFrontmatter(markdown) : markdown
 
   useEffect(() => {
     if (!processedContent) {
-      setHtml(null)
+      setContent(null)
       setIsLoading(false)
       return
     }
@@ -52,13 +59,13 @@ function useMarkdownRender(
     setIsLoading(true)
 
     const render = (): void => {
-      renderMarkdownToHtml(processedContent, themeMode)
+      renderMarkdownToReact(processedContent, themeMode)
         .then((result) => {
-          if (!cancelled) setHtml(result)
+          if (!cancelled) setContent(result)
         })
         .catch((err: unknown) => {
-          console.error('[MarkdownContent] rendering failed:', err)
-          if (!cancelled) setHtml(null)
+          console.error('[MarkdownReactContent] rendering failed:', err)
+          if (!cancelled) setContent(null)
         })
         .finally(() => {
           if (!cancelled) setIsLoading(false)
@@ -79,44 +86,46 @@ function useMarkdownRender(
     }
   }, [processedContent, themeMode, debounceMs])
 
-  return { html, isLoading }
+  return { content, isLoading }
 }
 
 /**
- * DOM 更新 + mermaid 渲染 hook
+ * Hook for mermaid rendering after React mount
  */
-function useMarkdownHydration(
+function useMermaidHydration(
   containerRef: React.RefObject<HTMLDivElement | null>,
-  html: string | null,
+  content: ReactNode | null,
   themeMode: ThemeMode,
   onRendered?: (container: HTMLDivElement) => void,
   renderKey = ''
 ): void {
-  const renderedRef = useRef<{ html: string; theme: ThemeMode; key: string } | null>(null)
+  const renderedRef = useRef<{ content: ReactNode; theme: ThemeMode; key: string } | null>(null)
 
   useEffect(() => {
     const container = containerRef.current
-    if (!container || !html) return
+    if (!container || !content) return
 
     const current = renderedRef.current
-    if (current?.html === html && current?.theme === themeMode && current?.key === renderKey) {
+    if (
+      current?.content === content &&
+      current?.theme === themeMode &&
+      current?.key === renderKey
+    ) {
       return
     }
 
-    container.innerHTML = html
-    renderedRef.current = { html, theme: themeMode, key: renderKey }
+    renderedRef.current = { content, theme: themeMode, key: renderKey }
 
     const frameId = requestAnimationFrame(() => {
       onRendered?.(container)
       void renderMermaidIn(container, themeMode).catch((err: unknown) => {
-        console.warn('[MarkdownContent] mermaid rendering failed:', err)
+        console.warn('[MarkdownReactContent] mermaid rendering failed:', err)
       })
     })
     return () => cancelAnimationFrame(frameId)
-  }, [html, themeMode, containerRef, onRendered, renderKey])
+  }, [content, themeMode, containerRef, onRendered, renderKey])
 }
 
-/** 处理键盘激活事件 */
 function handleKeyActivation(event: React.KeyboardEvent<HTMLDivElement>): void {
   if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault()
@@ -124,7 +133,6 @@ function handleKeyActivation(event: React.KeyboardEvent<HTMLDivElement>): void {
   }
 }
 
-/** Loading 占位组件 */
 function LoadingPlaceholder({ className }: { className?: string }): React.JSX.Element {
   return (
     <div className={cn('flex items-center justify-center py-8', className)}>
@@ -134,15 +142,9 @@ function LoadingPlaceholder({ className }: { className?: string }): React.JSX.El
 }
 
 /**
- * 统一的 Markdown 渲染组件
- *
- * 接收原始 markdown 内容，内部负责：
- * - markdown → HTML 渲染
- * - 主题感知
- * - loading 状态展示
- * - mermaid 图表渲染
+ * Markdown renderer using React elements (no innerHTML)
  */
-export function MarkdownContent({
+export function MarkdownReactContent({
   markdown,
   stripFrontmatter: shouldStripFrontmatter = true,
   className,
@@ -152,18 +154,18 @@ export function MarkdownContent({
   onRendered,
   renderKey,
   debounceMs = 0
-}: MarkdownContentProps): React.JSX.Element {
+}: MarkdownReactContentProps): React.JSX.Element {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const themeModeFromHook = useThemeMode()
   const themeMode = themeModeProp ?? themeModeFromHook
 
-  const { html, isLoading } = useMarkdownRender(
+  const { content, isLoading } = useMarkdownReactRender(
     markdown,
     themeMode,
     shouldStripFrontmatter,
     debounceMs
   )
-  useMarkdownHydration(containerRef, html, themeMode, onRendered, renderKey)
+  useMermaidHydration(containerRef, content, themeMode, onRendered, renderKey)
 
   if (isLoading) {
     return <LoadingPlaceholder className={className} />
@@ -177,16 +179,17 @@ export function MarkdownContent({
       className={cn(flexMode ? 'markdown-body-flex' : 'markdown-body', className)}
       onClick={onLinkClick}
       onKeyDown={handleKeyActivation}
-    />
+    >
+      {content}
+    </div>
   )
 }
 
 /**
- * 使用外部 ref 的 Markdown 渲染组件
- * 适用于需要将容器 ref 暴露给父组件的场景（如滚动控制、TOC 提取）
+ * MarkdownReactContent with external ref
  */
-export const MarkdownContentWithRef = forwardRef<HTMLDivElement, MarkdownContentProps>(
-  function MarkdownContentWithRef(
+export const MarkdownReactContentWithRef = forwardRef<HTMLDivElement, MarkdownReactContentProps>(
+  function MarkdownReactContentWithRef(
     {
       markdown,
       stripFrontmatter: shouldStripFrontmatter = true,
@@ -204,13 +207,13 @@ export const MarkdownContentWithRef = forwardRef<HTMLDivElement, MarkdownContent
     const themeModeFromHook = useThemeMode()
     const themeMode = themeModeProp ?? themeModeFromHook
 
-    const { html, isLoading } = useMarkdownRender(
+    const { content, isLoading } = useMarkdownReactRender(
       markdown,
       themeMode,
       shouldStripFrontmatter,
       debounceMs
     )
-    useMarkdownHydration(containerRef, html, themeMode, onRendered, renderKey)
+    useMermaidHydration(containerRef, content, themeMode, onRendered, renderKey)
 
     if (isLoading) {
       return <LoadingPlaceholder className={className} />
@@ -228,7 +231,9 @@ export const MarkdownContentWithRef = forwardRef<HTMLDivElement, MarkdownContent
         className={cn(flexMode ? 'markdown-body-flex' : 'markdown-body', className)}
         onClick={onLinkClick}
         onKeyDown={handleKeyActivation}
-      />
+      >
+        {content}
+      </div>
     )
   }
 )

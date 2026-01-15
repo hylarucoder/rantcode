@@ -2,7 +2,7 @@
  * CommandsPanel Component
  *
  * Panel for viewing custom commands from .claude/commands/ and ~/.claude/commands/
- * Refactored to use MasterDetailPanel and MarkdownContent
+ * Refactored to use MasterDetailPanel and MarkdownReactContent
  */
 
 import { useState } from 'react'
@@ -13,7 +13,7 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { orpc } from '@/lib/orpcQuery'
-import { MarkdownContent } from '@/components/MarkdownContent'
+import { MarkdownReactContent } from '@/components/MarkdownReactContent'
 import { MasterDetailPanel } from '@/components/layout/MasterDetailPanel'
 import type { CommandInfo } from '@shared/orpc/schemas'
 
@@ -88,7 +88,7 @@ function CommandPreview({ command }: { command: CommandInfo }) {
         )}
       </div>
       <ScrollArea className="flex-1 p-6">
-        <MarkdownContent
+        <MarkdownReactContent
           markdown={command.content}
           className="prose prose-sm dark:prose-invert max-w-none [&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
         />

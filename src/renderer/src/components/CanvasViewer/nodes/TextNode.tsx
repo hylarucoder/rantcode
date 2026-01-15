@@ -1,23 +1,10 @@
-import { memo, useEffect, useState } from 'react'
+import { memo } from 'react'
 import { Handle, Position, NodeResizer, type NodeProps } from '@xyflow/react'
 import type { TextNodeData } from '../types'
-import { renderMarkdown } from '@/lib/markdownRenderer'
-import { useThemeMode } from '@/hooks/useThemeMode'
+import { MarkdownReactContent } from '@/components/MarkdownReactContent'
 
 function TextNodeComponent({ data, selected }: NodeProps) {
   const { text, color } = data as TextNodeData
-  const themeMode = useThemeMode()
-  const [html, setHtml] = useState<string>('')
-
-  useEffect(() => {
-    let cancelled = false
-    void renderMarkdown(text, themeMode).then((result) => {
-      if (!cancelled) setHtml(result)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [text, themeMode])
 
   return (
     <>
@@ -46,9 +33,10 @@ function TextNodeComponent({ data, selected }: NodeProps) {
           id="right"
           className="!bg-muted-foreground"
         />
-        <div
+        <MarkdownReactContent
+          markdown={text}
+          stripFrontmatter={false}
           className="prose prose-sm dark:prose-invert max-w-none [&_h1]:text-base [&_h2]:text-sm [&_p]:text-xs"
-          dangerouslySetInnerHTML={{ __html: html }}
         />
       </div>
     </>

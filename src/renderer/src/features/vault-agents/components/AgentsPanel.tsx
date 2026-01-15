@@ -2,7 +2,7 @@
  * AgentsPanel Component
  *
  * Panel for managing custom subagents from .claude/agents/ and ~/.claude/agents/
- * Refactored to use MasterDetailPanel and MarkdownContent
+ * Refactored to use MasterDetailPanel and MarkdownReactContent
  */
 
 import { useState } from 'react'
@@ -13,7 +13,7 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { orpc } from '@/lib/orpcQuery'
-import { MarkdownContent } from '@/components/MarkdownContent'
+import { MarkdownReactContent } from '@/components/MarkdownReactContent'
 import { MasterDetailPanel } from '@/components/layout/MasterDetailPanel'
 import type { AgentInfo } from '@shared/orpc/schemas'
 
@@ -121,7 +121,7 @@ function AgentPreview({ agent }: { agent: AgentInfo }) {
       <ScrollArea className="flex-1 p-6">
         <div className="mb-4">
           <h3 className="mb-2 text-sm font-medium">System Prompt</h3>
-          <MarkdownContent
+          <MarkdownReactContent
             markdown={agent.systemPrompt}
             stripFrontmatter={false}
             className="prose prose-sm dark:prose-invert max-w-none [&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
