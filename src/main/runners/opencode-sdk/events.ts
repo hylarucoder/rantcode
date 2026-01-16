@@ -87,10 +87,10 @@ function mapPartToRunnerEvents(traceId: string, part: OpenCodePart, delta?: stri
     }
     case 'reasoning': {
       if (typeof delta === 'string') {
-        return [{ type: 'text_delta', traceId, delta }]
+        return [{ type: 'thinking_delta', traceId, delta }]
       }
       if (typeof part.text === 'string') {
-        return [{ type: 'text_replace', traceId, text: part.text }]
+        return [{ type: 'thinking_replace', traceId, text: part.text }]
       }
       return []
     }

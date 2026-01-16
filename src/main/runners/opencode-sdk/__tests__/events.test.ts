@@ -71,14 +71,14 @@ describe('opencode event mapping', () => {
       expect(events).toEqual([{ type: 'text_replace', traceId: 't1', text: 'hello' }])
     })
 
-    it('maps reasoning parts as text', () => {
+    it('maps reasoning parts as thinking', () => {
       const events = mapOpenCodeEventToRunnerEvents('t1', {
         type: 'message.part.updated',
         properties: {
           part: { type: 'reasoning', text: 'think' }
         }
       })
-      expect(events).toEqual([{ type: 'text_replace', traceId: 't1', text: 'think' }])
+      expect(events).toEqual([{ type: 'thinking_replace', traceId: 't1', text: 'think' }])
     })
 
     it('maps tool parts with completed output', () => {

@@ -75,6 +75,8 @@ function coalesceRunnerEvents(traceId: string, events: RunnerEvent[]): RunnerEve
   const output: RunnerEvent[] = []
   let pendingDelta = ''
   let pendingReplace: RunnerEvent | null = null
+  let pendingThinkingDelta = ''
+  let pendingThinkingReplace: RunnerEvent | null = null
 
   const flushText = (): void => {
     if (pendingReplace) {
@@ -89,23 +91,53 @@ function coalesceRunnerEvents(traceId: string, events: RunnerEvent[]): RunnerEve
     }
   }
 
+  const flushThinking = (): void => {
+    if (pendingThinkingReplace) {
+      output.push(pendingThinkingReplace)
+      pendingThinkingReplace = null
+      pendingThinkingDelta = ''
+      return
+    }
+    if (pendingThinkingDelta) {
+      output.push({ type: 'thinking_delta', traceId, delta: pendingThinkingDelta })
+      pendingThinkingDelta = ''
+    }
+  }
+
   for (const event of events) {
     if (event.type === 'text_replace') {
+      flushThinking()
       pendingReplace = event
       pendingDelta = ''
       continue
     }
     if (event.type === 'text_delta') {
+      flushThinking()
       if (!pendingReplace) {
         pendingDelta += event.delta
       }
       continue
     }
+    if (event.type === 'thinking_replace') {
+      flushText()
+      pendingThinkingReplace = event
+      pendingThinkingDelta = ''
+      continue
+    }
+    if (event.type === 'thinking_delta') {
+      flushText()
+      if (!pendingThinkingReplace) {
+        pendingThinkingDelta += event.delta
+      }
+      continue
+    }
     flushText()
+    flushThinking()
     output.push(event)
   }
 
   flushText()
+  flushThinking()
   return output
 }
 

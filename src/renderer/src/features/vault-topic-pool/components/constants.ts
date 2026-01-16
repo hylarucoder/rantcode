@@ -1,5 +1,5 @@
-import { Lightbulb, CheckCircle, Calendar, Video, Check } from 'lucide-react'
-import type { TopicStatus } from '@/features/workspace/types'
+import { Lightbulb, CheckCircle, Calendar, Video, Check, Archive } from 'lucide-react'
+import { TOPIC_STATUSES, type TopicStatus } from '@/features/workspace/types'
 
 // 选题状态列配置
 export const TOPIC_COLUMNS: {
@@ -37,8 +37,13 @@ export const TOPIC_COLUMNS: {
     label: '已发布',
     color: 'bg-green-500',
     icon: Check
+  },
+  {
+    id: 'archived',
+    label: '归档',
+    color: 'bg-slate-500',
+    icon: Archive
   }
-  // archived 列不显示在主看板中
 ]
 
 // 选题来源配置
@@ -53,14 +58,9 @@ export const SOURCE_CONFIG: Record<
 }
 
 // 状态转换规则：哪些状态可以转换到哪些状态
-export const STATUS_TRANSITIONS: Record<TopicStatus, TopicStatus[]> = {
-  idea: ['validated', 'archived'],
-  validated: ['scheduled', 'idea', 'archived'],
-  scheduled: ['in-progress', 'validated', 'archived'],
-  'in-progress': ['published', 'scheduled', 'archived'],
-  published: ['archived'],
-  archived: ['idea'] // 可复活
-}
+export const STATUS_TRANSITIONS: Record<TopicStatus, TopicStatus[]> = Object.fromEntries(
+  TOPIC_STATUSES.map((status) => [status, TOPIC_STATUSES.filter((next) => next !== status)])
+) as Record<TopicStatus, TopicStatus[]>
 
 // 检查是否可以转换状态
 export function canTransitionTo(from: TopicStatus, to: TopicStatus): boolean {

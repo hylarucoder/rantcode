@@ -137,6 +137,7 @@ export const SessionTurnInputSchema = z.object({
  */
 export const SessionTurnOutputSchema = z.object({
   content: z.string(),
+  thinking: z.string().optional(),
   toolCalls: z.array(ToolCallSchema).optional(),
   artifacts: z.array(ArtifactSchema).optional()
 })
@@ -262,6 +263,22 @@ export const RunnerEventTextReplaceSchema = RunnerEventBaseSchema.extend({
 })
 
 /**
+ * Thinking delta event - streaming thinking output (incremental)
+ */
+export const RunnerEventThinkingDeltaSchema = RunnerEventBaseSchema.extend({
+  type: z.literal('thinking_delta'),
+  delta: z.string()
+})
+
+/**
+ * Thinking replace event - full thinking content replacement (not delta)
+ */
+export const RunnerEventThinkingReplaceSchema = RunnerEventBaseSchema.extend({
+  type: z.literal('thinking_replace'),
+  text: z.string()
+})
+
+/**
  * Tool call event
  */
 export const RunnerEventToolCallSchema = RunnerEventBaseSchema.extend({
@@ -304,6 +321,8 @@ export const RunnerEventContextSchema = RunnerEventBaseSchema.extend({
 export const RunnerEventSchema = z.discriminatedUnion('type', [
   RunnerEventTextDeltaSchema,
   RunnerEventTextReplaceSchema,
+  RunnerEventThinkingDeltaSchema,
+  RunnerEventThinkingReplaceSchema,
   RunnerEventToolCallSchema,
   RunnerEventArtifactSchema,
   RunnerEventErrorSchema,
@@ -336,6 +355,8 @@ export type SessionTask = z.infer<typeof SessionTaskSchema>
 export type RunnerEventBase = z.infer<typeof RunnerEventBaseSchema>
 export type RunnerEventTextDelta = z.infer<typeof RunnerEventTextDeltaSchema>
 export type RunnerEventTextReplace = z.infer<typeof RunnerEventTextReplaceSchema>
+export type RunnerEventThinkingDelta = z.infer<typeof RunnerEventThinkingDeltaSchema>
+export type RunnerEventThinkingReplace = z.infer<typeof RunnerEventThinkingReplaceSchema>
 export type RunnerEventToolCall = z.infer<typeof RunnerEventToolCallSchema>
 export type RunnerEventArtifact = z.infer<typeof RunnerEventArtifactSchema>
 export type RunnerEventError = z.infer<typeof RunnerEventErrorSchema>

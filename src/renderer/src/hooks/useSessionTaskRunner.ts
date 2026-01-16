@@ -172,14 +172,15 @@ export function useSessionTaskRunner(vaultId: string) {
         }))
 
         // 6. Build runner options with session binding
+        // Note: Spread runnerOptions FIRST so our values take precedence
         const fullRunnerOptions: RunnerRunOptions = {
+          ...runnerOptions,
           runner,
           prompt: content,
           vaultId,
           traceId: turn.traceId,
           sessionRunId: run.id,
-          sessionTurnId: turn.id,
-          ...runnerOptions
+          sessionTurnId: turn.id
         }
 
         // 7. Subscribe to events
@@ -215,6 +216,7 @@ export function useSessionTaskRunner(vaultId: string) {
               output: {
                 ...current.output,
                 content: finalContent || current.output.content,
+                thinking: finalOutput?.thinking ?? current.output.thinking,
                 toolCalls: finalOutput?.toolCalls ?? current.output.toolCalls,
                 artifacts: finalOutput?.artifacts ?? current.output.artifacts
               }
@@ -229,6 +231,7 @@ export function useSessionTaskRunner(vaultId: string) {
                   sessionTurnId: turn.id,
                   output: {
                     content: finalOutput.content || '',
+                    thinking: finalOutput.thinking,
                     toolCalls: finalOutput.toolCalls,
                     artifacts: finalOutput.artifacts
                   }
@@ -364,6 +367,10 @@ function toSessionEvent(event: WebUIRunnerEvent): SessionRunnerEvent | null {
       return { ...base, type: 'text_delta', delta: event.delta }
     case 'text_replace':
       return { ...base, type: 'text_replace', text: event.text }
+    case 'thinking_delta':
+      return { ...base, type: 'thinking_delta', delta: event.delta }
+    case 'thinking_replace':
+      return { ...base, type: 'thinking_replace', text: event.text }
     case 'context':
       return { ...base, type: 'context', contextId: event.contextId ?? '' }
     case 'error':

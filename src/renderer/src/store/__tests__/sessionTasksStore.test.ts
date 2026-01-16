@@ -82,6 +82,11 @@ describe('useSessionTaskStore', () => {
     })
     useSessionTaskStore.getState().applyRunnerEvent(vaultId, {
       ...base,
+      type: 'thinking_replace',
+      text: 'thinking...'
+    })
+    useSessionTaskStore.getState().applyRunnerEvent(vaultId, {
+      ...base,
       type: 'tool_call',
       toolName: 'search',
       input: { q: 'test' },
@@ -97,6 +102,7 @@ describe('useSessionTaskStore', () => {
 
     const output = selectStreamingOutput(vaultId)(useSessionTaskStore.getState())
     expect(output?.content).toBe('final')
+    expect(output?.thinking).toBe('thinking...')
     expect(output?.toolCalls?.[0]?.toolName).toBe('search')
     expect(output?.artifacts?.[0]?.path).toBe('/tmp/result.txt')
   })

@@ -17,7 +17,10 @@ export const runnerRunInputSchema = z.object({
   /** 执行追踪标识 */
   traceId: z.string().optional(),
   /** Runner CLI 上下文标识（用于上下文续写） */
-  contextId: z.string().optional()
+  contextId: z.string().optional(),
+  /** Session binding - 当提供时，事件将携带这些 ID */
+  sessionRunId: z.string().optional(),
+  sessionTurnId: z.string().optional()
 })
 
 // Runner detection info (CLI path & version) - simplified for OpenCode only

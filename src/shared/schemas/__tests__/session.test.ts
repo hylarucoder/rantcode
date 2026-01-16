@@ -194,9 +194,22 @@ describe('RunnerEvent schema', () => {
     expect(result.success).toBe(true)
   })
 
-  it('parses error event', () => {
+  it('parses thinking_delta event', () => {
     const event = {
       id: 'evt-3',
+      sessionRunId: 'run-1',
+      sessionTurnId: 'turn-1',
+      createdAt: Date.now(),
+      type: 'thinking_delta',
+      delta: '思考中...'
+    }
+    const result = RunnerEventSchema.safeParse(event)
+    expect(result.success).toBe(true)
+  })
+
+  it('parses error event', () => {
+    const event = {
+      id: 'evt-4',
       sessionRunId: 'run-1',
       sessionTurnId: 'turn-1',
       createdAt: Date.now(),

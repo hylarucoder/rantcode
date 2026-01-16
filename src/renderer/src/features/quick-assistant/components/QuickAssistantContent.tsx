@@ -34,6 +34,157 @@ import type { SessionTurn, SessionTurnOutput } from '@shared/schemas/session'
 
 import { getSettingsRouteForRunner, getTokenKeyForRunner } from '../utils/runnerUtils'
 
+type ThinkingBlockItem = {
+  title: string
+  content: string
+}
+
+function safeStringify(value: unknown): string {
+  try {
+    return JSON.stringify(value, null, 2)
+  } catch {
+    return String(value ?? '')
+  }
+}
+
+function collapseToolCalls(
+  toolCalls: SessionTurnOutput['toolCalls'] | undefined
+): SessionTurnOutput['toolCalls'] {
+  if (!toolCalls || toolCalls.length === 0) return toolCalls
+  const map = new Map<string, NonNullable<SessionTurnOutput['toolCalls']>[number]>()
+  for (const tool of toolCalls) {
+    const key = `${tool.toolName}::${safeStringify(tool.input)}`
+    const prev = map.get(key)
+    if (!prev) {
+      map.set(key, tool)
+      continue
+    }
+    if (tool.output && !prev.output) {
+      map.set(key, tool)
+      continue
+    }
+    map.set(key, tool)
+  }
+  return Array.from(map.values())
+}
+
+function ThinkingBlock({
+  blocks,
+  isStreaming
+}: {
+  blocks: ThinkingBlockItem[]
+  isStreaming: boolean
+}) {
+  const [open, setOpen] = useState(isStreaming)
+
+  useEffect(() => {
+    if (isStreaming) setOpen(true)
+  }, [isStreaming])
+
+  if (blocks.length === 0) return null
+
+  return (
+    <div className="mb-3 rounded-md border border-border/50 bg-muted/40 px-3 py-2">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        className="flex items-center gap-2 text-xs text-muted-foreground"
+      >
+        <span className="font-medium">{isStreaming ? '思考中' : '思考'}</span>
+        <span className="text-[10px]">{open ? '收起' : '展开'}</span>
+      </button>
+      {open && (
+        <div className="mt-2 space-y-2">
+          {blocks.map((block, index) => (
+            <div
+              key={`${block.title}-${index}`}
+              className="rounded-md border border-border/40 bg-background/40 px-2.5 py-2"
+            >
+              <div className="text-[11px] font-medium text-muted-foreground">{block.title}</div>
+              <div className="mt-1 whitespace-pre-wrap text-xs text-muted-foreground/90">
+                {block.content}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function parseSkillPrompt(content: string): {
+  skillName: string
+  skillContext: string
+  userRequest: string
+} | null {
+  const match = content.match(
+    /^\[Using skill:\s*([^\]]+)\]\s*\n\n([\s\S]*?)\n\n---\n\nUser request:\n([\s\S]*)$/i
+  )
+  if (!match) return null
+  return {
+    skillName: match[1].trim(),
+    skillContext: match[2].trim(),
+    userRequest: match[3].trim()
+  }
+}
+
+function buildThinkingSteps(thinkingContent: string): ThinkingBlockItem[] {
+  const trimmed = thinkingContent.trim()
+  if (!trimmed) return []
+
+  const paragraphs = trimmed
+    .split(/\n{2,}/)
+    .map((part) => part.trim())
+    .filter(Boolean)
+
+  if (paragraphs.length === 0) return []
+
+  return paragraphs.map((content, index) => ({
+    title: `步骤 ${index + 1}`,
+    content
+  }))
+}
+
+function formatToolCallContent(tool: NonNullable<SessionTurnOutput['toolCalls']>[number]): string {
+  if (tool.input && 'command' in tool.input) {
+    return `command: ${String(tool.input.command)}`
+  }
+  if (tool.input && 'file_path' in tool.input) {
+    return `file: ${String(tool.input.file_path)}`
+  }
+  if (tool.input && 'path' in tool.input) {
+    return `path: ${String(tool.input.path)}`
+  }
+  if (tool.input && 'url' in tool.input) {
+    return `url: ${String(tool.input.url)}`
+  }
+  return safeStringify(tool.input ?? {})
+}
+
+function buildThinkingBlocks(
+  thinkingContent: string,
+  parsedSkill: ReturnType<typeof parseSkillPrompt> | null,
+  toolCalls: SessionTurnOutput['toolCalls'] | undefined
+): ThinkingBlockItem[] {
+  const blocks: ThinkingBlockItem[] = []
+  if (parsedSkill?.skillContext) {
+    blocks.push({
+      title: `技能：${parsedSkill.skillName}`,
+      content: parsedSkill.skillContext
+    })
+  }
+  blocks.push(...buildThinkingSteps(thinkingContent))
+  if (toolCalls && toolCalls.length > 0) {
+    blocks.push(
+      ...toolCalls.map((tool, index) => ({
+        title: `工具调用：${tool.toolName || `#${index + 1}`}`,
+        content: formatToolCallContent(tool)
+      }))
+    )
+  }
+  return blocks
+}
+
 // Renders both user input and assistant output for a SessionTurn
 function TurnBubble({
   turn,
@@ -44,18 +195,32 @@ function TurnBubble({
   isStreaming: boolean
   streamingOutput: SessionTurnOutput | null
 }) {
+  const parsedSkill = parseSkillPrompt(turn.input.content)
+  const userInput = parsedSkill?.userRequest ?? turn.input.content
+
   const assistantContent = isStreaming
     ? (streamingOutput?.content ?? '')
     : (turn.output?.content ?? '')
   const hasAssistantContent = assistantContent.trim().length > 0
+  const showStreamingText = isStreaming && hasAssistantContent
+  const thinkingContent = isStreaming
+    ? (streamingOutput?.thinking ?? '')
+    : (turn.output?.thinking ?? '')
 
   const toolCalls = isStreaming
     ? (streamingOutput?.toolCalls ?? [])
     : (turn.output?.toolCalls ?? [])
+  const filteredToolCalls = toolCalls.filter((tool) => tool.toolName !== 'skill')
+  const collapsedToolCalls = collapseToolCalls(filteredToolCalls)
+  const thinkingBlocks = buildThinkingBlocks(thinkingContent, parsedSkill, collapsedToolCalls)
+  const hasThinkingBlocks = thinkingBlocks.length > 0
 
   // Show skeleton loader when streaming/running but no content yet
   const showSkeleton =
-    (isStreaming || turn.status === 'running') && !assistantContent && toolCalls.length === 0
+    (isStreaming || turn.status === 'running') &&
+    !assistantContent &&
+    collapsedToolCalls.length === 0 &&
+    !hasThinkingBlocks
 
   return (
     <>
@@ -66,35 +231,11 @@ function TurnBubble({
           'ml-auto bg-primary text-primary-foreground'
         )}
       >
-        <p className="text-sm whitespace-pre-wrap">{turn.input.content}</p>
+        <p className="text-sm whitespace-pre-wrap">{userInput}</p>
       </div>
 
-      {/* Tool Calls Display */}
-      {toolCalls.length > 0 && (
-        <div className="mb-4 space-y-2">
-          {toolCalls.map((tool, idx) => (
-            <div
-              key={tool.id || idx}
-              className="flex items-start gap-2 rounded-md border border-border/50 bg-muted/50 px-3 py-2 text-xs"
-            >
-              <span className="font-mono text-muted-foreground">⚡</span>
-              <div className="flex-1 min-w-0">
-                <span className="font-medium text-foreground">{tool.toolName}</span>
-                {tool.input && 'command' in tool.input && (
-                  <span className="ml-2 text-muted-foreground truncate block">
-                    {String(tool.input.command).slice(0, 80)}
-                    {String(tool.input.command).length > 80 && '...'}
-                  </span>
-                )}
-                {tool.input && 'file_path' in tool.input && (
-                  <span className="ml-2 text-muted-foreground truncate block">
-                    {String(tool.input.file_path)}
-                  </span>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
+      {hasThinkingBlocks && (
+        <ThinkingBlock blocks={thinkingBlocks} isStreaming={isStreaming} />
       )}
 
       {/* Assistant Output Bubble */}
@@ -119,13 +260,16 @@ function TurnBubble({
               </div>
             </div>
           ) : (
-            <MarkdownReactContent
-              markdown={assistantContent}
-              stripFrontmatter={false}
-              className="text-sm"
-              flexMode={true}
-              debounceMs={isStreaming ? 300 : 0}
-            />
+            showStreamingText ? (
+              <p className="text-sm whitespace-pre-wrap">{assistantContent}</p>
+            ) : (
+              <MarkdownReactContent
+                markdown={assistantContent}
+                stripFrontmatter={false}
+                className="text-sm"
+                flexMode={true}
+              />
+            )
           )}
           {turn.status === 'running' && hasAssistantContent && (
             <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-primary ml-1" />

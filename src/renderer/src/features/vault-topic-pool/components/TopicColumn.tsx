@@ -4,12 +4,12 @@
  * 基于 BoardColumn 通用组件实现，专门用于选题池看板。
  */
 
-import type { Topic } from '@/features/workspace/types'
+import type { Topic, TopicStatus } from '@/features/workspace/types'
 import { BoardColumn } from '@/components/layout/BoardColumn'
 import { TOPIC_COLUMNS } from './constants'
 import { SortableTopicCard } from './TopicCard'
 
-type TopicColumnId = 'idea' | 'validated' | 'scheduled' | 'in-progress' | 'published'
+type TopicColumnId = TopicStatus
 
 interface Props {
   columnId: TopicColumnId

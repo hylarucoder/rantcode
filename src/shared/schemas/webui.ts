@@ -145,6 +145,34 @@ export const runnerEventTextReplaceSchema = z.object({
 })
 
 /**
+ * Runner Event Thinking Delta Schema
+ */
+export const runnerEventThinkingDeltaSchema = z.object({
+  type: z.literal('thinking_delta'),
+  traceId: z.string(),
+  delta: z.string(),
+  // Optional session binding (for direct use as SessionEvent)
+  id: z.string().optional(),
+  sessionRunId: z.string().optional(),
+  sessionTurnId: z.string().optional(),
+  createdAt: z.number().optional()
+})
+
+/**
+ * Runner Event Thinking Replace Schema
+ */
+export const runnerEventThinkingReplaceSchema = z.object({
+  type: z.literal('thinking_replace'),
+  traceId: z.string(),
+  text: z.string(),
+  // Optional session binding (for direct use as SessionEvent)
+  id: z.string().optional(),
+  sessionRunId: z.string().optional(),
+  sessionTurnId: z.string().optional(),
+  createdAt: z.number().optional()
+})
+
+/**
  * Runner Event Trace Schema - carries parsed TraceSession data
  */
 export const runnerEventTraceSchema = z.object({
@@ -196,6 +224,8 @@ export const runnerEventSchema = z.discriminatedUnion('type', [
   runnerEventErrorSchema,
   runnerEventTextDeltaSchema,
   runnerEventTextReplaceSchema,
+  runnerEventThinkingDeltaSchema,
+  runnerEventThinkingReplaceSchema,
   runnerEventTraceSchema,
   runnerEventToolCallSchema,
   runnerEventArtifactSchema

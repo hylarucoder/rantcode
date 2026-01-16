@@ -138,6 +138,12 @@ export const useSessionTaskStore = create<SessionTaskStoreState>()(
               case 'text_replace':
                 v.streamingOutput.content = event.text
                 break
+              case 'thinking_delta':
+                v.streamingOutput.thinking = (v.streamingOutput.thinking || '') + event.delta
+                break
+              case 'thinking_replace':
+                v.streamingOutput.thinking = event.text
+                break
               case 'tool_call':
                 v.streamingOutput.toolCalls = v.streamingOutput.toolCalls || []
                 v.streamingOutput.toolCalls.push({

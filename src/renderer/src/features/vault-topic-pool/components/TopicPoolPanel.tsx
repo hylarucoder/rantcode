@@ -187,9 +187,7 @@ export function TopicPoolPanel({ onManageThumbnails }: Props) {
             {topicColumns.map((col) => (
               <TopicColumn
                 key={col.id}
-                columnId={
-                  col.id as 'idea' | 'validated' | 'scheduled' | 'in-progress' | 'published'
-                }
+                columnId={col.id}
                 topics={topicsByStatus[col.id]}
                 activeId={activeId}
               />

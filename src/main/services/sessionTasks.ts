@@ -338,6 +338,18 @@ export async function applyRunnerEvent(
       updatedOutput.content = (updatedOutput.content || '') + event.delta
       break
 
+    case 'text_replace':
+      updatedOutput.content = event.text
+      break
+
+    case 'thinking_delta':
+      updatedOutput.thinking = (updatedOutput.thinking || '') + event.delta
+      break
+
+    case 'thinking_replace':
+      updatedOutput.thinking = event.text
+      break
+
     case 'tool_call':
       updatedOutput.toolCalls = updatedOutput.toolCalls || []
       updatedOutput.toolCalls.push({

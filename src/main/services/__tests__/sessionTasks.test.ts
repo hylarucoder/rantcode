@@ -291,6 +291,36 @@ describe('SessionTasks Service', () => {
       expect(output2.content).toBe('Hello World!')
     })
 
+    it('thinking_delta 应追加思考内容', async () => {
+      const task = await createTask({
+        title: '思考事件测试',
+        source: 'manual',
+        vaultId: 'vault-123'
+      })
+
+      const { run, turn } = await submitTask({
+        sessionTaskId: task.id,
+        input: { content: '开始' },
+        runnerSnapshot: {
+          runnerId: 'opencode',
+          provider: 'anthropic',
+          model: 'claude-3-5-sonnet'
+        }
+      })
+
+      const output = await applyRunnerEvent(
+        turn.id,
+        {
+          ...createEventBase(turn.id, run.id),
+          type: 'thinking_delta',
+          delta: '思考中'
+        },
+        { content: '' }
+      )
+
+      expect(output.thinking).toBe('思考中')
+    })
+
     it('tool_call 应添加到 toolCalls 数组', async () => {
       const task = await createTask({
         title: '工具调用测试',
