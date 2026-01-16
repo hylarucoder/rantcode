@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { TerminalBlock } from '@/components/ui/terminal-block'
-import { type TraceEvent, type ToolCallData, type TodoItem } from '@/lib/logParsers'
+import type { TraceEvent, ToolCallData, TodoItem } from '@shared/types/trace'
 import { humanizeDuration } from '@shared/utils/humanize'
 
 export function CollapsibleText({ text, lines = 50 }: { text: string; lines?: number }) {

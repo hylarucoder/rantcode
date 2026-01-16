@@ -33,7 +33,10 @@ export interface FuzzyMatch<T> {
  * - Contains match: 0.5 + position bonus
  * - Fuzzy match: 0.3 + consecutive bonus
  */
-function calculateMatchScore(query: string, target: string): { score: number; indices: number[] } | null {
+function calculateMatchScore(
+  query: string,
+  target: string
+): { score: number; indices: number[] } | null {
   const q = query.toLowerCase()
   const t = target.toLowerCase()
 
@@ -44,7 +47,7 @@ function calculateMatchScore(query: string, target: string): { score: number; in
 
   // Prefix match
   if (t.startsWith(q)) {
-    const lengthBonus = q.length / t.length * 0.1
+    const lengthBonus = (q.length / t.length) * 0.1
     return {
       score: 0.9 + lengthBonus,
       indices: Array.from({ length: q.length }, (_, i) => i)
@@ -162,13 +165,18 @@ export function fuzzySearch<T>(
     }
   }
 
+  const getItemName = (value: unknown): string => {
+    const name = (value as Record<string, unknown>).name
+    return typeof name === 'string' ? name : ''
+  }
+
   // Sort by score descending, then by name
   results.sort((a, b) => {
     if (Math.abs(a.score - b.score) > 0.01) {
       return b.score - a.score
     }
-    const aName = String((a.item as Record<string, unknown>).name ?? '')
-    const bName = String((b.item as Record<string, unknown>).name ?? '')
+    const aName = getItemName(a.item)
+    const bName = getItemName(b.item)
     return aName.localeCompare(bName)
   })
 

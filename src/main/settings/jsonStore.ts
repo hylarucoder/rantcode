@@ -1,8 +1,10 @@
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
+
 import type { ZodType } from 'zod'
-import { getSettingsPath } from '../paths'
+
 import { isErrnoException } from '@shared/utils/errorLike'
+import { getSettingsPath } from '../services/paths'
 
 export interface JsonStore<T> {
   read(): Promise<T>
@@ -30,32 +32,35 @@ export function createJsonStore<T extends object>(
     return getSettingsPath(filename)
   }
 
-  return {
-    async read(): Promise<T> {
-      const file = getStorePath()
-      try {
-        const raw = await fs.readFile(file, 'utf8')
-        const parsed = JSON.parse(raw) as unknown
-        if (schema) {
-          const result = schema.safeParse(parsed)
-          return result.success ? result.data : defaultValue
-        }
-        if (parsed && typeof parsed === 'object') {
-          return parsed as T
-        }
-        return defaultValue
-      } catch (err: unknown) {
-        if (isErrnoException(err) && err.code === 'ENOENT') {
-          return defaultValue
-        }
-        throw err
-      }
-    },
+  async function read(): Promise<T> {
+    const file = getStorePath()
+    try {
+      const raw = await fs.readFile(file, 'utf8')
+      const parsed = JSON.parse(raw) as unknown
 
-    async write(data: T): Promise<void> {
-      const file = getStorePath()
-      await fs.mkdir(path.dirname(file), { recursive: true })
-      await fs.writeFile(file, JSON.stringify(data, null, 2), 'utf8')
+      if (schema) {
+        const result = schema.safeParse(parsed)
+        return result.success ? result.data : defaultValue
+      }
+
+      if (parsed && typeof parsed === 'object') {
+        return parsed as T
+      }
+
+      return defaultValue
+    } catch (err: unknown) {
+      if (isErrnoException(err) && err.code === 'ENOENT') {
+        return defaultValue
+      }
+      throw err
     }
   }
+
+  async function write(data: T): Promise<void> {
+    const file = getStorePath()
+    await fs.mkdir(path.dirname(file), { recursive: true })
+    await fs.writeFile(file, JSON.stringify(data, null, 2), 'utf8')
+  }
+
+  return { read, write }
 }

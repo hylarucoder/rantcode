@@ -1,13 +1,16 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
+
 import { app } from 'electron'
-import { createClient, Client } from '@libsql/client'
-import { drizzle, LibSQLDatabase } from 'drizzle-orm/libsql'
+
+import { createClient, type Client } from '@libsql/client'
+import { drizzle, type LibSQLDatabase } from 'drizzle-orm/libsql'
 import { migrate } from 'drizzle-orm/libsql/migrator'
+
 import * as schema from './schema'
-import { getDbPath as getDbPathFromPaths, getConfigRoot } from '../paths'
-import { cleanupStaleRunningMessages } from './repositories/session'
-import { loggerService } from '../services/loggerService'
+import { loggerService } from '../services/logger'
+import { getConfigRoot, getDbPath as getDbPathFromPaths } from '../services/paths'
+import { getErrorMessage } from '@shared/utils/errorLike'
 
 let db: LibSQLDatabase<typeof schema> | null = null
 let client: Client | null = null
@@ -47,10 +50,6 @@ export async function initDatabase(): Promise<LibSQLDatabase<typeof schema>> {
 
   // 运行迁移（如果需要）
   await runMigrations()
-
-  // 清理遗留的 running 状态消息
-  // 应用启动时，之前运行的任务不可能还在运行
-  await cleanupStaleRunningMessages()
 
   log.info('database-initialized')
   return db
@@ -124,7 +123,7 @@ async function runMigrations(): Promise<void> {
     log.info('migrations-completed')
   } catch (err) {
     log.error('migrations-failed', {
-      message: err instanceof Error ? err.message : String(err),
+      message: getErrorMessage(err),
       stack: err instanceof Error ? err.stack : undefined
     })
     throw err

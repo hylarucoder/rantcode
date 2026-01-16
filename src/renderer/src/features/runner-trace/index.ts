@@ -7,4 +7,4 @@ export { default as XtermTerminal } from './components/XtermTerminal'
 export { default as AgentTracePage } from './views/AgentTracePage'
 
 // State
-export * from './state/runnerLogStore'
+export * from '@renderer/store/runnerLogStore'

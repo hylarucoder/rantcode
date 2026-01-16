@@ -2,20 +2,19 @@
  * CommandsPanel Component
  *
  * Panel for viewing custom commands from .claude/commands/ and ~/.claude/commands/
- * Refactored to use MasterDetailPanel and useMarkdownRenderer
+ * Refactored to use MasterDetailPanel and MarkdownReactContent
  */
 
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Terminal, ChevronRight, Folder, Home, Loader2 } from 'lucide-react'
+import { Terminal, ChevronRight, Folder, Home } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { orpc } from '@/lib/orpcQuery'
-import { MarkdownContent } from '@/components/MarkdownContent'
+import { MarkdownReactContent } from '@/components/MarkdownReactContent'
 import { MasterDetailPanel } from '@/components/layout/MasterDetailPanel'
-import { useMarkdownRenderer } from '@/hooks/useMarkdownRenderer'
 import type { CommandInfo } from '@shared/orpc/schemas'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -38,7 +37,11 @@ function CommandCard({ command, isSelected }: { command: CommandInfo; isSelected
           <div className="flex items-center gap-1.5 flex-wrap">
             <h3 className="truncate text-sm font-medium">{command.name}</h3>
             <Badge variant="outline" className="gap-1 text-xs shrink-0">
-              {command.scope === 'project' ? <Folder className="h-3 w-3" /> : <Home className="h-3 w-3" />}
+              {command.scope === 'project' ? (
+                <Folder className="h-3 w-3" />
+              ) : (
+                <Home className="h-3 w-3" />
+              )}
             </Badge>
             <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground ml-auto" />
           </div>
@@ -52,10 +55,6 @@ function CommandCard({ command, isSelected }: { command: CommandInfo; isSelected
 }
 
 function CommandPreview({ command }: { command: CommandInfo }) {
-  const { html, isLoading, processedContent } = useMarkdownRenderer(command.content, {
-    stripFrontmatter: true
-  })
-
   return (
     <div className="flex h-full flex-col">
       <div className="border-b border-border/50 px-6 py-4">
@@ -89,18 +88,10 @@ function CommandPreview({ command }: { command: CommandInfo }) {
         )}
       </div>
       <ScrollArea className="flex-1 p-6">
-        {isLoading ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-          </div>
-        ) : html ? (
-          <MarkdownContent
-            html={html}
-            className="prose prose-sm dark:prose-invert max-w-none [&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
-          />
-        ) : (
-          <pre className="whitespace-pre-wrap text-sm text-foreground/90">{processedContent}</pre>
-        )}
+        <MarkdownReactContent
+          markdown={command.content}
+          className="prose prose-sm dark:prose-invert max-w-none [&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
+        />
       </ScrollArea>
     </div>
   )

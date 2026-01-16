@@ -28,6 +28,17 @@ function setCrashExtra(key: string, value: unknown): void {
   } catch {}
 }
 
+const readErrorMessage = (err: unknown, fallback: string): string => {
+  if (err instanceof Error && err.message) return err.message
+  if (typeof err === 'string') return err
+  return fallback
+}
+
+const readErrorStack = (err: unknown): string => {
+  if (err instanceof Error && typeof err.stack === 'string') return err.stack
+  return ''
+}
+
 export function setupTelemetry(): void {
   try {
     crashReporter.start({
@@ -40,9 +51,9 @@ export function setupTelemetry(): void {
 
   try {
     if (process.env.NODE_ENV === 'production') {
-      process.on('uncaughtException', (err) => {
-        const msg = (err && (err as Error).message) || 'preload uncaughtException'
-        const stack = (err && (err as Error).stack) || ''
+      process.on('uncaughtException', (err: unknown) => {
+        const msg = readErrorMessage(err, 'preload uncaughtException')
+        const stack = readErrorStack(err)
         setCrashExtra('preload_uncaught_message', msg)
         if (stack) setCrashExtra('preload_uncaught_stack', stack)
         setCrashExtra('preload_uncaught_at', new Date().toISOString())
@@ -53,12 +64,9 @@ export function setupTelemetry(): void {
           t: Date.now()
         })
       })
-      process.on('unhandledRejection', (reason) => {
-        const msg =
-          typeof reason === 'string'
-            ? reason
-            : ((reason as { message?: string })?.message ?? 'preload unhandledRejection')
-        const stack = (reason as { stack?: string })?.stack || ''
+      process.on('unhandledRejection', (reason: unknown) => {
+        const msg = readErrorMessage(reason, 'preload unhandledRejection')
+        const stack = readErrorStack(reason)
         setCrashExtra('preload_unhandled_message', msg)
         if (stack) setCrashExtra('preload_unhandled_stack', stack)
         setCrashExtra('preload_unhandled_at', new Date().toISOString())
@@ -74,8 +82,12 @@ export function setupTelemetry(): void {
 
   try {
     window.addEventListener('error', (ev) => {
-      const message = (ev?.error?.message || ev?.message || 'Unknown error') as string
-      const stack = (ev?.error?.stack || '') as string
+      const event = ev as ErrorEvent
+      const message =
+        typeof event?.message === 'string'
+          ? event.message
+          : readErrorMessage(event?.error, 'Unknown error')
+      const stack = readErrorStack(event?.error)
       setCrashExtra('last_js_event_type', 'error')
       setCrashExtra('last_js_error_message', message)
       if (stack) setCrashExtra('last_js_error_stack', stack)
@@ -83,12 +95,10 @@ export function setupTelemetry(): void {
       ipcRenderer.send('telemetry:renderer-error', { type: 'error', message, stack, t: Date.now() })
     })
     window.addEventListener('unhandledrejection', (ev) => {
-      const reason = (ev?.reason ?? 'unknown') as unknown
-      const message =
-        typeof reason === 'string'
-          ? reason
-          : (reason as { message?: string })?.message || 'unhandledrejection'
-      const stack = (reason as { stack?: string })?.stack || ''
+      const event = ev as PromiseRejectionEvent
+      const reason = event?.reason
+      const message = readErrorMessage(reason, 'unhandledrejection')
+      const stack = readErrorStack(reason)
       setCrashExtra('last_js_event_type', 'unhandledrejection')
       setCrashExtra('last_js_rejection_message', message)
       if (stack) setCrashExtra('last_js_rejection_stack', stack)

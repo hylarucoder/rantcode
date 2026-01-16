@@ -5,18 +5,26 @@
  * 逻辑已拆分到子组件和 hooks 中。
  */
 
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FileText } from 'lucide-react'
-import { DocDrawer } from '@/components/DocDrawer'
-import { useDocsWatcher, useDocsTreeAutoRefetch } from '@/features/docs/state/docsStore'
-import { useActiveVaultId } from '@/app/hooks/useActiveVault'
-import { useKanbanFilters, useKanbanDnd, useKanbanTasks } from '../hooks'
-import { KanbanHeader } from './KanbanHeader'
-import { KanbanFilterBar } from './KanbanFilterBar'
-import { KanbanEmptyState } from './KanbanEmptyState'
-import { KanbanBoard } from './KanbanBoard'
+
 import type { Task } from '@shared/schemas/task'
+
+import { useActiveVaultId } from '@/hooks/useActiveVault'
+import {
+  useDocsTreeAutoRefetch,
+  useDocsWatcher,
+  useKanbanDnd,
+  useKanbanFilters,
+  useKanbanTasks
+} from '@/hooks'
+
+import { KanbanBoard } from './KanbanBoard'
+import { KanbanEmptyState } from './KanbanEmptyState'
+import { KanbanFilterBar } from './KanbanFilterBar'
+import { KanbanHeader } from './KanbanHeader'
+import { EditTaskDialog } from './EditTaskDialog'
 
 interface KanbanPanelProps {
   onChatWithFile?: (filePath: string) => void
@@ -26,9 +34,9 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
   const vaultId = useActiveVaultId()
   const { t } = useTranslation()
 
-  // 文档抽屉状态
-  const [drawerOpen, setDrawerOpen] = useState(false)
-  const [selectedTask] = useState<Task | null>(null)
+  // 编辑任务对话框状态
+  const [editDialogOpen, setEditDialogOpen] = useState(false)
+  const [editingTask, setEditingTask] = useState<Task | null>(null)
 
   // 新建任务对话框状态
   const [newTaskDialogOpen, setNewTaskDialogOpen] = useState(false)
@@ -54,6 +62,7 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
   const {
     tasks,
     loading,
+    projectFolders,
     handleRefresh,
     updateTaskStatus,
     handleCreateTask,
@@ -89,21 +98,24 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
     onStatusChange: (task, newStatus) => void updateTaskStatus(task, newStatus)
   })
 
-  // 在编辑器中打开文件 (React Compiler 自动 memoize)
-  const openInEditor = (_filePath: string) => {
-    // TODO: implement editor open
+  // 打开编辑任务对话框 (React Compiler 自动 memoize)
+  const openInEditor = (filePath: string) => {
+    const task = tasks.find((t) => t.id === filePath)
+    if (task) {
+      setEditingTask(task)
+      setEditDialogOpen(true)
+    }
   }
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-background/50">
       {/* Header */}
       <KanbanHeader
-        t={t}
-        vaultId={vaultId}
         filteredCount={filteredTasks.length}
         totalCount={tasks.length}
         loading={loading}
         newTaskDialogOpen={newTaskDialogOpen}
+        projectFolders={projectFolders}
         onNewTaskDialogOpenChange={setNewTaskDialogOpen}
         onCreateTask={handleCreateTask}
         onRefresh={() => void handleRefresh()}
@@ -120,12 +132,11 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
       />
 
       {/* Loading / Empty State */}
-      <KanbanEmptyState t={t} loading={loading} taskCount={tasks.length} />
+      <KanbanEmptyState loading={loading} taskCount={tasks.length} />
 
       {/* Kanban Board */}
       {filteredTasks.length > 0 && (
         <KanbanBoard
-          t={t}
           sensors={sensors}
           collisionDetection={collisionDetection}
           filteredTasksByStatus={filteredTasksByStatus}
@@ -149,14 +160,12 @@ export function KanbanPanel({ onChatWithFile }: KanbanPanelProps) {
         </p>
       </div>
 
-      {/* 文档预览抽屉 */}
-      <DocDrawer
-        isOpen={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        filePath={selectedTask?.filePath}
-        title={selectedTask?.title}
-        vaultId={vaultId}
-        inset={{ top: 40 }}
+      {/* 编辑任务对话框 */}
+      <EditTaskDialog
+        task={editingTask}
+        open={editDialogOpen}
+        onOpenChange={setEditDialogOpen}
+        onSaved={() => void handleRefresh()}
       />
     </div>
   )

@@ -57,3 +57,130 @@ export type SessionRow = typeof sessions.$inferSelect
 export type NewSessionRow = typeof sessions.$inferInsert
 export type MessageRow = typeof messages.$inferSelect
 export type NewMessageRow = typeof messages.$inferInsert
+
+// ============================================================================
+// SessionTask Architecture Tables (new)
+// ============================================================================
+
+/**
+ * SessionTasks 表 - 任务容器
+ *
+ * 对应 SessionTask 类型，是 AI 交互的顶层容器
+ */
+export const sessionTasks = sqliteTable(
+  'session_tasks',
+  {
+    id: text('id').primaryKey(),
+    title: text('title').notNull(),
+
+    // Source
+    source: text('source').notNull(), // 'manual' | 'playbook' | 'skill' | 'command' | 'automation'
+    sourceRef: text('source_ref'),
+
+    // Configuration
+    defaultAgentId: text('default_agent_id'),
+    defaultRunnerId: text('default_runner_id'),
+    vaultId: text('vault_id').notNull(),
+    workingDir: text('working_dir'),
+
+    // Queue policy
+    queuePolicy: text('queue_policy').notNull().default('queue'), // 'queue' | 'direct'
+    priority: integer('priority'),
+    queueJobId: text('queue_job_id'),
+    enqueuedAt: integer('enqueued_at', { mode: 'number' }),
+
+    // Lifecycle
+    status: text('status').notNull(), // 'draft' | 'queued' | 'running' | 'waiting_user' | 'success' | 'error' | 'cancelled'
+    createdAt: integer('created_at', { mode: 'number' }).notNull(),
+    startedAt: integer('started_at', { mode: 'number' }),
+    finishedAt: integer('finished_at', { mode: 'number' }),
+
+    // Context (for session continuity)
+    contextId: text('context_id'),
+
+    // Metadata
+    archived: integer('archived', { mode: 'boolean' }).default(false),
+    tags: text('tags') // JSON array
+  },
+  (table) => [
+    index('session_tasks_vault_idx').on(table.vaultId),
+    index('session_tasks_status_idx').on(table.status)
+  ]
+)
+
+/**
+ * SessionRuns 表 - 执行记录
+ *
+ * 对应 SessionRun 类型，一次 Runner 调用
+ */
+export const sessionRuns = sqliteTable(
+  'session_runs',
+  {
+    id: text('id').primaryKey(),
+    sessionTaskId: text('session_task_id')
+      .notNull()
+      .references(() => sessionTasks.id, { onDelete: 'cascade' }),
+
+    // Runner snapshot (JSON)
+    runnerSnapshot: text('runner_snapshot').notNull(), // JSON: { runnerId, provider, model, version?, params? }
+
+    // Runner context for session continuity
+    contextId: text('context_id'),
+
+    // Lifecycle
+    status: text('status').notNull(), // 'pending' | 'running' | 'success' | 'error' | 'cancelled'
+    startedAt: integer('started_at', { mode: 'number' }),
+    finishedAt: integer('finished_at', { mode: 'number' })
+  },
+  (table) => [index('session_runs_task_idx').on(table.sessionTaskId)]
+)
+
+/**
+ * SessionTurns 表 - 交互轮次
+ *
+ * 对应 SessionTurn 类型，一次请求-响应循环
+ */
+export const sessionTurns = sqliteTable(
+  'session_turns',
+  {
+    id: text('id').primaryKey(),
+    sessionTaskId: text('session_task_id')
+      .notNull()
+      .references(() => sessionTasks.id, { onDelete: 'cascade' }),
+    sessionRunId: text('session_run_id')
+      .notNull()
+      .references(() => sessionRuns.id, { onDelete: 'cascade' }),
+    index: integer('index').notNull(),
+
+    // Input (JSON)
+    input: text('input').notNull(), // JSON: { content, mentions?, attachments? }
+
+    // Output (JSON)
+    output: text('output').notNull(), // JSON: { content, toolCalls?, artifacts? }
+
+    // Trace
+    traceId: text('trace_id').notNull(),
+    status: text('status').notNull(), // 'pending' | 'running' | 'success' | 'error'
+
+    // Timeline
+    createdAt: integer('created_at', { mode: 'number' }).notNull(),
+    startedAt: integer('started_at', { mode: 'number' }),
+    finishedAt: integer('finished_at', { mode: 'number' }),
+
+    // Error (JSON, optional)
+    error: text('error') // JSON: { code, message }
+  },
+  (table) => [
+    index('session_turns_task_idx').on(table.sessionTaskId),
+    index('session_turns_run_idx').on(table.sessionRunId),
+    index('session_turns_trace_idx').on(table.traceId)
+  ]
+)
+
+// Export new types
+export type SessionTaskRow = typeof sessionTasks.$inferSelect
+export type NewSessionTaskRow = typeof sessionTasks.$inferInsert
+export type SessionRunRow = typeof sessionRuns.$inferSelect
+export type NewSessionRunRow = typeof sessionRuns.$inferInsert
+export type SessionTurnRow = typeof sessionTurns.$inferSelect
+export type NewSessionTurnRow = typeof sessionTurns.$inferInsert

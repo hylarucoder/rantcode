@@ -1,7 +1,7 @@
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
 import * as os from 'node:os'
-import type { McpServerInfo, McpConfig } from '@shared/orpc/schemas'
+import { mcpConfigSchema, type McpConfig, type McpServerInfo } from '@shared/orpc/schemas'
 
 const USER_MCP_CONFIG_PATH = path.join(os.homedir(), '.config', 'claude', 'mcp.json')
 
@@ -21,15 +21,14 @@ export class McpService {
   private async readConfig(configPath: string): Promise<McpConfig | null> {
     try {
       const content = await fs.readFile(configPath, 'utf-8')
-      const parsed = JSON.parse(content)
+      const parsed = JSON.parse(content) as unknown
+      const result = mcpConfigSchema.safeParse(parsed)
 
-      // Transform to our schema format
-      // Claude Code format: { mcpServers: { "server-name": { ...config } } }
-      if (parsed.mcpServers && typeof parsed.mcpServers === 'object') {
-        return parsed as McpConfig
+      if (!result.success) {
+        return null
       }
 
-      return null
+      return result.data
     } catch {
       return null
     }
@@ -94,7 +93,7 @@ export class McpService {
    */
   async get(id: string): Promise<McpServerInfo | null> {
     const servers = await this.list()
-    return servers.find(s => s.id === id) || null
+    return servers.find((s) => s.id === id) || null
   }
 
   /**
@@ -110,9 +109,10 @@ export class McpService {
     url?: string
     scope: 'project' | 'user'
   }): Promise<void> {
-    const targetPath = server.scope === 'project'
-      ? (this.projectMcpConfigPath || USER_MCP_CONFIG_PATH)
-      : USER_MCP_CONFIG_PATH
+    const targetPath =
+      server.scope === 'project'
+        ? this.projectMcpConfigPath || USER_MCP_CONFIG_PATH
+        : USER_MCP_CONFIG_PATH
 
     // Read existing config or create new
     let config = await this.readConfig(targetPath)
@@ -140,9 +140,8 @@ export class McpService {
    * Delete an MCP server
    */
   async delete(id: string, scope: 'project' | 'user'): Promise<void> {
-    const targetPath = scope === 'project'
-      ? (this.projectMcpConfigPath || USER_MCP_CONFIG_PATH)
-      : USER_MCP_CONFIG_PATH
+    const targetPath =
+      scope === 'project' ? this.projectMcpConfigPath || USER_MCP_CONFIG_PATH : USER_MCP_CONFIG_PATH
 
     const config = await this.readConfig(targetPath)
     if (!config || !config.mcpServers[id]) {
@@ -158,7 +157,7 @@ export class McpService {
   /**
    * Test an MCP server connection
    */
-  async test(id: string): Promise<{ success: boolean; error?: string; tools?: any[] }> {
+  async test(id: string): Promise<{ success: boolean; error?: string; tools?: unknown[] }> {
     const server = await this.get(id)
     if (!server) {
       return { success: false, error: 'Server not found' }

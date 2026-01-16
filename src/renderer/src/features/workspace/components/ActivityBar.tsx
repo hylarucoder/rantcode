@@ -1,4 +1,19 @@
-import { FileText, Settings, GitBranch, KanbanSquare, LayoutDashboard, MessageSquare, Lightbulb, Image, Youtube, Sparkles, Bot, Plug, Terminal, FolderKanban, BookOpenCheck } from 'lucide-react'
+import {
+  FileText,
+  Settings,
+  GitBranch,
+  KanbanSquare,
+  LayoutDashboard,
+  Lightbulb,
+  Image,
+  Youtube,
+  Sparkles,
+  Bot,
+  Plug,
+  Terminal,
+  FolderKanban,
+  BookOpenCheck
+} from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { ActivityView } from '@/features/workspace/types'
 
@@ -12,7 +27,6 @@ const activities: { id: ActivityView; icon: typeof FileText; label: string }[] =
   { id: 'projects', icon: FolderKanban, label: '项目' },
   { id: 'docs', icon: FileText, label: '文档' },
   { id: 'kanban', icon: KanbanSquare, label: '看板' },
-  { id: 'prompts', icon: MessageSquare, label: '提示词' },
   { id: 'topic-pool', icon: Lightbulb, label: '选题池' },
   { id: 'thumbnail-pool', icon: Image, label: '缩略图池' },
   { id: 'youtube', icon: Youtube, label: 'YouTube 下载' },

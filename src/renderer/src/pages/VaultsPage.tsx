@@ -1,21 +1,33 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router'
+
 import { FolderOpen, Plus } from 'lucide-react'
 import { toast } from 'sonner'
+
+import { useVaults } from '@/app/providers'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
-  DialogDescription
+  DialogTitle
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { useVaults } from '@/app/providers'
 import type { VaultInfo } from '@/types'
+
+function getErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error) {
+    return err.message
+  }
+  if (typeof err === 'string') {
+    return err
+  }
+  return fallback
+}
 
 export default function VaultsPage() {
   const { t } = useTranslation()
@@ -65,13 +77,7 @@ export default function VaultsPage() {
       setRepoPath('')
       void navigate(`/vault/${project.id}`)
     } catch (err) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : typeof err === 'string'
-            ? err
-            : t('projects.errors.addFailed')
-      toast.error(msg)
+      toast.error(getErrorMessage(err, t('projects.errors.addFailed')))
     } finally {
       setSubmitting(false)
     }
@@ -86,14 +92,13 @@ export default function VaultsPage() {
         setRepoPathError(null)
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : t('projects.errors.selectFolderFailed')
-      toast.error(msg)
+      toast.error(getErrorMessage(err, t('projects.errors.selectFolderFailed')))
     } finally {
       setPicking(false)
     }
   }
 
-  const openVault = (project: ProjectInfo) => {
+  const openVault = (project: VaultInfo) => {
     void navigate(`/vault/${project.id}`)
   }
 
@@ -193,8 +198,16 @@ export default function VaultsPage() {
             {projects.map((project) => (
               <div
                 key={project.id}
+                role="button"
+                tabIndex={0}
                 className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-border/70 bg-card/80 px-3 py-2 text-sm transition-colors hover:bg-accent/40"
                 onClick={() => openVault(project)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault()
+                    openVault(project)
+                  }
+                }}
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <FolderOpen className="h-4 w-4 text-muted-foreground" />
@@ -223,9 +236,9 @@ export default function VaultsPage() {
                     type="button"
                     variant="destructive"
                     size="sm"
-                    onClick={() => {
-                      void (async (e) => {
-                        e.stopPropagation()
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      void (async () => {
                         const ok = window.confirm(
                           t('projects.remove.confirm', { name: project.name || project.repoPath })
                         )
@@ -234,9 +247,7 @@ export default function VaultsPage() {
                           await removeVault(project.id)
                           toast.success(t('projects.remove.success'))
                         } catch (error) {
-                          const msg =
-                            error instanceof Error ? error.message : t('projects.errors.removeFailed')
-                          toast.error(msg)
+                          toast.error(getErrorMessage(error, t('projects.errors.removeFailed')))
                         }
                       })()
                     }}

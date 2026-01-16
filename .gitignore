@@ -13,3 +13,7 @@ tsconfig.web.tsbuildinfo
 .env.*
 !.env.example
 !.env.*.example
+
+# E2E test results
+e2e-results/
+playwright-report/

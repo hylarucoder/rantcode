@@ -129,6 +129,18 @@
   max-width: 100%;
 }
 
+/* 减少 markdown-body-flex 内段落的间距，适配 text-sm 场景 */
+.markdown-body-flex p {
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
+}
+.markdown-body-flex p:first-child {
+  margin-top: 0;
+}
+.markdown-body-flex p:last-child {
+  margin-bottom: 0;
+}
+
 /* Mermaid SVG 自适应宽度 */
 .markdown-body svg {
   max-width: 100%;
@@ -151,13 +163,60 @@
 }
 .markdown-body .mermaid-error .mermaid-error-msg {
   white-space: pre-wrap;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New',
+    monospace;
   font-size: 12px;
   color: #7f1d1d; /* red-900 */
   background: #fff;
   padding: 0.25rem 0.375rem;
   border-radius: 0.25rem;
   border: 1px dashed #fecaca; /* red-200 */
+}
+
+/* Mermaid 点击放大查看 */
+.mermaid-lightbox {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(15, 23, 42, 0.8);
+  z-index: 9999;
+}
+.mermaid-lightbox[data-open='true'] {
+  display: flex;
+}
+.mermaid-lightbox-inner {
+  width: 90vw;
+  max-width: 1200px;
+  max-height: 90vh;
+  background-color: rgb(15, 23, 42);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+  overflow: auto;
+  position: relative;
+}
+.mermaid-lightbox-close {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.5rem;
+  font-size: 1.25rem;
+  line-height: 1;
+  background: transparent;
+  border: none;
+  color: #e5e7eb;
+  cursor: pointer;
+}
+.mermaid-lightbox-close:hover {
+  color: #fff;
+}
+.mermaid-lightbox-content svg {
+  width: 100%;
+  height: auto;
+  max-height: 80vh;
+  display: block;
 }
 
 .markdown-body pre {

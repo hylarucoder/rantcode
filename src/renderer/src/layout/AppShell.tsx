@@ -9,8 +9,7 @@ import {
   Sun,
   Trash2,
   Settings as SettingsIcon,
-  MessageSquare,
-  Sparkles
+  MessageSquare
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -22,9 +21,9 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useVaults } from '@/app/providers'
-import { useAppStore } from '@/app/state'
+import { useAppStore } from '@renderer/store'
 import { setRootDarkWithNoTransition } from '@/lib/theme'
-import { useSfx } from '@/shared/hooks/useSfx'
+import { useSfx } from '@/hooks/useSfx'
 import {
   useGeneralSettingsQuery,
   useSetGeneralSettingsMutation
@@ -245,19 +244,6 @@ export default function AppShell() {
             >
               <MessageSquare className="h-4 w-4" />
               <span className="sr-only">{t('layout.openChat', '对话')}</span>
-            </Button>
-            {/* 提示词管理按钮 */}
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 rounded-full text-muted-foreground hover:bg-accent/40"
-              onPointerDown={() => playSfx('click')}
-              onClick={() => void navigate('/prompts')}
-              title={t('layout.openPrompts', '提示词')}
-            >
-              <Sparkles className="h-4 w-4" />
-              <span className="sr-only">{t('layout.openPrompts', '提示词')}</span>
             </Button>
             <Button
               type="button"

@@ -1,0 +1,243 @@
+---
+title: 简化 SessionTask Runner 系统复杂度
+status: todo
+priority: P1
+owner: ''
+---
+
+# 简化 SessionTask Runner 系统复杂度
+
+> 目标：降低 SessionTask Runner 系统的复杂度，这是整个应用最复杂的模块（复杂度评分 9.5/10）
+
+## 1. 背景
+
+### 1.1 当前问题
+
+SessionTask Runner 系统横跨 6 个核心文件、2000+ 行代码，是整个应用最复杂的部分：
+
+| 文件                                             | 行数 | 职责            |
+| ------------------------------------------------ | ---- | --------------- |
+| `src/main/runners/opencode-sdk/runner.ts`        | 493  | Runner 执行引擎 |
+| `src/renderer/src/hooks/useSessionTaskRunner.ts` | 429  | Renderer 协调器 |
+| `src/main/services/sessionTasks.ts`              | 399  | 主进程服务层    |
+| `src/main/db/repositories/sessionTasksRepo.ts`   | 419  | 数据持久化层    |
+| `src/shared/schemas/session.ts`                  | 433  | 类型定义        |
+| `src/renderer/src/store/sessionTasksStore.ts`    | 242  | UI 状态管理     |
+
+### 1.2 复杂度来源
+
+1. **跨 3 层通信**：Main → Preload → Renderer 全链路事件流
+2. **两层事件映射**：OpenCode SDK Event → RunnerEvent → SessionEvent
+3. **混合状态管理**：Zustand (UI) + TanStack Query (Server) 职责不清晰
+4. **三级嵌套实体**：Task → Run → Turn 状态机过于复杂
+5. **回调地狱**：`useSessionTaskRunner` 中深度嵌套的回调
+
+### 1.3 当前数据流
+
+```
+用户输入 → useSessionTaskRunner.runTask()
+         → createMutation (创建 Task/Run/Turn)
+         → runnerRun() (Main IPC)
+         → runOpenCodeSDKStreaming() (Main)
+         → OpenCode SDK 事件流
+         → mapOpenCodeEventToRunnerEvents()  ← 第一层转换
+         → notify() → Preload bridge
+         → Renderer 事件订阅
+         → applyRunnerEvent()               ← 第二层转换
+         → updateTurnCache() (TanStack Query)
+```
+
+## 2. 简化方案
+
+### 2.1 统一事件格式（移除双层转换）
+
+**目标**：OpenCode SDK 事件直接映射到 SessionEvent，移除中间的 RunnerEvent
+
+**当前**：
+
+```typescript
+// 两层转换
+OpenCodeEvent → mapOpenCodeEventToRunnerEvents() → RunnerEvent
+RunnerEvent → applyRunnerEvent() → SessionEvent/UI 更新
+```
+
+**目标**：
+
+```typescript
+// 单层转换
+OpenCodeEvent → mapToSessionEvent() → SessionEvent/UI 更新
+```
+
+### 2.2 简化实体层级
+
+**当前**：Task → Run → Turn 三级嵌套
+
+**考虑**：
+
+- Turn 是否可以扁平化为 Run 的属性？
+- 或者 Run 是否可以合并到 Task？
+
+```typescript
+// 当前结构
+interface SessionTask {
+  id: string
+  runs: SessionRun[]
+}
+interface SessionRun {
+  id: string
+  turns: SessionTurn[]
+}
+interface SessionTurn {
+  id: string
+  events: SessionEvent[]
+}
+
+// 简化后（方案 A：扁平化 Turn）
+interface SessionTask {
+  id: string
+  runs: SessionRun[]
+}
+interface SessionRun {
+  id: string
+  events: SessionEvent[] // 直接存储事件，不再有 Turn 层级
+  turnCount: number // 仅记录 turn 数量
+}
+```
+
+### 2.3 明确状态职责分离
+
+**当前问题**：
+
+- Zustand 和 TanStack Query 都在管理 Session 数据
+- 乐观更新逻辑分散在多处
+
+**目标**：
+
+```
+TanStack Query: 只负责服务器状态（CRUD 操作）
+Zustand: 只负责 UI 临时状态（当前 active task、展开/折叠、滚动位置等）
+```
+
+### 2.4 提取状态机
+
+**当前**：`useSessionTaskRunner` 中的状态转换逻辑通过回调嵌套
+
+**目标**：使用 XState 或简单状态机模式
+
+```typescript
+// 状态机定义
+type RunnerState =
+  | { status: 'idle' }
+  | { status: 'creating'; taskId: string }
+  | { status: 'running'; taskId: string; runId: string; traceId: string }
+  | { status: 'streaming'; taskId: string; runId: string; events: SessionEvent[] }
+  | { status: 'completed'; taskId: string; runId: string }
+  | { status: 'error'; error: string }
+
+type RunnerAction =
+  | { type: 'START_RUN'; prompt: string }
+  | { type: 'TASK_CREATED'; taskId: string }
+  | { type: 'RUN_STARTED'; runId: string; traceId: string }
+  | { type: 'EVENT_RECEIVED'; event: SessionEvent }
+  | { type: 'RUN_COMPLETED' }
+  | { type: 'RUN_FAILED'; error: string }
+  | { type: 'CANCEL' }
+```
+
+## 3. 实施计划
+
+### Phase 1：审计与文档化（~2h）
+
+- [ ] 1.1 绘制完整的数据流图
+- [ ] 1.2 标注每个文件的职责和依赖
+- [ ] 1.3 识别可以删除/合并的代码
+
+### Phase 2：统一事件格式（~3h）
+
+- [ ] 2.1 定义统一的 `SessionEvent` 格式
+- [ ] 2.2 在 `runner.ts` 中直接生成 `SessionEvent`
+- [ ] 2.3 移除 `RunnerEvent` 中间层
+- [ ] 2.4 更新 Renderer 端事件处理
+
+### Phase 3：简化实体层级（~2h）
+
+- [ ] 3.1 评估是否可以移除 Turn 层级
+- [ ] 3.2 如果可以，更新数据库 schema
+- [ ] 3.3 迁移现有数据
+
+### Phase 4：明确状态职责（~2h）
+
+- [ ] 4.1 重构 `sessionTasksStore.ts`，只保留 UI 状态
+- [ ] 4.2 将数据状态完全交给 TanStack Query
+- [ ] 4.3 移除重复的缓存逻辑
+
+### Phase 5：提取状态机（~3h）
+
+- [ ] 5.1 定义 Runner 状态机类型
+- [ ] 5.2 提取 `useSessionTaskRunner` 中的状态转换
+- [ ] 5.3 使用 `useReducer` 或 XState 实现
+- [ ] 5.4 简化 Hook 代码
+
+## 4. 预期收益
+
+| 指标                        | 当前  | 目标  |
+| --------------------------- | ----- | ----- |
+| 核心文件总行数              | ~2400 | ~1500 |
+| 事件转换层级                | 2     | 1     |
+| 实体嵌套层级                | 3     | 2     |
+| `useSessionTaskRunner` 行数 | 429   | ~200  |
+
+## 5. 风险与注意事项
+
+### 5.1 数据兼容性
+
+- 如果修改实体层级，需要数据库迁移
+- 考虑向后兼容或提供迁移脚本
+
+### 5.2 测试覆盖
+
+- 先为现有行为编写测试
+- 确保重构不破坏功能
+
+### 5.3 渐进式重构
+
+- 不要一次性修改所有代码
+- 每个 Phase 单独提交和验证
+
+## 6. 相关文件
+
+```
+src/main/runners/opencode-sdk/
+├── runner.ts          # 执行引擎
+├── events.ts          # 事件映射
+├── utils.ts           # 工具函数
+└── types.ts           # 类型定义
+
+src/main/services/
+└── sessionTasks.ts    # 服务层
+
+src/main/db/repositories/
+└── sessionTasksRepo.ts # 数据持久化
+
+src/renderer/src/hooks/
+├── useSessionTaskRunner.ts  # 协调器
+└── useSessionTaskChat.ts    # Chat 集成
+
+src/renderer/src/store/
+└── sessionTasksStore.ts     # UI 状态
+
+src/shared/schemas/
+└── session.ts         # 类型定义
+```
+
+## 7. 开放问题
+
+1. **Turn 层级是否必要**？
+   - 如果只是用于分隔用户输入，可以用 `turnIndex` 字段替代
+
+2. **是否使用 XState**？
+   - 优点：强类型、可视化调试
+   - 缺点：额外依赖、学习成本
+
+3. **事件持久化粒度**？
+   - 全量存储 vs 仅存储关键事件

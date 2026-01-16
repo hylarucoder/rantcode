@@ -50,15 +50,27 @@ export function FormItem({ className, ...props }: React.ComponentProps<'div'>) {
   return <div className={cn('space-y-2', className)} {...props} />
 }
 
-export function FormLabel({ className, ...props }: React.ComponentProps<'label'>) {
+export function FormLabel({
+  className,
+  htmlFor,
+  children,
+  ...props
+}: {
+  className?: string
+  htmlFor: string
+  children: React.ReactNode
+} & Omit<React.ComponentProps<'label'>, 'className' | 'children' | 'htmlFor'>) {
   return (
     <label
+      htmlFor={htmlFor}
       className={cn(
         'text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70',
         className
       )}
       {...props}
-    />
+    >
+      {children}
+    </label>
   )
 }
 

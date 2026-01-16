@@ -208,19 +208,21 @@ const AGENT_TESTER_PROMPT = `# Role: 测试工程师
 
 /**
  * UI 提示词：创建任务
- * 参数：{ status, priority, owner, prompt }
+ * 参数：{ status, priority, owner, prompt, projectPath }
  */
 function createTaskPrompt(params: {
   status: string
   priority: string
   owner?: string
   prompt: string
+  /** Target project path for the new task (e.g., "001-Project/P101-xxx") */
+  projectPath: string
 }): string {
-  return `请帮我在 .rantnote/task/ 目录下创建一个任务文档。
+  return `请帮我在 ${params.projectPath}/task/ 目录下创建一个任务文档。
 
 ## 要求
 
-1. **只操作文档**：只在 .rantnote/ 目录下创建或修改 Markdown 文件，**禁止修改任何代码文件**
+1. **只操作文档**：只在指定的 project task 目录下创建 Markdown 文件，**禁止修改任何代码文件**
 2. **文件命名**：根据任务内容概括一个简短的英文或中文标题作为文件名（使用连字符连接）
 3. **Frontmatter 格式**：
    \`\`\`yaml
@@ -237,7 +239,7 @@ function createTaskPrompt(params: {
 ${params.prompt}
 
 ---
-请根据以上任务描述创建任务文档。记住：**只操作 .rantnote/ 下的文档，不要修改代码**。`
+请根据以上任务描述创建任务文档。记住：**只操作指定目录下的文档，不要修改代码**。`
 }
 
 /**
@@ -331,6 +333,8 @@ export function getTaskCreatePrompt(params: {
   priority: string
   owner?: string
   prompt: string
+  /** Target project path for the new task (e.g., "001-Project/P101-xxx") */
+  projectPath: string
 }): string {
   return createTaskPrompt(params)
 }

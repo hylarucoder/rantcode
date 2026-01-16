@@ -28,7 +28,6 @@ export function humanizeDuration(ms: number): string {
  */
 export function humanizeRelativeTime(timestamp: number, now: number = Date.now()): string {
   const diff = now - timestamp
-  if (diff < 0) return '刚刚'
   if (diff < 60_000) return '刚刚'
   if (diff < 3600_000) {
     const mins = Math.floor(diff / 60_000)

@@ -1,6 +1,6 @@
 import type { FsBase } from '@shared/constants'
 import { DEFAULT_FS_BASE } from '@shared/constants'
-import { resolveRelativePath } from '@/features/workspace/utils/pathResolver'
+import { resolveRelativePath } from '@shared/utils/path'
 
 const SKIP_PREFIXES = ['http://', 'https://', 'data:', 'blob:', 'local-file:', 'file:']
 

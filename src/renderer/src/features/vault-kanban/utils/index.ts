@@ -2,6 +2,5 @@ export {
   withTimeout,
   createEmptyTasksByStatus,
   isTaskStatus,
-  isTaskPriority,
-  isFsTreeNode
+  isTaskPriority
 } from './kanbanHelpers'

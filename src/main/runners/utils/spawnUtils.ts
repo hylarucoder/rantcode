@@ -5,7 +5,7 @@
 import { spawn } from 'node:child_process'
 import { buildEnv } from '@shared/utils/env'
 import { PROCESS_KILL_TIMEOUT } from '@shared/config/constants'
-import { loggerService } from '../../services/loggerService'
+import { loggerService } from '../../services/logger'
 
 const log = loggerService.child('spawnUtils')
 

@@ -4,6 +4,33 @@
 
 import type { ParaType, ParaStructure, ParaDirInfo } from '../types/para'
 
+const NUMERIC_RULES: Array<[RegExp, ParaType]> = [
+  [/^0*0-?inbox/, 'inbox'],
+  [/^0*1-?project/, 'project'],
+  [/^0*2-?area/, 'area'],
+  [/^0*3-?resource/, 'resource'],
+  [/^0*4-?archive/, 'archive'],
+  [/^0*9-?daily/, 'daily']
+]
+
+const KEYWORD_RULES: Array<[RegExp, ParaType]> = [
+  [/^inbox/, 'inbox'],
+  [/^projects?/, 'project'],
+  [/^areas?/, 'area'],
+  [/^resources?/, 'resource'],
+  [/^archives?/, 'archive'],
+  [/^dail(y|ies)/, 'daily']
+]
+
+const PREFERRED_DIR_NAMES: Record<ParaType, string> = {
+  inbox: '000-Inbox',
+  project: '001-Project',
+  area: '002-Area',
+  resource: '003-Resource',
+  archive: '004-Archive',
+  daily: '009-Daily'
+}
+
 /**
  * Detect PARA type from directory name
  * Matches numeric prefixes first (000-Inbox, 001-Project), then falls back to keywords
@@ -12,20 +39,14 @@ export function detectParaType(dirName: string): ParaType | null {
   const normalized = dirName.toLowerCase().trim()
 
   // Primary: Match numeric prefixes (000-, 001-, 002-, etc.)
-  if (/^0*0-?inbox/.test(normalized)) return 'inbox'
-  if (/^0*1-?project/.test(normalized)) return 'project'
-  if (/^0*2-?area/.test(normalized)) return 'area'
-  if (/^0*3-?resource/.test(normalized)) return 'resource'
-  if (/^0*4-?archive/.test(normalized)) return 'archive'
-  if (/^0*9-?daily/.test(normalized)) return 'daily'
+  for (const [pattern, type] of NUMERIC_RULES) {
+    if (pattern.test(normalized)) return type
+  }
 
   // Secondary: Match keywords (with optional hyphens/spaces)
-  if (normalized.startsWith('inbox')) return 'inbox'
-  if (normalized.startsWith('project') || normalized.startsWith('projects')) return 'project'
-  if (normalized.startsWith('area') || normalized.startsWith('areas')) return 'area'
-  if (normalized.startsWith('resource') || normalized.startsWith('resources')) return 'resource'
-  if (normalized.startsWith('archive') || normalized.startsWith('archives')) return 'archive'
-  if (/^dail(y|ies)/.test(normalized)) return 'daily'
+  for (const [pattern, type] of KEYWORD_RULES) {
+    if (pattern.test(normalized)) return type
+  }
 
   return null
 }
@@ -34,15 +55,7 @@ export function detectParaType(dirName: string): ParaType | null {
  * Get the expected directory name for a PARA type
  */
 export function getParaDirName(type: ParaType): string {
-  const names: Record<ParaType, string[]> = {
-    inbox: ['000-Inbox', '0-Inbox', 'Inbox'],
-    project: ['001-Project', '1-Project', 'Project', 'Projects'],
-    area: ['002-Area', '2-Area', 'Area', 'Areas'],
-    resource: ['003-Resource', '3-Resource', 'Resource', 'Resources'],
-    archive: ['004-Archive', '4-Archive', 'Archive', 'Archives'],
-    daily: ['009-Daily', '9-Daily', 'Daily', 'Journal']
-  }
-  return names[type][0] // Return the preferred name
+  return PREFERRED_DIR_NAMES[type]
 }
 
 /**

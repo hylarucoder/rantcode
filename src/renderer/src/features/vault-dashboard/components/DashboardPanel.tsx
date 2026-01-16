@@ -17,11 +17,9 @@ import { TopicSuggestCard } from './TopicSuggestCard'
 interface DashboardPanelProps {
   /** 点击采集条目时在侧边栏打开文档 */
   onOpenInDocs?: (path: string) => void
-  /** 点击项目卡片标题时导航到项目视图 */
-  onNavigateToProjects?: () => void
 }
 
-export function DashboardPanel({ onOpenInDocs, onNavigateToProjects }: DashboardPanelProps) {
+export function DashboardPanel({ onOpenInDocs }: DashboardPanelProps) {
   const [refreshKey, setRefreshKey] = useState(0)
   const [isRefreshing, setIsRefreshing] = useState(false)
 
@@ -83,15 +81,21 @@ export function DashboardPanel({ onOpenInDocs, onNavigateToProjects }: Dashboard
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* Top Row: Stats + Active Projects */}
           <CreatorStatsCard refreshKey={refreshKey} />
-          <ActiveProjectsCard refreshKey={refreshKey} onNavigateToProjects={onNavigateToProjects} />
+          <ActiveProjectsCard refreshKey={refreshKey} />
 
           {/* Bottom Row: Topic Suggestions + Recent Collections */}
-          <TopicSuggestCard refreshKey={refreshKey} />
+          <TopicSuggestCard />
           <RecentCollectionCard refreshKey={refreshKey} onItemClick={onOpenInDocs} />
         </div>
       </div>
     </div>
   )
+}
+
+interface DashboardEmptyProps {
+  icon?: typeof Sparkles
+  title?: string
+  description?: string
 }
 
 /**
@@ -101,11 +105,7 @@ export function DashboardEmpty({
   icon: Icon = Sparkles,
   title = '开始使用创作者工作台',
   description = '设置 PARA 目录结构来开始追踪您的创作项目'
-}: {
-  icon?: typeof Sparkles
-  title?: string
-  description?: string
-}) {
+}: DashboardEmptyProps) {
   return (
     <div className="flex h-full items-center justify-center bg-gradient-to-br from-background via-background to-accent/10">
       <div className="text-center">

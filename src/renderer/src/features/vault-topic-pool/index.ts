@@ -1,12 +1,9 @@
 export { TopicPoolPanel } from './components/TopicPoolPanel'
-export type { TopicPoolPanelProps } from './components/TopicPoolPanel'
 
 export { TopicColumn } from './components/TopicColumn'
 export { SortableTopicCard, TopicCardOverlay } from './components/TopicCard'
-export { NewTopicDialog } from './components/NewTopicDialog'
-export { EditTopicDialog } from './components/EditTopicDialog'
+export { NewTopicDialog, EditTopicDialog } from './components/TopicFormDialog'
 
-export { useTopicPoolStore, selectProjectTopics } from './state/topicPoolStore'
-export { EMPTY_TOPICS } from './state/topicPoolStore'
+export { useTopicPoolStore, selectProjectTopics, EMPTY_TOPICS } from '@renderer/store'
 
 export { parseTopicMDX, generateTopicMDX } from './utils/topicParser'

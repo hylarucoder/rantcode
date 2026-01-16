@@ -1,7 +1,7 @@
 /**
  * oRPC Schema 模块索引
  *
- * 将所有 schema 按领域拆分后统一导出，保持向后兼容。
+ * 将所有 schema 按领域拆分后统一导出。
  */
 
 // Common
@@ -23,6 +23,12 @@ export {
   fsReadInputSchema,
   fsWriteInputSchema,
   fsRemoveInputSchema,
+  fsCreateInputSchema,
+  fsRenameInputSchema,
+  fsRemoveDirInputSchema,
+  fsMoveInputSchema,
+  fsMoveOutputSchema,
+  isFsTreeNode,
   type FsTreeNode,
   type FsFile
 } from './fs'
@@ -54,57 +60,33 @@ export {
   type GitDiff
 } from './git'
 
-// Session
-export {
-  logEntrySchema,
-  logMetaSchema,
-  messageSchema,
-  runnerContextMapSchema,
-  sessionSchema,
-  createSessionInputSchema,
-  updateSessionInputSchema,
-  deleteSessionInputSchema,
-  appendMessagesInputSchema,
-  updateMessageInputSchema,
-  listSessionsInputSchema,
-  getSessionInputSchema,
-  getMessageLogsInputSchema,
-  logsResultSchema,
-  appendLogInputSchema,
-  type Session,
-  type Message,
-  type LogEntry,
-  type LogMeta,
-  type LogsResult
-} from './session'
-
 // Settings
 export { generalSettingsSchema, type GeneralSettings } from './settings'
 
-// Provider
+// Provider & Vendor
 export {
   modelSchema,
   providerSchema,
   catalogSchema,
-  claudeVendorKeySchema,
-  claudeVendorConfigSchema,
-  claudeVendorsCatalogSchema,
-  claudeVendorTestResultSchema,
-  claudeVendorRunInputSchema,
+  vendorKeySchema,
+  vendorConfigSchema,
+  vendorsCatalogSchema,
+  vendorTestResultSchema,
+  vendorRunInputSchema,
   type Catalog,
-  type ClaudeVendorConfig,
-  type ClaudeVendorsCatalog
+  type VendorConfig,
+  type VendorsCatalog,
+  type VendorTestResult,
+  type VendorRunInput
 } from './provider'
 
 // Runner
 export {
-  codexRunnerConfigSchema,
   runnersCatalogSchema,
-  codexRunnerTestResultSchema,
   runnerRunInputSchema,
   runnerInfoSchema,
   runnersInfoSchema,
-  claudeTokensSchema,
+  vendorTokensSchema,
   type RunnersCatalog,
   type RunnerRunInput
 } from './runner'
@@ -129,15 +111,21 @@ export {
 } from './youtube'
 
 // Skills
-export { skillInfoSchema, skillsListSchema, type SkillInfo, type SkillsList } from './skills'
+export {
+  skillInfoSchema,
+  skillsListSchema,
+  skillFileSchema,
+  skillReadFileInputSchema,
+  skillReadFileOutputSchema,
+  type SkillInfo,
+  type SkillsList,
+  type SkillFile,
+  type SkillReadFileInput,
+  type SkillReadFileOutput
+} from './skills'
 
 // Agents
-export {
-  agentInfoSchema,
-  agentsListSchema,
-  type AgentInfo,
-  type AgentsList
-} from './agents'
+export { agentInfoSchema, agentsListSchema, type AgentInfo, type AgentsList } from './agents'
 
 // MCP
 export {
@@ -158,3 +146,27 @@ export {
   type CommandInfo,
   type CommandsList
 } from './commands'
+
+// Trace
+export { traceReadInputSchema, type TraceReadInput } from './trace'
+
+// PARA Configuration
+export {
+  paraTypeSchema,
+  paraConfigSchema,
+  paraGetConfigInputSchema,
+  paraGetConfigResultSchema,
+  paraUpdateConfigInputSchema,
+  paraUpdateConfigResultSchema,
+  paraDetectInputSchema,
+  paraDetectResultSchema,
+  DEFAULT_PARA_DIRS,
+  type ParaType,
+  type ParaConfig,
+  type ParaGetConfigInput,
+  type ParaGetConfigResult,
+  type ParaUpdateConfigInput,
+  type ParaUpdateConfigResult,
+  type ParaDetectInput,
+  type ParaDetectResult
+} from './para'

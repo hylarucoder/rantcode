@@ -24,14 +24,21 @@ export const TaskPrioritySchema = z.enum(['P0', 'P1', 'P2'])
 
 /**
  * Task schema - core entity definition
+ *
+ * Note: `id` is the file path (e.g., "001-Project/P101-xxx/task/my-task.mdx")
+ * This is consistent with Topic where id is also the file path.
  */
 export const TaskSchema = z.object({
+  /** File path, used as unique identifier */
   id: z.string(),
   title: z.string(),
   status: TaskStatusSchema,
   priority: TaskPrioritySchema.optional(),
   owner: z.string().optional(),
-  filePath: z.string(),
+  /** Project path this task belongs to (e.g., "001-Project/P101-xxx") */
+  projectPath: z.string().optional(),
+  /** Project display name (e.g., "P101-Kallaway拆解计划") */
+  projectName: z.string().optional(),
   createdAt: z.string().optional(),
   updatedAt: z.string().optional()
 })
@@ -51,7 +58,8 @@ export const TaskFrontmatterSchema = z.object({
   status: TaskStatusSchema.optional(),
   priority: TaskPrioritySchema.optional(),
   owner: z.string().optional(),
-  filePath: z.string().optional(),
+  projectPath: z.string().optional(),
+  projectName: z.string().optional(),
   createdAt: z.string().optional(),
   updatedAt: z.string().optional()
 })
@@ -66,34 +74,23 @@ export type PartialTask = z.infer<typeof PartialTaskSchema>
 export type TaskFrontmatter = z.infer<typeof TaskFrontmatterSchema>
 
 /**
- * Runtime validators
+ * Helper to create parse and safeParse functions for a schema
  */
-export const parseTask = (data: unknown): Task => {
-  return TaskSchema.parse(data)
-}
-
-export const parsePartialTask = (data: unknown): PartialTask => {
-  return PartialTaskSchema.parse(data)
-}
-
-export const parseTaskFrontmatter = (data: unknown): TaskFrontmatter => {
-  return TaskFrontmatterSchema.parse(data)
+function createParsers<T>(schema: z.ZodSchema<T>) {
+  return {
+    parse: (data: unknown): T => schema.parse(data),
+    safeParse: (data: unknown): T | null => {
+      const result = schema.safeParse(data)
+      return result.success ? result.data : null
+    }
+  }
 }
 
 /**
- * Safe validators (return null instead of throwing)
+ * Runtime validators
  */
-export const safeParseTask = (data: unknown): Task | null => {
-  const result = TaskSchema.safeParse(data)
-  return result.success ? result.data : null
-}
-
-export const safeParsePartialTask = (data: unknown): PartialTask | null => {
-  const result = PartialTaskSchema.safeParse(data)
-  return result.success ? result.data : null
-}
-
-export const safeParseTaskFrontmatter = (data: unknown): TaskFrontmatter | null => {
-  const result = TaskFrontmatterSchema.safeParse(data)
-  return result.success ? result.data : null
-}
+export const { parse: parseTask, safeParse: safeParseTask } = createParsers(TaskSchema)
+export const { parse: parsePartialTask, safeParse: safeParsePartialTask } =
+  createParsers(PartialTaskSchema)
+export const { parse: parseTaskFrontmatter, safeParse: safeParseTaskFrontmatter } =
+  createParsers(TaskFrontmatterSchema)

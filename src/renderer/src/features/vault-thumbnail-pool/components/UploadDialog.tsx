@@ -2,8 +2,10 @@
  * 上传缩略图对话框
  */
 
-import { memo, useState, useCallback, useRef } from 'react'
+import { memo, useCallback, useRef, useState } from 'react'
+
 import { Upload, X } from 'lucide-react'
+
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -24,7 +26,7 @@ import {
 } from '@/components/ui/select'
 import type { Topic } from '@/features/workspace/types'
 
-export interface UploadDialogProps {
+interface Props {
   open?: boolean
   onOpenChange?: (open: boolean) => void
   topics: Topic[]
@@ -36,7 +38,7 @@ export const UploadDialog = memo(function UploadDialog({
   onOpenChange: externalOnOpenChange,
   topics,
   onUpload
-}: UploadDialogProps) {
+}: Props) {
   const [internalOpen, setInternalOpen] = useState(false)
   const open = externalOpen !== undefined ? externalOpen : internalOpen
   const setOpen = externalOnOpenChange || setInternalOpen
@@ -67,11 +69,7 @@ export const UploadDialog = memo(function UploadDialog({
       return
     }
 
-    if (!selectedTopicId) {
-      // 如果没有选择选题，使用空字符串（未关联）
-    }
-
-    onUpload(selectedFiles, selectedTopicId)
+    onUpload(selectedFiles, selectedTopicId ?? '')
     setOpen(false)
     resetForm()
   }, [selectedFiles, selectedTopicId, onUpload, setOpen, resetForm])
@@ -98,9 +96,12 @@ export const UploadDialog = memo(function UploadDialog({
         <div className="grid gap-4 py-4">
           {/* 选择文件 */}
           <div className="grid gap-2">
-            <label className="text-sm font-medium">选择图片</label>
+            <label htmlFor="thumbnail-files" className="text-sm font-medium">
+              选择图片
+            </label>
             <div className="flex gap-2">
               <Input
+                id="thumbnail-files"
                 ref={fileInputRef}
                 type="file"
                 accept="image/png,image/jpeg,image/jpg,image/webp"
@@ -108,27 +109,21 @@ export const UploadDialog = memo(function UploadDialog({
                 onChange={handleFileSelect}
                 className="flex-1"
               />
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => fileInputRef.current?.click()}
-              >
+              <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
                 浏览
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground">
-              支持 PNG、JPEG、WebP 格式，可多选
-            </p>
+            <p className="text-xs text-muted-foreground">支持 PNG、JPEG、WebP 格式，可多选</p>
           </div>
 
           {/* 已选择的文件 */}
           {selectedFiles.length > 0 && (
             <div className="grid gap-2">
-              <label className="text-sm font-medium">已选择 {selectedFiles.length} 个文件</label>
+              <p className="text-sm font-medium">已选择 {selectedFiles.length} 个文件</p>
               <div className="flex flex-col gap-1 max-h-32 overflow-y-auto">
                 {selectedFiles.map((file, index) => (
                   <div
-                    key={index}
+                    key={`${file.name}-${file.lastModified}`}
                     className="flex items-center justify-between gap-2 p-2 bg-muted rounded text-sm"
                   >
                     <span className="truncate flex-1">{file.name}</span>
@@ -152,14 +147,14 @@ export const UploadDialog = memo(function UploadDialog({
 
           {/* 关联选题 */}
           <div className="grid gap-2">
-            <label className="text-sm font-medium">
+            <label htmlFor="thumbnail-topic" className="text-sm font-medium">
               关联选题 <span className="text-muted-foreground text-xs">(可选)</span>
             </label>
             <Select
-              value={selectedTopicId || "none"}
-              onValueChange={(v) => setSelectedTopicId(v === "none" ? undefined : v)}
+              value={selectedTopicId || 'none'}
+              onValueChange={(v) => setSelectedTopicId(v === 'none' ? undefined : v)}
             >
-              <SelectTrigger className="w-full">
+              <SelectTrigger id="thumbnail-topic" className="w-full">
                 <SelectValue placeholder="选择要关联的选题" />
               </SelectTrigger>
               <SelectContent>
@@ -171,9 +166,7 @@ export const UploadDialog = memo(function UploadDialog({
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-xs text-muted-foreground">
-              可以稍后在缩略图池中关联选题
-            </p>
+            <p className="text-xs text-muted-foreground">可以稍后在缩略图池中关联选题</p>
           </div>
         </div>
         <DialogFooter>

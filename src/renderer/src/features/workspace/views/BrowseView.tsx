@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { WorkspaceLayout } from '@/features/workspace/views/WorkspaceLayout'
 import { usePreviewDocument } from '@/features/preview'
-import { useVaultUI } from '@/features/workspace/hooks/useVaultUI'
+import { useVaultUI } from '@/hooks/useVaultUI'
 import { useVault } from '@/app/providers'
 
 /**
@@ -13,30 +13,17 @@ import { useVault } from '@/app/providers'
 export default function BrowseView() {
   const { vaultId } = useVault()
 
-  const {
-    setSelectedDocPath,
-    setPreviewHtml,
-    setPreviewRendering,
-    setPreviewToc
-  } = useVaultUI(vaultId)
+  const { setSelectedDocPath, setPreviewContent, setPreviewToc } = useVaultUI(vaultId)
 
-  const {
-    html: previewHtml,
-    rendering: previewRendering,
-    toc: previewToc,
-    onDocChange: handlePreviewDocChange
-  } = usePreviewDocument({
+  const { content: previewContent, toc: previewToc } = usePreviewDocument({
     onDocPathChange: (path) => setSelectedDocPath(path)
   })
 
   // 同步预览状态到 store（让其他组件可以访问）
   useEffect(() => {
-    setPreviewHtml(previewHtml)
-    setPreviewRendering(previewRendering)
+    setPreviewContent(previewContent)
     setPreviewToc(previewToc)
-  }, [previewHtml, previewRendering, previewToc, setPreviewHtml, setPreviewRendering, setPreviewToc])
+  }, [previewContent, previewToc, setPreviewContent, setPreviewToc])
 
-  return (
-    <WorkspaceLayout onDocChange={handlePreviewDocChange} />
-  )
+  return <WorkspaceLayout />
 }

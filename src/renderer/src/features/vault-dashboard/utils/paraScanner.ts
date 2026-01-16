@@ -4,6 +4,7 @@
  */
 
 import type { FsTreeNode } from '@/types'
+import { collectMarkdownFiles } from '@/features/workspace/utils/fileTreeUtils'
 import type { ParaType, ParaStructure } from '../types/para'
 import { detectParaType, buildParaStructure } from './paraDetector'
 
@@ -29,7 +30,7 @@ export interface ScanOptions {
  * Scan a specific PARA directory and extract frontmatter
  */
 export async function scanParaDirectory(
-  vaultId: string,
+  _vaultId: string,
   paraType: ParaType,
   tree: FsTreeNode | null
 ): Promise<ParaScanResult | null> {
@@ -43,27 +44,10 @@ export async function scanParaDirectory(
   if (!paraDir) return null
 
   // Collect all markdown files
-  const files: Array<{ path: string; name: string; frontmatter: Record<string, unknown> }> = []
-
-  function collectFiles(node: FsTreeNode, depth = 0) {
-    if (!node.children) return
-
-    for (const child of node.children) {
-      if (!child) continue
-
-      if (child.dir && depth < 5) {
-        collectFiles(child, depth + 1)
-      } else if (child.name?.endsWith('.md') && child.name.toLowerCase() !== 'readme.md') {
-        files.push({
-          path: child.path,
-          name: child.name,
-          frontmatter: {} // Will be populated by fetchFile calls
-        })
-      }
-    }
-  }
-
-  collectFiles(paraDir)
+  const files = collectMarkdownFiles(paraDir).map((file) => ({
+    ...file,
+    frontmatter: {} // Will be populated by fetchFile calls
+  }))
 
   return {
     type: paraType,

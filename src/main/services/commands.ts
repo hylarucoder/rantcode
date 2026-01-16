@@ -1,47 +1,30 @@
 import * as fs from 'node:fs/promises'
-import * as path from 'node:path'
 import * as os from 'node:os'
+import * as path from 'node:path'
+
 import type { CommandInfo } from '@shared/orpc/schemas'
 
-const USER_COMMANDS_DIR = path.join(os.homedir(), '.claude', 'commands')
+import { loggerService } from './logger'
+import { parseFrontmatter } from './utils/frontmatter'
 
-/**
- * Parse frontmatter from command markdown content
- */
-function parseCommandFrontmatter(content: string): {
+const USER_COMMANDS_DIR = path.join(os.homedir(), '.claude', 'commands')
+const log = loggerService.child('commands')
+
+interface CommandFrontmatter {
   name?: string
   description?: string
-  argumentHint?: string
-} {
-  const frontmatterMatch = content.match(/^---\s*\n([\s\S]*?)\n---/)
-  if (!frontmatterMatch) {
-    return {}
-  }
-
-  const frontmatter = frontmatterMatch[1]
-  const nameMatch = frontmatter.match(/^name:\s*(.+)$/m)
-  const descMatch = frontmatter.match(/^description:\s*(.+)$/m)
-  const argHintMatch = frontmatter.match(/^argument-hint:\s*(.+)$/m)
-
-  return {
-    name: nameMatch?.[1]?.trim(),
-    description: descMatch?.[1]?.trim(),
-    argumentHint: argHintMatch?.[1]?.trim()
-  }
+  'argument-hint'?: string
 }
 
 /**
  * Read commands from a directory
  */
-async function readCommandsFromDir(
-  dir: string,
-  scope: 'project' | 'user'
-): Promise<CommandInfo[]> {
+async function readCommandsFromDir(dir: string, scope: 'project' | 'user'): Promise<CommandInfo[]> {
   const commands: CommandInfo[] = []
 
   try {
     const entries = await fs.readdir(dir, { withFileTypes: true })
-    console.log(`[CommandsService] Reading ${scope} commands from ${dir}:`, entries.length, 'entries')
+    log.debug('reading commands', { scope, dir, count: entries.length })
 
     for (const entry of entries) {
       // Only process .md files, skip hidden files
@@ -52,23 +35,23 @@ async function readCommandsFromDir(
       const commandPath = path.join(dir, entry.name)
       try {
         const content = await fs.readFile(commandPath, 'utf-8')
-        const frontmatter = parseCommandFrontmatter(content)
+        const { data } = parseFrontmatter<CommandFrontmatter>(content)
 
         commands.push({
           id: entry.name.replace(/\.md$/, ''),
-          name: frontmatter.name || entry.name.replace(/\.md$/, ''),
-          description: frontmatter.description || '',
+          name: data?.name || entry.name.replace(/\.md$/, ''),
+          description: data?.description || '',
           scope,
-          argumentHint: frontmatter.argumentHint,
+          argumentHint: data?.['argument-hint'],
           content
         })
-        console.log(`[CommandsService] Loaded command:`, frontmatter.name || entry.name, `(${entry.name})`)
+        log.debug('loaded command', { name: data?.name || entry.name, file: entry.name })
       } catch (err) {
-        console.error(`[CommandsService] Error reading ${entry.name}:`, err)
+        log.error('error reading command', { file: entry.name, error: (err as Error).message })
       }
     }
-  } catch (err) {
-    console.log(`[CommandsService] Directory ${dir} does not exist or cannot be read`)
+  } catch {
+    log.debug('directory not readable', { dir })
   }
 
   return commands
@@ -82,16 +65,17 @@ export class CommandsService {
    */
   setProjectDir(projectDir: string) {
     this.projectCommandsDir = path.join(projectDir, '.claude', 'commands')
-    console.log('[CommandsService] Project commands dir set to:', this.projectCommandsDir)
+    log.debug('project commands dir set', { dir: this.projectCommandsDir })
   }
 
   /**
    * List all commands from project and user directories
    */
   async list(): Promise<CommandInfo[]> {
-    console.log('[CommandsService] Listing commands...')
-    console.log('[CommandsService] User commands dir:', USER_COMMANDS_DIR)
-    console.log('[CommandsService] Project commands dir:', this.projectCommandsDir)
+    log.debug('listing commands', {
+      userDir: USER_COMMANDS_DIR,
+      projectDir: this.projectCommandsDir
+    })
     const commands: CommandInfo[] = []
 
     // Load user commands
@@ -105,7 +89,7 @@ export class CommandsService {
     }
 
     // Sort: project commands first, then by name
-    return commands.sort((a, b) => {
+    return commands.sort(function (a, b) {
       if (a.scope !== b.scope) {
         return a.scope === 'project' ? -1 : 1
       }
@@ -118,7 +102,11 @@ export class CommandsService {
    */
   async get(id: string): Promise<CommandInfo | null> {
     const commands = await this.list()
-    return commands.find(c => c.id === id) || null
+    return (
+      commands.find(function (c) {
+        return c.id === id
+      }) ?? null
+    )
   }
 }
 

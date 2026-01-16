@@ -2,12 +2,15 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter } from 'react-router'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, MutationCache, QueryCache } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import App from './App'
 import './index.css'
 import './lib/i18n' // 初始化 i18n
 import { ensureMarkdownPipelinePreloaded } from './lib/markdown'
-import { loggerService } from './services/loggerService'
+import { loggerService } from './services/logger'
+
+const log = loggerService.child('query')
 
 function bootstrapTheme() {
   if (typeof document === 'undefined') return
@@ -44,6 +47,25 @@ loggerService.child('app.lifecycle').info('renderer-bootstrap')
 // }
 
 const queryClient = new QueryClient({
+  queryCache: new QueryCache({
+    onError: (error, query) => {
+      const queryKey = JSON.stringify(query.queryKey)
+      log.error('query-error', { queryKey, message: error.message })
+      // 只对有数据的查询显示 toast（避免初始加载时大量报错）
+      if (query.state.data !== undefined) {
+        toast.error(`查询失败: ${error.message}`)
+      }
+    }
+  }),
+  mutationCache: new MutationCache({
+    onError: (error, _variables, _context, mutation) => {
+      const mutationKey = mutation.options.mutationKey
+        ? JSON.stringify(mutation.options.mutationKey)
+        : 'unknown'
+      log.error('mutation-error', { mutationKey, message: error.message })
+      toast.error(`操作失败: ${error.message}`)
+    }
+  }),
   defaultOptions: {
     queries: {
       // 数据在 30 秒内被认为是新鲜的，不会重新请求
@@ -67,3 +89,11 @@ createRoot(document.getElementById('root')!).render(
     </QueryClientProvider>
   </React.StrictMode>
 )
+
+// Remove loading indicator after React mounts
+requestAnimationFrame(() => {
+  const loader = document.getElementById('app-loader')
+  if (loader) {
+    loader.remove()
+  }
+})

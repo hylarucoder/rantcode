@@ -1,5 +1,5 @@
 export { default as DocExplorer } from './components/DocExplorer'
 
-export * from './api/fs'
-export * from './api/hooks'
-export * from './state/docsStore'
+export * from './api/fsApi'
+export * from './api/docsHooks'
+export * from '@renderer/store/docsStore'

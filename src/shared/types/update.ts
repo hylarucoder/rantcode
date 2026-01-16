@@ -6,6 +6,3 @@
  */
 
 export type UpdateChannel = 'stable' | 'nightly'
-
-/** 向后兼容别名（用于 scripts/build-channel.ts） */
-export type Channel = UpdateChannel

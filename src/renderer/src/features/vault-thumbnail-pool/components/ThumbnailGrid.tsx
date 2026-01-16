@@ -11,15 +11,13 @@ export interface ThumbnailGridProps {
   selectedIds?: Set<string>
   onSelect?: (thumbnail: Thumbnail) => void
   onPreview?: (thumbnail: Thumbnail) => void
-  getTopicTitle?: (topicId: string) => string | undefined
 }
 
 export const ThumbnailGrid = memo(function ThumbnailGrid({
   thumbnails,
   selectedIds = new Set(),
   onSelect,
-  onPreview,
-  getTopicTitle
+  onPreview
 }: ThumbnailGridProps) {
   if (thumbnails.length === 0) {
     return (
@@ -40,7 +38,6 @@ export const ThumbnailGrid = memo(function ThumbnailGrid({
           isSelected={selectedIds.has(thumbnail.id)}
           onClick={() => onPreview?.(thumbnail)}
           onToggleSelect={() => onSelect?.(thumbnail)}
-          topicTitle={getTopicTitle?.(thumbnail.topicId)}
         />
       ))}
     </div>

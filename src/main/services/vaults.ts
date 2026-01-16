@@ -1,19 +1,20 @@
-import { BrowserWindow, dialog } from 'electron'
+import { randomUUID } from 'node:crypto'
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
-import { randomUUID } from 'node:crypto'
-import { loggerService } from './loggerService'
-import { getProjectsStorePath as getProjectsStorePathFromPaths } from '../paths'
-import { isErrnoException, getErrorMessage } from '@shared/utils/errorLike'
-import type { VaultInfo, CreateVaultInput, UpdateVaultInput } from '@shared/orpc/schemas'
-import { FS_BASE_KEYS, DEFAULT_FS_BASE, type FsBase } from '@shared/constants'
+
+import { BrowserWindow, dialog } from 'electron'
+
+import { DEFAULT_FS_BASE, FS_BASE_KEYS, type FsBase } from '@shared/constants'
+import type { CreateVaultInput, UpdateVaultInput, VaultInfo } from '@shared/orpc/schemas'
+import { getErrorMessage, isErrnoException } from '@shared/utils/errorLike'
+
+import { loggerService } from './logger'
+import { getProjectsStorePath as getProjectsStorePathFromPaths } from './paths'
 import { vaultContextManager } from './vaultContext'
 
 type VaultRecord = VaultInfo
 
 const vaultStoreLog = loggerService.child('vaults.store')
-
-
 
 function getVaultsStorePath(): string {
   return getProjectsStorePathFromPaths()
@@ -136,9 +137,18 @@ class VaultStore {
 
 const vaultStore = new VaultStore()
 
+/**
+ * 使 vaultStore 缓存失效（仅用于测试）
+ */
+export function _resetVaultStoreForTesting(): void {
+  vaultStore.invalidate()
+}
+
 export async function resolveVaultById(id: string): Promise<VaultRecord | undefined> {
   const vaults = await vaultStore.read()
-  return vaults.find((v) => v.id === id)
+  return vaults.find(function (v) {
+    return v.id === id
+  })
 }
 
 function normalizeRepoPath(repoPath: string): string {
@@ -146,17 +156,33 @@ function normalizeRepoPath(repoPath: string): string {
 }
 
 async function ensureDirectoryExists(dirPath: string): Promise<void> {
-  const stat = await fs.stat(dirPath).catch(() => null)
-  if (!stat || !stat.isDirectory()) {
-    throw new Error(`Directory not found: ${dirPath}`)
+  let stat: Awaited<ReturnType<typeof fs.stat>> | null = null
+  try {
+    stat = await fs.stat(dirPath)
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code
+    if (code === 'ENOENT') {
+      throw new Error(`Directory not found: ${dirPath}`)
+    }
+    throw new Error(`Directory not accessible: ${dirPath} (${code ?? 'unknown'})`)
+  }
+  if (!stat.isDirectory()) {
+    throw new Error(`Path is not a directory: ${dirPath}`)
   }
 }
 
 async function ensureOrCreateDirectory(dirPath: string): Promise<void> {
-  const stat = await fs.stat(dirPath).catch(() => null)
-  if (!stat) {
-    await fs.mkdir(dirPath, { recursive: true })
-    return
+  let stat: Awaited<ReturnType<typeof fs.stat>> | null = null
+  try {
+    stat = await fs.stat(dirPath)
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code
+    if (code === 'ENOENT') {
+      // 目录不存在，创建它
+      await fs.mkdir(dirPath, { recursive: true })
+      return
+    }
+    throw new Error(`Path not accessible: ${dirPath} (${code ?? 'unknown'})`)
   }
   if (!stat.isDirectory()) {
     throw new Error(`Path is not a directory: ${dirPath}`)
@@ -180,7 +206,6 @@ export async function resolveBaseDir(
   const key = baseKey ?? DEFAULT_FS_BASE
   switch (key) {
     case FS_BASE_KEYS.VAULT_ROOT:
-    case FS_BASE_KEYS.EMPTY:
       return root
     case FS_BASE_KEYS.RANTNOTE: {
       const dir = path.join(root, FS_BASE_KEYS.RANTNOTE)
@@ -206,6 +231,24 @@ export function getActiveVault(): string | null {
   return vaultContextManager.getActiveVault()
 }
 
+/**
+ * 获取当前活跃 vault 的根目录
+ * 自动从 vaultContextManager 获取 vaultId
+ */
+export async function getActiveVaultRoot(): Promise<string> {
+  const vaultId = vaultContextManager.getActiveVaultOrThrow()
+  return resolveVaultRoot(vaultId)
+}
+
+/**
+ * 获取当前活跃 vault 的 base 目录
+ * 自动从 vaultContextManager 获取 vaultId
+ */
+export async function getActiveBaseDir(baseKey?: FsBase): Promise<string> {
+  const vaultId = vaultContextManager.getActiveVaultOrThrow()
+  return resolveBaseDir(baseKey, vaultId)
+}
+
 export class VaultService {
   async list(): Promise<VaultInfo[]> {
     return vaultStore.read()
@@ -218,7 +261,9 @@ export class VaultService {
     const repoPath = normalizeRepoPath(input.repoPath)
     await ensureDirectoryExists(repoPath)
     const vaults = await vaultStore.read()
-    const duplicate = vaults.find((v) => normalizeRepoPath(v.repoPath) === repoPath)
+    const duplicate = vaults.find(function (v) {
+      return normalizeRepoPath(v.repoPath) === repoPath
+    })
     if (duplicate) {
       throw new Error('Vault already exists')
     }
@@ -240,7 +285,9 @@ export class VaultService {
       throw new Error('id is required')
     }
     const vaults = await vaultStore.read()
-    const idx = vaults.findIndex((v) => v.id === input.id)
+    const idx = vaults.findIndex(function (v) {
+      return v.id === input.id
+    })
     if (idx === -1) {
       throw new Error('Vault not found')
     }
@@ -248,9 +295,9 @@ export class VaultService {
     if (input.repoPath) {
       const repoPath = normalizeRepoPath(input.repoPath)
       await ensureDirectoryExists(repoPath)
-      const duplicate = vaults.find(
-        (v) => v.id !== input.id && normalizeRepoPath(v.repoPath) === repoPath
-      )
+      const duplicate = vaults.find(function (v) {
+        return v.id !== input.id && normalizeRepoPath(v.repoPath) === repoPath
+      })
       if (duplicate) {
         throw new Error('Another vault already uses this path')
       }
@@ -273,7 +320,9 @@ export class VaultService {
       throw new Error('id is required')
     }
     const vaults = await vaultStore.read()
-    const filtered = vaults.filter((v) => v.id !== opts.id)
+    const filtered = vaults.filter(function (v) {
+      return v.id !== opts.id
+    })
     if (filtered.length === vaults.length) {
       throw new Error('Vault not found')
     }
@@ -283,13 +332,12 @@ export class VaultService {
 
   async pickRepoPath(): Promise<{ path: string } | null> {
     const win = BrowserWindow.getFocusedWindow()
+    const dialogOptions: Electron.OpenDialogOptions = {
+      properties: ['openDirectory', 'createDirectory']
+    }
     const dialogResult = win
-      ? await dialog.showOpenDialog(win, {
-          properties: ['openDirectory', 'createDirectory']
-        })
-      : await dialog.showOpenDialog({
-          properties: ['openDirectory', 'createDirectory']
-        })
+      ? await dialog.showOpenDialog(win, dialogOptions)
+      : await dialog.showOpenDialog(dialogOptions)
     if (dialogResult.canceled || !dialogResult.filePaths.length) {
       return null
     }

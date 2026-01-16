@@ -4,19 +4,15 @@ import { FileText, X, Loader2, ChevronLeft, ListTree } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { fetchFile } from '@/features/docs/api/fs'
-import { renderMarkdownToHtml, stripFrontmatter } from '@/lib/markdown'
-import { MarkdownContent } from '@/components/MarkdownContent'
-import { useThemeMode } from '@/shared/hooks/use-theme-mode'
+import { fetchFile } from '@/features/docs/api/fsApi'
+import { MarkdownReactContent } from '@/components/MarkdownReactContent'
+import { useMarkdownLinkHandler } from '@/hooks/useMarkdownLinkHandler'
+import { extractTocFromContainer, scrollToHeading, type TocItem } from '@/lib/tocExtractor'
 import type { FsBase } from '@shared/constants'
 import { DEFAULT_FS_BASE } from '@shared/constants'
 import { rewriteDocImageSources } from '@/features/docs/utils/docAssets'
-
-interface TocItem {
-  text: string
-  level: number
-  index: number
-}
+import { getFileBaseName } from '@shared/utils/path'
+import { useActiveVaultId } from '@/hooks'
 
 export interface DocDrawerProps {
   /** 抽屉是否打开 */
@@ -27,8 +23,6 @@ export interface DocDrawerProps {
   filePath?: string | null
   /** 初始标题（可选，默认从路径提取） */
   title?: string
-  /** 项目 ID */
-  vaultId: string
   /** 文件基础目录，默认 '.rantnote' */
   base?: FsBase
   /** 抽屉宽度，默认 720px */
@@ -51,13 +45,13 @@ export function DocDrawer({
   onClose,
   filePath,
   title,
-  vaultId,
   base = DEFAULT_FS_BASE,
   width = 720,
   side = 'left',
   inset
 }: DocDrawerProps) {
-  const [htmlContent, setHtmlContent] = useState<string>('')
+  const vaultId = useActiveVaultId()
+  const [markdownContent, setMarkdownContent] = useState<string>('')
   const [loading, setLoading] = useState(false)
   const [currentPath, setCurrentPath] = useState<string>('')
   const [currentTitle, setCurrentTitle] = useState<string>('')
@@ -65,34 +59,23 @@ export function DocDrawer({
   const [toc, setToc] = useState<TocItem[]>([])
   const [tocOpen, setTocOpen] = useState(false)
   const contentRef = useRef<HTMLDivElement>(null)
-  const themeMode = useThemeMode()
-  const handleAfterRender = useCallback(
+
+  // 渲染完成后处理：图片重写 + TOC 提取
+  const handleRendered = useCallback(
     (container: HTMLDivElement) => {
+      // 重写图片路径
       rewriteDocImageSources(container, { docPath: currentPath, vaultId, base })
+
+      // 提取 TOC
+      setToc(extractTocFromContainer(container))
     },
     [currentPath, vaultId, base]
   )
 
   // 从路径提取标题
   const extractTitle = (path: string): string => {
-    return path.split('/').pop()?.replace(/\.md$/, '').replace(/-/g, ' ') || path
+    return getFileBaseName(path).replace(/-/g, ' ') || path
   }
-
-  // 提取 TOC
-  const extractToc = useCallback(() => {
-    if (!contentRef.current) return
-    const headings = Array.from(
-      contentRef.current.querySelectorAll('h1, h2, h3') as NodeListOf<HTMLHeadingElement>
-    )
-    const tocEntries: TocItem[] = headings
-      .map((el, index) => ({
-        text: (el.textContent || '').trim(),
-        level: Number(el.tagName.substring(1)) || 2,
-        index
-      }))
-      .filter((tocEntry) => tocEntry.text.length > 0)
-    setToc(tocEntries)
-  }, [])
 
   // 加载文档内容的函数
   const loadDocument = useCallback(
@@ -113,27 +96,18 @@ export function DocDrawer({
       try {
         const { content: fileContent } = await fetchFile({
           base,
-          path: docPath,
-          vaultId
+          path: docPath
         })
-
-        // 渲染 Markdown（去除 frontmatter）
-        const html = await renderMarkdownToHtml(stripFrontmatter(fileContent), themeMode)
-        setHtmlContent(html)
-
-        // 延迟提取 TOC，等待 DOM 更新
-        requestAnimationFrame(() => {
-          extractToc()
-        })
+        setMarkdownContent(fileContent)
       } catch (err: unknown) {
         console.error('Failed to load document:', err)
-        setHtmlContent('<p class="text-muted-foreground">加载文档失败</p>')
+        setMarkdownContent('加载文档失败')
         setToc([])
       } finally {
         setLoading(false)
       }
     },
-    [base, vaultId, themeMode, currentPath, currentTitle, extractToc]
+    [base, currentPath, currentTitle]
   )
 
   // 返回上一个文档
@@ -147,69 +121,20 @@ export function DocDrawer({
   // TOC 点击跳转
   const handleTocClick = useCallback((index: number) => {
     if (!contentRef.current) return
-    const headings = contentRef.current.querySelectorAll(
-      'h1, h2, h3'
-    ) as NodeListOf<HTMLHeadingElement>
-    const target = headings[index]
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      setTocOpen(false)
-    }
+    scrollToHeading(contentRef.current, index)
+    setTocOpen(false)
   }, [])
 
   // 处理链接点击
-  const handleContentClick = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>) => {
-      const target = e.target as HTMLElement
-      const anchor = target.closest('a')
-      if (!anchor) return
-
-      const href = anchor.getAttribute('href')
-      if (!href) return
-
-      // 处理锚点链接（页内跳转）
-      if (href.startsWith('#')) {
-        e.preventDefault()
-        const id = href.slice(1)
-        const el = document.getElementById(id)
-        el?.scrollIntoView({ behavior: 'smooth' })
-        return
-      }
-
-      // 处理相对路径的 .md 文件链接
-      if (href.endsWith('.md') && !href.startsWith('http://') && !href.startsWith('https://')) {
-        e.preventDefault()
-        // 解析相对路径
-        const basePath = currentPath.split('/').slice(0, -1).join('/')
-        const parts = href.split('/')
-        const resolvedParts = basePath ? basePath.split('/') : []
-
-        for (const part of parts) {
-          if (part === '..') {
-            resolvedParts.pop()
-          } else if (part !== '.') {
-            resolvedParts.push(part)
-          }
-        }
-
-        const resolvedPath = resolvedParts.join('/')
-        void loadDocument(resolvedPath)
-        return
-      }
-
-      // 外部链接在新窗口打开
-      if (href.startsWith('http://') || href.startsWith('https://')) {
-        e.preventDefault()
-        window.open(href, '_blank', 'noopener,noreferrer')
-      }
-    },
-    [currentPath, loadDocument]
-  )
+  const handleContentClick = useMarkdownLinkHandler({
+    currentDocPath: currentPath,
+    onNavigate: (path) => void loadDocument(path)
+  })
 
   // 加载初始文档内容
   useEffect(() => {
     if (!isOpen || !filePath) {
-      setHtmlContent('')
+      setMarkdownContent('')
       setCurrentPath('')
       setCurrentTitle('')
       setHistory([])
@@ -310,15 +235,15 @@ export function DocDrawer({
                     <div className="flex items-center justify-center py-12">
                       <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                     </div>
-                  ) : (
-                    <MarkdownContent
-                      html={htmlContent}
+                  ) : markdownContent ? (
+                    <MarkdownReactContent
+                      markdown={markdownContent}
                       onLinkClick={handleContentClick}
-                      onAfterRender={handleAfterRender}
+                      onRendered={handleRendered}
                       renderKey={currentPath}
                       className="prose prose-sm dark:prose-invert max-w-none [&_a]:text-primary [&_a]:underline [&_a:hover]:text-primary/80"
                     />
-                  )}
+                  ) : null}
                 </div>
               </ScrollArea>
 

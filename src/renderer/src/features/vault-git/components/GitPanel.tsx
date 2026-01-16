@@ -6,7 +6,7 @@
  */
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { PanelGroup, Panel, PanelResizeHandle } from 'react-resizable-panels'
+import { Group, Panel, Separator } from 'react-resizable-panels'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -24,9 +24,9 @@ import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { orpc } from '@/lib/orpcQuery'
 import { useQuickAssistantStore } from '@/features/quick-assistant'
-import { useVaultUI } from '@/features/workspace/hooks/useVaultUI'
-import { useGitAutoRefresh } from '../hooks/useGitAutoRefresh'
-import { useActiveVaultId } from '@/app/hooks/useActiveVault'
+import { useVaultUI } from '@/hooks/useVaultUI'
+import { useGitAutoRefresh } from '@/hooks/useGitAutoRefresh'
+import { useActiveVaultId } from '@/hooks/useActiveVault'
 
 import { GitFileList, DiffView } from './index'
 
@@ -54,7 +54,11 @@ export function GitPanel(_props: GitPanelProps) {
   const [isRefreshing, setIsRefreshing] = useState(false)
 
   // 全局聊天 store
-  const { setInitialPrompt, setSelectedProjectId, open: openQuickAssistant } = useQuickAssistantStore()
+  const {
+    setInitialPrompt,
+    setSelectedProjectId,
+    open: openQuickAssistant
+  } = useQuickAssistantStore()
 
   // 事件驱动的自动刷新（Runner 完成 + docs 变化时触发，带防抖）
   useGitAutoRefresh(vaultId)
@@ -64,14 +68,13 @@ export function GitPanel(_props: GitPanelProps) {
     isLoading: statusLoading,
     refetch: refetchStatus
   } = useQuery({
-    ...orpc.git.status.queryOptions({ input: { vaultId } }),
+    ...orpc.git.status.queryOptions({ input: {} }),
     refetchOnWindowFocus: true
   })
 
   const { data: diff, isLoading: diffLoading } = useQuery({
     ...orpc.git.diff.queryOptions({
       input: {
-        vaultId,
         path: selectedFile ?? undefined
       }
     }),
@@ -175,7 +178,7 @@ export function GitPanel(_props: GitPanelProps) {
       </div>
 
       {/* Content */}
-      <PanelGroup direction="horizontal" className="min-h-0 flex-1">
+      <Group orientation="horizontal" className="min-h-0 flex-1">
         {/* File list */}
         <Panel defaultSize={30} minSize={20} className="border-r border-border/50 bg-card/20">
           <ScrollArea className="h-full">
@@ -218,7 +221,7 @@ export function GitPanel(_props: GitPanelProps) {
           </ScrollArea>
         </Panel>
 
-        <PanelResizeHandle className="w-px bg-border/70 hover:bg-primary/50 data-[resize-handle-active]:bg-primary" />
+        <Separator className="w-px bg-border/70 hover:bg-primary/50 data-[separator-active]:bg-primary" />
 
         {/* Diff view */}
         <Panel defaultSize={70} minSize={40} className="bg-background/30">
@@ -228,7 +231,6 @@ export function GitPanel(_props: GitPanelProps) {
               file={selectedFile}
               viewMode={viewMode}
               onViewModeChange={setViewMode}
-              t={t}
             />
           ) : diffLoading ? (
             <div className="flex h-full flex-col items-center justify-center gap-3">
@@ -244,7 +246,7 @@ export function GitPanel(_props: GitPanelProps) {
             </div>
           )}
         </Panel>
-      </PanelGroup>
+      </Group>
     </div>
   )
 }

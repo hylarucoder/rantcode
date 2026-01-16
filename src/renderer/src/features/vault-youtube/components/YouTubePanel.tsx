@@ -10,10 +10,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
-import {
-  useYouTubeDownloadMutation,
-  useYouTubeFetchInfoMutation
-} from '../api/youtubeHooks'
+import { useYouTubeDownloadMutation, useYouTubeFetchInfoMutation } from '../api/youtubeHooks'
+import { getErrorMessage } from '@shared/utils/errorLike'
 
 interface VideoInfo {
   videoId: string
@@ -78,7 +76,7 @@ export function YouTubePanel() {
 
     if (videoInfo) {
       // Already have info, trigger download
-      handleDownload()
+      void handleDownload()
     } else if (url.trim()) {
       // No info yet, fetch it
       fetchVideoInfo()
@@ -97,7 +95,7 @@ export function YouTubePanel() {
       setUrl('')
       setVideoInfo(null)
     } catch (err) {
-      const msg = err instanceof Error ? err.message : '下载失败'
+      const msg = getErrorMessage(err) || '下载失败'
       if (msg.includes('yt-dlp') || msg.includes('command not found')) {
         toast.error('未找到 yt-dlp，请运行: pip install yt-dlp')
       } else {
@@ -172,9 +170,7 @@ export function YouTubePanel() {
 
                 {/* Video Info */}
                 <div className="space-y-3 p-4">
-                  <h3 className="line-clamp-2 font-medium leading-snug">
-                    {videoInfo.title}
-                  </h3>
+                  <h3 className="line-clamp-2 font-medium leading-snug">{videoInfo.title}</h3>
 
                   {videoInfo.uploader && (
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -203,7 +199,7 @@ export function YouTubePanel() {
                   <Button
                     className="w-full"
                     size="lg"
-                    onClick={handleDownload}
+                    onClick={() => void handleDownload()}
                     disabled={isDownloading}
                   >
                     {isDownloading ? (

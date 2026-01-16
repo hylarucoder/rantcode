@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
 
 const COPY_SUCCESS_DURATION_MS = 2000
 
@@ -9,23 +9,25 @@ const COPY_SUCCESS_DURATION_MS = 2000
 export function useCopyToClipboard(options?: { onSuccess?: () => void; onError?: () => void }) {
   const [copied, setCopied] = useState(false)
 
-  const copy = useCallback(
-    async (text: string) => {
-      if (!text) return false
-      try {
-        await navigator.clipboard.writeText(text)
-        setCopied(true)
-        setTimeout(() => setCopied(false), COPY_SUCCESS_DURATION_MS)
-        options?.onSuccess?.()
-        return true
-      } catch {
-        options?.onError?.()
-        return false
-      }
-    },
-    [options]
-  )
+  // Use ref to keep stable callback references
+  const optionsRef = useRef(options)
+  useEffect(() => {
+    optionsRef.current = options
+  }, [options])
+
+  const copy = useCallback(async (text: string) => {
+    if (!text) return false
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      setTimeout(() => setCopied(false), COPY_SUCCESS_DURATION_MS)
+      optionsRef.current?.onSuccess?.()
+      return true
+    } catch {
+      optionsRef.current?.onError?.()
+      return false
+    }
+  }, [])
 
   return { copied, copy }
 }
-

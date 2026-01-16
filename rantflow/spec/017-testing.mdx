@@ -1,0 +1,280 @@
+# 017 测试规范 (Testing Standards)
+
+> 本文档定义项目的测试策略、分层架构和最佳实践模式。
+
+## 1. 测试技术栈
+
+| 工具 | 用途 |
+|-----|------|
+| **Vitest** | 测试框架及断言 |
+| `vi.mock()` | IPC 和外部依赖 Mock |
+| `jsdom` / `happy-dom` | Renderer 层 DOM 环境 |
+
+```bash
+# 运行全部测试
+pnpm test
+
+# 监听模式
+pnpm test --watch
+```
+
+## 2. 分层测试策略
+
+按代码位置和职责分为四层，每层优先级和策略不同：
+
+| 层级 | 路径 | 优先级 | 策略 |
+|-----|------|--------|------|
+| **Shared** | `src/shared` | 🔴 高 | 纯函数单元测试、Zod Schema 验证 |
+| **Main** | `src/main` | 🟡 中 | 服务级测试，Mock IPC 和文件系统 |
+| **Renderer** | `src/renderer` | 🟡 中 | Store 状态机测试、Hook 逻辑测试 |
+| **Preload** | `src/preload` | 🟢 低 | 仅复杂逻辑需测试 |
+
+### 2.1 测试优先顺序
+
+新增测试时，按以下顺序评估影响范围：
+
+1. **Utilities & Schemas** (`shared`) — 成本最低，防止基础回归
+2. **Store Logic** (`renderer`) — 确保状态机（Task/Turn/Session）一致性
+3. **Runner/Service** (`main`) — 验证 AI 事件解析和业务编排
+
+## 3. 测试模式
+
+### 3.1 Zustand Store 测试
+
+使用 `getState()` 直接操作 Store，避免组件渲染开销：
+
+```typescript
+import { beforeEach, describe, expect, it } from 'vitest'
+import { useProjectKanbanStore, selectProjectTasks } from './kanbanStore'
+
+const PROJECT_ID = 'test-project'
+
+beforeEach(() => {
+  useProjectKanbanStore.setState({ projects: {} })
+})
+
+describe('kanbanStore', () => {
+  it('initializes project with default state', () => {
+    const store = useProjectKanbanStore.getState()
+    store.ensure(PROJECT_ID)
+
+    const tasks = selectProjectTasks(PROJECT_ID)(useProjectKanbanStore.getState())
+    expect(tasks).toEqual([])
+  })
+})
+```
+
+> [!IMPORTANT]
+> **使用 Selector 验证结果**：始终通过 Selector 函数获取派生数据，确保测试逻辑与组件消费保持一致。
+
+### 3.2 多项目 Store 隔离测试
+
+验证 `vaultId` 隔离正确性：
+
+```typescript
+it('keeps different projects separate', () => {
+  const store = useProjectKanbanStore.getState()
+  store.ensure('project-1')
+  store.ensure('project-2')
+
+  store.applyLoadedTasks('project-1', [mockTask])
+
+  const project1Tasks = selectProjectTasks('project-1')(useProjectKanbanStore.getState())
+  const project2Tasks = selectProjectTasks('project-2')(useProjectKanbanStore.getState())
+
+  expect(project1Tasks).toHaveLength(1)
+  expect(project2Tasks).toHaveLength(0)
+})
+```
+
+### 3.3 RunnerEvent 流式处理测试
+
+Mock Runner 输出，验证事件处理逻辑：
+
+```typescript
+it('applies log event to message', () => {
+  const logEvent: RunnerEvent = {
+    type: 'log',
+    traceId: 'job-1',
+    stream: 'stdout',
+    data: 'echo'
+  }
+
+  const result = applyEventToMessage(baseMessage, logEvent)
+  expect(result.logs).toHaveLength(1)
+  expect(result.logs?.[0].text).toBe('echo')
+})
+
+it('applies exit event to message', () => {
+  const exitEvent: RunnerEvent = {
+    type: 'exit',
+    traceId: 'job-1',
+    code: 0,
+    signal: null,
+    durationMs: 5
+  }
+
+  const result = applyEventToMessage(baseMessage, exitEvent)
+  expect(result.status).toBe('success')
+})
+```
+
+### 3.4 IPC Mock 模式
+
+测试 Main 进程时，隔离 IPC 依赖：
+
+```typescript
+import { vi } from 'vitest'
+
+vi.mock('@main/bridge', () => ({
+  notifyRenderer: vi.fn()
+}))
+
+// 测试中验证调用
+expect(notifyRenderer).toHaveBeenCalledWith('event-name', payload)
+```
+
+## 4. 测试环境配置
+
+| 层级 | 环境 | 说明 |
+|-----|------|------|
+| `shared` | `node` | 纯 Node.js 运行 |
+| `main` | `node` | Node.js + Mock IPC |
+| `renderer` | `jsdom` | 需要 UI Hook 时启用 |
+
+```typescript
+// vitest.config.ts 示例
+export default defineConfig({
+  test: {
+    environment: 'jsdom',  // 或 'node' for shared/main
+    globals: true
+  }
+})
+```
+
+## 5. 测试命名规范
+
+### 5.1 文件命名
+
+```
+{module}.test.ts        # 单元测试
+{module}.spec.ts        # 集成测试（可选）
+```
+
+### 5.2 测试描述
+
+使用中英文混合或纯英文，保持简洁：
+
+```typescript
+describe('kanbanStore', () => {
+  describe('initialization', () => {
+    it('initializes project with default state', () => { ... })
+    it('initializes with custom state', () => { ... })
+  })
+
+  describe('drag and drop - moveWithinStatus', () => {
+    it('moves task to top when overId is first', () => { ... })
+  })
+})
+```
+
+## 6. 常见测试场景
+
+### 6.1 状态转换验证
+
+```typescript
+describe('applyTaskStatusLocal', () => {
+  it('updates task status and adjusts order', () => {
+    store.applyLoadedTasks(PROJECT_ID, [{ ...mockTask, status: 'backlog' }])
+    store.applyTaskStatusLocal(PROJECT_ID, mockTask.id, 'todo')
+
+    const project = useProjectKanbanStore.getState().projects[PROJECT_ID]
+    expect(project?.tasksById[mockTask.id]?.status).toBe('todo')
+    expect(project?.orderByStatus?.backlog).not.toContain(mockTask.id)
+    expect(project?.orderByStatus?.todo).toContain(mockTask.id)
+  })
+})
+```
+
+### 6.2 边界条件
+
+```typescript
+it('returns undefined when sessions is undefined', () => {
+  const result = appendDeltaToMessage(undefined, event)
+  expect(result).toBeUndefined()
+})
+
+it('moves task to beginning when column is empty', () => {
+  store.moveToStatus(PROJECT_ID, 'task-1', 'doing', null)
+  expect(project?.orderByStatus?.doing).toEqual(['task-1'])
+})
+```
+
+### 6.3 清理与重置
+
+```typescript
+describe('reset', () => {
+  it('deletes project from store', () => {
+    store.applyLoadedTasks(PROJECT_ID, [mockTask])
+    store.reset(PROJECT_ID)
+
+    const project = useProjectKanbanStore.getState().projects[PROJECT_ID]
+    expect(project).toBeUndefined()
+  })
+})
+```
+
+## 7. 测试覆盖目标
+
+| 模块类型 | 目标覆盖率 | 重点 |
+|---------|-----------|------|
+| Shared Utils | 90%+ | 所有公开函数 |
+| Store Actions | 80%+ | 状态转换、边界条件 |
+| RunnerEvent 处理 | 80%+ | 各事件类型、异常路径 |
+| Services | 60%+ | 核心 CRUD 操作 |
+
+## 8. 反模式
+
+### ❌ 直接访问规范化后的派生数据
+
+```typescript
+// ❌ 错误：直接从 state 读取派生数组
+const tasks = state.projects[PROJECT_ID].tasks
+
+// ✅ 正确：通过 Selector 访问
+const tasks = selectProjectTasks(PROJECT_ID)(state)
+```
+
+### ❌ 测试中变量命名遮蔽
+
+```typescript
+// ❌ 错误：loadedTasks 与后续 selector 结果混淆
+const loadedTasks = [task1, task2]
+store.applyLoadedTasks(PROJECT_ID, loadedTasks)
+const loadedTasks = selectProjectTasks(PROJECT_ID)(state)  // 命名冲突
+
+// ✅ 正确：使用不同名称
+const inputTasks = [task1, task2]
+store.applyLoadedTasks(PROJECT_ID, inputTasks)
+const projectTasks = selectProjectTasks(PROJECT_ID)(state)
+```
+
+### ❌ 在 Store 内测试异步 fetch
+
+```typescript
+// ❌ 错误：Store 内的 async fetch 应迁移到 Query
+it('fetches tasks', async () => {
+  await store.refreshTasks()  // 不推荐
+})
+
+// ✅ 正确：Mock 预加载的数据，测试纯状态逻辑
+it('processes loaded tasks', () => {
+  store.applyLoadedTasks(PROJECT_ID, mockTasks)
+})
+```
+
+## 9. 相关文档
+
+- [016-state-management.mdx](./016-state-management.mdx) — 状态管理架构
+- [003-core-entities.mdx](./003-core-entities.mdx) — 核心实体定义
+- [013-agents-boundary.mdx](./013-agents-boundary.mdx) — Agent 事件协议

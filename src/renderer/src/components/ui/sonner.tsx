@@ -1,6 +1,6 @@
 import type React from 'react'
 import { Toaster as SonnerToaster, type ToasterProps } from 'sonner'
-import { useThemeMode } from '@/shared/hooks/use-theme-mode'
+import { useThemeMode } from '@/hooks/useThemeMode'
 
 export type { ToasterProps } from 'sonner'
 

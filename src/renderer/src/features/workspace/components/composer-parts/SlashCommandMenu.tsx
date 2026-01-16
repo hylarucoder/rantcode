@@ -1,7 +1,7 @@
 import { forwardRef } from 'react'
 import { cn } from '@/lib/utils'
 import { Sparkles, Terminal } from 'lucide-react'
-import type { SlashCommand } from '../../hooks/useSlashCommands'
+import type { SlashCommand } from '@/hooks/useSlashCommands'
 
 interface SlashCommandMenuProps {
     suggestions: SlashCommand[]

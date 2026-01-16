@@ -21,14 +21,14 @@ export {
 /**
  * 所有支持的 Notify topic
  */
-export type NotifyTopic = 'docs' | 'codex' | 'runner.event'
+export type NotifyTopic = 'docs' | 'runner' | 'runner.event'
 
 /**
  * Topic -> Payload 类型映射
  */
 export interface NotifyPayloadMap {
   docs: DocsWatcherEvent
-  codex: RunnerEvent
+  runner: RunnerEvent
   'runner.event': RunnerEvent
 }
 

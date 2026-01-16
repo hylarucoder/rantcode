@@ -18,20 +18,12 @@ export async function withTimeout<T>(
 ): Promise<T | undefined> {
   let timer: NodeJS.Timeout | null = null
 
-  const timeoutPromise = new Promise<T>((resolve) => {
-    timer = setTimeout(() => {
-      if (timeoutValue !== undefined) {
-        resolve(timeoutValue)
-      } else {
-        // 如果没有提供超时值，让原 Promise 继续执行
-        // 只是为了清理定时器
-      }
-    }, timeoutMs)
+  const timeoutPromise = new Promise<T | undefined>((resolve) => {
+    timer = setTimeout(() => resolve(timeoutValue), timeoutMs)
   })
 
   try {
-    const result = await Promise.race([promise, timeoutPromise])
-    return result
+    return await Promise.race([promise, timeoutPromise])
   } finally {
     if (timer) {
       clearTimeout(timer)
@@ -51,40 +43,15 @@ export async function spawnWithTimeout(
   spawnFn: (resolve: (value: string | undefined) => void, reject: (err?: unknown) => void) => void,
   timeoutMs: number
 ): Promise<string | undefined> {
-  return new Promise((resolve) => {
-    let timer: NodeJS.Timeout | null = null
-    let completed = false
-
-    const cleanup = () => {
-      if (timer) {
-        clearTimeout(timer)
-        timer = null
-      }
-      completed = true
-    }
-
-    timer = setTimeout(() => {
-      if (!completed) {
-        cleanup()
-        resolve(undefined)
-      }
-    }, timeoutMs)
-
-    spawnFn(
-      (value) => {
-        if (!completed) {
-          cleanup()
-          resolve(value)
-        }
-      },
-      () => {
-        if (!completed) {
-          cleanup()
-          resolve(undefined)
-        }
-      }
-    )
-  })
+  return withTimeout(
+    new Promise<string>((resolve, reject) => {
+      spawnFn(
+        (value) => (value !== undefined ? resolve(value) : reject()),
+        () => reject()
+      )
+    }),
+    timeoutMs
+  )
 }
 
 /**
@@ -96,19 +63,5 @@ export async function killWithTimeout(
   killFn: () => void | Promise<void>,
   timeoutMs: number = 1500
 ): Promise<void> {
-  let timer: NodeJS.Timeout | null = null
-
-  const timeoutPromise = new Promise<void>((resolve) => {
-    timer = setTimeout(() => {
-      resolve()
-    }, timeoutMs)
-  })
-
-  try {
-    await Promise.race([Promise.resolve(killFn()), timeoutPromise])
-  } finally {
-    if (timer) {
-      clearTimeout(timer)
-    }
-  }
+  await withTimeout(Promise.resolve(killFn()), timeoutMs)
 }

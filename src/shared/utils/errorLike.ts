@@ -20,7 +20,11 @@ export function isErrorWithCode(err: unknown): err is { code: string } {
 export function getErrorMessage(err: unknown): string {
   if (isErrorLike(err)) return err.message
   if (err instanceof Error) return err.message
-  return String(err ?? 'unknown error')
+  if (typeof err === 'string') return err
+  if (typeof err === 'number' || typeof err === 'boolean' || typeof err === 'bigint') {
+    return String(err)
+  }
+  return 'unknown error'
 }
 
 /**

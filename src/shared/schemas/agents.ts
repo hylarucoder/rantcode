@@ -16,7 +16,13 @@ export type AgentCapability = z.infer<typeof agentCapabilitySchema>
 /**
  * Preset Agent ID Schema
  */
-export const presetAgentIdSchema = z.enum(['analyst', 'architect', 'developer', 'tester', 'general'])
+export const presetAgentIdSchema = z.enum([
+  'analyst',
+  'architect',
+  'developer',
+  'tester',
+  'general'
+])
 
 export type PresetAgentId = z.infer<typeof presetAgentIdSchema>
 
@@ -30,14 +36,7 @@ export const agentConfigSchema = z.object({
   systemPrompt: z.string(),
   capabilities: z.array(agentCapabilitySchema),
   defaultRunner: z
-    .enum([
-      'codex',
-      'claude-code',
-      'claude-code-glm',
-      'claude-code-kimi',
-      'claude-code-minimax',
-      'kimi-cli'
-    ])
+    .enum(['opencode', 'opencode-glm', 'opencode-kimi', 'opencode-minimax'])
     .optional(),
   outputSchema: z.string().optional(),
   isPreset: z.boolean().optional()

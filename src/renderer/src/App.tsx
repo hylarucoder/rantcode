@@ -3,8 +3,8 @@ import AppShell from '@/layout/AppShell'
 import { Toaster } from '@/components/ui/sonner'
 import { VaultsProvider } from '@/app/providers'
 import { useRunnerLogSubscription } from '@/features/runner-trace'
-import { useLanguageSync } from '@/shared/hooks/useLanguageSync'
-import { SettingsPage, VaultsPage, VaultPage, PromptsPage } from '@/pages'
+import { useLanguageSync } from '@/hooks/useLanguageSync'
+import { SettingsPage, VaultsPage, VaultPage } from '@/pages'
 import NotFound from '@/components/NotFound'
 
 export default function App() {
@@ -19,8 +19,6 @@ export default function App() {
       <Routes>
         {/* 全局设置 */}
         <Route path="/settings/*" element={<SettingsPage />} />
-        {/* 提示词管理 */}
-        <Route path="/prompts" element={<PromptsPage />} />
 
         {/* 主应用 */}
         <Route element={<AppShell />}>

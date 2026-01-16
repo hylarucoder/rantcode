@@ -5,7 +5,7 @@
  */
 
 import { useState } from 'react'
-import { PanelGroup, Panel, PanelResizeHandle } from 'react-resizable-panels'
+import { Group, Panel, Separator } from 'react-resizable-panels'
 import { useQuery } from '@tanstack/react-query'
 import { Plug, ChevronRight, Folder, Home, Terminal, Globe, Check, X, Loader2 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
@@ -221,7 +221,7 @@ export function McpPanel() {
   const userServers = servers.filter(s => s.scope === 'user')
 
   return (
-    <PanelGroup direction="horizontal" className="h-full bg-gradient-to-br from-background via-background to-muted/20">
+    <Group orientation="horizontal" className="h-full bg-gradient-to-br from-background via-background to-muted/20">
       {/* Left: Servers list */}
       <Panel defaultSize={30} minSize={20} className="flex flex-col border-r border-border/50">
         <div className="flex h-14 items-center gap-3 border-b border-border/50 px-6 bg-background/30 backdrop-blur-sm">
@@ -288,7 +288,7 @@ export function McpPanel() {
         </ScrollArea>
       </Panel>
 
-      <PanelResizeHandle className="w-px bg-border/70 hover:bg-primary/50 data-[resize-handle-active]:bg-primary" />
+      <Separator className="w-px bg-border/70 hover:bg-primary/50 data-[separator-active]:bg-primary" />
 
       {/* Right: Server preview */}
       <Panel defaultSize={70} minSize={40}>
@@ -301,6 +301,6 @@ export function McpPanel() {
           </div>
         )}
       </Panel>
-    </PanelGroup>
+    </Group>
   )
 }

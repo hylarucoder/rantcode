@@ -1,4 +1,4 @@
-# 理想的任务管理架构
+# 理想的 Session 任务管理架构
 
 ## 核心概念
 
@@ -11,9 +11,9 @@ graph TD
     end
     
     subgraph Execution ["执行层"]
-        Task["Task<br/>任务实例"]
-        Run["Run<br/>执行记录"]
-        Turn["Turn<br/>交互轮次"]
+        SessionTask["SessionTask<br/>任务实例"]
+        SessionRun["SessionRun<br/>执行记录"]
+        SessionTurn["SessionTurn<br/>交互轮次"]
     end
     
     subgraph Infrastructure ["基础设施"]
@@ -22,29 +22,29 @@ graph TD
         Queue["Queue<br/>任务队列"]
     end
     
-    Playbook -->|"实例化"| Task
-    Skill -->|"注入能力"| Task
-    Agent -->|"提供人设"| Task
-    Task -->|"排队"| Queue
-    Task -->|"包含多个"| Run
-    Run -->|"包含多个"| Turn
-    Run -->|"使用"| Runner
-    Run -->|"持久化"| Context
+    Playbook -->|"实例化"| SessionTask
+    Skill -->|"注入能力"| SessionTask
+    Agent -->|"提供人设"| SessionTask
+    SessionTask -->|"排队"| Queue
+    SessionTask -->|"包含多个"| SessionRun
+    SessionRun -->|"包含多个"| SessionTurn
+    SessionRun -->|"使用"| Runner
+    SessionRun -->|"持久化"| Context
 ```
 
 ---
 
-## 1. Task（任务）
+## 1. SessionTask（任务）
 
-**任务是核心执行单元**，每次用户发起的 AI 交互都是一个 Task。
+**SessionTask 是核心执行单元**，每次用户发起的 AI 交互都是一个 SessionTask。
 
 ```typescript
-interface Task {
+interface SessionTask {
   id: string
   title: string
   
   // ========== 来源 ==========
-  source: TaskSource
+  source: SessionTaskSource
   sourceRef?: string          // playbookId, skillId, commandId 等
   
   // ========== 配置（执行前确定）==========
@@ -62,16 +62,16 @@ interface Task {
   enqueuedAt?: number
 
   // ========== 生命周期 ==========
-  status: TaskStatus
+  status: SessionTaskStatus
   createdAt: number
   startedAt?: number
   finishedAt?: number
   
   // ========== 执行记录 ==========
-  runs: Run[]
+  runs: SessionRun[]
 
   // ========== 交互历史 ==========
-  turns: Turn[]
+  turns: SessionTurn[]
   
   // ========== 上下文 ==========
   contextId?: string          // 兼容字段（可选保留）
@@ -81,14 +81,14 @@ interface Task {
   tags?: string[]
 }
 
-type TaskSource = 
+type SessionTaskSource = 
   | 'manual'      // 用户手动输入
   | 'playbook'    // 从 Playbook 发起
   | 'skill'       // 从 Skill 触发
   | 'command'     // 从 Command 调用
   | 'automation'  // 自动化触发
 
-type TaskStatus = 
+type SessionTaskStatus = 
   | 'draft'       // 草稿，未提交
   | 'queued'      // 已提交，排队中
   | 'running'     // 执行中
@@ -100,26 +100,26 @@ type TaskStatus =
 
 ---
 
-## 2. Run（执行）
+## 2. SessionRun（执行）
 
-**Run 是一次实际调用 Runner 的执行记录**，用于支持在同一 Task 内切换 Runner。
+**SessionRun 是一次实际调用 Runner 的执行记录**，用于支持在同一 SessionTask 内切换 Runner。
 
 ```typescript
-interface Run {
+interface SessionRun {
   id: string
-  taskId: string
+  sessionTaskId: string
   
   // ========== Runner 快照 ==========
   runnerSnapshot: RunnerSnapshot
   contextId?: string          // Runner 的会话续写标识
   
   // ========== 生命周期 ==========
-  status: RunStatus
+  status: SessionRunStatus
   startedAt?: number
   finishedAt?: number
 }
 
-type RunStatus = 'pending' | 'running' | 'success' | 'error' | 'cancelled'
+type SessionRunStatus = 'pending' | 'running' | 'success' | 'error' | 'cancelled'
 
 interface RunnerSnapshot {
   runnerId: string
@@ -132,16 +132,16 @@ interface RunnerSnapshot {
 
 ---
 
-## 3. Turn（轮次）
+## 3. SessionTurn（轮次）
 
-**每个 Turn 是一次请求-响应循环**，一个 Task 可能包含多个 Turn（多轮对话）。
+**每个 SessionTurn 是一次请求-响应循环**，一个 SessionTask 可能包含多个 SessionTurn（多轮对话）。
 
 ```typescript
-interface Turn {
+interface SessionTurn {
   id: string
-  taskId: string
-  runId: string
-  index: number               // 在 Task 中的序号
+  sessionTaskId: string
+  sessionRunId: string
+  index: number               // 在 SessionTask 中的序号
   
   // ========== 输入 ==========
   input: {
@@ -159,7 +159,7 @@ interface Turn {
   
   // ========== 执行追踪 ==========
   traceId: string             // 用于关联日志
-  status: TurnStatus
+  status: SessionTurnStatus
   
   // ========== 时间线 ==========
   createdAt: number
@@ -173,7 +173,7 @@ interface Turn {
   }
 }
 
-type TurnStatus = 'pending' | 'running' | 'success' | 'error'
+type SessionTurnStatus = 'pending' | 'running' | 'success' | 'error'
 ```
 
 ---
@@ -313,8 +313,8 @@ type RunnerEvent =
 
 interface RunnerEventBase {
   id: string
-  runId: string
-  turnId: string
+  sessionRunId: string
+  sessionTurnId: string
   createdAt: number
 }
 
@@ -349,7 +349,7 @@ interface RunnerEventContext extends RunnerEventBase {
 }
 ```
 
-Store 层通过 `applyRunnerEvent` 追加事件并同步更新 Turn 输出，必要时持久化事件流以支持回放。
+Store 层通过 `applyRunnerEvent` 追加事件并同步更新 SessionTurn 输出，必要时持久化事件流以支持回放。
 
 ---
 
@@ -366,42 +366,42 @@ Store 层通过 `applyRunnerEvent` 追加事件并同步更新 Turn 输出，必
         │            │            │                │
         ▼            ▼            ▼                ▼
 ┌─────────────────────────────────────────────────────────────┐
-│                    TaskManager.create()                      │
+│                 SessionTaskManager.create()                  │
 │  - Determines source (manual/playbook/skill/command)        │
 │  - Resolves agent, runner, workspace                        │
-│  - Creates Task with status: 'draft'                        │
+│  - Creates SessionTask with status: 'draft'                 │
 └─────────────────────────────────────────────────────────────┘
         │
         ▼
 ┌─────────────────────────────────────────────────────────────┐
-│                    TaskManager.submit()                      │
-│  - Creates first Turn                                       │
-│  - Sets Task status: 'queued' (default)                     │
+│                 SessionTaskManager.submit()                  │
+│  - Creates first SessionTurn                                │
+│  - Sets SessionTask status: 'queued' (default)              │
 │  - Enqueue job unless queuePolicy = 'direct'                │
 └─────────────────────────────────────────────────────────────┘
         │
         ▼ (queuePolicy = 'queue')
 ┌─────────────────────────────────────────────────────────────┐
-│                       TaskQueue.run()                        │
-│  - Dequeue task                                              │
-│  - Create Run with runnerSnapshot                           │
-│  - Sets Task status: 'running'                              │
+│                   SessionTaskQueue.run()                     │
+│  - Dequeue sessionTask                                       │
+│  - Create SessionRun with runnerSnapshot                    │
+│  - Sets SessionTask status: 'running'                       │
 └─────────────────────────────────────────────────────────────┘
         │
         ▼ (queuePolicy = 'direct')
 ┌─────────────────────────────────────────────────────────────┐
 │                      Runner.run()                            │
 │  - Streams RunnerEvents                                     │
-│  - Updates Turn.output incrementally                        │
-│  - Emits context for next turn                              │
+│  - Updates SessionTurn.output incrementally                 │
+│  - Emits context for next sessionTurn                       │
 └─────────────────────────────────────────────────────────────┘
         │
         ▼
 ┌─────────────────────────────────────────────────────────────┐
-│                  Task Completion                             │
-│  - Turn status: 'success' or 'error'                        │
-│  - Task status: 'success' or 'error' (if no more turns)     │
-│  - TaskManager persists to storage                          │
+│               SessionTask Completion                         │
+│  - SessionTurn status: 'success' or 'error'                 │
+│  - SessionTask status: 'success'/'error' (if no more turns)│
+│  - SessionTaskManager persists to storage                   │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -411,29 +411,29 @@ Store 层通过 `applyRunnerEvent` 追加事件并同步更新 Turn 输出，必
 
 ```typescript
 // 全局任务管理 Store
-interface TaskStore {
+interface SessionTaskStore {
   // ========== 状态 ==========
-  tasks: Record<string, Task>           // 所有任务（按 vaultId 分区？）
-  activeTaskId: string | null           // 当前激活的任务
+  sessionTasks: Record<string, SessionTask>       // 所有任务（按 vaultId 分区？）
+  activeSessionTaskId: string | null              // 当前激活的任务
   
   // ========== 查询 ==========
-  getTasksByVault: (vaultId: string) => Task[]
-  getTasksByStatus: (status: TaskStatus) => Task[]
-  getRunningTasks: () => Task[]
+  getSessionTasksByVault: (vaultId: string) => SessionTask[]
+  getSessionTasksByStatus: (status: SessionTaskStatus) => SessionTask[]
+  getRunningSessionTasks: () => SessionTask[]
   
   // ========== 生命周期 ==========
-  createTask: (options: CreateTaskOptions) => Task
-  submitTask: (taskId: string, input: TurnInput) => void
-  appendTurn: (taskId: string, input: TurnInput) => void
-  cancelTask: (taskId: string) => void
-  archiveTask: (taskId: string) => void
+  createSessionTask: (options: CreateSessionTaskOptions) => SessionTask
+  submitSessionTask: (sessionTaskId: string, input: SessionTurnInput) => void
+  appendSessionTurn: (sessionTaskId: string, input: SessionTurnInput) => void
+  cancelSessionTask: (sessionTaskId: string) => void
+  archiveSessionTask: (sessionTaskId: string) => void
   
   // ========== 事件处理 ==========
-  applyRunnerEvent: (taskId: string, event: RunnerEvent) => void
+  applyRunnerEvent: (sessionTaskId: string, event: RunnerEvent) => void
 }
 
-interface CreateTaskOptions {
-  source: TaskSource
+interface CreateSessionTaskOptions {
+  source: SessionTaskSource
   sourceRef?: string
   vaultId: string
   defaultAgentId?: string
@@ -446,7 +446,7 @@ interface CreateTaskOptions {
 
 ## 状态机
 
-**Task**
+**SessionTask**
 
 ```mermaid
 stateDiagram-v2
@@ -462,7 +462,7 @@ stateDiagram-v2
   waiting_user --> cancelled: cancel
 ```
 
-**Run**
+**SessionRun**
 
 ```mermaid
 stateDiagram-v2
@@ -474,7 +474,7 @@ stateDiagram-v2
   running --> cancelled: cancel
 ```
 
-**Turn**
+**SessionTurn**
 
 ```mermaid
 stateDiagram-v2
@@ -493,16 +493,16 @@ stateDiagram-v2
 **任务持久化与队列执行应在主进程**，渲染层只维护投影状态。
 
 ```typescript
-interface TaskRepository {
-  getTask: (taskId: string) => Promise<Task>
-  listTasks: (vaultId: string) => Promise<Task[]>
-  upsertTask: (task: Task) => Promise<void>
-  appendTurn: (taskId: string, turn: Turn) => Promise<void>
-  appendRun: (taskId: string, run: Run) => Promise<void>
+interface SessionTaskRepository {
+  getSessionTask: (sessionTaskId: string) => Promise<SessionTask>
+  listSessionTasks: (vaultId: string) => Promise<SessionTask[]>
+  upsertSessionTask: (sessionTask: SessionTask) => Promise<void>
+  appendSessionTurn: (sessionTaskId: string, sessionTurn: SessionTurn) => Promise<void>
+  appendSessionRun: (sessionTaskId: string, sessionRun: SessionRun) => Promise<void>
 }
 ```
 
-渲染层通过 IPC 订阅任务变更事件并更新 `TaskStore`。
+渲染层通过 IPC 订阅任务变更事件并更新 `SessionTaskStore`。
 
 ---
 
@@ -510,23 +510,23 @@ interface TaskRepository {
 
 | UI 组件 | 对应概念 | 职责 |
 |--------|--------|------|
-| **QuickAssistant** | Task 容器 | 当前任务的交互界面 |
-| **SessionList** | Task 列表 | 展示历史任务 |
-| **PlaybooksPanel** | Playbook 管理 | 查看模板，点击"Run"创建 Task |
+| **QuickAssistant** | SessionTask 容器 | 当前任务的交互界面 |
+| **SessionList** | SessionTask 列表 | 展示历史任务 |
+| **PlaybooksPanel** | Playbook 管理 | 查看模板，点击"Run"创建 SessionTask |
 | **SkillsPanel** | Skill 管理 | 查看/编辑技能 |
 | **AgentsPanel** | Agent 管理 | 查看/编辑 Agent 人设 |
-| **Composer** | Turn 输入 | 提交新的 Turn |
-| **MessageBubble** | Turn 展示 | 渲染一个 Turn 的 input/output |
+| **Composer** | SessionTurn 输入 | 提交新的 SessionTurn |
+| **MessageBubble** | SessionTurn 展示 | 渲染一个 SessionTurn 的 input/output |
 
 ---
 
 ## 关键设计决策
 
-1. **Task 是一等公民**：不再是"聊天记录"，而是"任务执行"
-2. **Turn 替代 Message**：语义更清晰，一个 Turn = 一次请求响应
-3. **Source 可追溯**：每个 Task 知道自己从哪里来
-4. **Run 是执行记录**：允许在同一 Task 中切换 Runner，并保留快照
+1. **SessionTask 是一等公民**：不再是"聊天记录"，而是"任务执行"
+2. **SessionTurn 替代 Message**：语义更清晰，一个 SessionTurn = 一次请求响应
+3. **Source 可追溯**：每个 SessionTask 知道自己从哪里来
+4. **SessionRun 是执行记录**：允许在同一 SessionTask 中切换 Runner，并保留快照
 5. **默认走队列**：queuePolicy = 'queue' 时进入队列；支持 direct 直跑
 6. **主进程持久化**：任务数据写入主进程，渲染层仅订阅投影
-7. **Status 在 Task 级别**：不在每条消息上重复
-5. **Playbook 是纯模板**：不存储执行状态，只定义"怎么创建任务"
+7. **Status 在 SessionTask 级别**：不在每条消息上重复
+8. **Playbook 是纯模板**：不存储执行状态，只定义"怎么创建任务"

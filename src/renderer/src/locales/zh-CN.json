@@ -135,16 +135,28 @@
         "button": "新建任务",
         "title": "新建任务",
         "description": "描述你的任务，AI 将帮你创建任务文件并开始执行",
+        "project": "所属项目",
+        "projectPlaceholder": "选择项目…",
+        "projectRequired": "请选择所属项目",
         "prompt": "任务描述",
         "promptPlaceholder": "描述你想要完成的任务…\n例如：实现用户登录功能，支持邮箱和手机号登录",
         "promptHint": "第一行将作为任务标题",
         "promptRequired": "请输入任务描述",
-        "status": "初始状态",
+        "status": "状态",
         "priority": "优先级",
         "owner": "负责人",
         "ownerPlaceholder": "负责人（可选）",
         "sendToChat": "发送到对话"
-      }
+      },
+      "editTask": {
+        "title": "编辑任务",
+        "taskTitle": "任务标题",
+        "titlePlaceholder": "输入任务标题…",
+        "filePath": "文件路径"
+      },
+      "taskSaved": "任务已保存",
+      "saveFailed": "保存任务失败",
+      "loadFailed": "加载 {{count}} 个任务失败"
     },
     "git": {
       "loading": "加载 Git 状态…",

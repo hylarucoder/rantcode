@@ -4,4 +4,4 @@ export { GitFileList } from './components/GitFileList'
 export { DiffView } from './components/DiffView'
 export { getStatusIcon, getStatusBadge } from './components/GitStatusIcon'
 
-export { useGitAutoRefresh } from './hooks/useGitAutoRefresh'
+export { useGitAutoRefresh } from '@/hooks/useGitAutoRefresh'

@@ -1,6 +1,8 @@
-import { generalSettingsSchema } from '@shared/orpc/schemas'
 import { z } from 'zod'
+
 import type { GeneralSettings } from '@shared/orpc/schemas'
+import { generalSettingsSchema } from '@shared/orpc/schemas'
+
 import { createJsonStore } from './jsonStore'
 
 const defaults: GeneralSettings = {
@@ -34,14 +36,16 @@ export function readGeneral(): GeneralSettings {
   return currentGeneral
 }
 
-export function writeGeneral(next: GeneralSettings): void {
+export async function writeGeneral(next: GeneralSettings): Promise<void> {
   const oldVal = currentGeneral
   currentGeneral = next
-  settingsStore.write({ general: next }).catch((err) => {
-    console.error('Failed to write settings:', err)
-  })
+
+  await settingsStore.write({ general: next })
+
   // 通知监听器
-  changeListeners.forEach((cb) => cb(next, oldVal))
+  for (const cb of changeListeners) {
+    cb(next, oldVal)
+  }
 }
 
 export function onGeneralChange(
@@ -50,17 +54,19 @@ export function onGeneralChange(
   changeListeners.add(cb)
   // 立即调用一次，通知当前值
   cb(currentGeneral, undefined)
-  return () => changeListeners.delete(cb)
+
+  return function unsubscribe(): void {
+    changeListeners.delete(cb)
+  }
 }
 
-// 初始化时加载设置
-settingsStore
-  .read()
-  .then((data) => {
-    if (data.general) {
-      currentGeneral = data.general
-    }
-  })
-  .catch((err) => {
-    console.warn('Failed to load settings at startup:', err)
-  })
+/**
+ * 初始化设置（必须在应用启动时调用）
+ * 失败会抛出错误，调用方需处理
+ */
+export async function initSettings(): Promise<void> {
+  const data = await settingsStore.read()
+  if (data.general) {
+    currentGeneral = data.general
+  }
+}

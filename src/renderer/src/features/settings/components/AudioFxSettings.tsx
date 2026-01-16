@@ -56,6 +56,7 @@ export default function AudioFxSettings() {
                 <FormItem>
                   <div className="flex items-center gap-3">
                     <Switch
+                      id="audiofx-enabled"
                       checked={!!field.value}
                       onCheckedChange={(checked) => {
                         field.onChange(checked)
@@ -69,7 +70,10 @@ export default function AudioFxSettings() {
                         }
                       }}
                     />
-                    <FormLabel className="text-sm font-medium cursor-pointer">
+                    <FormLabel
+                      htmlFor="audiofx-enabled"
+                      className="text-sm font-medium cursor-pointer"
+                    >
                       {t('settings.audioFx.enableSessionSounds')}
                     </FormLabel>
                   </div>
@@ -91,7 +95,6 @@ export default function AudioFxSettings() {
               canTest={canTestStart}
               onPick={(file) => void handlePick('start', file)}
               onTest={() => previewAudio(startSrc)}
-              t={t}
             />
 
             {/* End Sound */}
@@ -106,7 +109,6 @@ export default function AudioFxSettings() {
               canTest={canTestEnd}
               onPick={(file) => void handlePick('end', file)}
               onTest={() => previewAudio(endSrc)}
-              t={t}
             />
           </div>
 
@@ -127,8 +129,7 @@ function SoundSlot({
   fileName,
   canTest,
   onPick,
-  onTest,
-  t
+  onTest
 }: {
   title: string
   icon: React.ReactNode
@@ -140,8 +141,9 @@ function SoundSlot({
   canTest: boolean
   onPick: (file: File | null | undefined) => void
   onTest: () => void
-  t: (key: string) => string
 }) {
+  const { t } = useTranslation()
+
   return (
     <div className="rounded-lg border border-border/50 p-4 bg-muted/20 space-y-4">
       <div className="flex items-center justify-between">

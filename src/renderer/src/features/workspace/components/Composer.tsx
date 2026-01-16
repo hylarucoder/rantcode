@@ -3,16 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { Textarea } from '@/components/ui/textarea'
 import { FS_BASE_KEYS } from '@shared/constants'
 import type { RunnerRunOptions } from '@shared/types/webui'
-import { useSlashCommands, type SlashCommand } from '../hooks/useSlashCommands'
-import { useMenuState } from '../hooks/useMenuState'
-import { useFilePaths, MAX_SUGGESTIONS } from '../hooks/useFilePaths'
+import { useSlashCommands, type SlashCommand } from '@/hooks/useSlashCommands'
+import { useMenuState } from '@/hooks/useMenuState'
+import { useFilePaths, MAX_SUGGESTIONS } from '@/hooks/useFilePaths'
 import { fuzzySearch } from '@/lib/fuzzySearch'
-import {
-  MentionMenu,
-  SlashCommandMenu,
-  ActiveSkillBadge,
-  ComposerToolbar
-} from './composer-parts'
+import { MentionMenu, SlashCommandMenu, ActiveSkillBadge, ComposerToolbar } from './composer-parts'
 
 type ExecRunner = NonNullable<RunnerRunOptions['runner']>
 
@@ -27,31 +22,33 @@ export interface ComposerSendOptions {
 // Helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-function findActiveMention(text: string, caret: number): { start: number; query: string } | null {
+/**
+ * Generic token finder for @ mentions and / slash commands
+ */
+function findActiveToken(
+  text: string,
+  caret: number,
+  trigger: string,
+  prevCharPattern: RegExp
+): { start: number; query: string } | null {
   const prefix = text.slice(0, caret)
-  const at = prefix.lastIndexOf('@')
-  if (at === -1) return null
-  const slice = prefix.slice(at + 1)
+  const pos = prefix.lastIndexOf(trigger)
+  if (pos === -1) return null
+
+  const slice = prefix.slice(pos + 1)
   if (/\s/.test(slice)) return null
-  if (at > 0) {
-    const prev = prefix[at - 1]
-    if (prev && !/\s|\(/.test(prev)) return null
+
+  if (pos > 0) {
+    const prev = prefix[pos - 1]
+    if (prev && !prevCharPattern.test(prev)) return null
   }
-  return { start: at, query: slice }
+  return { start: pos, query: slice }
 }
 
-function findActiveSlash(text: string, caret: number): { start: number; query: string } | null {
-  const prefix = text.slice(0, caret)
-  const slash = prefix.lastIndexOf('/')
-  if (slash === -1) return null
-  const slice = prefix.slice(slash + 1)
-  if (/\s/.test(slice)) return null
-  if (slash > 0) {
-    const prev = prefix[slash - 1]
-    if (prev && !/\s/.test(prev)) return null
-  }
-  return { start: slash, query: slice }
-}
+const findActiveMention = (text: string, caret: number) =>
+  findActiveToken(text, caret, '@', /\s|\(/)
+
+const findActiveSlash = (text: string, caret: number) => findActiveToken(text, caret, '/', /\s/)
 
 /**
  * Generic keyboard handler for menu navigation
@@ -194,9 +191,9 @@ export function Composer({
       return
     }
 
-    // Close all
     mentionMenu.reset()
     slashMenu.reset()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- menu objects are stable
   }, [value])
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -208,17 +205,21 @@ export function Composer({
     textareaRef.current?.focus()
   }
 
-  function applyMentionSelection(selected: string) {
-    if (!textareaRef.current) return
+  /**
+   * Apply text replacement at active token position
+   */
+  function applyTextReplacement(
+    active: { start: number } | null,
+    insert: string,
+    opts?: { trim?: boolean }
+  ) {
     const el = textareaRef.current
-    const caret = el.selectionStart ?? value.length
-    const active = findActiveMention(value, caret)
-    if (!active) return
+    if (!el || !active) return
 
+    const caret = el.selectionStart ?? value.length
     const before = value.slice(0, active.start)
     const after = value.slice(caret)
-    const insert = `@${FS_BASE_KEYS.RANTNOTE}/${selected} `
-    const next = `${before}${insert}${after}`
+    const next = opts?.trim ? `${before}${insert}${after}`.trim() : `${before}${insert}${after}`
     onChange(next)
 
     const pos = (before + insert).length
@@ -226,43 +227,29 @@ export function Composer({
       el.focus()
       el.setSelectionRange(pos, pos)
     })
+  }
 
+  function applyMentionSelection(selected: string) {
+    if (!textareaRef.current) return
+    const caret = textareaRef.current.selectionStart ?? value.length
+    const active = findActiveMention(value, caret)
+    applyTextReplacement(active, `@${FS_BASE_KEYS.RANTNOTE}/${selected} `)
     mentionMenu.close()
   }
 
   function applySlashSelection(selected: SlashCommand) {
-    const el = textareaRef.current
     setActiveSkill(selected)
-
-    // Replace /xxx with /skillName (keep the slash command in input)
-    if (el) {
-      const caret = el.selectionStart ?? value.length
+    if (textareaRef.current) {
+      const caret = textareaRef.current.selectionStart ?? value.length
       const active = findActiveSlash(value, caret)
-      if (active) {
-        const before = value.slice(0, active.start)
-        const after = value.slice(caret)
-        const insert = `/${selected.name} `
-        const next = `${before}${insert}${after}`.trim()
-        onChange(next)
-
-        // Move cursor after the inserted command
-        const pos = (before + insert).length
-        requestAnimationFrame(() => {
-          el.focus()
-          el.setSelectionRange(pos, pos)
-        })
-      }
+      applyTextReplacement(active, `/${selected.name} `, { trim: true })
     }
-
     slashMenu.close()
   }
 
   function handleSend() {
     if (activeSkill) {
-      onSend({
-        skillContext: activeSkill.content,
-        skillName: activeSkill.name
-      })
+      onSend({ skillContext: activeSkill.content, skillName: activeSkill.name })
       setActiveSkill(null)
     } else {
       onSend()
@@ -270,15 +257,8 @@ export function Composer({
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
-    // @ mention navigation
-    if (handleMenuKeyDown(e, mentionMenu, mentionSuggestions, applyMentionSelection)) {
-      return
-    }
-
-    // / Slash command navigation
-    if (handleMenuKeyDown(e, slashMenu, slashSuggestions, applySlashSelection)) {
-      return
-    }
+    if (handleMenuKeyDown(e, mentionMenu, mentionSuggestions, applyMentionSelection)) return
+    if (handleMenuKeyDown(e, slashMenu, slashSuggestions, applySlashSelection)) return
 
     // Send: Cmd+Enter (mac) or Ctrl+Enter (others)
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
@@ -313,9 +293,7 @@ export function Composer({
       )}
 
       {/* Active Skill Indicator */}
-      {activeSkill && (
-        <ActiveSkillBadge skill={activeSkill} onClear={() => setActiveSkill(null)} />
-      )}
+      {activeSkill && <ActiveSkillBadge skill={activeSkill} onClear={() => setActiveSkill(null)} />}
 
       {/* Input Area */}
       <Textarea
@@ -328,7 +306,7 @@ export function Composer({
         }
         onChange={(e) => onChange(e.target.value)}
         rows={3}
-        className="resize-none border-0 bg-transparent px-3 pt-3 pb-1 text-sm shadow-none focus-visible:ring-0"
+        className="max-h-60 resize-none border-0 bg-transparent px-3 pt-3 pb-1 text-sm shadow-none focus-visible:ring-0"
         onKeyDown={handleKeyDown}
       />
 

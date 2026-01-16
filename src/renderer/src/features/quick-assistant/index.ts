@@ -1,3 +1,4 @@
 export { QuickAssistantSheet } from './QuickAssistantSheet'
 export { QuickAssistantPanel } from './QuickAssistantPanel'
-export { useQuickAssistantStore, useQuickAssistantKeyboard } from './state/assistantStore'
+export { QuickAssistantContent } from './components/QuickAssistantContent'
+export { useQuickAssistantStore } from '@renderer/store'

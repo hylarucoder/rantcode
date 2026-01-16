@@ -7,7 +7,13 @@
  * - agents: 可选的 subagents
  */
 
-import type { AgentDefinition } from '@anthropic-ai/claude-agent-sdk'
+// Agent 定义类型（从 OpenCode SDK 迁移后使用本地定义）
+export interface AgentDefinition {
+  description: string
+  prompt?: string
+  tools?: string[]
+  model?: string
+}
 
 // ============ Code Review Playbook ============
 

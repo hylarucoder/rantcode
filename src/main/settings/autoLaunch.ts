@@ -1,7 +1,7 @@
 import { app } from 'electron'
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
-import { loggerService } from '../services/loggerService'
+import { loggerService } from '../services/logger'
 
 const log = loggerService.child('autoLaunch')
 

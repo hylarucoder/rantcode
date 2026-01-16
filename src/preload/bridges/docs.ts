@@ -24,7 +24,7 @@ export function createDocsBridge(
       })
 
       client.docs
-        .subscribe({ vaultId })
+        .subscribe({})
         .then((result) => {
           if (!result?.ok) {
             const message = result?.error ?? 'Unknown error'
@@ -42,7 +42,7 @@ export function createDocsBridge(
 
       return () => {
         unNotify()
-        client.docs.unsubscribe({ vaultId }).catch((err: unknown) => {
+        client.docs.unsubscribe({}).catch((err: unknown) => {
           console.warn('Failed to unsubscribe from docs watcher:', getErrorMessage(err))
         })
       }

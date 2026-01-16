@@ -10,7 +10,65 @@ import { Clock, Youtube, Rss, FileText, MessageCircle, Inbox, ExternalLink } fro
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
-import { useRecentCollections } from '@/features/vault-dashboard/hooks/useRecentCollections'
+import { useRecentCollections } from '@/hooks/useRecentCollections'
+
+// ============ 工具函数（独立定义，避免透传） ============
+
+function formatRelativeTime(dateString: string): string {
+  const date = new Date(dateString)
+  const now = new Date()
+  const diffMs = now.getTime() - date.getTime()
+  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
+
+  if (diffDays === 0) return '今天'
+  if (diffDays === 1) return '昨天'
+  if (diffDays < 7) return `${diffDays} 天前`
+  if (diffDays < 30) return `${Math.floor(diffDays / 7)} 周前`
+  if (diffDays < 365) return `${Math.floor(diffDays / 30)} 月前`
+  return `${Math.floor(diffDays / 365)} 年前`
+}
+
+function getSourceConfig(source: string) {
+  switch (source) {
+    case 'youtube':
+      return {
+        label: 'YouTube',
+        icon: Youtube,
+        gradient: 'from-red-500 to-red-600',
+        bgColor: 'bg-red-500/10'
+      }
+    case 'twitter':
+      return {
+        label: 'Twitter',
+        icon: MessageCircle,
+        gradient: 'from-sky-500 to-blue-500',
+        bgColor: 'bg-sky-500/10'
+      }
+    case 'rss':
+      return {
+        label: 'RSS',
+        icon: Rss,
+        gradient: 'from-orange-500 to-amber-500',
+        bgColor: 'bg-orange-500/10'
+      }
+    case 'manual':
+      return {
+        label: '手动',
+        icon: FileText,
+        gradient: 'from-slate-500 to-slate-600',
+        bgColor: 'bg-slate-500/10'
+      }
+    default:
+      return {
+        label: '其他',
+        icon: FileText,
+        gradient: 'from-gray-500 to-gray-600',
+        bgColor: 'bg-gray-500/10'
+      }
+  }
+}
+
+// ============ 组件 ============
 
 interface RecentCollectionCardProps {
   refreshKey?: number
@@ -18,10 +76,7 @@ interface RecentCollectionCardProps {
   onItemClick?: (path: string) => void
 }
 
-export function RecentCollectionCard({
-  refreshKey,
-  onItemClick
-}: RecentCollectionCardProps) {
+export function RecentCollectionCard({ refreshKey, onItemClick }: RecentCollectionCardProps) {
   const { data: collections, loading, refresh } = useRecentCollections()
 
   useEffect(() => {
@@ -29,60 +84,6 @@ export function RecentCollectionCard({
       void refresh()
     }
   }, [refreshKey, refresh])
-
-  const formatRelativeTime = (dateString: string): string => {
-    const date = new Date(dateString)
-    const now = new Date()
-    const diffMs = now.getTime() - date.getTime()
-    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
-
-    if (diffDays === 0) return '今天'
-    if (diffDays === 1) return '昨天'
-    if (diffDays < 7) return `${diffDays} 天前`
-    if (diffDays < 30) return `${Math.floor(diffDays / 7)} 周前`
-    if (diffDays < 365) return `${Math.floor(diffDays / 30)} 月前`
-    return `${Math.floor(diffDays / 365)} 年前`
-  }
-
-  const getSourceConfig = (source: string) => {
-    switch (source) {
-      case 'youtube':
-        return {
-          label: 'YouTube',
-          icon: Youtube,
-          gradient: 'from-red-500 to-red-600',
-          bgColor: 'bg-red-500/10'
-        }
-      case 'twitter':
-        return {
-          label: 'Twitter',
-          icon: MessageCircle,
-          gradient: 'from-sky-500 to-blue-500',
-          bgColor: 'bg-sky-500/10'
-        }
-      case 'rss':
-        return {
-          label: 'RSS',
-          icon: Rss,
-          gradient: 'from-orange-500 to-amber-500',
-          bgColor: 'bg-orange-500/10'
-        }
-      case 'manual':
-        return {
-          label: '手动',
-          icon: FileText,
-          gradient: 'from-slate-500 to-slate-600',
-          bgColor: 'bg-slate-500/10'
-        }
-      default:
-        return {
-          label: '其他',
-          icon: FileText,
-          gradient: 'from-gray-500 to-gray-600',
-          bgColor: 'bg-gray-500/10'
-        }
-    }
-  }
 
   return (
     <Card className="group relative flex flex-col overflow-hidden border-border/50 bg-gradient-to-br from-card via-card to-teal-500/5 shadow-sm transition-all duration-300 hover:shadow-md hover:shadow-teal-500/5">
@@ -122,13 +123,7 @@ export function RecentCollectionCard({
         ) : collections && collections.length > 0 ? (
           <div className="space-y-2.5">
             {collections.map((collection) => (
-              <CollectionItem
-                key={collection.path}
-                collection={collection}
-                formatRelativeTime={formatRelativeTime}
-                getSourceConfig={getSourceConfig}
-                onClick={onItemClick}
-              />
+              <CollectionItem key={collection.path} collection={collection} onClick={onItemClick} />
             ))}
           </div>
         ) : (
@@ -144,8 +139,6 @@ export function RecentCollectionCard({
 
 function CollectionItem({
   collection,
-  formatRelativeTime,
-  getSourceConfig,
   onClick
 }: {
   collection: {
@@ -155,13 +148,6 @@ function CollectionItem({
     capturedAt: string
     type: string
   }
-  formatRelativeTime: (date: string) => string
-  getSourceConfig: (source: string) => {
-    label: string
-    icon: typeof Youtube
-    gradient: string
-    bgColor: string
-  }
   onClick?: (path: string) => void
 }) {
   const sourceConfig = getSourceConfig(collection.source)
@@ -169,8 +155,16 @@ function CollectionItem({
 
   return (
     <div
+      role="button"
+      tabIndex={0}
       className="group/item flex items-center gap-3 rounded-xl border border-border/30 bg-gradient-to-r from-background to-teal-500/5 p-3 transition-all duration-200 hover:border-teal-500/30 hover:shadow-sm cursor-pointer"
       onClick={() => onClick?.(collection.path)}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          onClick?.(collection.path)
+        }
+      }}
     >
       <div
         className={cn(

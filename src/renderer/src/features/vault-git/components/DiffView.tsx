@@ -5,6 +5,7 @@
  */
 
 import { memo, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { FileDiff, Rows3, Columns2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -34,6 +35,7 @@ const UnifiedDiffView = memo(function UnifiedDiffView({ diff, file }: UnifiedDif
   const parsedHunks = useMemo(() => {
     if (!fileData) return []
     return fileData.hunks.map((hunk) => ({
+      id: hunk.content,
       lines: parseHunkLinesWithCache(hunk.content)
     }))
   }, [fileData])
@@ -44,10 +46,16 @@ const UnifiedDiffView = memo(function UnifiedDiffView({ diff, file }: UnifiedDif
 
   return (
     <>
-      {parsedHunks.map((hunk, i) => (
-        <div key={i} className="mb-4 overflow-hidden rounded-lg border border-border/50 bg-card/30">
-          {hunk.lines.map((line, j) => (
-            <DiffLine key={j} line={line} />
+      {parsedHunks.map((hunk) => (
+        <div
+          key={hunk.id}
+          className="mb-4 overflow-hidden rounded-lg border border-border/50 bg-card/30"
+        >
+          {hunk.lines.map((line) => (
+            <DiffLine
+              key={`${line.type}-${line.oldLineNum ?? ''}-${line.newLineNum ?? ''}-${line.content}`}
+              line={line}
+            />
           ))}
         </div>
       ))}
@@ -68,6 +76,7 @@ const SplitDiffView = memo(function SplitDiffView({ diff, file }: SplitDiffViewP
   const parsedHunks = useMemo(() => {
     if (!fileData) return []
     return fileData.hunks.map((hunk) => ({
+      id: hunk.content,
       splitLines: buildSplitLinesWithCache(hunk.content)
     }))
   }, [fileData])
@@ -78,14 +87,23 @@ const SplitDiffView = memo(function SplitDiffView({ diff, file }: SplitDiffViewP
 
   return (
     <>
-      {parsedHunks.map((hunk, i) => (
-        <div key={i} className="mb-4 overflow-hidden rounded-lg border border-border/50 bg-card/30">
-          {hunk.splitLines.map((row, j) => {
+      {parsedHunks.map((hunk) => (
+        <div
+          key={hunk.id}
+          className="mb-4 overflow-hidden rounded-lg border border-border/50 bg-card/30"
+        >
+          {hunk.splitLines.map((row) => {
+            const rowKey = `${row.left?.type ?? row.right?.type ?? 'row'}-${
+              row.left?.oldLineNum ?? row.right?.newLineNum ?? ''
+            }-${row.right?.newLineNum ?? row.left?.oldLineNum ?? ''}-${
+              row.left?.content ?? row.right?.content ?? ''
+            }`
+
             // Header rows span both columns
             if (row.left?.type === 'header') {
               return (
                 <div
-                  key={j}
+                  key={rowKey}
                   className="flex bg-sky-500/10 font-mono text-[13px] leading-6 text-sky-600 dark:text-sky-400"
                 >
                   <pre className="flex-1 whitespace-pre overflow-x-auto px-3">
@@ -99,7 +117,7 @@ const SplitDiffView = memo(function SplitDiffView({ diff, file }: SplitDiffViewP
             if (row.left?.type === 'meta-add' || row.left?.type === 'meta-del') {
               return (
                 <div
-                  key={j}
+                  key={rowKey}
                   className={cn(
                     'flex font-mono text-[13px] leading-6',
                     row.left.type === 'meta-add' &&
@@ -116,7 +134,7 @@ const SplitDiffView = memo(function SplitDiffView({ diff, file }: SplitDiffViewP
             }
 
             return (
-              <div key={j} className="flex font-mono text-[13px] leading-6">
+              <div key={rowKey} className="flex font-mono text-[13px] leading-6">
                 {/* Left side (old) */}
                 <div
                   className={cn(
@@ -253,16 +271,15 @@ interface DiffViewProps {
   file: string
   viewMode: DiffViewMode
   onViewModeChange: (mode: DiffViewMode) => void
-  t: (key: string) => string
 }
 
 export const DiffView = memo(function DiffView({
   diff,
   file,
   viewMode,
-  onViewModeChange,
-  t
+  onViewModeChange
 }: DiffViewProps) {
+  const { t } = useTranslation()
   const fileData = diff.files.find((f) => f.path === file)
 
   if (!fileData || fileData.hunks.length === 0) {

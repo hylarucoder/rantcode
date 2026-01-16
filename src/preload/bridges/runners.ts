@@ -6,7 +6,7 @@ import type { SubscribeNotifyFn, NotifyPayloadMap } from '@shared/notify'
 
 export type RunnersBridge = {
   run(opts: RunnerRunOptions): Promise<{ traceId: string }>
-  subscribe(handler: (event: NotifyPayloadMap['codex']) => void): () => void
+  subscribe(handler: (event: NotifyPayloadMap['runner']) => void): () => void
   cancel(traceId: string): Promise<{ ok: boolean }>
 }
 
@@ -16,7 +16,7 @@ export function createRunnersBridge(
 ): RunnersBridge {
   return {
     run(opts) {
-      const runner: Runner = opts.runner || 'codex'
+      const runner: Runner = opts.runner || 'opencode'
       const input: RunnerRunOptions = { ...opts, runner }
       return client.runners.run(input)
     },
@@ -24,7 +24,7 @@ export function createRunnersBridge(
       return client.runners.cancel({ traceId })
     },
     subscribe(handler) {
-      return subscribeNotify('codex', handler)
+      return subscribeNotify('runner', handler)
     }
   }
 }

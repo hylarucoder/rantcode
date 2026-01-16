@@ -1,8 +1,8 @@
 import { memo } from 'react'
 import { humanizeRelativeTime, formatAbsoluteTime } from '@shared/utils/humanize'
 import { cn } from '@/lib/utils'
-import { useSharedNow } from '@/shared/hooks/useSharedNow'
-import { useTimeDisplayMode } from '@/features/workspace/hooks/useVaultUI'
+import { useSharedNow } from '@/hooks/useSharedNow'
+import { useTimeDisplayMode } from '@/hooks/useVaultUI'
 
 export type TimeDisplayMode = 'relative' | 'absolute'
 

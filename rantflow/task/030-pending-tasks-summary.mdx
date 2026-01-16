@@ -1,0 +1,114 @@
+---
+title: 待办任务汇总
+status: done
+priority: P1
+owner: system
+createdAt: 2026-01-14
+---
+
+# 待办任务汇总
+
+本文档汇总了当前所有未完成的任务，便于快速了解项目进度。
+
+## 任务状态统计
+
+| 状态              | 数量   |
+| ----------------- | ------ |
+| done/completed    | 18     |
+| in-review         | 3      |
+| doing/in-progress | 2      |
+| todo              | 2      |
+| backlog           | 1      |
+| planning          | 1      |
+| **总计**          | **28** |
+
+## 未完成任务列表 (10 个)
+
+### In-Review (待审核)
+
+| 文件                                                                 | 标题             | 优先级 |
+| -------------------------------------------------------------------- | ---------------- | ------ |
+| [017-optimize-build-pipeline.mdx](./017-optimize-build-pipeline.mdx) | 优化打包构建流程 | P1     |
+| [020-release-checklist.mdx](./020-release-checklist.mdx)             | 发布前检查清单   | P1     |
+| [027-task-board-enhancements.mdx](./027-task-board-enhancements.mdx) | 任务看板增强功能 | P2     |
+
+### Doing (进行中)
+
+| 文件                                                             | 标题                         | 优先级 |
+| ---------------------------------------------------------------- | ---------------------------- | ------ |
+| [006-doc-consistency-audit.mdx](./006-doc-consistency-audit.mdx) | 文档一致性审核报告（第四轮） | P1     |
+| [012-implement-multi-role.mdx](./012-implement-multi-role.mdx)   | 实现多角色协作系统           | P2     |
+
+### Todo (待开始)
+
+| 文件                                                             | 标题                  | 优先级 |
+| ---------------------------------------------------------------- | --------------------- | ------ |
+| [025-support-linux-build.mdx](./025-support-linux-build.mdx)     | 支持 Linux 平台构建   | P2     |
+| [026-support-windows-build.mdx](./026-support-windows-build.mdx) | 支持 Windows 平台构建 | P2     |
+
+### Backlog (待规划)
+
+| 文件                                             | 标题                  | 优先级 |
+| ------------------------------------------------ | --------------------- | ------ |
+| [014-implement-tts.mdx](./014-implement-tts.mdx) | 实现 TTS 语音提醒功能 | P2     |
+
+### Planning (规划中)
+
+| 文件                                                                 | 标题                | 优先级 |
+| -------------------------------------------------------------------- | ------------------- | ------ |
+| [029-migrate-to-opencode-sdk.mdx](./029-migrate-to-opencode-sdk.mdx) | 迁移至 OpenCode SDK | -      |
+
+### 其他
+
+| 文件                                                                                         | 标题                             | 状态                |
+| -------------------------------------------------------------------------------------------- | -------------------------------- | ------------------- |
+| [003-2025-12-02-orpc-bridge-optimization.mdx](./003-2025-12-02-orpc-bridge-optimization.mdx) | 优化 oRPC Bridge & Contract 结构 | partially_completed |
+
+## 建议优先处理
+
+根据优先级和状态，建议按以下顺序处理：
+
+1. **完成 in-review 任务** - 这些任务已经接近完成，优先审核通过
+   - 017-optimize-build-pipeline (P1)
+   - 020-release-checklist (P1)
+   - 027-task-board-enhancements (P2)
+
+2. **推进 doing 任务** - 继续当前进行中的工作
+   - 006-doc-consistency-audit (P1)
+   - 012-implement-multi-role (P2)
+
+3. **启动 todo 任务** - 开始新的待办任务
+   - 025-support-linux-build (P2)
+   - 026-support-windows-build (P2)
+
+## 已完成任务 (18 个)
+
+<details>
+<summary>点击展开已完成任务列表</summary>
+
+| 文件                                                 | 标题                                 |
+| ---------------------------------------------------- | ------------------------------------ |
+| 001-fix-db-query-bug-multisession.mdx                | 修复数据库查询 Bug - 多会话消息获取  |
+| 002-2025-12-02-notify-and-workspace-optimization.mdx | 优化 Notify 通道与 Workspace UI 性能 |
+| 004-2025-12-02-优化-docs-文件监听性能.mdx            | 优化 docs 文件监听性能与行为         |
+| 005-2025-12-02-刷新的时候页面不要更改-view.mdx       | 刷新时保持当前 view                  |
+| 008-drizzle-orm-research.mdx                         | Drizzle ORM 调研与引入计划           |
+| 009-fix-message-sync-memory-leak.mdx                 | 修复消息同步队列内存泄漏             |
+| 010-implement-auto-update.mdx                        | 实现自动更新功能                     |
+| 011-implement-i18n.mdx                               | 实现国际化（i18n）支持               |
+| 013-implement-task-board.mdx                         | 实现任务看板功能                     |
+| 015-migrate-to-agent-sdk.mdx                         | 迁移至 Claude Agent SDK 分析         |
+| 016-migrate-to-file-storage.mdx                      | 从 SQLite 迁移到纯文件存储           |
+| 018-optimize-markdown-schema-cache.mdx               | 优化 Markdown Schema 缓存            |
+| 019-refactor-runner-agent.mdx                        | 重构：Runner + Agent 概念分离        |
+| 021-rename-conversation-to-agent-trace.mdx           | 重命名 Conversation -> AgentTrace    |
+| 022-rename-jobid-to-traceid.mdx                      | 重命名 jobId -> traceId              |
+| 023-session-enhancements.mdx                         | Session 增强功能                     |
+| 024-session-persistence.mdx                          | Session 持久化到 SQLite              |
+| 028-unify-domain-concepts.mdx                        | 统一领域概念命名                     |
+
+</details>
+
+---
+
+_文档生成时间: 2026-01-14_

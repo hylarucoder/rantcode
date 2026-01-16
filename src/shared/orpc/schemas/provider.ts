@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { VENDOR_CONFIG_KEYS } from '../../config/opencodeVendors'
 
 // Providers config schemas
 export const modelSchema = z.object({
@@ -17,19 +18,14 @@ export const providerSchema = z.object({
 
 export const catalogSchema = z.record(z.string(), providerSchema)
 
-// Claude Code vendor configuration schemas
-export const claudeVendorKeySchema = z.union([
-  z.literal('anthropic'),
-  z.literal('kimi'),
-  z.literal('glm'),
-  z.literal('minimax'),
-  z.literal('custom')
-])
+// OpenCode vendor key schema - 从 VENDOR_CONFIG_KEYS 派生
+const vendorConfigKeyValues = VENDOR_CONFIG_KEYS as [string, ...string[]]
+export const vendorKeySchema = z.enum(['anthropic', ...vendorConfigKeyValues, 'custom'] as const)
 
-export const claudeVendorConfigSchema = z.object({
+export const vendorConfigSchema = z.object({
   id: z.string(),
   displayName: z.string().optional(),
-  vendorKey: claudeVendorKeySchema,
+  vendorKey: vendorKeySchema,
   binPath: z.string().min(1),
   args: z.array(z.string()).optional(),
   promptMode: z.union([z.literal('stdin'), z.literal('arg')]).default('stdin'),
@@ -42,19 +38,20 @@ export const claudeVendorConfigSchema = z.object({
   lastTestOk: z.boolean().optional()
 })
 
-export const claudeVendorsCatalogSchema = z.record(z.string(), claudeVendorConfigSchema)
+export const vendorsCatalogSchema = z.record(z.string(), vendorConfigSchema)
 
-export const claudeVendorTestResultSchema = z.object({
+export const vendorTestResultSchema = z.object({
   ok: z.boolean(),
   error: z.string().optional(),
   output: z.string().optional(),
   command: z.string().optional()
 })
 
-// Run Claude Code once with a prompt
-export const claudeVendorRunInputSchema = z.object({
-  config: claudeVendorConfigSchema,
-  prompt: z.string().min(1)
+// Run OpenCode SDK once with a prompt
+export const vendorRunInputSchema = z.object({
+  config: vendorConfigSchema,
+  prompt: z.string().min(1),
+  token: z.string().optional()
 })
 
 // ============================================================================
@@ -64,8 +61,14 @@ export const claudeVendorRunInputSchema = z.object({
 /** Provider 配置 */
 export type Catalog = z.infer<typeof catalogSchema>
 
-/** Claude Code Vendor 配置 */
-export type ClaudeVendorConfig = z.infer<typeof claudeVendorConfigSchema>
+/** Vendor 配置 */
+export type VendorConfig = z.infer<typeof vendorConfigSchema>
 
-/** Claude Code Vendors 目录 */
-export type ClaudeVendorsCatalog = z.infer<typeof claudeVendorsCatalogSchema>
+/** Vendors 目录 */
+export type VendorsCatalog = z.infer<typeof vendorsCatalogSchema>
+
+/** Vendor Test Result */
+export type VendorTestResult = z.infer<typeof vendorTestResultSchema>
+
+/** OpenCode SDK Run Input */
+export type VendorRunInput = z.infer<typeof vendorRunInputSchema>

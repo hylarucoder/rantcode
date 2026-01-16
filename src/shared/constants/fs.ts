@@ -14,15 +14,12 @@
  *
  * - vaultRoot: The root of the vault/repository
  * - rantnote: The .rantnote directory for vault-specific data (docs, tasks, etc.)
- * - empty: Alias for vaultRoot (backward compatibility)
  */
 export const FS_BASE_KEYS = {
   /** Vault repository root directory */
   VAULT_ROOT: 'vaultRoot',
   /** Rantnote vault data directory (.rantnote/) */
-  RANTNOTE: '.rantnote',
-  /** Empty string (alias for vaultRoot) */
-  EMPTY: ''
+  RANTNOTE: '.rantnote'
 } as const
 
 /**
